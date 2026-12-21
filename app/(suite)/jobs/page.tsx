@@ -75,7 +75,7 @@ export default function JobsPage() {
       <h1 className="sr-only">Jobs</h1>
       <GrainOverlay />
 
-      <nav className="mc-jobs-top" aria-label="Jobs" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '12px 28px 0' }}>
+      <nav className="mc-jobs-top" aria-label="Jobs" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', padding: '12px 24px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           {user && (
             <SegmentedControl label="Jobs view" layoutId="jobs-tab-pill" value={tab} onChange={setTab}
@@ -98,11 +98,11 @@ export default function JobsPage() {
           rateTypes={postedRateTypes} rateCounts={rateCounts} rateFilter={rateFilter} onRate={setRateFilter}
         />
 
-        <div style={{ flex: 1, padding: '32px 32px 100px', maxWidth: 800 }}>
+        <div style={{ flex: 1, padding: '32px 32px 48px', maxWidth: 800 }}>
 
           {tab === 'open' && (
             <>
-              <SearchField value={search} onChange={setSearch} label="Search positions" style={{ flex: 'none', width: '100%', marginBottom: 28 }} />
+              <SearchField value={search} onChange={setSearch} label="Search positions" style={{ flex: 'none', width: '100%', marginBottom: 24 }} />
 
               {loading ? (
                 <div role="status" aria-busy="true" aria-label="Loading job listings" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -149,7 +149,7 @@ export default function JobsPage() {
           )}
 
           {tab === 'mine' && !user && (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '80px 20px', textAlign: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 20px', textAlign: 'center' }}>
               <Briefcase size={40} style={{ color: 'var(--fg-dim)', marginBottom: 20 }} />
               <div style={{ fontFamily: 'var(--display)', fontSize: '1.3rem', letterSpacing: '-0.02em', marginBottom: 8 }}>MY JOBS</div>
               <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', letterSpacing: 'var(--caps-track)', marginBottom: 24 }}>Sign in to view your saved jobs and applications</div>

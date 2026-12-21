@@ -81,8 +81,8 @@ export function SceneLinkField({ label = 'Scene', scenes, sceneById, ids, text, 
         </div>
       )}
       {!free && (
-        <select
-          className={s.input}
+        <Select
+          size="sm"
           aria-label={`${label}: add a scene`}
           value=""
           onChange={(e) => {
@@ -93,12 +93,12 @@ export function SceneLinkField({ label = 'Scene', scenes, sceneById, ids, text, 
           <option value="">{ids.length ? 'Add another scene…' : 'Choose a scene…'}</option>
           {available.map((sc) => <option key={sc.id} value={sc.id}>{sceneOption(sc)}</option>)}
           {ids.length === 0 && <option value={OTHER}>Other (not written yet)…</option>}
-        </select>
+        </Select>
       )}
       {free && (
         <div className={s.row} style={{ gap: 6 }}>
-          <input className={s.input} aria-label={`${label} (typed)`} value={text} onChange={(e) => onChange({ ids: [], text: e.target.value })} placeholder={placeholder} />
-          <button type="button" className={s.btn} onClick={() => { setOther(false); onChange({ ids: [], text: '' }); }}>Pick</button>
+          <Input size="sm" aria-label={`${label} (typed)`} value={text} onChange={(e) => onChange({ ids: [], text: e.target.value })} placeholder={placeholder} />
+          <Button type="button" variant="quiet" size="sm" onClick={() => { setOther(false); onChange({ ids: [], text: '' }); }}>Pick</Button>
         </div>
       )}
     </div>
@@ -121,8 +121,8 @@ export function CharacterLinkField({ characters, id, text, onChange, placeholder
       <label className={s.field} style={{ flex: '1 1 160px' }}>
         <span className={s.label}>Character</span>
         <div className={s.row} style={{ gap: 6 }}>
-          <input className={s.input} value={text} onChange={(e) => onChange({ id: null, text: e.target.value })} placeholder={placeholder} />
-          {characters.length > 0 && <button type="button" className={s.btn} onClick={() => { setOther(false); onChange({ id: null, text: '' }); }}>Pick</button>}
+          <Input size="sm" value={text} onChange={(e) => onChange({ id: null, text: e.target.value })} placeholder={placeholder} />
+          {characters.length > 0 && <Button type="button" variant="quiet" size="sm" onClick={() => { setOther(false); onChange({ id: null, text: '' }); }}>Pick</Button>}
         </div>
       </label>
     );
@@ -130,8 +130,8 @@ export function CharacterLinkField({ characters, id, text, onChange, placeholder
   return (
     <label className={s.field} style={{ flex: '1 1 160px' }}>
       <span className={s.label}>Character</span>
-      <select
-        className={s.input}
+      <Select
+        size="sm"
         value={id ?? ''}
         onChange={(e) => {
           if (e.target.value === OTHER) { setOther(true); onChange({ id: null, text: '' }); return; }
@@ -142,7 +142,7 @@ export function CharacterLinkField({ characters, id, text, onChange, placeholder
         <option value="">Choose a character…</option>
         {characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         <option value={OTHER}>Other…</option>
-      </select>
+      </Select>
     </label>
   );
 }

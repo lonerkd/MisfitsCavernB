@@ -145,10 +145,10 @@ export default function CrewMemberPage() {
       </header>
 
       {/* ── Page Body ──────────────────────────────────────────────────────────── */}
-      <div style={{ maxWidth: 760, margin: '8px auto 0', padding: '60px 24px 80px' }}>
+      <div style={{ maxWidth: 760, margin: '8px auto 0', padding: '48px 24px 48px' }}>
 
         {/* ── Hero Block ───────────────────────────────────────────────────────── */}
-        <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start', marginBottom: 56 }}>
+        <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start', marginBottom: 48 }}>
 
           <div style={{ flexShrink: 0 }}>
             {profile.avatar_url ? (
@@ -185,7 +185,7 @@ export default function CrewMemberPage() {
                 </span>
               )}
               <span style={{
-                fontSize: 11, padding: '3px 9px',
+                fontSize: 11, padding: '2px 8px',
                 border: `1px solid ${profile.status === 'OPEN' ? 'rgba(var(--ok-rgb), 0.5)' : 'rgba(var(--ink-rgb), 0.12)'}`,
                 color: profile.status === 'OPEN' ? '#00c850' : 'var(--fg-dim)',
                 fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)'
@@ -193,7 +193,7 @@ export default function CrewMemberPage() {
                 {profile.status}
               </span>
               {isOnline && (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', boxShadow: '0 0 8px rgba(var(--ok-rgb), 0.8)' }} />
                   Online now
                 </span>
@@ -227,7 +227,7 @@ export default function CrewMemberPage() {
 
         {/* ── Bio ──────────────────────────────────────────────────────────────── */}
         {profile.bio && (
-          <div style={{ marginBottom: 56 }}>
+          <div style={{ marginBottom: 48 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', marginBottom: 16, textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
               About
             </div>
@@ -248,12 +248,12 @@ export default function CrewMemberPage() {
             </h2>
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
               {credits.map((c) => (
-                <li key={c.project_id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 16px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${c.accent_color || '#e8431a'}` }}>
+                <li key={c.project_id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${c.accent_color || '#e8431a'}` }}>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--fg)' }}>
                       {c.title}{c.year ? <span style={{ color: 'var(--fg-dim)', fontSize: 13 }}> ({c.year})</span> : null}
                     </div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginTop: 3 }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginTop: 2 }}>
                       {c.labels.join(' · ')}{c.project_type ? ` — ${c.project_type}` : ''}
                     </div>
                   </div>
@@ -306,7 +306,7 @@ export default function CrewMemberPage() {
                 >
                   <div
                     style={{
-                      padding: '20px 22px',
+                      padding: '20px 20px',
                       background: 'var(--bg-2)',
                       border: `1px solid ${hoveredCard === project.id ? 'rgba(var(--accent-rgb), 0.3)' : 'rgba(var(--ink-rgb), 0.06)'}`,
                       boxShadow: hoveredCard === project.id ? '0 8px 24px rgba(var(--scrim-rgb), 0.5)' : 'none',
@@ -319,7 +319,7 @@ export default function CrewMemberPage() {
                     {thumbOf(project) && (
                       <div style={{
                         width: '100%', aspectRatio: '16/9', background: '#111',
-                        marginBottom: 14, overflow: 'hidden', position: 'relative'
+                        marginBottom: 12, overflow: 'hidden', position: 'relative'
                       }}>
                         {/* eslint-disable-next-line @next/next/no-img-element -- thumbnails come from YouTube, Drive or the owner's links */}
                         <img
@@ -345,7 +345,7 @@ export default function CrewMemberPage() {
                       <div style={{
                         width: '100%', aspectRatio: '16/9',
                         background: 'rgba(var(--ink-rgb), 0.02)',
-                        marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'center'
                       }}>
                         <Film size={20} style={{ opacity: 0.15 }} />
                       </div>

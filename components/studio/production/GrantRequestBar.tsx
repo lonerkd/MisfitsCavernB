@@ -5,8 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { setCapabilityOverride, useCapabilityLabel } from '@/lib/roles/capabilities';
-import { cx } from '../ui';
-import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 /** `<user id>.<capability>` from a request's link: a user id has no dot, a capability key has one. */
 export function parseGrant(value: string | null): { userId: string; capability: string } | null {
@@ -51,13 +50,13 @@ export function GrantRequestBar({ projectId, ownerId, crew, overrides, onGranted
   };
 
   return (
-    <div role="status" aria-label="Request for access" style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 14, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+    <div role="status" aria-label="Request for access" style={{ marginBottom: 12, padding: '12px 12px', borderRadius: 14, background: 'var(--surface-2)', border: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
       <span style={{ flex: 1, minWidth: 200, fontSize: 13, color: 'var(--fg-strong)' }}>
         {already ? <>{name} can {label.toLowerCase()}.</> : <>{name} asked for access: <strong>{label.toLowerCase()}</strong>.</>}
       </span>
       {already
         ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}><Check size={12} aria-hidden /> Granted</span>
-        : <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void grant()}>{busy ? 'Granting…' : `Grant ${label.toLowerCase()}`}</button>}
+        : <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void grant()}>{busy ? 'Granting…' : `Grant ${label.toLowerCase()}`}</Button>}
     </div>
   );
 }

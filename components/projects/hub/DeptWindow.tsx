@@ -63,12 +63,12 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
       <Link href={href} aria-label={`Open ${title}`} style={{ position: 'absolute', inset: 0, zIndex: 1, borderRadius: 14 }} />
 
       <div style={{
-        padding: '10px 14px',
+        padding: '10px 12px',
         borderBottom: `1px solid ${hovered ? tint(color, 9) : 'rgba(var(--ink-rgb), 0.04)'}`,
         display: 'flex', alignItems: 'center', gap: 8,
         transition: 'border-color 0.4s', flexShrink: 0,
       }}>
-        <div style={{ display: 'flex', gap: 5 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
           {['#3a3a3a', '#3a3a3a', '#3a3a3a'].map((c, i) => (
             <div key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: c }} />
           ))}
@@ -86,18 +86,18 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
         borderTop: `1px solid rgba(var(--ink-rgb), 0.04)`,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0,
       }}>
-        <div style={{ display: 'flex', gap: 18 }}>
+        <div style={{ display: 'flex', gap: 16 }}>
           {stats.map(s => (
             <div key={s.label}>
               <div style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 700, color: 'var(--fg)', lineHeight: 1 }}>{s.value}</div>
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginTop: 3 }}>{s.label}</div>
+              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginTop: 2 }}>{s.label}</div>
             </div>
           ))}
         </div>
         <motion.div
           aria-hidden
           style={{
-            display: 'inline-flex', alignItems: 'center', gap: 5,
+            display: 'inline-flex', alignItems: 'center', gap: 4,
             fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
             textTransform: 'var(--caps)', color: ink,
             padding: '6px 12px', borderRadius: 9999,
@@ -116,13 +116,13 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
 export function ScriptPreview({ pages, scripts, scenes }: { pages: number; scripts: number; scenes: number }) {
   const bars = Math.min(14, Math.max(scenes || scripts || 0, pages > 0 ? 8 : 0));
   return (
-    <div style={{ padding: '14px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
+    <div style={{ padding: '12px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 28, fontWeight: 700, color: 'var(--fg)', lineHeight: 1 }}>{pages}</span>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>pages · {scripts} script{scripts === 1 ? '' : 's'} · {scenes} scene{scenes === 1 ? '' : 's'}</span>
       </div>
       {bars > 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {Array.from({ length: bars }).map((_, i) => (
             <div key={i} style={{ height: 3, borderRadius: 4, background: 'rgba(var(--ink-rgb), 0.08)', width: `${40 + ((i * 53) % 60)}%` }} />
           ))}
@@ -200,8 +200,8 @@ export function TimelinePreview({ deadline, milestones }: { deadline: string; mi
   const hasTimeline = milestones.length > 0;
 
   return (
-    <div style={{ padding: '14px 16px' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
+    <div style={{ padding: '12px 16px' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
         {!hasTimeline ? (
           <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>No schedule dates yet</span>
         ) : daysLeft === null ? (
@@ -249,7 +249,7 @@ export function PortfolioPreview({ pieces }: { pieces: { id: string; title: stri
 
 export function DistributionPreview({ submitted, accepted, campaigns }: { submitted: number; accepted: number; campaigns: number }) {
   return (
-    <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       {[
         { label: 'Festival submissions', value: String(submitted) },
         { label: 'Accepted', value: String(accepted) },

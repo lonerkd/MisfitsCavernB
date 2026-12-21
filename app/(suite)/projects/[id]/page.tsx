@@ -315,7 +315,7 @@ export default function ProjectHubPage() {
           Top row:   [ScriptOS large] [Studio]
           Mid row:   [Crew] [Timeline] [Portfolio]
         */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
 
           {modules.scriptos && (
             <DeptWindow
@@ -417,7 +417,7 @@ export default function ProjectHubPage() {
           </div>
         )}
         {ownerView && (
-          <section aria-label="Project office" style={{ marginBottom: 24, background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <section aria-label="Project office" style={{ marginBottom: 24, background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 20, padding: '20px 20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
             <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: 0 }}>Project office</h2>
             <VisibilityPicker
               visibility={project.visibility}

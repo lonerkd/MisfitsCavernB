@@ -10,12 +10,14 @@ import { useCallSheetCalls, useCallSheets, useShootDays } from '@/lib/studio';
 import { mealSuggestion } from '@/lib/studio/meal-plan';
 import { useStudio } from '../StudioContext';
 import { patchProjectSettings } from '@/lib/supabase/progress';
-import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type MealStatus = 'planned' | 'ordered' | 'delivered';
 
@@ -111,21 +113,21 @@ export function CateringView() {
                   </>
                 )}
                 {!isEditing && (
-                  <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => startEdit(key)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => startEdit(key)}>
                     {plan ? 'Edit' : <><Plus size={12} /> Plan meal</>}
-                  </button>
+                  </Button>
                 )}
                 {plan && !isEditing && (
-                  <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void remove(key)} aria-label="Remove meal plan">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => void remove(key)} aria-label="Remove meal plan">
                     <Trash2 size={12} />
-                  </button>
+                  </Button>
                 )}
               </div>
 
               {fromSheet && !isEditing && (!plan || differs) && (
                 <div className={s.row} role="note" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6, fontSize: 12, color: differs ? 'var(--warn)' : 'var(--fg-dim)' }}>
                   <span>{differs ? 'The call sheet has ' + fromSheet.headcount + ' called; this plan says ' + plan!.headcount + '.' : 'The call sheet has ' + fromSheet.headcount + ' called' + (fromSheet.mealTime ? ', first meal by ' + fromSheet.mealTime + ' (six hours after the ' + fromSheet.generalCall + ' call).' : '.')}</span>
-                  <button type="button" className={cx(s.btn, s.small)} onClick={() => void save(key, { headcount: fromSheet.headcount, mealTime: plan?.mealTime || fromSheet.mealTime, dietary: plan?.dietary ?? '', vendor: plan?.vendor ?? '', notes: plan?.notes ?? '', status: plan?.status ?? 'planned' })}>{plan ? 'Update headcount' : 'Use these'}</button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void save(key, { headcount: fromSheet.headcount, mealTime: plan?.mealTime || fromSheet.mealTime, dietary: plan?.dietary ?? '', vendor: plan?.vendor ?? '', notes: plan?.notes ?? '', status: plan?.status ?? 'planned' })}>{plan ? 'Update headcount' : 'Use these'}</Button>
                 </div>
               )}
 
@@ -142,15 +144,15 @@ export function CateringView() {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
                     <label className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Headcount</span>
-                      <input type="number" min={0} className={s.input} value={draft.headcount} onChange={(e) => setDraft({ ...draft, headcount: Number(e.target.value) || 0 })} />
+                      <Input type="number" min={0} size="sm" value={draft.headcount} onChange={(e) => setDraft({ ...draft, headcount: Number(e.target.value) || 0 })} />
                     </label>
                     <label className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Meal time</span>
-                      <input className={s.input} placeholder="12:30" value={draft.mealTime} onChange={(e) => setDraft({ ...draft, mealTime: e.target.value })} />
+                      <Input size="sm" placeholder="12:30" value={draft.mealTime} onChange={(e) => setDraft({ ...draft, mealTime: e.target.value })} />
                     </label>
                     <label className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Vendor</span>
-                      <input className={s.input} placeholder="Caterer name" value={draft.vendor} onChange={(e) => setDraft({ ...draft, vendor: e.target.value })} />
+                      <Input size="sm" placeholder="Caterer name" value={draft.vendor} onChange={(e) => setDraft({ ...draft, vendor: e.target.value })} />
                     </label>
                     <span className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Status</span>
@@ -161,15 +163,15 @@ export function CateringView() {
                   </div>
                   <label className={s.stack} style={{ gap: 4 }}>
                     <span className={s.hint}>Dietary requirements</span>
-                    <input className={s.input} placeholder="e.g. 2 vegetarian, 1 gluten-free" value={draft.dietary} onChange={(e) => setDraft({ ...draft, dietary: e.target.value })} />
+                    <Input size="sm" placeholder="e.g. 2 vegetarian, 1 gluten-free" value={draft.dietary} onChange={(e) => setDraft({ ...draft, dietary: e.target.value })} />
                   </label>
                   <label className={s.stack} style={{ gap: 4 }}>
                     <span className={s.hint}>Notes</span>
-                    <textarea className={s.textarea} rows={2} placeholder="Menu, allergies, delivery location…" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
+                    <Textarea  rows={2} placeholder="Menu, allergies, delivery location…" value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
                   </label>
                   <div className={s.row} style={{ gap: 8 }}>
-                    <button type="submit" className={s.btnPrimary}>Save</button>
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setEditing(null)}>Cancel</button>
+                    <Button type="submit" variant="primary" size="sm">Save</Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)}>Cancel</Button>
                   </div>
                 </form>
               )}

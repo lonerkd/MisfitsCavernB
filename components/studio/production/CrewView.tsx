@@ -16,7 +16,6 @@ import { describeRange, localToday, upcoming, useProjectAvailability } from '@/l
 import { CrewMemberCard, RecruitModal } from '../CrewBoards';
 import { CreditRequests } from '../CreditRequests';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { crewDoc } from '@/lib/studio/crew-print';
 import { ToolHeader } from '../ToolHeader';
@@ -79,7 +78,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
               project: project.title, accent: project.accent_color, logo: project.logo_url,
               crew: crew.map((m) => ({ name: m.profiles?.username || 'Unknown', role: m.craft || (m.role === 'lead' ? 'Lead' : 'Crew'), status: m.status ?? null, away: canShape ? awayText(m.user_id) : null })),
               generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
-            })} />}{isOwner && <button type="button" className={cx(s.btn, s.small)} onClick={() => setRecruiting(true)}><UserPlus size={12} /> Recruit</button>}</>} />
+            })} />}{isOwner && <Button type="button" variant="quiet" size="sm" onClick={() => setRecruiting(true)}><UserPlus size={12} /> Recruit</Button>}</>} />
         {(openPosts > 0 || candidates > 0) && (
           <p className={s.hint} role="status">
             Staffing: {openPosts} open post{openPosts === 1 ? '' : 's'} · {candidates} candidate{candidates === 1 ? '' : 's'} in play.
@@ -120,7 +119,7 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
           <EmptyState icon={<Users size={26} />} title="No crew yet" subtitle={isOwner ? 'Recruit people from the community, or post roles to Jobs.' : 'The project owner recruits crew.'}
             action={isOwner ? (
               <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <button type="button" className={s.btnPrimary} onClick={() => setRecruiting(true)}><UserPlus size={12} /> Recruit</button>
+                <Button type="button" variant="primary" size="sm" onClick={() => setRecruiting(true)}><UserPlus size={12} /> Recruit</Button>
                 <Link href="/jobs" className={s.btn}><Briefcase size={12} /> Post a role</Link>
               </div>
             ) : undefined} />

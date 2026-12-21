@@ -12,6 +12,9 @@ import { ClaimsFromWraps } from './ClaimsFromWraps';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type Entry = { id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string };
 const STATUSES: Entry['status'][] = ['filed', 'in review', 'paid', 'denied'];
@@ -50,25 +53,25 @@ export function ClaimsView() {
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '1 1 200px' }}>
             <span className={s.label}>Incident</span>
-            <input className={s.input} value={draft.incident} onChange={(e) => setDraft({ ...draft, incident: e.target.value })} placeholder="Camera dropped on location" />
+            <Input size="sm" value={draft.incident} onChange={(e) => setDraft({ ...draft, incident: e.target.value })} placeholder="Camera dropped on location" />
           </label>
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Date</span>
-            <input className={s.input} type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+            <Input size="sm" type="date" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
           </label>
           <label className={s.field} style={{ flex: '1 1 130px' }}>
             <span className={s.label}>Policy</span>
-            <input className={s.input} value={draft.policy} onChange={(e) => setDraft({ ...draft, policy: e.target.value })} placeholder="Equipment" />
+            <Input size="sm" value={draft.policy} onChange={(e) => setDraft({ ...draft, policy: e.target.value })} placeholder="Equipment" />
           </label>
           <label className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>Amount</span>
-            <input className={s.input} value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="2400" />
+            <Input size="sm" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value })} placeholder="2400" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.incident.trim()}><Plus size={12} /> Log claim</button>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.incident.trim()}><Plus size={12} /> Log claim</Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />)}
@@ -83,7 +86,7 @@ export function ClaimsView() {
               {m.amount && <span className={s.tagText}>{m.amount}</span>}
               <SteppedDisc compact label={`Status of ${m.incident}`} value={m.status} disabled={!runsMoney || !canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void setStatus(m.id, st)} />
-              {runsMoney && canWrite && <button className={s.btn} onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></button>}
+              {runsMoney && canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
           </li>

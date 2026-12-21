@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useSettingsList } from './useSettingsList';
 import { todayLocal } from '@/lib/studio/day-path';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export interface OffloadEntry { id: string; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' }
 
@@ -60,7 +61,7 @@ export function OffloadsFromReports({ items, save }: { items: OffloadEntry[]; sa
         <span className={s.hint}>{suggestions.length} card{suggestions.length === 1 ? '' : 's'} not logged yet</span>
       </summary>
       <div className={s.row} style={{ margin: '8px 0' }}>
-        <button type="button" className={s.btnPrimary} disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</button>
+        <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</Button>
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {suggestions.map((c) => (
@@ -69,7 +70,7 @@ export function OffloadsFromReports({ items, save }: { items: OffloadEntry[]; sa
               <div style={{ fontSize: 13, fontWeight: 500 }}>{c.card} {c.camera && <span className={s.hint}>· from {c.camera}</span>}</div>
               <div className={s.hint} style={{ fontSize: 12 }}>Named in {c.reports} camera report{c.reports === 1 ? '' : 's'}.</div>
             </div>
-            <button type="button" className={s.btn} disabled={busy} onClick={() => void add([c])}><Plus size={12} /> Add</button>
+            <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void add([c])}><Plus size={12} /> Add</Button>
           </li>
         ))}
       </ul>

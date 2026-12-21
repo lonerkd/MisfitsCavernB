@@ -10,6 +10,8 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 type GearEntry = { id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned' };
 
@@ -45,19 +47,19 @@ export function GearView() {
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '1 1 200px' }}>
             <span className={s.label}>Item</span>
-            <input className={s.input} value={draft.item} onChange={(e) => setDraft({ ...draft, item: e.target.value })} placeholder="Camera body, light kit…" />
+            <Input size="sm" value={draft.item} onChange={(e) => setDraft({ ...draft, item: e.target.value })} placeholder="Camera body, light kit…" />
           </label>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
             <span className={s.label}>Category</span>
-            <input className={s.input} value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="camera" />
+            <Input size="sm" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} placeholder="camera" />
           </label>
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Owner</span>
-            <input className={s.input} value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} placeholder="Rental house" />
+            <Input size="sm" value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} placeholder="Rental house" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.item.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.item.trim()}>
             <Plus size={12} /> Add
-          </button>
+          </Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -72,9 +74,9 @@ export function GearView() {
               <SteppedDisc compact label={`Status of ${g.item}`} value={g.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(g.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(g.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(g.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
           </li>

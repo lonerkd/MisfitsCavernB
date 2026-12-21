@@ -9,7 +9,7 @@ import type { Lounge } from '@/components/lounge/useLounge';
 export const WELCOME_KEY = 'mc.lounge.welcome';
 
 const mono = { fontFamily: 'var(--mono)', lineHeight: 1.7 } as const;
-const button = { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '7px 16px', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 600, textDecoration: 'none', cursor: 'pointer' } as const;
+const button = { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '6px 16px', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 600, textDecoration: 'none', cursor: 'pointer' } as const;
 
 /** First visit only: where What's new and Learn are. Dismissed for good on this device (a convenience, never the only copy of anything). */
 export function LoungeWelcome() {
@@ -55,11 +55,11 @@ export function PaneEmptyState({ l }: { l: Lounge }) {
     );
   }
   if (kind === 'dm') {
-    return <div style={{ textAlign: 'center', color: 'var(--fg-muted)', marginTop: 100, ...mono, fontSize: 12 }}>Nothing yet. Say hello to @{dmTarget!.name}; messages here are just between you two.</div>;
+    return <div style={{ textAlign: 'center', color: 'var(--fg-muted)', marginTop: 48, ...mono, fontSize: 12 }}>Nothing yet. Say hello to @{dmTarget!.name}; messages here are just between you two.</div>;
   }
   const name = activeChannel!.name;
   return (
-    <div style={{ textAlign: 'center', color: 'var(--fg-muted)', marginTop: 100, ...mono, fontSize: 12 }}>
+    <div style={{ textAlign: 'center', color: 'var(--fg-muted)', marginTop: 48, ...mono, fontSize: 12 }}>
       <p style={{ margin: 0, fontFamily: 'var(--ui)', fontSize: 16, fontWeight: 700, color: 'var(--fg)' }}>Nothing here yet. Say hello.</p>
       {kind === 'channel-readers' ? (
         <p style={{ margin: '8px auto 0', maxWidth: '44ch' }}>Only whoever runs #{name} posts here.</p>
@@ -72,7 +72,7 @@ export function PaneEmptyState({ l }: { l: Lounge }) {
             {activeChannel!.topic ? <>Its topic: “{activeChannel!.topic}”. </> : null}
             You run this channel: pin a message (the pin beside it) to keep call times and decisions at the top, and set who may post.
           </p>
-          <div style={{ marginTop: 14 }}>
+          <div style={{ marginTop: 12 }}>
             <button type="button" onClick={() => setShowManage(true)} style={{ ...button, background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg-strong)' }}>
               <SettingsIcon size={14} aria-hidden /> Manage #{name}
             </button>
