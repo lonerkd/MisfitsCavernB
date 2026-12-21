@@ -127,6 +127,15 @@ describe('next moves', () => {
     expect(close.find((m) => m.id === 'runtime')).toBeUndefined();
   });
 
+  it('with no script, measures the minutes the items declare against the target for each unit', () => {
+    const ctx = { ...EMPTY_CONTEXT, episodes: 2, minutes: 60 };
+    const over = nextMoves(input({ answers: { target_runtime: 22 }, context: ctx }));
+    expect(over.find((m) => m.id === 'runtime')?.title).toBe('2 episodes add up to 60 min — 36% over your 22-minute target each');
+    const close = nextMoves(input({ answers: { target_runtime: 30 }, context: ctx }));
+    expect(close.find((m) => m.id === 'runtime')).toBeUndefined();
+    expect(nextMoves(input({ answers: { target_runtime: 22 }, context: { ...EMPTY_CONTEXT, episodes: 2 } })).find((m) => m.id === 'runtime')).toBeUndefined();
+  });
+
   it('flags a festival short over 40 minutes', () => {
     const m = nextMoves(input({ format: 'Short Film', answers: { goal: ['festivals'], target_runtime: 45 } }));
     expect(m.find((x) => x.id === 'short-length')).toBeDefined();

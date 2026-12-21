@@ -354,6 +354,20 @@ export function nextMoves({ questions, answers, format, phase, context: c, scrip
       });
     }
   }
+  // Slice 5: a project with no measured script (a podcast, an anime series, a game) is measured in what it keeps: the minutes its
+  // items declare, against the target for each episode or cut (or for the whole thing when it keeps neither).
+  if (target && !(script && script.pages >= 1) && c.minutes > 0) {
+    const each = c.episodes || c.cuts || 1;
+    const ratio = c.minutes / (target * each);
+    if (ratio > 1.15 || ratio < 0.85) {
+      moves.push({
+        id: 'runtime', kind: 'warn',
+        title: `${plural(each, c.episodes ? 'episode' : c.cuts ? 'cut' : 'piece')} add up to ${Math.round(c.minutes)} min — ${pct(ratio)}% ${ratio > 1 ? 'over' : 'under'} your ${target}-minute target${each > 1 ? ' each' : ''}`,
+        detail: 'Counted from the minutes you gave each one. Change them, or change the target in the brief.',
+        weight: now <= at('pre-production') ? 50 : 25,
+      });
+    }
+  }
   if (goals.includes('festivals') && format === 'Short Film') {
     const length = target ?? (script ? minutes(script.runtimeSeconds) : 0);
     if (length > 40) {
