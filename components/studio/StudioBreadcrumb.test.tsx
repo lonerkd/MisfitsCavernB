@@ -15,7 +15,7 @@ describe('StudioBreadcrumb', () => {
     const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(nav.textContent).toBe('StudioNight MarketPrepSchedule');
     expect(screen.getByRole('link', { name: 'Night Market' }).getAttribute('href')).toBe('/projects/p1');
-    fireEvent.click(screen.getByRole('button', { name: 'Prep' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Prep' }));
     expect(onSection).toHaveBeenCalledWith('prep');
   });
 
