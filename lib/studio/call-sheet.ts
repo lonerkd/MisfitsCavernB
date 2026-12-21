@@ -143,3 +143,10 @@ export function issuedCallFor(snap: CallSheetSnapshot, target: IssuedCallTarget)
 }
 
 export const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
+
+/** How many days are issued, still draft, or changed since they were sent. */
+export function issueTally(states: IssueState[]): { issued: number; draft: number; changed: number } {
+  const t = { issued: 0, draft: 0, changed: 0 };
+  for (const st of states) t[st.status]++;
+  return t;
+}

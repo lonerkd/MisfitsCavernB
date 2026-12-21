@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { callFor, changesBetween, issuedCallFor, issueState, sameSnapshot, snapshotOf, toSnapshot } from './call-sheet';
+import { callFor, changesBetween, issuedCallFor, issueState, issueTally, sameSnapshot, snapshotOf, toSnapshot } from './call-sheet';
 
 const sheet = {
   shoot_date: '2026-11-03', general_call: '06:00:00', shooting_call: null, estimated_wrap: null,
@@ -78,5 +78,13 @@ describe('issuedCallFor (one target’s issued call, for the text-it body)', () 
   it('falls back to the name filing on a sheet issued before cast_by_id', () => {
     const snap = { ...base, cast_calls: { MAYA: { call_time: '07:00:00', remarks: null } } };
     expect(issuedCallFor(snap, { character_id: 'c1', character_name: 'MAYA' })).toEqual({ call_time: '07:00:00', remarks: null });
+  });
+});
+
+describe('issueTally', () => {
+  it('counts issued, draft and changed days', () => {
+    expect(issueTally([{ status: 'draft' }, { status: 'issued', version: 1 }, { status: 'issued', version: 2 }, { status: 'changed', version: 1, changes: ['call'] }]))
+      .toEqual({ issued: 2, draft: 1, changed: 1 });
+    expect(issueTally([])).toEqual({ issued: 0, draft: 0, changed: 0 });
   });
 });
