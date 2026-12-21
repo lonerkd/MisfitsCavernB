@@ -25,6 +25,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { Select } from '@/components/ui/Select';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -124,16 +125,16 @@ export default function AdminFormatsPage() {
 
       <form onSubmit={(e) => { e.preventDefault(); void save(); }} aria-label={editing ? `Edit ${editing}` : 'Add a format'} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', marginBottom: 32 }}>
         <label style={label}>Name
-          <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} readOnly={!!editing} title={editing ? 'Projects point at the name, so it stays' : undefined} style={field} />
+          <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} readOnly={!!editing} title={editing ? 'Projects point at the name, so it stays' : undefined} size="sm" />
         </label>
         <label style={label}>One line
           <input value={draft.blurb} onChange={(e) => setDraft({ ...draft, blurb: e.target.value })} maxLength={140} style={{ ...field, minWidth: 240 }} />
         </label>
         <label style={label}>Icon
-          <select value={draft.icon} onChange={(e) => setDraft({ ...draft, icon: e.target.value as FormatInput['icon'] })} style={field}>{FORMAT_ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</select>
+          <Select value={draft.icon} onChange={(e) => setDraft({ ...draft, icon: e.target.value as FormatInput['icon'] })} size="sm">{FORMAT_ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</Select>
         </label>
         <label style={label}>Script format
-          <select value={draft.script_format} onChange={(e) => setDraft({ ...draft, script_format: e.target.value as FormatInput['script_format'] })} style={field}>{FORMAT_SCRIPTS.map((i) => <option key={i} value={i}>{i}</option>)}</select>
+          <Select value={draft.script_format} onChange={(e) => setDraft({ ...draft, script_format: e.target.value as FormatInput['script_format'] })} size="sm">{FORMAT_SCRIPTS.map((i) => <option key={i} value={i}>{i}</option>)}</Select>
         </label>
         <fieldset style={{ border: 'none', margin: 0, padding: 0, display: 'flex', gap: 10, alignItems: 'center', fontSize: 13 }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>Skips</legend>
@@ -161,7 +162,7 @@ export default function AdminFormatsPage() {
         </fieldset>
         <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>Milestones that do not apply to this pack</legend>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13 }}>
             {PACK_MILESTONES.map((m) => (
               <DiscSwitch key={m.id} compact hideState label={m.label} text={m.label} on={(draft.skip_milestones ?? []).includes(m.id)}
                 onChange={() => setDraft({ ...draft, skip_milestones: (draft.skip_milestones ?? []).includes(m.id) ? (draft.skip_milestones ?? []).filter((x) => x !== m.id) : [...(draft.skip_milestones ?? []), m.id] })} />
@@ -170,7 +171,7 @@ export default function AdminFormatsPage() {
         </fieldset>
         <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>The Studio layers this pack takes (a project can add a film pack as a companion to get the set tools){pickedTools.length > 0 ? '. Tools are chosen one by one below, so the layers do not decide them' : ''}</legend>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13 }}>
             {PACK_LAYERS.map((l) => (
               <DiscSwitch key={l} compact hideState label={`Layer: ${l}`} text={LAYER_TEXT[l]} on={layers.includes(l)} disabled={l === 'core' || pickedTools.length > 0} onChange={() => toggleLayer(l)} />
             ))}
@@ -191,7 +192,7 @@ export default function AdminFormatsPage() {
           {pickedTools.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
               {STUDIO_SECTION_IDS.filter((id) => TOOLS.some((t) => t.section === id)).map((id) => (
-                <div key={id} role="group" aria-label={`${STUDIO_SECTION_LABELS[id]} tools`} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: 13, alignItems: 'center' }}>
+                <div key={id} role="group" aria-label={`${STUDIO_SECTION_LABELS[id]} tools`} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13, alignItems: 'center' }}>
                   <span style={{ minWidth: 70, color: 'var(--fg-muted)', fontSize: 12 }}>{STUDIO_SECTION_LABELS[id]}</span>
                   {TOOLS.filter((t) => t.section === id).map((t) => (
                     <DiscSwitch key={t.key} compact hideState label={`Show ${t.label}`} text={t.label} on={shapeShows(shapeNow, t.key)} onChange={() => toggleTool(t.key)} />

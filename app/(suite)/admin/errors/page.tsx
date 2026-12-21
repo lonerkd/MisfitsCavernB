@@ -60,14 +60,14 @@ export default function AdminErrorsPage() {
 
   return (
     <>
-      <p style={{ color: 'var(--fg-muted)', margin: '0 0 18px', maxWidth: '60ch' }}>
+      <p style={{ color: 'var(--fg-muted)', margin: '0 0 16px', maxWidth: '60ch' }}>
         Crashes and uncaught errors people hit, reported by the app itself. Grouped by message and page; kept 30 days.
       </p>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap' }}>
         <div role="group" aria-label="Period" style={{ display: 'flex', gap: 6 }}>
           {([1, 7, 30] as Range[]).map((d) => (
             <button key={d} type="button" aria-pressed={range === d} onClick={() => setRange(d)}
-              style={{ ...mono, minHeight: 36, padding: '6px 14px', borderRadius: 8, cursor: 'pointer', border: `1px solid ${range === d ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.12)'}`, background: range === d ? 'var(--accent-dim)' : 'transparent', color: range === d ? 'var(--fg)' : 'var(--fg-muted)' }}>
+              style={{ ...mono, minHeight: 36, padding: '6px 12px', borderRadius: 8, cursor: 'pointer', border: `1px solid ${range === d ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.12)'}`, background: range === d ? 'var(--accent-dim)' : 'transparent', color: range === d ? 'var(--fg)' : 'var(--fg-muted)' }}>
               {d === 1 ? 'Last day' : `Last ${d} days`}
             </button>
           ))}
@@ -88,7 +88,7 @@ export default function AdminErrorsPage() {
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }} aria-label="Errors">
         {groups.map((g) => (
-          <li key={g.key} style={{ border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 14, padding: '14px 16px', background: 'var(--sunken)' }}>
+          <li key={g.key} style={{ border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 14, padding: '12px 16px', background: 'var(--sunken)' }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
               <span style={{ ...mono, minWidth: 44, textAlign: 'center', padding: '4px 8px', borderRadius: 8, background: 'var(--fill)', color: 'var(--fg-strong)' }} aria-label={`${g.count} reports`}>×{g.count}</span>
               <div style={{ flex: 1, minWidth: 0 }}>

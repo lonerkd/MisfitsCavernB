@@ -10,6 +10,9 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 
 const RULE_KINDS = [
   ['must_include', 'Must include'],
@@ -96,21 +99,21 @@ export function BrandKitPanel() {
           <strong className={s.hint}>Add a reference</strong>
           <div className={s.linkBox}>
             <label className={s.srOnly} htmlFor="ad-reference-kind">Reference type</label>
-            <select id="ad-reference-kind" className={s.input} value={referenceKind} onChange={(event) => setReferenceKind(event.target.value as typeof referenceKind)}>
+            <Select id="ad-reference-kind" size="sm" value={referenceKind} onChange={(event) => setReferenceKind(event.target.value as typeof referenceKind)}>
               <option value="brief">Client brief</option>
               <option value="brand_guidelines">Brand guidelines</option>
-            </select>
+            </Select>
             <label className={s.srOnly} htmlFor="ad-reference-title">Reference title</label>
-            <input id="ad-reference-title" className={s.input} placeholder="Reference title" maxLength={160} value={referenceTitle} onChange={(event) => setReferenceTitle(event.target.value)} />
+            <Input id="ad-reference-title" size="sm" placeholder="Reference title" maxLength={160} value={referenceTitle} onChange={(event) => setReferenceTitle(event.target.value)} />
           </div>
           <label className={s.srOnly} htmlFor="ad-reference-content">Reference content</label>
           <textarea id="ad-reference-content" className={s.input} placeholder="Write the approved brief or brand guidance…" maxLength={20000} rows={4} value={referenceContent} onChange={(event) => setReferenceContent(event.target.value)} />
-          <button type="submit" className={s.btn} disabled={busy || !referenceTitle.trim() || !referenceContent.trim()}>Save draft reference</button>
+          <Button type="submit" variant="quiet" size="sm" disabled={busy || !referenceTitle.trim() || !referenceContent.trim()}>Save draft reference</Button>
         </form>
       )}
 
       {references.data && references.data.length > 0 && (
-        <div className={s.stack} style={{ gap: 8, marginTop: 14 }}>
+        <div className={s.stack} style={{ gap: 8, marginTop: 12 }}>
           {references.data.map((reference) => (
             <div key={reference.id} className={s.publishRow} style={{ alignItems: 'flex-start' }}>
               <div style={{ minWidth: 0, flex: 1 }}>
@@ -120,8 +123,8 @@ export function BrandKitPanel() {
               </div>
               {canManage && reference.status === 'draft' && (
                 <div style={{ display: 'flex', gap: 6 }}>
-                  <button type="button" className={s.btnPrimary} disabled={busy} onClick={() => void approve(reference.id)}>Approve</button>
-                  <button type="button" className={s.btn} onClick={() => void removeReference(reference.id)}>Remove</button>
+                  <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void approve(reference.id)}>Approve</Button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void removeReference(reference.id)}>Remove</Button>
                 </div>
               )}
             </div>
@@ -129,22 +132,22 @@ export function BrandKitPanel() {
         </div>
       )}
 
-      <div style={{ height: 1, background: 'var(--fill-strong)', margin: '18px 0' }} />
+      <div style={{ height: 1, background: 'var(--fill-strong)', margin: '16px 0' }} />
       <strong className={s.hint}>Rules checked on each piece</strong>
       {canManage && (
         <form onSubmit={(event) => void addRule(event)} className={s.stack} style={{ gap: 8, marginTop: 8 }}>
           <div className={s.linkBox}>
             <label className={s.srOnly} htmlFor="ad-rule-kind">Rule type</label>
-            <select id="ad-rule-kind" className={s.input} value={ruleKind} onChange={(event) => setRuleKind(event.target.value as typeof ruleKind)}>
+            <Select id="ad-rule-kind" size="sm" value={ruleKind} onChange={(event) => setRuleKind(event.target.value as typeof ruleKind)}>
               {RULE_KINDS.map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
-            </select>
+            </Select>
             <SteppedDisc compact label="Severity" value={ruleSeverity}
               options={[{ value: 'note', label: 'Note' }, { value: 'warning', label: 'Warning' }, { value: 'blocker', label: 'Must fix' }] as const}
               onChange={(sv) => setRuleSeverity(sv)} />
           </div>
           <label className={s.srOnly} htmlFor="ad-rule-text">Brand rule</label>
-          <input id="ad-rule-text" className={s.input} placeholder="Required phrase, restricted phrase or tone note" maxLength={500} value={ruleText} onChange={(event) => setRuleText(event.target.value)} />
-          <button type="submit" className={s.btn} disabled={busy || !ruleText.trim()}>Add rule</button>
+          <Input id="ad-rule-text" size="sm" placeholder="Required phrase, restricted phrase or tone note" maxLength={500} value={ruleText} onChange={(event) => setRuleText(event.target.value)} />
+          <Button type="submit" variant="quiet" size="sm" disabled={busy || !ruleText.trim()}>Add rule</Button>
         </form>
       )}
 
@@ -156,7 +159,7 @@ export function BrandKitPanel() {
                 <div className={s.cardTitle}>{rule.text}</div>
                 <div className={s.hint}>{rule.kind.replace(/_/g, ' ')} · {rule.severity}</div>
               </div>
-              {canManage && <button type="button" className={s.btn} onClick={() => void removeRule(rule.id)}>Remove</button>}
+              {canManage && <Button type="button" variant="quiet" size="sm" onClick={() => void removeRule(rule.id)}>Remove</Button>}
             </div>
           ))}
         </div>

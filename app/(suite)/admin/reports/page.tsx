@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { Input } from '@/components/ui/Input';
 
 const TABS: { id: ReportStatus; label: string }[] = [{ id: 'open', label: 'Open' }, { id: 'resolved', label: 'Resolved' }, { id: 'dismissed', label: 'Dismissed' }];
 const MUTED = { margin: 0, color: 'var(--fg-muted)', fontSize: 13 } as const;
@@ -130,7 +131,7 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
   };
 
   return (
-    <li style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <li style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'baseline', fontSize: 13, color: 'var(--fg-muted)' }}>
         <strong style={{ color: 'var(--fg)', textTransform: 'capitalize' }}>{KIND_NOUN[r.kind]}</strong>
         <span>reported by {r.reporter?.username ?? 'someone'}</span>
@@ -151,8 +152,8 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
       {open && (
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>
           Reason (needed to hide or suspend; kept in the audit log, and a hidden job, piece or media item shows it to its owner)
-          <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} disabled={busy}
-            style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: 'transparent', color: 'var(--fg)', fontSize: 14 }} />
+          <Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} disabled={busy}
+            size="sm" />
         </label>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -181,7 +182,7 @@ export default function AdminReportsPage() {
       <div role="tablist" aria-label="Report status" style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)}
-            style={{ padding: '6px 14px', borderRadius: 9999, cursor: 'pointer', fontSize: 13, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', color: 'var(--fg)' }}>{t.label}</button>
+            style={{ padding: '6px 12px', borderRadius: 9999, cursor: 'pointer', fontSize: 13, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', color: 'var(--fg)' }}>{t.label}</button>
         ))}
       </div>
 

@@ -114,7 +114,7 @@ export default function ResetPasswordPage() {
           </p>
         </div>
 
-        <div style={{ background: 'var(--glass)', border: '1px solid var(--hairline)', backdropFilter: 'var(--blur-md)', padding: '40px 36px', borderRadius: 'var(--radius-sm)' }}>
+        <div style={{ background: 'var(--glass)', border: '1px solid var(--hairline)', backdropFilter: 'var(--blur-md)', padding: '40px 32px', borderRadius: 'var(--radius-sm)' }}>
           {phase === 'checking' && (
             <p role="status" style={{ margin: 0, textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
               CHECKING YOUR LINK…
@@ -137,7 +137,7 @@ export default function ResetPasswordPage() {
               <Input name="password" label="New password" type="password" autoComplete="new-password" />
               <Input name="confirm" label="Confirm new password" type="password" autoComplete="new-password" />
               {error && (
-                <div role="alert" style={{ padding: '10px 14px', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.2)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', marginBottom: 20, letterSpacing: 'var(--caps-track)' }}>
+                <div role="alert" style={{ padding: '10px 12px', background: 'rgba(var(--accent-rgb), 0.08)', border: '1px solid rgba(var(--accent-rgb), 0.2)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', marginBottom: 20, letterSpacing: 'var(--caps-track)' }}>
                   {error}
                 </div>
               )}

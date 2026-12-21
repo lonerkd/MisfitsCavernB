@@ -114,7 +114,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
           This link may have expired, or the author has turned off public sharing.
         </p>
         <Link href="/" style={{
-          marginTop: 8, padding: '10px 28px', border: '1px solid rgba(var(--ink-rgb), 0.15)', color: 'var(--fg)',
+          marginTop: 8, padding: '10px 24px', border: '1px solid rgba(var(--ink-rgb), 0.15)', color: 'var(--fg)',
           fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textDecoration: 'none',
         }}>
           BACK TO HOME
@@ -149,7 +149,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
       <div style={{ maxWidth: 'var(--w-reading)', margin: '40px auto 80px', padding: '0 16px' }}>
         <div style={{
           background: 'var(--page-bg)', color: 'var(--page-ink)',
-          padding: 'clamp(32px, 6vw, 72px) clamp(24px, 6vw, 64px)',
+          padding: 'clamp(32px, 6vw, 48px) clamp(24px, 6vw, 48px)',
           boxShadow: '0 24px 60px rgba(var(--scrim-rgb), 0.4)',
           borderRadius: 4,
         }}>
@@ -163,7 +163,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
         </div>
       </div>
 
-      <footer style={{ textAlign: 'center', paddingBottom: 28 }}>
+      <footer style={{ textAlign: 'center', paddingBottom: 24 }}>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
           POWERED BY{' '}
           <Link href="/auth" style={{ color: 'rgba(var(--ink-rgb), 0.6)', textDecoration: 'none', borderBottom: '1px solid rgba(var(--ink-rgb), 0.2)' }}>

@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
+import { Select } from '@/components/ui/Select';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -121,7 +122,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
               <input value={hint} onChange={(e) => setHint(e.target.value)} maxLength={300} style={{ ...field, minWidth: 260 }} />
             </label>
             <label style={labelStyle}>Phase
-              <select value={phase} onChange={(e) => setPhase(e.target.value)} style={field}>{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+              <Select value={phase} onChange={(e) => setPhase(e.target.value)} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
             </label>
           </div>
 

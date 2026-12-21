@@ -5,7 +5,7 @@ import React, {  } from 'react';
 export function ScriptOSPreview({ lines, caption }: { lines?: string[]; caption: string }) {
   if (lines && lines.length > 0) {
     return (
-      <div className="screenplay-preview" style={{ padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 260, overflow: 'hidden' }}>
+      <div className="screenplay-preview" style={{ padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 260, overflow: 'hidden' }}>
         {lines.slice(0, 9).map((l, i) => {
           const t = l.trim();
           if (!t) return <div key={i} style={{ height: 3 }} />;
@@ -33,7 +33,7 @@ export function ScriptOSPreview({ lines, caption }: { lines?: string[]; caption:
   // No script to show (signed out, or nothing written yet): the shape of a
   // screenplay page, not invented words.
   return (
-    <div style={{ padding: '22px 16px', display: 'flex', flexDirection: 'column', gap: 7 }} aria-hidden>
+    <div style={{ padding: '20px 16px', display: 'flex', flexDirection: 'column', gap: 6 }} aria-hidden>
       {[['52%', 0, 'var(--accent)'], ['92%', 0], ['78%', 0], [0], ['22%', '38%'], ['52%', '20%'], ['40%', '20%'], [0], ['46%', 0, 'var(--accent)'], ['88%', 0]].map(([w, ml, c], i) => (
         w ? <div key={i} style={{ height: 5, width: w as string, marginLeft: ml as string, borderRadius: 4, background: (c as string) ?? 'rgba(var(--ink-rgb), 0.08)', opacity: c ? 0.45 : 1 }} />
           : <div key={i} style={{ height: 4 }} />
@@ -50,7 +50,7 @@ function PreviewCaption({ children }: { children: React.ReactNode }) {
 export function StudioPreview({ items, caption }: { items: { label: string; color: string }[]; caption: string }) {
   if (!items.length) {
     return (
-      <div style={{ padding: '16px 14px' }} aria-hidden>
+      <div style={{ padding: '16px 12px' }} aria-hidden>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {['#818cf8', '#10b981', '#e8431a', '#f59e0b'].map((c) => (
             <div key={c} style={{ height: 34, borderRadius: 8, border: '1px dashed rgba(var(--ink-rgb), 0.08)', display: 'flex', alignItems: 'center', padding: '0 12px', gap: 8 }}>
@@ -64,7 +64,7 @@ export function StudioPreview({ items, caption }: { items: { label: string; colo
     );
   }
   return (
-    <div style={{ padding: '16px 14px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+    <div style={{ padding: '16px 12px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
       {items.map((item, i) => (
         <div key={i} style={{
           background: 'rgba(var(--ink-rgb), 0.03)',
@@ -100,7 +100,7 @@ export function StudioPreview({ items, caption }: { items: { label: string; colo
 export function LoungePreview({ messages, caption }: { messages: { from: string; text: string; mine: boolean }[]; caption: string }) {
   if (!messages.length) {
     return (
-      <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 10 }} aria-hidden>
+      <div style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 10 }} aria-hidden>
         {[['58%', false], ['44%', true], ['66%', false]].map(([w, mine], i) => (
           <div key={i} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', width: w as string, height: 24, borderRadius: mine ? '12px 12px 3px 12px' : '12px 12px 12px 3px', border: `1px dashed ${mine ? 'rgba(var(--accent-rgb), 0.25)' : 'rgba(var(--ink-rgb), 0.08)'}` }} />
         ))}
@@ -109,7 +109,7 @@ export function LoungePreview({ messages, caption }: { messages: { from: string;
     );
   }
   return (
-    <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div style={{ padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 10 }}>
       {messages.map((m, i) => (
         <div key={i} style={{
           display: 'flex',
@@ -117,13 +117,13 @@ export function LoungePreview({ messages, caption }: { messages: { from: string;
           alignItems: m.mine ? 'flex-end' : 'flex-start',
         }}>
           {!m.mine && (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)', letterSpacing: 'var(--caps-track)', marginBottom: 3 }}>{m.from}</span>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)', letterSpacing: 'var(--caps-track)', marginBottom: 2 }}>{m.from}</span>
           )}
           <div style={{
             background: m.mine ? 'rgba(var(--accent-rgb), 0.15)' : 'rgba(var(--ink-rgb), 0.05)',
             border: `1px solid ${m.mine ? 'rgba(var(--accent-rgb), 0.2)' : 'rgba(var(--ink-rgb), 0.07)'}`,
             borderRadius: m.mine ? '12px 12px 3px 12px' : '12px 12px 12px 3px',
-            padding: '7px 12px',
+            padding: '6px 12px',
             maxWidth: '80%',
           }}>
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'rgba(var(--fg-rgb), 0.75)' }}>{m.text}</span>
@@ -137,7 +137,7 @@ export function LoungePreview({ messages, caption }: { messages: { from: string;
 export function PortfolioPreview({ works }: { works: Array<{ title: string; year: number | null; category: string | null; accent: string | null }> }) {
   if (works.length) {
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${works.length}, minmax(0, 1fr))`, gap: 10, padding: 14, minHeight: 140 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(${works.length}, minmax(0, 1fr))`, gap: 10, padding: 12, minHeight: 140 }}>
         {works.map((w, i) => (
           <div key={i} style={{ position: 'relative', borderRadius: 8, overflow: 'hidden', minHeight: 120, background: `linear-gradient(160deg, #0d0d0f 0%, ${w.accent || '#1a1008'} 160%)`, border: '1px solid var(--hairline)' }}>
             <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}>

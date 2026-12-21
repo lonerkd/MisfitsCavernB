@@ -19,6 +19,8 @@ import { SEVERITY_LABEL } from '@/lib/hub/status';
 import { listConsentingProjects } from '@/lib/hub/caseStudies';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, width: '100%' };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -98,13 +100,13 @@ export default function AdminHubPage() {
       {editing && (
         <form onSubmit={(e) => { e.preventDefault(); void save(); }} aria-label={editing === 'new' ? 'New post' : 'Edit post'} style={{ display: 'grid', gap: 12, margin: '20px 0 32px', padding: 16, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.12)' }}>
           <label style={label}>Title
-            <input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={200} style={field} required />
+            <Input value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} maxLength={200} size="sm" required />
           </label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
             <label style={{ ...label, flex: '1 1 160px' }}>Section
-              <select value={draft.kind} onChange={(e) => { const kind = e.target.value as HubPostInput['kind']; setDraft({ ...draft, kind, severity: kind === 'incident' ? draft.severity ?? 'minor' : null, project_id: kind === 'case_study' ? draft.project_id ?? null : null }); }} style={field}>
+              <Select value={draft.kind} onChange={(e) => { const kind = e.target.value as HubPostInput['kind']; setDraft({ ...draft, kind, severity: kind === 'incident' ? draft.severity ?? 'minor' : null, project_id: kind === 'case_study' ? draft.project_id ?? null : null }); }} size="sm">
                 {HUB_KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
-              </select>
+              </Select>
             </label>
             {draft.kind === 'incident' && (
               <span style={{ ...label, flex: '1 1 140px' }}>Severity
@@ -115,19 +117,19 @@ export default function AdminHubPage() {
             )}
             {draft.kind === 'case_study' && (
               <label style={{ ...label, flex: '2 1 240px' }}>Production (only owners who agreed)
-                <select value={draft.project_id ?? ''} onChange={(e) => setDraft({ ...draft, project_id: e.target.value || null })} style={field}>
+                <Select value={draft.project_id ?? ''} onChange={(e) => setDraft({ ...draft, project_id: e.target.value || null })} size="sm">
                   <option value="">None</option>
                   {(productions.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-                </select>
+                </Select>
               </label>
             )}
             <label style={{ ...label, flex: '1 1 160px' }}>Audience
-              <select value={draft.audience} onChange={(e) => setDraft({ ...draft, audience: e.target.value as HubPostInput['audience'] })} style={field}>
+              <Select value={draft.audience} onChange={(e) => setDraft({ ...draft, audience: e.target.value as HubPostInput['audience'] })} size="sm">
                 {HUB_AUDIENCES.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
-              </select>
+              </Select>
             </label>
             <label style={{ ...label, flex: '2 1 240px' }}>Cover image (https link, optional)
-              <input value={draft.cover_url ?? ''} onChange={(e) => setDraft({ ...draft, cover_url: e.target.value })} placeholder="https://…" style={field} />
+              <Input value={draft.cover_url ?? ''} onChange={(e) => setDraft({ ...draft, cover_url: e.target.value })} placeholder="https://…" size="sm" />
             </label>
           </div>
           <div style={{ display: 'flex', gap: 8, fontSize: 13 }}>

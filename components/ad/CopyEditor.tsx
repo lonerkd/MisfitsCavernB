@@ -107,14 +107,14 @@ export function CopyEditor({ projectId, scriptId, content, onChange }: {
         </p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
         {renderField('VISUAL')}
         <div style={{ display: 'grid', gap: 12 }}>
           {renderField('VO')}
           {renderField('SFX')}
         </div>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
         {renderField('HEADLINE')}
         {renderField('BODY')}
         {renderField('CTA')}
