@@ -7,6 +7,7 @@ import { ReadOnlyNote } from './ReadOnlyNote';
 import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
 import { linkedName } from '@/lib/studio/record-links';
 import { sceneChip } from '@/lib/studio/record-links';
+import EmptyState from '@/components/ui/EmptyState';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -78,6 +79,7 @@ export function StillsView() {
           </li>
         ))}
       </ul>
+      {items.length === 0 && <EmptyState icon={null} title="No stills logged yet" subtitle="Log who shot what and where the files are, so the marketing set can be found." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
     </div>
   );
