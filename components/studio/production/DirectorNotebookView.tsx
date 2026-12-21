@@ -48,6 +48,7 @@ export function DirectorNotebookView() {
       <ToolHeader icon={<Clapperboard size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.director} title="Director notebook" purpose="The director’s notes, by scene." summary={<>{items.length} notes</>} actions={<><Input
           size="sm"
           style={{ width: 180, fontSize: 12 }}
+          aria-label="Filter director notes by scene or title"
           placeholder="Filter by scene/title…"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
