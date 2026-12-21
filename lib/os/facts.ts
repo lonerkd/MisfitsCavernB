@@ -20,6 +20,7 @@
 
 import { supabase } from '@/lib/supabase/client';
 import { EMPTY_CONTEXT, type Answers, type BriefValue, type ProjectContext } from '@/lib/brief/core';
+import { unitFacts } from './unit-facts';
 import { applyRuleRows } from './rules/live';
 
 /** Announced after any brief answer changes, so every open view re-reads. */
@@ -148,7 +149,21 @@ async function readStateApart(projectId: string): Promise<ProjectState | null> {
 /** What the suite knows of the project for the Brief (public.project_context), from the one state read. */
 export async function readContext(projectId: string, opts: ReadOptions = {}): Promise<ProjectContext> {
   const state = await readState(projectId, opts);
-  return state?.context ?? EMPTY_CONTEXT;
+  if (!state) return EMPTY_CONTEXT;
+  return { ...state.context, ...(await readUnitFacts(projectId, opts)) };
+}
+
+/** The things the project keeps, measured in the format's own unit (lib/os/unit-facts). A failed read adds nothing. */
+async function readUnitFacts(projectId: string, opts: ReadOptions): Promise<Partial<ProjectContext>> {
+  try {
+    return await shared(`${projectId}|unit-facts`, async () => {
+      const { data, error } = await supabase.from('project_items').select('kind, fields').eq('project_id', projectId);
+      if (error) throw new Error(error.message);
+      return unitFacts((data ?? []) as Array<{ kind: string; fields: unknown }>);
+    }, !!opts.fresh);
+  } catch {
+    return {};
+  }
 }
 
 /** The project's brief answers (public.project_brief), from the one state read. */

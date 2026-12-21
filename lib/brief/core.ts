@@ -157,11 +157,18 @@ export interface ProjectContext {
   breakdown: Record<string, { label: string; n: number }>;
   channels: string[];
   budget: number;
+  /** The things the project keeps, measured in the format's own unit (lib/os/unit-facts). */
+  units: number;
+  episodes: number;
+  cuts: number;
+  words: number;
+  minutes: number;
 }
 
 export const EMPTY_CONTEXT: ProjectContext = {
   scenes: 0, exteriors: 0, night_exteriors: 0, locations: 0, scenes_with_refs: 0, shoot_days: 0,
   characters: 0, cast: 0, crafts: [], crew: 0, viewers: 0, breakdown: {}, channels: [], budget: 0,
+  units: 0, episodes: 0, cuts: 0, words: 0, minutes: 0,
 };
 
 /** The project's main script, measured (lib/scriptos/timing). */
@@ -182,7 +189,7 @@ export function chosen(value: BriefValue | undefined): string[] {
 
 /** Whether a question applies to this project (its format, earlier answers). */
 /** The numbers of a project a question can depend on (Slice 5: project-property conditions). */
-export const FACT_KEYS = ['scenes', 'exteriors', 'night_exteriors', 'locations', 'scenes_with_refs', 'shoot_days', 'characters', 'cast', 'crew', 'viewers', 'budget'] as const;
+export const FACT_KEYS = ['scenes', 'exteriors', 'night_exteriors', 'locations', 'scenes_with_refs', 'shoot_days', 'characters', 'cast', 'crew', 'viewers', 'budget', 'units', 'episodes', 'cuts', 'words', 'minutes'] as const;
 
 export function isAsked(q: BriefQuestion, answers: Answers, format: string | null, lens: string | null = null, context: ProjectContext | null = null): boolean {
   const w = q.ask_when ?? {};

@@ -3,9 +3,9 @@
   "routes": {
     "/editor": 630,
     "/projects/[id]": 571,
-    "/studio": 487,
+    "/studio": 490,
     "/lounge": 461,
-    "/welcome": 436,
+    "/welcome": 439,
     "/projects": 425,
     "/call/[id]": 430,
     "/jobs/[id]": 390,

@@ -123,6 +123,11 @@ export const FACT_SOURCES: {
     breakdown: context('person', 'Breakdown elements per category'),
     channels: context('person', 'The project’s Lounge channels'),
     budget: context('person', 'The budget lines’ total'),
+    units: context('person', 'Everything the project keeps as items (read from the items, in the format’s own unit)'),
+    episodes: context('person', 'Items of kind episode (read from the items)'),
+    cuts: context('person', 'Items of kind cut (read from the items)'),
+    words: context('person', 'The words fields of the items, summed (read from the items)'),
+    minutes: context('person', 'The minutes fields of the items, summed (minutes, runtime_minutes, par_minutes; read from the items)'),
   },
   // The film graph's own rows, counted by project_state (`shoot_days` here are the rows of the shoot-day table, not the call sheets
   // that `signals.shoot_days` and `context.shoot_days` count: the two can differ by design).
