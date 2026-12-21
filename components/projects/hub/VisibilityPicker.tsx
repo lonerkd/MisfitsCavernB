@@ -27,7 +27,7 @@ export function VisibilityPicker({
         style={{
           fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)',
           background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--line)',
-          borderRadius: 8, padding: '5px 8px', cursor: 'pointer', outline: 'none', maxWidth: '100%',
+          borderRadius: 8, padding: '4px 8px', cursor: 'pointer', outline: 'none', maxWidth: '100%',
         }}
       >
         {PROJECT_VISIBILITY.map(v => (
@@ -41,7 +41,7 @@ export function VisibilityPicker({
           style={{
             fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--jobs-text)',
             background: 'color-mix(in srgb, var(--jobs-color) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--jobs-color) 30%, transparent)',
-            borderRadius: 8, padding: '5px 10px', cursor: 'pointer', whiteSpace: 'nowrap',
+            borderRadius: 8, padding: '4px 10px', cursor: 'pointer', whiteSpace: 'nowrap',
           }}
         >Copy link</button>
       )}

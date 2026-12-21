@@ -10,6 +10,7 @@ import { Modal } from '@/components/studio/ui';
 import s from '@/components/studio/studio.module.css';
 import type { Phase } from '@/lib/os/phases';
 import { defaultAction, summarize, toDecisions, type GateAction, type GateDecision, type GateItem } from '@/lib/studio/gate';
+import { Button } from '@/components/ui/Button';
 
 export function PhaseGate({ fromPhase, fromLabel, toLabel, items, busy, onCancel, onPass }: {
   fromPhase: Phase;
@@ -30,15 +31,15 @@ export function PhaseGate({ fromPhase, fromLabel, toLabel, items, busy, onCancel
     <Modal
       title={`Leaving ${fromLabel}`}
       onClose={onCancel}
-      actions={<button type="button" className={s.btnPrimary} disabled={busy} onClick={() => onPass(decisions)} data-autofocus>Move to {toLabel}</button>}
+      actions={<Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => onPass(decisions)} data-autofocus>Move to {toLabel}</Button>}
     >
       <p className={s.hint}>
         For each item in the library, carry it into {toLabel} or archive it. Archived items are kept — hidden from the library until you show them, and taken off your share link — and you can restore any of them.
         {defaultAction(fromPhase) === 'archive' ? ` This is real work, so everything starts archived; carry what is still needed.` : ''}
       </p>
       <div className={s.toolbar} style={{ marginBottom: 8 }}>
-        <button type="button" className={s.btn} onClick={() => setAll('carry')}>Carry all</button>
-        <button type="button" className={s.btn} onClick={() => setAll('archive')}>Archive all</button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => setAll('carry')}>Carry all</Button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => setAll('archive')}>Archive all</Button>
         <span className={s.hint}>{sum.carried} carry · {sum.archived} archive{sum.unpublished ? ` · ${sum.unpublished} come off the share link` : ''}</span>
       </div>
       <div className={s.stack} style={{ gap: 6, maxHeight: '50dvh', overflowY: 'auto' }}>

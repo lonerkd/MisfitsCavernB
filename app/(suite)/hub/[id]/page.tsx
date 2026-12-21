@@ -31,7 +31,7 @@ export default function HubPostPage({ params }: { params: Promise<{ id: string }
 
   return (
     <ProtectedPage require="signed-in">
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 16px 96px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', padding: '24px 16px 48px', maxWidth: 'var(--w-content)', margin: '0 auto' }}>
         <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--fg-muted)', textDecoration: 'none', fontSize: 13 }}><ArrowLeft size={14} aria-hidden /> Community</Link>
         {loaded.loading && !loaded.data && <Skeleton label="Loading this post" height={220} style={{ marginTop: 16 }} />}
         {loaded.error != null && (
@@ -52,7 +52,7 @@ export default function HubPostPage({ params }: { params: Promise<{ id: string }
               <img src={post.cover_url} alt="" style={{ width: '100%', maxHeight: 360, objectFit: 'cover', borderRadius: 14, marginBottom: 20 }} />
             )}
             {production.data && (
-              <aside aria-label="The production" style={{ margin: '0 0 20px', padding: 14, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'var(--glass)' }}>
+              <aside aria-label="The production" style={{ margin: '0 0 20px', padding: 12, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'var(--glass)' }}>
                 <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>The production — shown with its owner’s agreement</div>
                 <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--fg-strong)' }}>{production.data.title}</div>
                 {production.data.description && <div style={{ color: 'var(--fg-muted)' }}>{production.data.description}</div>}

@@ -20,7 +20,7 @@ export function TwoPanesOffer({ projectId, phase }: { projectId: string; phase: 
   if (!hydrated || !loaded || answered || prefs.pair_offers?.includes(projectId) || !shouldOffer(window.innerWidth, inPane, readOffer(projectId))) return null;
   const answer = (a: 'accepted' | 'declined') => { remember(a); setAnswered(true); };
   return (
-    <div role="region" aria-label="Work in two panes" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 14px', marginBottom: 16, borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 38%, transparent)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', fontSize: 13 }}>
+    <div role="region" aria-label="Work in two panes" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 12px', marginBottom: 16, borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 38%, transparent)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', fontSize: 13 }}>
       <Columns2 size={16} aria-hidden />
       <span style={{ flex: 1, minWidth: 200 }}>This screen has room for two panes: the project on one side, the tool you are working in on the other.</span>
       <Link href={`/split${projectPairSearch(projectId, phase)}`} onClick={() => remember('accepted')}
