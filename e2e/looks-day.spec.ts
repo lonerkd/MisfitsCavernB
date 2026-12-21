@@ -43,6 +43,8 @@ test.describe('The looks for the next shoot day (local Supabase)', () => {
     await expect(day).toContainText('MAYA: Red coat');
     await expect(day).toContainText('BEN: (no look noted)');
     await expect(day).toContainText('1 look is not written down yet');
+    await expect(day).toContainText('Every scene is still on day 1');
+    if (process.env.E2E_SHOTS) await day.screenshot({ path: `${process.env.E2E_SHOTS}/looks-unsplit.png` });
     await expect(day).toContainText('Look change: MAYA: scene 1 “Red coat” then scene 2 “Blue coat”, both on day 1.');
 
     const ctx = await browser.newContext();
