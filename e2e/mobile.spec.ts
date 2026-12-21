@@ -142,7 +142,9 @@ test.describe('The suite on a phone (local Supabase)', () => {
   });
 
   test('Pocket: capture a note and a link from the phone; continue where the desk left off', async ({ browser }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
+    // 120 s was too tight on a slow local machine (five page loads, a sheet that settles, three database polls); CI passes in well under it.
+    // Raised to 180 s so a slow machine finishes instead of timing out mid-flow.
     // Where the desk was, twenty minutes ago.
     const desk = { path: `/projects/${projectId}`, label: `Tidewater ${TAG} — project page`, at: new Date(Date.now() - 20 * 60_000).toISOString(), project: projectId };
     await admin.from('profiles').update({ ui_prefs: { places: { desktop: desk } } }).eq('id', owner.id);

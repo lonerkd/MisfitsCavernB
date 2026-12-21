@@ -81,8 +81,8 @@ test.describe('The island says where the shoot day is (local Supabase)', () => {
       await expect(link).toBeVisible({ timeout: 30_000 });
       await expect.poll(async () => { const b = await link.boundingBox(); return b ? b.x + b.width : 9999; }).toBeLessThanOrEqual(320);
       await expect.poll(async () => (await link.boundingBox())?.x ?? -1).toBeGreaterThanOrEqual(0);
-      const capture = await dock.getByRole('button', { name: 'Capture' }).boundingBox();
-      expect(capture && capture.x + capture.width).toBeLessThanOrEqual(320);
+      // Polled like the pill above: the dock is still settling into its one-row layout a moment after the link shows (CI measured 329 px once, then 320 or less).
+      await expect.poll(async () => { const c = await dock.getByRole('button', { name: 'Capture' }).boundingBox(); return c ? c.x + c.width : 9999; }).toBeLessThanOrEqual(320);
     } finally { await ctx.close(); await browser.close(); }
   });
 });

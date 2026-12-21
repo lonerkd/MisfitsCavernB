@@ -12,6 +12,7 @@ import { useCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, isStoryView, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
 import { LockedTool, useProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
+import { ToolGuidance } from '@/components/guides/ToolGuidance';
 import { getProjectCrew } from '@/lib/supabase/crew-management';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import { useStudio } from '../StudioContext';
@@ -190,6 +191,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       <ToolHereContext.Provider value={`production:${view}`}>
       <ToolFindProvider key={view}>
       {!lock && PRODUCTION_VIEW_TOOL[view] && <ToolIntro tool={toolState(progress, PRODUCTION_VIEW_TOOL[view]!)} />}
+      {!lock && <ToolGuidance key={view} view={view} />}
       {lock && <LockedTool tool={lock} accent={project.accent_color} projectId={project.id} isOwner={project.creator_id === userId} onNavigate={onNavigate} onOpen={() => setPeeked((prev) => new Set(prev).add(view))} />}
       <ToolActionsContext.Provider value={!lock && recordKindOfView(view) ? <PrintRecordsButton kind={recordKindOfView(view)!} /> : null}>
       {!lock && TAB_HEADED[view] && (() => {

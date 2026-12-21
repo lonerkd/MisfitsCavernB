@@ -12,7 +12,7 @@
 // carry their own implications as data.
 
 import { PHASES, type Phase } from '@/lib/os/phases';
-import { FORMAT_OVERRIDES } from './formats';
+import { FORMAT_OVERRIDES, FORMAT_PACE } from './formats';
 import { sceneList } from './script';
 import type { Detect, Evidence } from './parsers';
 
@@ -253,6 +253,8 @@ export function implications(questions: BriefQuestion[], answers: Answers, forma
       if (typeof im.pages_per_day === 'number' && im.pages_per_day > 0) pace = im.pages_per_day;
     }
   }
+  const factor = format ? FORMAT_PACE[format] : undefined;
+  if (pace != null && factor) pace = Math.round(pace * factor * 10) / 10;
   return { crafts: [...crafts], breakdown: [...breakdown], channels: [...channels], pagesPerDay: pace, because };
 }
 
