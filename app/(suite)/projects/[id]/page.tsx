@@ -1,5 +1,6 @@
 'use client';
 
+import { firstNeedAhead } from '@/lib/brain/ahead';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import { KeepOffline } from '@/components/projects/KeepOffline';
@@ -185,7 +186,7 @@ export default function ProjectHubPage() {
               guide={me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next
                 ? { label: guideView.view.next.title, hint: guideView.view.next.text.do, place: guideView.view.next.place }
                 : null}
-              brain={brain.next.items[0] ? { label: brain.next.items[0].detail, place: brain.next.items[0].place } : null} />
+              brain={(() => { const need = firstNeedAhead(brain.next.items, project.phase); return need ? { label: need.detail, place: need.place } : null; })()} />
           </div>
         ));
   const nextPressShown = !!nextPressSlot;
