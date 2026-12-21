@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildInput, cap, dayOf, issueTitle, unchecked, validateReview, windowStart } from '../../scripts/nightly-review-lib.mjs';
+import { buildInput, classifyFailure, cap, dayOf, issueTitle, unchecked, validateReview, windowStart } from '../../scripts/nightly-review-lib.mjs';
 
 const NOW = '2026-11-11T07:37:00.000Z';
 
@@ -89,5 +89,22 @@ describe('the review that comes back', () => {
   });
   it('does not count checked boxes', () => {
     expect(unchecked('- [x] done\n- [ ] open\n  - [ ] nested open')).toHaveLength(2);
+  });
+});
+
+describe('classifyFailure', () => {
+  it('names a run that never reached a model (one turn, no cost, no usage) as a refusal', () => {
+    const r = classifyFailure([{ type: 'system' }, { type: 'result', subtype: 'success', is_error: true, duration_ms: 465, num_turns: 1, total_cost_usd: 0, modelUsage: {} }]);
+    expect(r.kind).toBe('refused');
+    expect(r.message).toContain('CLAUDE_CODE_OAUTH_TOKEN');
+  });
+  it('does not call a run that used a model a refusal', () => {
+    const r = classifyFailure([{ type: 'result', is_error: true, num_turns: 40, total_cost_usd: 1.2, modelUsage: { sonnet: {} }, result: 'max turns' }]);
+    expect(r.kind).toBe('ran');
+    expect(r.message).toContain('max turns');
+  });
+  it('says so when there is no result line', () => {
+    expect(classifyFailure(null).kind).toBe('unknown');
+    expect(classifyFailure([{ type: 'system' }]).kind).toBe('unknown');
   });
 });

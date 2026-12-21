@@ -67,7 +67,7 @@ jobs:
       # what it writes into nightly-review.md, never the code that posts it.
       - name: Freeze the posting script
         if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet != 'true'
-        run: cp scripts/nightly-review-post.mjs scripts/nightly-review-lib.mjs "$RUNNER_TEMP/"
+        run: cp scripts/nightly-review-post.mjs scripts/nightly-review-lib.mjs scripts/nightly-review-failure.mjs "$RUNNER_TEMP/"
 
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1 (pinned to the commit the v1 tag pointed at on 2026-12-20; bump on purpose)
         id: review
@@ -93,6 +93,14 @@ jobs:
         run: |
           jq -r '[.[] | select(.type == "result")] | last
             | "subtype=\(.subtype) is_error=\(.is_error)", ((.result // (.errors // [] | join("; "))) | tostring | .[0:2000])' "$EXECUTION_FILE"
+
+      # Classify the failure and say it where the owner reads it: an annotation and the job summary. A run that never reached a model
+      # (one turn, no cost, no usage) is a refused token, not a defect in the workflow or the prompt (scripts/nightly-review-lib.mjs).
+      - name: Say why the review failed
+        if: failure() && steps.review.outcome == 'failure'
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        run: node "$RUNNER_TEMP/nightly-review-failure.mjs"
 
       - name: Post the review
         if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet != 'true'
