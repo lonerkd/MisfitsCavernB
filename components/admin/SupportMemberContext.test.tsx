@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/supabase/member-context', () => ({
   getMemberContext: async () => ({
@@ -11,6 +11,9 @@ vi.mock('@/lib/supabase/member-context', () => ({
 }));
 
 import { SupportMemberContext } from './SupportMemberContext';
+
+// Unmount before the environment goes: a render left mounted let React's scheduler touch `window` after teardown (an unhandled error that failed the push hook now and then).
+afterEach(cleanup);
 
 describe('SupportMemberContext', () => {
   it('shows suspension state and the member’s projects', async () => {
