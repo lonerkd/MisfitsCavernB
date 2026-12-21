@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -352,7 +353,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
               ) : (
                 <span style={{ flex: 1, minWidth: 0, fontSize: 11, color: t.completed ? 'var(--fg-dim)' : 'var(--fg)', textDecoration: t.completed ? 'line-through' : 'none' }}><MentionText text={t.title} projectId={projectId} entities={entities.rows} people={mentionable} /></span>
               )}
-              <button type="button" onClick={() => setEditingTask(editingTask === t.id ? null : t.id)} aria-label={editingTask === t.id ? `Cancel editing ${plain(t.title)}` : `Edit ${plain(t.title)}`} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textDecoration: 'underline' }}>{editingTask === t.id ? 'Cancel' : 'Edit'}</button>
+              <Button type="button" onClick={() => setEditingTask(editingTask === t.id ? null : t.id)} aria-label={editingTask === t.id ? `Cancel editing ${plain(t.title)}` : `Edit ${plain(t.title)}`} variant="ghost" size="sm">{editingTask === t.id ? 'Cancel' : 'Edit'}</Button>
               <Link href={`/studio?project=${projectId}&card=${t.id}`} aria-label={`Open the card for ${plain(t.title)}`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--violet)', textDecoration: 'underline', flexShrink: 0 }}>Card</Link>
               <DelBtn onClick={() => delTask(t.id)} />
             </Row>
@@ -462,7 +463,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {isOwner && feeLineStale && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
               <span style={{ flex: 1 }}>Fees: ${fees.toPay.toLocaleString()} still to pay, ${fees.paid.toLocaleString()} sent{feeLine ? ` · budget line says $${Number(feeLine.amount).toLocaleString()}` : ''}</span>
-              <button type="button" onClick={() => void pushFees()} style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11 }}>{feeLine ? 'Update budget line' : 'Add to budget'}</button>
+              <Button type="button" onClick={() => void pushFees()} variant="ghost" size="sm">{feeLine ? 'Update budget line' : 'Add to budget'}</Button>
             </div>
           )}
           {isOwner && <AddForm placeholder="Festival name" placeholders={['', '', 'Fee', 'Submission link']} fields={['text', 'date', 'number', 'text']} dateLabels={['Deadline']} onSubmit={(v) => v[0] && addFestival(v[0], v[1], v[2], v[3] ?? '')} accent={accent} rawAccent={rawAccent} />}
@@ -535,7 +536,7 @@ function BudgetGate({ projectId, isOwner, budgetCount, onRetry }: { projectId: s
     return (
       <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <span>Couldn’t check who can see the budget just now.</span>
-        <button type="button" onClick={onRetry} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: 'transparent', color: 'inherit', cursor: 'pointer' }}>Retry</button>
+        <Button type="button" onClick={onRetry} variant="ghost" size="sm">Retry</Button>
       </p>
     );
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React from 'react';
 import { createPortal } from 'react-dom';
 
@@ -39,12 +40,12 @@ export class EditorErrorBoundary extends React.Component<Props, State> {
           }}>
             <p style={{ color: 'var(--fg-strong)', fontSize: 14, marginBottom: 8 }}>This panel hit an error and had to close.</p>
             <p style={{ color: 'var(--fg-muted)', fontSize: 12, marginBottom: 16 }}>Your script content was not affected. You can keep writing.</p>
-            <button
+            <Button
               onClick={() => this.setState({ hasError: false })}
-              style={{ background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, padding: '8px 16px', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+              variant="primary" size="sm"
             >
               Dismiss
-            </button>
+            </Button>
           </div>
         </div>,
         document.body,

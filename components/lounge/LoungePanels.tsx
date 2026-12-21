@@ -1,5 +1,7 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 // The Lounge's side panels: search across everything you can read, and a
@@ -93,8 +95,8 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
         <button type="button" onClick={onClose} aria-label="Close search" style={closeStyle}><X size={16} /></button>
       </div>
       <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid var(--hairline)' }}>
-        <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Words from a message…" aria-label="Search messages"
-          style={{ padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 14, outline: 'none' }} />
+        <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Words from a message…" aria-label="Search messages"
+          size="sm" />
         {channel && (
           <div role="radiogroup" aria-label="Where to search" style={{ display: 'flex', gap: 6 }}>
             {[{ v: true, l: `#${channel.name}` }, { v: false, l: 'Everywhere' }].map((o) => (
@@ -168,10 +170,10 @@ export function PinnedPanel({ channel, refreshKey, canUnpin, onUnpin, onClose, o
               <span style={{ fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.55, color: 'rgba(var(--fg-rgb), 0.85)', whiteSpace: 'pre-wrap' }}>{r.content}</span>
             </button>
             {canUnpin && (
-              <button type="button" onClick={() => { onUnpin(r.id); setRows((prev) => prev?.filter((x) => x.id !== r.id) ?? null); }} aria-label="Unpin" title="Unpin"
-                style={{ background: 'none', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: 4, display: 'inline-flex' }}>
+              <Button type="button" onClick={() => { onUnpin(r.id); setRows((prev) => prev?.filter((x) => x.id !== r.id) ?? null); }} aria-label="Unpin" title="Unpin"
+                variant="ghost" size="sm" style={{ display: 'inline-flex' }}>
                 <PinOff size={12} />
-              </button>
+              </Button>
             )}
           </div>
         ))}

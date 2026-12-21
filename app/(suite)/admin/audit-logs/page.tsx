@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/ui/Select';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLoad } from '@/lib/hooks/useLoad';
 import Link from 'next/link';
@@ -145,23 +146,14 @@ export default function AuditLogsPage() {
             }}
           />
         </div>
-        <select
+        <Select
           aria-label="Filter by action"
           value={actionFilter}
           onChange={e => {
             setActionFilter(e.target.value as AuditAction | '');
             setPage(0);
           }}
-          style={{
-            padding: '10px 12px',
-            background: 'rgba(var(--ink-rgb), 0.05)',
-            border: '1px solid var(--line)',
-            borderRadius: 4,
-            fontFamily: 'var(--mono)',
-            fontSize: 11,
-            color: 'var(--fg)',
-            outline: 'none',
-          }}
+          size="sm"
         >
           <option value="">All actions</option>
           {ACTIONS.map(action => (
@@ -169,7 +161,7 @@ export default function AuditLogsPage() {
               {describeAction(action)}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div style={{ overflowX: 'auto', marginBottom: 24 }}>

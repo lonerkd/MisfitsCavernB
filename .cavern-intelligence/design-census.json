@@ -1,13 +1,13 @@
 {
-  "literalColoursTsx": 197,
+  "literalColoursTsx": 195,
   "literalColoursCss": 110,
   "literalColoursLib": 212,
   "accentLiterals": 33,
   "scrimLiterals": 21,
-  "offScaleSpacing": 312,
-  "rawButton": 759,
-  "rawInput": 180,
-  "rawSelect": 56,
+  "offScaleSpacing": 305,
+  "rawButton": 635,
+  "rawInput": 177,
+  "rawSelect": 51,
   "rawTextarea": 33,
   "shadowRecipes": 56,
   "shadowDeclarations": 70,
@@ -27,6 +27,6 @@
   "easeLiterals": 4,
   "framerDurations": 11,
   "iconStrokeLiterals": 1,
-  "designSuppressions": 35,
-  "suppressionsTotal": 245
+  "designSuppressions": 33,
+  "suppressionsTotal": 243
 }

@@ -213,7 +213,7 @@ export default function AdminFormatsPage() {
       </form>
 
       {loaded.error ? (
-        <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the formats. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
+        <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the formats. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
       ) : loaded.loading && !loaded.data ? (
         <SkeletonList label="Loading formats" rows={4} height={44} />
       ) : (
@@ -225,7 +225,7 @@ export default function AdminFormatsPage() {
                 <div style={{ fontSize: 14 }}>{f.name} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {f.script_format}{f.rules.phased === false ? ' · no phases' : ''}{f.rules.skip_phases.length ? ` · skips ${f.rules.skip_phases.join(', ')}` : ''}{f.rules.skip_milestones.length ? ` · ${f.rules.skip_milestones.length} milestone${f.rules.skip_milestones.length === 1 ? '' : 's'} off` : ''}{f.rules.approval_gates?.length ? ` · client approves ${f.rules.approval_gates.join(', ')}` : ''}{f.shape && f.shape.layers.length < PACK_LAYERS.length ? ` · ${f.shape.layers.join(' + ')}` : ''}{f.shape?.tools.length ? ` · ${f.shape.tools.length} tools` : ''}</span></div>
                 {f.blurb && <div style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{f.blurb}</div>}
               </div>
-              <button type="button" aria-label={`Edit ${f.name}`} onClick={() => startEdit(f)} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><Pencil size={14} aria-hidden /></button>
+              <Button type="button" aria-label={`Edit ${f.name}`} onClick={() => startEdit(f)} variant="ghost" size="sm" style={{ display: 'inline-flex' }}><Pencil size={14} aria-hidden /></Button>
               <Button type="button" variant="danger" size="sm" aria-label={`Remove ${f.name}`} onClick={() => void remove(f.name)}><Trash2 size={14} aria-hidden /> Remove</Button>
             </li>
           ))}

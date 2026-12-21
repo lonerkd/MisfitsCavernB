@@ -5,6 +5,7 @@
 // has been attached to it. Open it with `useStudio().openCard(id)`.
 // What it shows is `lib/film/card.ts`; this only draws it.
 
+import { Input } from '@/components/ui/Input';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
@@ -126,14 +127,14 @@ export function EntityCardHost() {
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {trail.length > 0 && (
-          <button type="button" aria-label="Back" onClick={() => setTrail((t) => t.slice(0, -1))} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><ArrowLeft size={16} aria-hidden /></button>
+          <Button type="button" aria-label="Back" onClick={() => setTrail((t) => t.slice(0, -1))} variant="ghost" size="sm" style={{ display: 'inline-flex' }}><ArrowLeft size={16} aria-hidden /></Button>
         )}
         <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{card ? kindName(card.kind) : ''}</span>
-        <button type="button" aria-label="Close card" onClick={closeCard} style={{ marginLeft: 'auto', display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><X size={16} aria-hidden /></button>
+        <Button type="button" aria-label="Close card" onClick={closeCard} variant="ghost" size="sm" style={{ marginLeft: 'auto', display: 'inline-flex' }}><X size={16} aria-hidden /></Button>
       </div>
 
       {loading && !card && <SkeletonList label="Loading this card" rows={3} height={28} radius="xs" />}
-      {failed && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load this card. <button type="button" onClick={() => void entities.reload()} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
+      {failed && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load this card. <Button type="button" onClick={() => void entities.reload()} variant="ghost" size="sm">Try again</Button></p>}
       {!loading && !failed && !card && <p style={{ color: 'var(--fg-muted)' }}>This isn’t here any more.</p>}
 
       {card && (
@@ -156,7 +157,7 @@ export function EntityCardHost() {
           </div>
           {currentItem && (editing
             ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />
-            : <button type="button" onClick={() => setEditing(true)} style={{ marginTop: 10, background: 'none', border: '1px solid var(--border-2)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>Edit details</button>)}
+            : <Button type="button" onClick={() => setEditing(true)} variant="ghost" size="sm" style={{ marginTop: 10 }}>Edit details</Button>)}
           {[...card.connected, ...card.attached].map((g) => (
             <section key={g.title} aria-label={g.title}>
               <h3 style={groupTitle}>{g.title}</h3>
@@ -165,7 +166,7 @@ export function EntityCardHost() {
                   <li key={item.id} style={{ display: 'flex', gap: 6 }}>
                     <button type="button" onClick={() => setTrail((t) => [...t, item.id])} style={{ flex: 1, textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>{item.label}</button>
                     {item.linkId && (
-                      <button type="button" aria-label={`Remove ${item.label}`} onClick={() => void doDetach(item.linkId!)} style={{ background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '0 10px', color: 'var(--fg-muted)', cursor: 'pointer' }}><X size={14} aria-hidden /></button>
+                      <Button type="button" aria-label={`Remove ${item.label}`} onClick={() => void doDetach(item.linkId!)} variant="ghost" size="sm"><X size={14} aria-hidden /></Button>
                     )}
                   </li>
                 ))}
@@ -177,12 +178,12 @@ export function EntityCardHost() {
           )}
           <section aria-label="Attach" style={{ marginTop: 16 }}>
             {!picking ? (
-              <button type="button" onClick={() => setPicking(true)} style={{ background: 'none', border: '1px dashed var(--border-2)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>+ Attach</button>
+              <Button type="button" onClick={() => setPicking(true)} variant="ghost" size="sm">+ Attach</Button>
             ) : (
               <div style={{ display: 'grid', gap: 8 }}>
                 <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>
                   Attach a task, document, media item…
-                  <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name" style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 8, color: 'var(--fg-strong)' }} />
+                  <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name" size="sm" />
                 </label>
                 {candidates.length === 0 ? (
                   <p style={{ margin: 0, color: 'var(--fg-muted)', fontSize: 14 }}>{query.trim() ? 'Nothing matches.' : 'Nothing left to attach.'}</p>
@@ -197,7 +198,7 @@ export function EntityCardHost() {
                     ))}
                   </ul>
                 )}
-                <div><button type="button" onClick={() => { setPicking(false); setQuery(''); }} style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', textDecoration: 'underline' }}>Done</button></div>
+                <div><Button type="button" onClick={() => { setPicking(false); setQuery(''); }} variant="ghost" size="sm">Done</Button></div>
               </div>
             )}
           </section>

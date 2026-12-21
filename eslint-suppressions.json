@@ -105,7 +105,7 @@
   },
   "app/global-error.tsx": {
     "no-restricted-syntax": {
-      "count": 5
+      "count": 4
     }
   },
   "components/editor/CutNoteMarkers.tsx": {
@@ -140,11 +140,6 @@
   },
   "components/editor/editorPageParts.tsx": {
     "prefer-const": {
-      "count": 1
-    }
-  },
-  "components/jobs/JobCards.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },

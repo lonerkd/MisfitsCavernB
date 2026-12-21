@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/Button';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -26,7 +27,7 @@ export function TitlePageModal({ open, onClose, titlePage, onChange }: {
           <motion.div initial={{ scale: 0.94, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.94, opacity: 0, y: 12 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} onClick={e => e.stopPropagation()} style={{ background: 'var(--surface)', backdropFilter: 'var(--blur-island)', border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 20, padding: 32, width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', boxShadow: '0 32px 80px rgba(var(--scrim-rgb), 0.7)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
               <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg-strong)', margin: 0 }}>Title Page</h2>
-              <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer' }}><X size={16} /></button>
+              <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm"><X size={16} /></Button>
             </div>
             <div data-testid="title-page-preview" style={{
               background: 'var(--page-bg)', color: 'var(--page-ink)', borderRadius: 8,

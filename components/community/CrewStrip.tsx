@@ -3,6 +3,7 @@
 // Crew discovery (a section of Community): people who are open to work, with a
 // way into the full directory. Reads the same directory as /crew.
 
+import { Button } from '@/components/ui/Button';
 import React from 'react';
 import Link from 'next/link';
 import Avatar from '@/components/ui/Avatar';
@@ -21,7 +22,7 @@ export function CrewStrip() {
   if (loaded.error) {
     return (
       <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>
-        Could not load who is open to work. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
+        Could not load who is open to work. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button>
       </p>
     );
   }

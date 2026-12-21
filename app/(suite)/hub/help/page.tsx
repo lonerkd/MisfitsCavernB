@@ -66,7 +66,7 @@ export default function HelpPage() {
 
         <h2 style={{ fontSize: 16, margin: '0 0 12px' }}>Your cases</h2>
         {state === 'loading' && <SkeletonList label="Loading your cases" rows={2} height={56} />}
-        {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load your cases. <button type="button" onClick={cases.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
+        {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load your cases. <Button type="button" onClick={cases.reload} variant="ghost" size="sm">Try again</Button></p>}
         {state === 'ready' && (cases.data ?? []).length === 0 && <p style={{ color: 'var(--fg-muted)' }}>No cases yet.</p>}
         {state === 'ready' && (cases.data ?? []).length > 0 && (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>

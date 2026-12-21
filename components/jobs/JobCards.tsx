@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { applicationStatusLabel } from '@/lib/jobs/applicationStatus';
 import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
 import { ReportButton } from '@/components/ui/ReportButton';
@@ -239,11 +240,8 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
           <Textarea label={`A note to ${job.profiles?.username ?? 'the poster'} (optional)`} value={note} onChange={(e) => setNote(e.target.value)}
             placeholder="Your experience, your reel, when you're free." rows={3} maxLength={2000} />
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <button type="button" onClick={() => void send()} disabled={sending} style={{
-              padding: '8px 16px', borderRadius: 9999, border: 'none', cursor: 'pointer', background: 'var(--jobs-color)', color: '#fff',
-              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontWeight: 600,
-            }}>{sending ? 'Sending…' : 'Send application'}</button>
-            <button type="button" onClick={() => setComposing(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>Cancel</button>
+            <Button type="button" onClick={() => void send()} disabled={sending} variant="quiet" size="sm">{sending ? 'Sending…' : 'Send application'}</Button>
+            <Button type="button" onClick={() => setComposing(false)} variant="ghost" size="sm">Cancel</Button>
           </div>
         </div>
       )}
@@ -291,23 +289,16 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
         </div>
 
         {job.status === 'open' && !job.hidden_at && (
-          <button
+          <Button
             onClick={async () => {
               setClosing(true);
               await onClose(job.id);
               setClosing(false);
             }}
-            style={{
-              padding: '6px 12px', borderRadius: 9999, minHeight: 32,
-              background: 'transparent',
-              border: '1px solid rgba(var(--ink-rgb), 0.08)',
-              color: 'var(--fg-dim)',
-              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
-              textTransform: 'var(--caps)', cursor: 'pointer',
-            }}
+            variant="ghost" size="sm"
           >
             {closing ? 'Closing…' : 'Close'}
-          </button>
+          </Button>
         )}
       </div>
     </motion.div>
