@@ -12,6 +12,9 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { FilterBar } from '@/components/ui/FilterBar';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 const BLANK: Omit<Spot, 'id'> = { scene: '', tc: '', kind: 'effect', note: '', source: '', status: 'to spot' };
 
@@ -44,15 +47,15 @@ export function SpottingView() {
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '0 0 90px' }}><span className={s.label}>Time</span>
-            <input className={s.input} value={draft.tc} onChange={(e) => setDraft({ ...draft, tc: e.target.value })} placeholder="0:42" /></label>
+            <Input size="sm" value={draft.tc} onChange={(e) => setDraft({ ...draft, tc: e.target.value })} placeholder="0:42" /></label>
           <label className={s.field} style={{ flex: '0 0 140px' }}><span className={s.label}>Type</span>
-            <select className={s.select} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Spot['kind'] })}>
-              {SPOT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</select></label>
+            <Select size="sm" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as Spot['kind'] })}>
+              {SPOT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}</Select></label>
           <label className={s.field} style={{ flex: '1 1 240px' }}><span className={s.label}>What is needed</span>
-            <input className={s.input} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Rain on a tin roof, building" /></label>
+            <Input size="sm" value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Rain on a tin roof, building" /></label>
           <label className={s.field} style={{ flex: '1 1 140px' }}><span className={s.label}>Source</span>
-            <input className={s.input} value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} placeholder="Library, record, Foley" /></label>
-          <button className={s.btnPrimary} onClick={() => void add()} disabled={!draft.note.trim()}><Plus size={12} /> Add</button>
+            <Input size="sm" value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value })} placeholder="Library, record, Foley" /></label>
+          <Button variant="primary" size="sm" onClick={() => void add()} disabled={!draft.note.trim()}><Plus size={12} /> Add</Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -72,7 +75,7 @@ export function SpottingView() {
               {i.source && <span className={s.hint}>{i.source}</span>}
               <SteppedDisc compact label={`Status of ${i.note}`} value={i.status} disabled={!canWrite}
                 options={SPOT_STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => void patch(i.id, { status: st })} />
-              {canWrite && <button className={s.btn} onClick={() => remove(i.id)} aria-label={`Delete ${i.note}`}><Trash2 size={12} /></button>}
+              {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(i.id)} aria-label={`Delete ${i.note}`}><Trash2 size={12} /></Button>}
             </div>
           </li>
         ))}

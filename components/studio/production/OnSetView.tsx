@@ -24,6 +24,9 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Textarea } from '@/components/ui/Textarea';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 
 function localToday(): string {
   const d = new Date();
@@ -335,7 +338,7 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
           </p>
         </div>
         <div className={o.sceneActions}>
-          {scene.script_id && <button type="button" className={cx(s.btnGhost, s.small)} onClick={onOpenScript}><FileText size={12} /> Script</button>}
+          {scene.script_id && <Button type="button" variant="ghost" size="sm" onClick={onOpenScript}><FileText size={12} /> Script</Button>}
           <button type="button" className={cx(wrapped ? s.btnGhost : s.btnPrimary, s.small)} aria-pressed={wrapped} onClick={() => void setWrapped(!wrapped)}>
             {wrapped ? <><RotateCcw size={12} /> Reopen</> : <><Check size={12} /> Wrap scene</>}
           </button>
@@ -446,20 +449,20 @@ function ContinuityComposer({ sync, projectId, userId, scene, shots, onLog, onUn
   return (
     <div className={o.composer}>
       <label className={s.srOnly} htmlFor={`${id}-body`}>Continuity note for scene {sceneLabel(scene)}</label>
-      <textarea id={`${id}-body`} className={s.textarea} rows={2} maxLength={2000} placeholder="What to match — hair, props, eyelines, what’s in whose hand…"
+      <Textarea id={`${id}-body`}  rows={2} maxLength={2000} placeholder="What to match — hair, props, eyelines, what’s in whose hand…"
         value={body} onChange={(e) => setBody(e.target.value)} />
       <div className={o.composerRow}>
         {shots.length > 0 && (
-          <select className={s.select} aria-label="Shot" value={shotId} onChange={(e) => setShotId(e.target.value)}>
+          <Select size="sm" aria-label="Shot" value={shotId} onChange={(e) => setShotId(e.target.value)}>
             <option value="">Whole scene</option>
             {shots.map((sh) => <option key={sh.id} value={sh.id}>Shot {sh.shot_number}</option>)}
-          </select>
+          </Select>
         )}
         <label className={s.srOnly} htmlFor={`${id}-take`}>Take</label>
         <input id={`${id}-take`} className={cx(s.input, s.mono)} style={{ width: 72 }} inputMode="numeric" placeholder="Take" value={take} onChange={(e) => setTake(e.target.value.replace(/\D/g, '').slice(0, 3))} />
         <input ref={file} id={`${id}-photo`} type="file" accept="image/*" capture="environment" className={s.srOnly} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
         <label htmlFor={`${id}-photo`} className={cx(s.btnGhost, s.small)} style={{ cursor: 'pointer' }}><Camera size={12} /> {photo ? 'Photo ready' : 'Photo'}</label>
-        <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void save()} disabled={busy || (!body.trim() && !photo)}><Plus size={12} /> {busy ? 'Saving…' : 'Log'}</button>
+        <Button type="button" variant="primary" size="sm" onClick={() => void save()} disabled={busy || (!body.trim() && !photo)}><Plus size={12} /> {busy ? 'Saving…' : 'Log'}</Button>
       </div>
     </div>
   );
@@ -502,9 +505,9 @@ function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sh
       )}
       <div className={o.composerRow}>
         <label className={s.srOnly} htmlFor="onset-note">Note for the day</label>
-        <input id="onset-note" className={s.input} style={{ flex: 1 }} maxLength={2000} placeholder="Note for the day — a delay, a change, a win…" value={body}
+        <Input id="onset-note" size="sm" style={{ flex: 1 }} maxLength={2000} placeholder="Note for the day — a delay, a change, a win…" value={body}
           onChange={(e) => setBody(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
-        <button type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!body.trim()}><Plus size={12} /> Note</button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => void add()} disabled={!body.trim()}><Plus size={12} /> Note</Button>
       </div>
     </section>
   );

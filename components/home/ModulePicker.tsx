@@ -40,7 +40,7 @@ export function ModulePicker({ data, loggedIn }: { data: ModuleData; loggedIn: b
             aria-controls="home-panel"
             onClick={() => setPart(p.id)}
             style={{
-              flex: '0 0 auto', minHeight: 44, padding: '8px 14px', borderRadius: 9999, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12,
+              flex: '0 0 auto', minHeight: 44, padding: '8px 12px', borderRadius: 9999, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 12,
               letterSpacing: 'var(--caps-track)', border: `1px solid ${part === p.id ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.14)'}`,
               background: part === p.id ? 'var(--accent)' : 'transparent', color: part === p.id ? 'var(--on-accent)' : 'var(--fg-muted)',
             }}

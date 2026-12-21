@@ -8,10 +8,11 @@ import { useToast } from '@/components/ui/Toast';
 import { useProjectLocations, useShootDays, studio, type ShootDay } from '@/lib/studio';
 import { dayExposure, weatherAdvice } from '@/lib/studio/weather-plan';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 
 interface DayWeather {
   date: string;
@@ -154,9 +155,9 @@ export function WeatherView() {
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<Cloud size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.weather} title="Weather & conditions" purpose="The forecast for each dated shoot day, and what it means for the plan." summary={<>{datedDays.length} dated day{datedDays.length === 1 ? '' : 's'}</>} actions={<>{located.length > 1 && (
-          <select className={s.select} value={loc?.id ?? ''} onChange={(e) => setSelectedLocation(e.target.value)} aria-label="Location">
+          <Select size="sm" value={loc?.id ?? ''} onChange={(e) => setSelectedLocation(e.target.value)} aria-label="Location">
             {located.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
+          </Select>
         )}</>} />
 
       {loading && (
@@ -188,9 +189,9 @@ export function WeatherView() {
                     <span className={s.hint}>{w.precipitation}mm rain</span>
                     <span className={s.hint}><Wind size={12} style={{ verticalAlign: -2 }} /> {w.windSpeed} km/h</span>
                     {bad && <span style={{ color: 'var(--danger)', fontSize: 12, fontWeight: 600 }}>⚠ Risk</span>}
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void copyToCallSheet(day, w)} title="Copy to call sheet">
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void copyToCallSheet(day, w)} title="Copy to call sheet">
                       Copy to call sheet
-                    </button>
+                    </Button>
                   </>
                 )}
                 {!w && !loading && <span className={s.hint}>No forecast data</span>}

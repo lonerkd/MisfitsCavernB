@@ -200,7 +200,7 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
       <Button variant="danger" size="sm" onClick={doDelete} disabled={busy} style={{ marginRight: 'auto' }}>Delete channel</Button>
       <Button size="sm" onClick={onClose}>Done</Button>
     </>}>
-      <div style={{ marginBottom: 18 }} role="radiogroup" aria-label="Who it’s for">
+      <div style={{ marginBottom: 16 }} role="radiogroup" aria-label="Who it’s for">
         <span style={label}>Who it’s for</span>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
           {audienceOptions(channel.project_id ? 'project' : 'community').map((o) => (
@@ -213,7 +213,7 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
       </div>
 
       {channel.type === 'text' && (
-        <div style={{ marginBottom: 22 }}>
+        <div style={{ marginBottom: 20 }}>
           <span style={label}>Who can post</span>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }} role="radiogroup" aria-label="Who can post">
             {([['viewers', 'Everyone who can see it'], ['members', 'Only explicit members'], ['managers', 'Only managers (announcements)']] as const).map(([v, d]) => (
@@ -226,7 +226,7 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
       )}
 
       {channel.type === 'text' && (
-        <div style={{ marginBottom: 22 }}>
+        <div style={{ marginBottom: 20 }}>
           <span style={label}>Discord bridge</span>
           <div style={{ fontSize: 11, color: 'var(--fg-muted)', marginBottom: 8 }}>
             One-way: messages posted here also get sent to a Discord channel via webhook. The webhook URL is write-only once set — it can be replaced but never viewed again.

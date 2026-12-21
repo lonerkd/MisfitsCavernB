@@ -66,7 +66,8 @@ function readCachedProfile(userId: string): any {
     const cached = localStorage.getItem(OFFLINE_PROFILE_KEY);
     if (!cached) return null;
     const parsed = JSON.parse(cached);
-    return parsed?.__uid === userId ? parsed : null;
+    // The row carries its own id (older caches also carry __uid).
+    return (parsed?.id ?? parsed?.__uid) === userId ? parsed : null;
   } catch {
     return null; // corrupt cache
   }
@@ -118,7 +119,7 @@ async function resolveSessionUser(userId: string, email: string | null) {
         profile = { ...data, is_admin: isAdmin };
         // Device-level cache so identity resolves on a cold start with no network.
         if (typeof window !== 'undefined') {
-          localStorage.setItem(OFFLINE_PROFILE_KEY, JSON.stringify({ ...data, __uid: userId }));
+          localStorage.setItem(OFFLINE_PROFILE_KEY, JSON.stringify(data));
         }
       }
     } catch { /* offline */ }

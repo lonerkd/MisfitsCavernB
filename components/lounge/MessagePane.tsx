@@ -7,7 +7,7 @@ import type { Lounge } from '@/components/lounge/useLounge';
 export function MessagePane({ l }: { l: Lounge }) {
   const { dmTarget, replyCounts, setThreadParent, messages, currentUser, bottomRef, highlightId, canPost, canManageActive, handleReact, handleEdit, handlePin } = l;
   return (
-    <div className="mc-lounge-thread" style={{ flex: 1, overflowY: 'auto', padding: '28px 32px' }}>
+    <div className="mc-lounge-thread" style={{ flex: 1, overflowY: 'auto', padding: '24px 32px' }}>
       <div style={{ maxWidth: 'var(--w-reading)', margin: '0 auto' }}>
         {messages.length === 0 ? (
           <PaneEmptyState l={l} />

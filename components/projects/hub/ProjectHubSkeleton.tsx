@@ -26,7 +26,7 @@ export function CavernSkeleton({ phone = false }: { phone?: boolean }) {
 export function ProjectHubSkeleton() {
   return (
     <div role="status" aria-busy="true" aria-label="Loading the project" style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', boxSizing: 'border-box' }}>
-      <div className="mc-project-body" style={{ padding: '24px 24px 64px' }}>
+      <div className="mc-project-body" style={{ padding: '24px 24px 48px' }}>
         <Skeleton height={12} width={120} radius="full" style={{ marginBottom: 16 }} />
         <Skeleton height={56} width="min(520px, 82%)" radius="md" style={{ marginBottom: 12 }} />
         <Skeleton height={16} width="min(420px, 64%)" radius="xs" style={{ marginBottom: 24 }} />

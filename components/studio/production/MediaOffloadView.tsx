@@ -13,6 +13,8 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { todayLocal } from '@/lib/studio/day-path';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 type MediaEntry = { id: string; shoot_day_id?: string | null; date?: string; card: string; camera: string; size: string; checksum: string; destination: string; status: 'pending' | 'verified' | 'archived' };
 
@@ -56,32 +58,32 @@ export function MediaOffloadView() {
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Offloaded on</span>
-            <input className={s.input} type="date" value={draft.date ?? ''} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+            <Input size="sm" type="date" value={draft.date ?? ''} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
             {shootDayOn(draft.date ?? '', links.shootDays) && <span className={s.hint} role="status">{links.shootDayById.get(shootDayOn(draft.date ?? '', links.shootDays) ?? '')?.label}</span>}
           </label>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Card</span>
-            <input className={s.input} value={draft.card} onChange={(e) => setDraft({ ...draft, card: e.target.value })} placeholder="Card 3" />
+            <Input size="sm" value={draft.card} onChange={(e) => setDraft({ ...draft, card: e.target.value })} placeholder="Card 3" />
           </label>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
             <span className={s.label}>Camera</span>
-            <input className={s.input} value={draft.camera} onChange={(e) => setDraft({ ...draft, camera: e.target.value })} placeholder="A-cam" />
+            <Input size="sm" value={draft.camera} onChange={(e) => setDraft({ ...draft, camera: e.target.value })} placeholder="A-cam" />
           </label>
           <label className={s.field} style={{ flex: '0 0 90px' }}>
             <span className={s.label}>Size (GB)</span>
-            <input className={s.input} value={draft.size} onChange={(e) => setDraft({ ...draft, size: e.target.value })} placeholder="128" />
+            <Input size="sm" value={draft.size} onChange={(e) => setDraft({ ...draft, size: e.target.value })} placeholder="128" />
           </label>
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Checksum</span>
-            <input className={s.input} value={draft.checksum} onChange={(e) => setDraft({ ...draft, checksum: e.target.value })} placeholder="md5…" />
+            <Input size="sm" value={draft.checksum} onChange={(e) => setDraft({ ...draft, checksum: e.target.value })} placeholder="md5…" />
           </label>
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Destination</span>
-            <input className={s.input} value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value })} placeholder="RAID 1" />
+            <Input size="sm" value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value })} placeholder="RAID 1" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.card.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.card.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -99,9 +101,9 @@ export function MediaOffloadView() {
               <SteppedDisc compact label={`Status of ${m.card ?? m.destination ?? 'card'}`} value={m.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(m.id, st)} />
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(m.id)} title="Delete">
+              <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete">
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {m.checksum && <p className={s.hint} style={{ marginTop: 4, fontSize: 11, fontFamily: 'monospace' }}>{m.checksum}</p>}

@@ -9,6 +9,9 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type CameraEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; shot: string; lens: string; tStop: string; filter: string; camera: string; media: string; notes: string };
 
@@ -42,35 +45,35 @@ export function CameraReportView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Shot</span>
-            <input className={s.input} value={draft.shot} onChange={(e) => setDraft({ ...draft, shot: e.target.value })} placeholder="A1" />
+            <Input size="sm" value={draft.shot} onChange={(e) => setDraft({ ...draft, shot: e.target.value })} placeholder="A1" />
           </label>
           <label className={s.field} style={{ flex: '1 1 120px' }}>
             <span className={s.label}>Lens</span>
-            <input className={s.input} value={draft.lens} onChange={(e) => setDraft({ ...draft, lens: e.target.value })} placeholder="35mm" />
+            <Input size="sm" value={draft.lens} onChange={(e) => setDraft({ ...draft, lens: e.target.value })} placeholder="35mm" />
           </label>
           <label className={s.field} style={{ flex: '0 0 80px' }}>
             <span className={s.label}>T-stop</span>
-            <input className={s.input} value={draft.tStop} onChange={(e) => setDraft({ ...draft, tStop: e.target.value })} placeholder="2.8" />
+            <Input size="sm" value={draft.tStop} onChange={(e) => setDraft({ ...draft, tStop: e.target.value })} placeholder="2.8" />
           </label>
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Filter</span>
-            <input className={s.input} value={draft.filter} onChange={(e) => setDraft({ ...draft, filter: e.target.value })} placeholder="ND.6" />
+            <Input size="sm" value={draft.filter} onChange={(e) => setDraft({ ...draft, filter: e.target.value })} placeholder="ND.6" />
           </label>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
             <span className={s.label}>Camera</span>
-            <input className={s.input} value={draft.camera} onChange={(e) => setDraft({ ...draft, camera: e.target.value })} placeholder="Alexa Mini" />
+            <Input size="sm" value={draft.camera} onChange={(e) => setDraft({ ...draft, camera: e.target.value })} placeholder="Alexa Mini" />
           </label>
           <label className={s.field} style={{ flex: '0 0 120px' }}>
             <span className={s.label}>Media card</span>
-            <input className={s.input} value={draft.media} onChange={(e) => setDraft({ ...draft, media: e.target.value })} placeholder="Card 3" />
+            <Input size="sm" value={draft.media} onChange={(e) => setDraft({ ...draft, media: e.target.value })} placeholder="Card 3" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.shot.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.shot.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -88,9 +91,9 @@ export function CameraReportView() {
               {c.camera && <span className={s.hint}>{c.camera}</span>}
               {c.media && <span className={s.tagText}>{c.media}</span>}
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(c.id)} title="Delete" style={{ marginLeft: 'auto' }}>
+              <Button variant="quiet" size="sm" onClick={() => remove(c.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {c.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{c.notes}</p>}

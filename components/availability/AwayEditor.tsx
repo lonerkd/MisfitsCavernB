@@ -15,7 +15,7 @@ const field: React.CSSProperties = {
   color: 'var(--fg)', fontSize: 13, borderRadius: 8, colorScheme: 'dark',
 };
 const btn: React.CSSProperties = {
-  padding: '10px 14px', background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)',
+  padding: '10px 12px', background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)',
   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', borderRadius: 8,
 };
 

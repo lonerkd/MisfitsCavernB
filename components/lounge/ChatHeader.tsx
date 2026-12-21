@@ -11,7 +11,7 @@ export function ChatHeader({ l }: { l: Lounge }) {
          <button type="button" className="mc-phone-only mc-lounge-back" onClick={() => { setThreadParent(null); setPane('list'); }} aria-label="Back to channels and people"><ChevronLeft size={20} aria-hidden /></button>
          {dmTarget ? (
            <>
-             <span style={{ fontSize: 11, color: 'var(--ok)', fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', background: 'rgba(var(--ok-rgb), 0.12)', padding: '2px 7px', borderRadius: 9999, flexShrink: 0 }}>DIRECT</span>
+             <span style={{ fontSize: 11, color: 'var(--ok)', fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', background: 'rgba(var(--ok-rgb), 0.12)', padding: '2px 6px', borderRadius: 9999, flexShrink: 0 }}>DIRECT</span>
              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--fg-strong)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>@{dmTarget.name}</span>
              {onlineIds.has(dmTarget.id) && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00cc66', boxShadow: '0 0 8px rgba(var(--ok-rgb), 0.8)' }} />}
            </>
@@ -35,17 +35,17 @@ export function ChatHeader({ l }: { l: Lounge }) {
             <><Users size={14} color="var(--fg-dim)" /> {crewList.length}</>
           )}
           <button type="button" onClick={() => { setShowPinned(false); setShowSearch(true); }} aria-label="Search messages" title="Search"
-            style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
+            style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
             <Search size={12} /> <span className="mc-hide-phone mc-lounge-label">SEARCH</span>
           </button>
           {!dmTarget && activeChannel && activeChannel.type !== 'voice' && (
             <button type="button" onClick={() => { setShowSearch(false); setShowPinned(true); }} aria-label={`Pinned${messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''} messages in #${activeChannel.name}`} title="Pinned"
-              style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
+              style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
               <Pin size={12} /> <span className="mc-hide-phone mc-lounge-label">PINNED</span>{messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''}
             </button>
           )}
           {!dmTarget && activeChannel && canManageActive && (
-            <button onClick={() => setShowManage(true)} title="Manage channel" style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
+            <button onClick={() => setShowManage(true)} title="Manage channel" style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
               <SettingsIcon size={12} /> <span className="mc-hide-phone mc-lounge-label">MANAGE</span>
             </button>
           )}

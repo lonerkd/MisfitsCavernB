@@ -32,7 +32,6 @@ import { Paper, PaperHead } from '@/components/film/Paper';
 import { TimeBox, TimeBoxes } from '@/components/film/TimeBox';
 import { deviceZone, filmDays } from '@/lib/film/studio';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import s from '../studio.module.css';
 import c from './callsheet.module.css';
 
@@ -448,9 +447,9 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
         </div>
 
         {!sheet && facts.dayScenes.length > 0 && (
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => void autoFill()} style={{ marginBottom: 8 }}>
+          <Button type="button" variant="quiet" size="sm" onClick={() => void autoFill()} style={{ marginBottom: 8 }}>
             Seed from schedule
-          </button>
+          </Button>
         )}
 
         <TimeBoxes>

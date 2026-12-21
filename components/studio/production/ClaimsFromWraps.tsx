@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useSettingsList } from './useSettingsList';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export interface ClaimEntry { id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string }
 
@@ -51,7 +52,7 @@ export function ClaimsFromWraps({ items, save }: { items: ClaimEntry[]; save: (n
         <span className={s.hint}>{suggestions.length} incident{suggestions.length === 1 ? '' : 's'} not claimed yet</span>
       </summary>
       <div className={s.row} style={{ margin: '8px 0' }}>
-        <button type="button" className={s.btnPrimary} disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</button>
+        <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void add(suggestions)}><Plus size={12} /> Add all {suggestions.length}</Button>
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {suggestions.map((w) => (
@@ -60,7 +61,7 @@ export function ClaimsFromWraps({ items, save }: { items: ClaimEntry[]; save: (n
               <div style={{ fontSize: 13, fontWeight: 500 }}>{w.incidents.trim().slice(0, INCIDENT_LIMIT)} <span className={s.hint}>· {w.date}</span></div>
               <div className={s.hint} style={{ fontSize: 12 }}>From the wrap report for day {w.dayNumber}</div>
             </div>
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([w])}><Plus size={12} /> Add</button>
+            <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void add([w])}><Plus size={12} /> Add</Button>
           </li>
         ))}
       </ul>

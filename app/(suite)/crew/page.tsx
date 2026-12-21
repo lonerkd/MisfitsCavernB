@@ -18,7 +18,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
 import { useRouter } from 'next/navigation';
 
-const NEXT_BTN: React.CSSProperties = { display: 'inline-block', padding: '8px 18px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
+const NEXT_BTN: React.CSSProperties = { display: 'inline-block', padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
 
 
 type DisplayMember = {
@@ -139,7 +139,7 @@ export default function CrewPage() {
                 onClick={() => setMode(t.id)}
                 title={t.label}
                 style={{
-                  padding: '7px 14px', borderRadius: 8, border: 'none', cursor: 'pointer',
+                  padding: '6px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
                   minWidth: 0, flexShrink: t.id === 'all' ? 0 : 1, overflow: 'hidden', textOverflow: 'ellipsis',
                   fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', whiteSpace: 'nowrap',
                   background: mode === t.id ? 'var(--accent)' : 'transparent',
@@ -161,7 +161,7 @@ export default function CrewPage() {
               <div role="group" aria-label="Availability" style={{ display: 'flex', gap: 6 }}>
                 {(['all', 'OPEN', 'BUSY'] as const).map(a => (
                   <button key={a} type="button" aria-pressed={availFilter === a} onClick={() => setAvailFilter(a)}
-                    style={{ minHeight: 40, borderRadius: 8, padding: '8px 14px', background: availFilter === a ? (a === 'OPEN' ? 'color-mix(in srgb, var(--ok) 12%, transparent)' : a === 'BUSY' ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.08)') : 'transparent', border: `1px solid ${availFilter === a ? (a === 'OPEN' ? 'var(--ok)' : a === 'BUSY' ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.3)') : 'rgba(var(--ink-rgb), 0.1)'}`, color: availFilter === a ? (a === 'OPEN' ? 'var(--ok)' : a === 'BUSY' ? 'var(--accent)' : 'var(--fg)') : 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                    style={{ minHeight: 40, borderRadius: 8, padding: '8px 12px', background: availFilter === a ? (a === 'OPEN' ? 'color-mix(in srgb, var(--ok) 12%, transparent)' : a === 'BUSY' ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.08)') : 'transparent', border: `1px solid ${availFilter === a ? (a === 'OPEN' ? 'var(--ok)' : a === 'BUSY' ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.3)') : 'rgba(var(--ink-rgb), 0.1)'}`, color: availFilter === a ? (a === 'OPEN' ? 'var(--ok)' : a === 'BUSY' ? 'var(--accent)' : 'var(--fg)') : 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                     {a === 'all' ? 'ALL' : a}
                   </button>
                 ))}
@@ -177,7 +177,7 @@ export default function CrewPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
             {[0, 1, 2, 3, 4, 5].map(i => (
               <div key={i} style={{ padding: 24, background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, height: 160 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
                   <Skeleton height={44} width={44} radius="full" />
                   <div style={{ flex: 1 }}>
                     <Skeleton height={12} width="60%" radius="xs" style={{ marginBottom: 6 }} />
@@ -245,7 +245,7 @@ function CrewCard({ member, online }: { member: DisplayMember; online: boolean }
           e.currentTarget.style.transform = 'translateY(0)';
           e.currentTarget.style.boxShadow = 'none';
         }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <Avatar src={member.avatarUrl} name={member.username} size={44} />
             {online && (
@@ -259,7 +259,7 @@ function CrewCard({ member, online }: { member: DisplayMember; online: boolean }
           {member.statusLabel && (
             <div style={{ marginLeft: 'auto' }}>
               <span style={{
-                fontSize: 11, padding: '3px 8px',
+                fontSize: 11, padding: '2px 8px',
                 border: `1px solid ${member.statusOpen ? 'var(--ok)' : '#666'}`,
                 color: member.statusOpen ? 'var(--ok)' : 'var(--fg-dim)',
                 fontFamily: 'var(--mono)'
