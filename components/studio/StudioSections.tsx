@@ -170,7 +170,8 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
  * sections, for the sections whose own page has no row of tools (Prep, Shoot,
  * Office, Release). Write, the Library and Post keep their own rows.
  */
-export function SectionToolStrip({ section, tools, openTool, onTool }: {
+export function SectionToolStrip({ section, tools, openTool, onTool, projectId }: {
+  projectId?: string | null;
   section: StudioSectionId;
   tools: readonly SectionTool[];
   openTool: SectionTool | null;
@@ -184,7 +185,7 @@ export function SectionToolStrip({ section, tools, openTool, onTool }: {
         label={`${sectionLabel(section, shape)} tools`}
         value={openTool?.key ?? ''}
         onChange={(key) => { const t = tools.find((x) => x.key === key); if (t) onTool(t); }}
-        options={tools.map((t) => ({ value: t.key, label: t.label }))}
+        options={tools.map((t) => ({ value: t.key, label: t.label, href: withProject(studioPath(section, t.key), projectId) }))}
       />
     </div>
   );
@@ -213,7 +214,7 @@ export function StudioBreadcrumb({ section, tool, onSection, project }: {
         )}
         <li>
           {tool ? (
-            <Button type="button" variant="ghost" size="sm" onClick={() => onSection(section)}>{word}</Button>
+            <Button type="button" variant="ghost" size="sm" {...railLink(withProject(studioPath(section), project?.id), () => onSection(section))}>{word}</Button>
           ) : (
             <span aria-current="page">{word}</span>
           )}

@@ -61,6 +61,12 @@ export function TabStrip<T extends string>({ label, value, onChange, options, cl
               aria-label={option['aria-label']}
               title={option.title}
               className={classes}
+              // A tab with an address and a handler moves in place on a plain click; a modified click (new tab) is the browser's.
+              onClick={onChange ? (e) => {
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                onChange(option.value);
+              } : undefined}
             >
               {option.label}
             </Link>
