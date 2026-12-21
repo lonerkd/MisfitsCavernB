@@ -302,7 +302,7 @@ export default function ProjectHubPage() {
             every fix place, so the needs the Studio deck must refuse are
             offered here. Renders nothing; publishes only while the brain
             has something for this viewer. */}
-        <HubIslandControls projectId={id} title={project.title} accent={project.color} next={brain.next} suggestions={brain.suggestions} />
+        <HubIslandControls projectId={id} title={project.title} accent={project.color} next={brain.next} suggestions={brain.suggestions} isOwner={ownerSoFar} />
 
         {/*
           Grid layout — control room:

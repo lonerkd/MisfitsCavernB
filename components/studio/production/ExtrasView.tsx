@@ -6,6 +6,7 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { SceneLinkField, useRecordTargets } from './RecordLinks';
 import { sceneChip } from '@/lib/studio/record-links';
+import EmptyState from '@/components/ui/EmptyState';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -62,6 +63,7 @@ export function ExtrasView() {
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
 
+      {items.length === 0 && <EmptyState icon={null} title="No extras booked yet" subtitle="Book background performers for each scene so the day's numbers are known." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (

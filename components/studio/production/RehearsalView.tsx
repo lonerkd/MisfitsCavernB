@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CalendarDays, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
@@ -10,6 +10,8 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import EmptyState from '@/components/ui/EmptyState';
+import { RecordInlineEdit, RecordRowActions } from './RecordInlineEdit';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -18,6 +20,7 @@ type RehearsalEntry = { id: string; scene_ids?: string[]; character_id?: string 
 
 export function RehearsalView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('rehearsals');
+  const [editing, setEditing] = useState<string | null>(null);
   const t = useRecordTargets();
   const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<RehearsalEntry, 'id'>>({
@@ -73,22 +76,28 @@ export function RehearsalView() {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {sorted.map((r) => (
           <li key={r.id} className={s.panel} style={{ padding: 12 }}>
+            {editing === r.id ? (
+              <RecordInlineEdit record={r} required="date" fields={[{ key: 'date', label: 'Date' }, { key: 'time', label: 'Time' }, { key: 'location', label: 'Location' }, { key: 'participants', label: 'Cast called' }, { key: 'scenes', label: 'Scenes' }, { key: 'notes', label: 'Notes', long: true }]} onCancel={() => setEditing(null)}
+                onSave={(next) => save(items.map((x) => (x.id === next.id ? next : x)))} />
+            ) : (<>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600 }}>{r.date}</span>
               <span className={s.tagText}>{r.time}</span>
               {linkedName(r.location_id, r.location, links.placeById) && <span className={s.hint}>{linkedName(r.location_id, r.location, links.placeById)}</span>}
               {canWrite && (
-              <Button variant="quiet" size="sm" onClick={() => remove(r.id)} title="Delete" style={{ marginLeft: 'auto' }}>
-                <Trash2 size={12} />
-              </Button>
+              <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
+                <RecordRowActions onEdit={() => setEditing(r.id)} onDelete={() => remove(r.id)} />
+              </span>
               )}
             </div>
             {r.participants && <p className={s.hint} style={{ marginTop: 4 }}><b>Cast:</b> {r.participants}</p>}
             {sceneChip(r, t.sceneById) && <p className={s.hint} style={{ marginTop: 2 }}><b>Scenes:</b> {sceneChip(r, t.sceneById)}</p>}
             {r.notes && <p className={s.hint} style={{ marginTop: 2, whiteSpace: 'pre-wrap' }}>{r.notes}</p>}
+          </>)}
           </li>
         ))}
       </ul>
+      {items.length === 0 && <EmptyState icon={null} title="No rehearsals scheduled yet" subtitle="Schedule a rehearsal with its date, who is called and the scenes to run." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
     </div>
   );

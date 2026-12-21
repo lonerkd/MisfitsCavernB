@@ -165,6 +165,8 @@ describe('the island’s brain controls, wired through the shared assembly', () 
     expect(cast).toBeDefined();
     expect(cast!.place).toEqual({ kind: 'studio', tab: 'production', view: 'cast' });
     expect(cast!.label).toContain('MARA');
+    // The island's second pill button says why (owner default A, 2026-12-21).
+    expect(cast!.why).toMatch(/Only the project owner|your role can|Anyone who can shape/);
   });
 
   it('a viewer who cannot decide casting is never offered it — but their own need still surfaces', async () => {

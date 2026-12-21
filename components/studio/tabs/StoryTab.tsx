@@ -13,6 +13,7 @@ import { usePackShape } from '../StudioSections';
 import { sectionLabel, shapeShows, toolLabel } from '@/lib/os/studio-sections';
 import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
+import { ToolGuidance } from '@/components/guides/ToolGuidance';
 
 // The Write section (owner, 2026-12-12; the Story tab since 2026-12-10): the
 // story, its characters and scenes, and the world canon. The breakdown moved
@@ -59,6 +60,7 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
     <section aria-labelledby="story-title">
       <TabHeader id="story-title" title={sectionLabel('write', pack)} tool={{ icon: <BookOpen size={16} />, eyebrow: 'Studio', purpose: 'The story, its characters and scenes, and the world it obeys. References live in the Library.' }} />
       <StudioBriefAsk place="story" />
+      {open === 'scenes' && <ToolGuidance key="scenes" tab="story" section="scenes" />}
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 24 }}>
         <TabStrip
           label="Story sections"
