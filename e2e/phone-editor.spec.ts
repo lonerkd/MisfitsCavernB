@@ -84,12 +84,12 @@ test.describe('The editor on a phone (local Supabase)', () => {
       await page.evaluate((kb) => (window as unknown as { __setKb: (n: number) => void }).__setKb(kb), name === 'portrait' ? 336 : 200);
       const strip = page.getByRole('toolbar', { name: 'Writing tools' });
       await expect(strip).toBeVisible();
-      const stripBox = (await strip.boundingBox())!;
       const innerH = page.viewportSize()!.height;
-      expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(innerH - (name === 'portrait' ? 336 : 200) + 1);
+      const top = innerH - (name === 'portrait' ? 336 : 200);
+      // Polled: the strip is visible a moment before it has moved up onto the keyboard (CI once read it still at the bottom, 659 px).
+      await expect.poll(async () => { const b = await strip.boundingBox(); return b ? b.y + b.height : 9999; }).toBeLessThanOrEqual(top + 1);
       // It rides the keyboard's top edge, not somewhere above it.
-      const barBox = (await page.getByTestId('phone-writing-bar').boundingBox())!;
-      expect(Math.abs(barBox.y + barBox.height - (innerH - (name === 'portrait' ? 336 : 200)))).toBeLessThanOrEqual(2);
+      await expect.poll(async () => { const b = await page.getByTestId('phone-writing-bar').boundingBox(); return b ? Math.abs(b.y + b.height - top) : 9999; }).toBeLessThanOrEqual(2);
       // iOS scrolls the page to the caret: the keyboard then covers none of the layout viewport, and the bar used to vanish
       // until a drag scrolled it back (owner, Dec 12 2026). It stays.
       await page.evaluate(() => { (window as unknown as { __pan: boolean }).__pan = true; window.dispatchEvent(new Event('resize')); });
