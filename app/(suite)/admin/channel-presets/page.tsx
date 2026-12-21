@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
 
 type Row = PresetRow;
 
@@ -53,9 +55,9 @@ export default function AdminChannelPresetsPage() {
 
   const select = (k: keyof typeof draft, options: readonly string[], text: string) => (
     <label style={label}>{text}
-      <select value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value } as typeof draft)} style={field}>
+      <Select value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value } as typeof draft)} size="sm">
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
+      </Select>
     </label>
   );
 
@@ -65,7 +67,7 @@ export default function AdminChannelPresetsPage() {
 
       <form onSubmit={(e) => { e.preventDefault(); void add(); }} aria-label="Add a suggestion" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', marginBottom: 32 }}>
         <label style={label}>Name
-          <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} style={field} />
+          <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} size="sm" />
         </label>
         {select('type', PRESET_TYPES, 'Type')}
         {select('audience', PRESET_AUDIENCES, 'Who sees it')}

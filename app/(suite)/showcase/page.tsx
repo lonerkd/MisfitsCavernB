@@ -38,7 +38,7 @@ export default function ShowcasePage() {
         style={{
           position: 'sticky',
           top: 0,
-          padding: '14px clamp(16px, 4vw, 32px)',
+          padding: '12px clamp(16px, 4vw, 32px)',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -58,7 +58,7 @@ export default function ShowcasePage() {
         <Button href="/auth" variant="primary" size="sm">Enter The Cavern</Button>
       </nav>
 
-      <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '48px clamp(16px, 4vw, 24px) 96px' }}>
+      <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '48px clamp(16px, 4vw, 24px) 48px' }}>
         <header style={{ marginBottom: 40 }}>
           <p style={{ margin: 0, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)' }}>
             Public showcase
@@ -99,7 +99,7 @@ export default function ShowcasePage() {
         {feed.state === 'ready' && feed.photos.length > 0 && <PhotoGallery photos={feed.photos} />}
       </div>
 
-      <footer style={{ textAlign: 'center', padding: '20px 16px 44px', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>
+      <footer style={{ textAlign: 'center', padding: '20px 16px 40px', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>
         The Cavern · by Misfits Cavern · © 2026 Peter Olowude
       </footer>
     </div>

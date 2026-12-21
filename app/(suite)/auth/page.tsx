@@ -327,7 +327,7 @@ export default function AuthPage() {
             background: 'var(--glass)',
             border: '1px solid var(--hairline)',
             backdropFilter: 'var(--blur-md)',
-            padding: '40px 36px',
+            padding: '40px 32px',
             borderRadius: 'var(--radius-sm)',
           }}
         >
@@ -335,7 +335,7 @@ export default function AuthPage() {
             display: 'flex',
             marginBottom: 32,
             background: 'rgba(var(--ink-rgb), 0.03)',
-            padding: 3,
+            padding: 2,
             borderRadius: 'var(--radius-sm)',
           }}>
             {(['signup', 'signin'] as Mode[]).map(m => (
@@ -430,7 +430,7 @@ export default function AuthPage() {
             {notice && (
               <div
                 role="status"
-                style={{ padding: '10px 14px', background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg)', marginBottom: 20, letterSpacing: 'var(--caps-track)', lineHeight: 1.5 }}
+                style={{ padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg)', marginBottom: 20, letterSpacing: 'var(--caps-track)', lineHeight: 1.5 }}
               >
                 {notice}
               </div>
@@ -443,7 +443,7 @@ export default function AuthPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   style={{
-                    padding: '10px 14px',
+                    padding: '10px 12px',
                     background: 'rgba(var(--accent-rgb), 0.08)',
                     border: '1px solid rgba(var(--accent-rgb), 0.2)',
                     borderRadius: 'var(--radius-sm)',
@@ -469,7 +469,7 @@ export default function AuthPage() {
               {mode === 'signin' ? 'Sign In' : mode === 'signup' ? 'Create Account' : 'Send reset link'}
             </Button>
             {mode === 'signup' && (
-              <p style={{ margin: '14px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--fg-dim)', textAlign: 'center' }}>
+              <p style={{ margin: '12px 0 0', fontSize: 11, lineHeight: 1.5, color: 'var(--fg-dim)', textAlign: 'center' }}>
                 By creating an account you agree to the{' '}
                 <Link href="/terms" style={{ color: 'var(--fg-muted)' }}>Terms</Link> and{' '}
                 <Link href="/privacy" style={{ color: 'var(--fg-muted)' }}>Privacy Policy</Link>.
@@ -479,7 +479,7 @@ export default function AuthPage() {
 
           {providers && providers.length > 0 && (
           <>
-          <div style={{ marginTop: 28, display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{ marginTop: 24, display: 'flex', alignItems: 'center', gap: 12 }}>
             <div style={{ flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.05)' }} />
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-subtle)' }}>
               or

@@ -28,7 +28,7 @@ export default async function Image({ params }: { params: Promise<{ token: strin
   }
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: C.ink, color: C.cream, padding: 64 }}>
+      <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', background: C.ink, color: C.cream, padding: 48 }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: 28, color: C.ember, letterSpacing: 4 }}>THE CAVERN · MOOD BOARD</div>
           <div style={{ fontSize: board && board.name.length > 28 ? 64 : 92, fontWeight: 700, letterSpacing: -2, lineHeight: 1.05, marginTop: 20 }}>{board ? board.name : 'The Cavern'}</div>

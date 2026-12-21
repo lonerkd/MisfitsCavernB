@@ -18,6 +18,7 @@ import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { Input } from '@/components/ui/Input';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 
@@ -63,10 +64,10 @@ export default function AdminCraftsPage() {
 
       <form onSubmit={(e) => { e.preventDefault(); void add(); }} aria-label="Add a craft" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', marginBottom: 32 }}>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Name
-          <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} style={field} />
+          <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} size="sm" />
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Department
-          <input value={draft.department} onChange={(e) => setDraft({ ...draft, department: e.target.value })} list="craft-departments" maxLength={40} style={field} />
+          <Input value={draft.department} onChange={(e) => setDraft({ ...draft, department: e.target.value })} list="craft-departments" maxLength={40} size="sm" />
           <datalist id="craft-departments">{departments.map((d) => <option key={d} value={d} />)}</datalist>
         </label>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Colour
@@ -85,7 +86,7 @@ export default function AdminCraftsPage() {
           <h2 style={{ fontSize: 14, margin: '0 0 8px', color: 'var(--fg-muted)' }}>{g.department}</h2>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {g.crafts.map((c) => (
-              <li key={c.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 6px 5px 10px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.14)', fontSize: 13 }}>
+              <li key={c.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 6px 4px 10px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.14)', fontSize: 13 }}>
                 <span aria-hidden style={{ width: 10, height: 10, borderRadius: 9999, background: c.color }} />
                 {c.name}
                 <Button type="button" variant="danger" size="sm" aria-label={`Remove ${c.name}`} onClick={() => void remove(c)}><Trash2 size={14} aria-hidden /> Remove</Button>

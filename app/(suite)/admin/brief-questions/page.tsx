@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { Select } from '@/components/ui/Select';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -108,12 +109,12 @@ export default function AdminBriefQuestionsPage() {
           <input value={draft.hint} onChange={(e) => setDraft({ ...draft, hint: e.target.value })} maxLength={300} style={{ ...field, minWidth: 220 }} />
         </label>
         <label style={label}>Phase
-          <select value={draft.phase} onChange={(e) => setDraft({ ...draft, phase: e.target.value as QuestionInput['phase'] })} style={field}>{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</select>
+          <Select value={draft.phase} onChange={(e) => setDraft({ ...draft, phase: e.target.value as QuestionInput['phase'] })} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
         </label>
         <label style={label}>Answer is
-          <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as QuestionInput['kind'] })} style={field}>
+          <Select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as QuestionInput['kind'] })} size="sm">
             {BRIEF_KINDS.map((k) => <option key={k} value={k}>{k === 'one' ? 'one choice' : k === 'many' ? 'several choices' : 'a number'}</option>)}
-          </select>
+          </Select>
         </label>
         {isNumber ? (
           <>
