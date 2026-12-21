@@ -124,8 +124,13 @@ test.describe('Breakdown in the script (local Supabase)', () => {
     await page.setViewportSize({ width: 1280, height: 1100 });
     await page.goto('/studio?tab=production&view=schedule');
     const strip = page.getByRole('listitem', { name: /^Scene 2,/ });
-    await strip.dragTo(page.getByRole('region', { name: 'A new shoot day' }));
-    await expect.poll(async () => (await admin.from('scenes').select('shoot_day').eq('script_id', scriptId).eq('scene_number', 2).is('removed_at', null).single()).data?.shoot_day).toBe(2);
+    const dayOfScene2 = async () => (await admin.from('scenes').select('shoot_day').eq('script_id', scriptId).eq('scene_number', 2).is('removed_at', null).single()).data?.shoot_day;
+    // The first visit after the server starts can render the strips before their drag handlers are attached, so a
+    // drag that lands then does nothing: drag again until the scene has moved (a drag that worked is not repeated).
+    await expect(async () => {
+      if ((await dayOfScene2()) !== 2) await strip.dragTo(page.getByRole('region', { name: 'A new shoot day' }));
+      expect(await dayOfScene2()).toBe(2);
+    }).toPass({ timeout: 30_000, intervals: [1_000, 2_000, 3_000] });
     await expect(page.getByRole('heading', { name: 'Day 2' })).toBeVisible();
     await page.getByRole('listitem', { name: /^Scene 2,/ }).focus();
     await page.keyboard.press('Alt+ArrowLeft');
