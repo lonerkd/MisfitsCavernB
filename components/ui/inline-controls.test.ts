@@ -31,8 +31,8 @@ describe('no raw control with a cosmetic-only inline style', () => {
         const o = ts.isJsxSelfClosingElement(n) ? n : ts.isJsxOpeningElement(n) ? n : null;
         if (o && ['button', 'input', 'select', 'textarea'].includes(o.tagName.getText())) {
           const attrs = o.attributes.properties;
-          const has = (k: string) => attrs.some((a) => ts.isJsxAttribute(a) && a.name.text === k);
-          const st = attrs.find((a) => ts.isJsxAttribute(a) && a.name.text === 'style') as ts.JsxAttribute | undefined;
+          const has = (k: string) => attrs.some((a) => ts.isJsxAttribute(a) && a.name.getText() === k);
+          const st = attrs.find((a) => ts.isJsxAttribute(a) && a.name.getText() === 'style') as ts.JsxAttribute | undefined;
           const ex = st?.initializer && ts.isJsxExpression(st.initializer) ? st.initializer.expression : undefined;
           if (ex && ts.isObjectLiteralExpression(ex) && !has('className') && !has('role') && !attrs.some(ts.isJsxSpreadAttribute)) {
             const props = ex.properties.filter(ts.isPropertyAssignment);
