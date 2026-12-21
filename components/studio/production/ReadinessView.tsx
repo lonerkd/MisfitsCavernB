@@ -18,6 +18,7 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui/LongListNav';
 import { findJumpTarget, groupLongList } from '@/lib/ui/long-list';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { Button } from '@/components/ui/Button';
 
 type Filter = 'all' | 'blocked' | 'ready' | 'done';
 type GroupBy = 'day' | 'location' | 'order';
@@ -216,7 +217,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
                   <span className={r.todoText}>{n.detail}</span>
                   {n.id === 'scenes:breakdown' && scriptId
                     ? <Link href={`/editor?view=write&script=${scriptId}`} className={cx(s.btnGhost, s.small)}>Tag in the script <ArrowRight size={12} aria-hidden /></Link>
-                    : <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(n.place)}>{TODO_ACTION[n.id] ?? 'Open'} <ArrowRight size={12} aria-hidden /></button>}
+                    : <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate(n.place)}>{TODO_ACTION[n.id] ?? 'Open'} <ArrowRight size={12} aria-hidden /></Button>}
                 </li>
               ))}
             </ol>
@@ -307,9 +308,9 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
                       ))}
                       {sc && (
                         <li className={r.checkActions}>
-                          <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => openInScript(sc)}>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => openInScript(sc)}>
                             <FileText size={12} aria-hidden /> Open in script
-                          </button>
+                          </Button>
                         </li>
                       )}
                     </ul>
@@ -336,9 +337,9 @@ function Pip({ state, optional, label }: { state: 'done' | 'todo' | 'none'; opti
 
 function FixButton({ id, onNavigate }: { id: CheckId; onNavigate: (place: Place) => boolean }) {
   return (
-    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(FIX[id].place)}>
+    <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate(FIX[id].place)}>
       {FIX[id].label} <ArrowRight size={12} aria-hidden />
-    </button>
+    </Button>
   );
 }
 
@@ -360,7 +361,7 @@ function NextDay({ day, headingOf, onNavigate }: { day: ReadinessDay; headingOf:
         </ul>
       )}
       {!day.date && (
-        <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => onNavigate(FIX.date.place)}>Date it <ArrowRight size={12} aria-hidden /></button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onNavigate(FIX.date.place)}>Date it <ArrowRight size={12} aria-hidden /></Button>
       )}
     </section>
   );

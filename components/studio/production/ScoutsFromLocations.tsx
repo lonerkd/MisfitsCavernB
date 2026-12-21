@@ -7,6 +7,7 @@ import { locationKey, locationRows, placeName, useProjectLocations } from '@/lib
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 export type ScoutEntry = {
   id: string; location_id?: string | null; person_id?: string | null; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected';
@@ -62,7 +63,7 @@ export function ScoutsFromLocations({ items, save }: { items: ScoutEntry[]; save
         <span className={s.hint}>{suggestions.length} not scouted yet</span>
       </summary>
       <div className={s.row} style={{ margin: '8px 0' }}>
-        <button type="button" className={s.btnPrimary} disabled={busy} onClick={() => void add(suggestions.map((r) => r.name))}><Plus size={12} /> Add all {suggestions.length}</button>
+        <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void add(suggestions.map((r) => r.name))}><Plus size={12} /> Add all {suggestions.length}</Button>
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {suggestions.map((r) => (
@@ -70,7 +71,7 @@ export function ScoutsFromLocations({ items, save }: { items: ScoutEntry[]; save
             <div style={{ flex: '1 1 240px', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 500 }}>{r.name} <span className={s.hint}>· {r.scenes.length} scene{r.scenes.length === 1 ? '' : 's'}{r.exterior ? ' · exterior' : ''}{r.night ? ' · night' : ''}</span></div>
             </div>
-            <button type="button" className={cx(s.btn, s.small)} disabled={busy} onClick={() => void add([r.name])}><Plus size={12} /> Add</button>
+            <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void add([r.name])}><Plus size={12} /> Add</Button>
           </li>
         ))}
       </ul>

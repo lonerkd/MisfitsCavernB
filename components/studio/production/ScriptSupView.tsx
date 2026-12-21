@@ -23,6 +23,10 @@ import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type Draft = Omit<ScriptTake, 'id'> & { slate: string; lens: string; notes: string; scene: string };
 const EMPTY: Draft = { scene: '', take: '', slate: '', lens: '', notes: '', circle: false, shot_id: null, from_line: null, to_line: null, off_camera: false, media_id: null, duration_s: null };
@@ -96,34 +100,34 @@ export function ScriptSupView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids, shot_id: null })} placeholder="12" />
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Shot</span>
-            <select className={s.input} aria-label="Shot" value={draft.shot_id ?? ''} onChange={(e) => setDraft({ ...draft, shot_id: e.target.value || null })} disabled={shotsOf(draftScene).length === 0}>
+            <Select size="sm" aria-label="Shot" value={draft.shot_id ?? ''} onChange={(e) => setDraft({ ...draft, shot_id: e.target.value || null })} disabled={shotsOf(draftScene).length === 0}>
               <option value="">{shotsOf(draftScene).length === 0 ? 'No shots planned' : 'No shot'}</option>
               {shotsOf(draftScene).map((x) => <option key={x.id} value={x.id}>{x.shot_number}{x.description ? ` · ${x.description.slice(0, 24)}` : ''}</option>)}
-            </select>
+            </Select>
           </label>
           <label className={s.field} style={{ flex: '0 0 90px' }}>
             <span className={s.label}>Take</span>
-            <input className={s.input} value={draft.take} onChange={(e) => setDraft({ ...draft, take: e.target.value })} placeholder="1A" />
+            <Input size="sm" value={draft.take} onChange={(e) => setDraft({ ...draft, take: e.target.value })} placeholder="1A" />
           </label>
           <label className={s.field} style={{ flex: '1 1 110px' }}>
             <span className={s.label}>Slate</span>
-            <input className={s.input} value={draft.slate} onChange={(e) => setDraft({ ...draft, slate: e.target.value })} placeholder="A-1" />
+            <Input size="sm" value={draft.slate} onChange={(e) => setDraft({ ...draft, slate: e.target.value })} placeholder="A-1" />
           </label>
           <label className={s.field} style={{ flex: '1 1 90px' }}>
             <span className={s.label}>Lens</span>
-            <input className={s.input} value={draft.lens} onChange={(e) => setDraft({ ...draft, lens: e.target.value })} placeholder="35mm" />
+            <Input size="sm" value={draft.lens} onChange={(e) => setDraft({ ...draft, lens: e.target.value })} placeholder="35mm" />
           </label>
           <label className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>Duration (seconds)</span>
-            <input className={s.input} inputMode="numeric" value={draft.duration_s ?? ''} onChange={(e) => setDraft({ ...draft, duration_s: num(e.target.value) })} placeholder="42" />
+            <Input size="sm" inputMode="numeric" value={draft.duration_s ?? ''} onChange={(e) => setDraft({ ...draft, duration_s: num(e.target.value) })} placeholder="42" />
           </label>
           <label className={s.field} style={{ flex: '0 0 80px' }}>
             <span className={s.label}>From line</span>
-            <input className={s.input} inputMode="numeric" value={draft.from_line ?? ''} onChange={(e) => setDraft({ ...draft, from_line: num(e.target.value) })} placeholder="1" />
+            <Input size="sm" inputMode="numeric" value={draft.from_line ?? ''} onChange={(e) => setDraft({ ...draft, from_line: num(e.target.value) })} placeholder="1" />
           </label>
           <label className={s.field} style={{ flex: '0 0 80px' }}>
             <span className={s.label}>To line</span>
-            <input className={s.input} inputMode="numeric" value={draft.to_line ?? ''} onChange={(e) => setDraft({ ...draft, to_line: num(e.target.value) })} placeholder="4" />
+            <Input size="sm" inputMode="numeric" value={draft.to_line ?? ''} onChange={(e) => setDraft({ ...draft, to_line: num(e.target.value) })} placeholder="4" />
           </label>
           <span className={s.row} style={{ alignItems: 'center', paddingBottom: 6 }}>
             <DiscSwitch compact hideState label="Off camera" text={<span className={s.label} style={{ marginBottom: 0 }}>Off camera</span>}
@@ -133,20 +137,20 @@ export function ScriptSupView() {
             <DiscSwitch compact hideState label="Circle" text={<span className={s.label} style={{ marginBottom: 0 }}>Circle</span>}
               on={draft.circle} onChange={(next) => setDraft({ ...draft, circle: next })} />
           </span>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.take.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.take.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Continuity photo (from the library)</span>
-          <select className={s.select} value={draft.media_id ?? ''} onChange={(e) => setDraft({ ...draft, media_id: e.target.value || null })}>
+          <Select size="sm" value={draft.media_id ?? ''} onChange={(e) => setDraft({ ...draft, media_id: e.target.value || null })}>
             <option value="">No photo</option>
             {images.map((m) => <option key={m.id} value={m.id}>{m.title || 'Untitled photo'}</option>)}
-          </select>
+          </Select>
         </label>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -164,13 +168,13 @@ export function ScriptSupView() {
                 {n.lens && <span className={s.hint}>{n.lens}</span>}
                 {formatDuration(n.duration_s) && <span className={s.hint}>{formatDuration(n.duration_s)}</span>}
                 {span && <span className={s.hint}>{span.from === span.to ? `line ${span.from}` : `lines ${span.from}–${span.to}`}{n.off_camera ? ' · off camera' : ''}</span>}
-                {canWrite && <button className={s.btn} onClick={() => toggleCircle(n.id)} aria-pressed={n.circle} title={n.circle ? 'Uncircle' : 'Circle (print this take)'} aria-label={n.circle ? `Uncircle take ${n.take}` : `Circle take ${n.take}`} style={n.circle ? { color: 'var(--warn)' } : {}}>
+                {canWrite && <Button variant="quiet" size="sm" onClick={() => toggleCircle(n.id)} aria-pressed={n.circle} title={n.circle ? 'Uncircle' : 'Circle (print this take)'} aria-label={n.circle ? `Uncircle take ${n.take}` : `Circle take ${n.take}`} style={n.circle ? { color: 'var(--warn)' } : {}}>
                   <Star size={12} fill={n.circle ? 'currentColor' : 'none'} />
-                </button>}
+                </Button>}
                 {canWrite && (
-                <button className={s.btn} onClick={() => remove(n.id)} title="Delete" aria-label={`Delete take ${n.take}`}>
+                <Button variant="quiet" size="sm" onClick={() => remove(n.id)} title="Delete" aria-label={`Delete take ${n.take}`}>
                   <Trash2 size={12} />
-                </button>
+                </Button>
                 )}
               </div>
               {n.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{n.notes}</p>}
@@ -190,9 +194,9 @@ export function ScriptSupView() {
         <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <h3 id="ss-lined" className={s.panelTitle} style={{ margin: 0 }}>Lined script</h3>
           {t.scenes.length > 0 && (
-            <select className={s.input} aria-label="Scene to line" value={linedScene?.id ?? ''} onChange={(e) => setLined(e.target.value)} style={{ maxWidth: 260 }}>
+            <Select size="sm" aria-label="Scene to line" value={linedScene?.id ?? ''} onChange={(e) => setLined(e.target.value)} style={{ maxWidth: 260 }}>
               {t.scenes.map((sc) => <option key={sc.id} value={sc.id}>{sceneLabel(sc)} · {(sc.heading || sc.title || '').slice(0, 32)}</option>)}
-            </select>
+            </Select>
           )}
         </div>
         {!linedScene ? <p className={s.hint}>Add a scene to the project, then log takes with their lines, to see them lined.</p>

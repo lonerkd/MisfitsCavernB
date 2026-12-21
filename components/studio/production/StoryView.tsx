@@ -14,8 +14,10 @@ import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { pushBeatToScript } from '@/lib/scriptos/beats';
 import { BeatCard } from '../CrewBoards';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 /** The story outline (beats). The character bible is its own Story section now; this keeps only the door to it. */
 export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void }) {
@@ -87,22 +89,22 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
       <div>
         <div className={s.toolbar}>
           <div className={s.panelTitle} style={{ marginBottom: 0 }}><BookOpen size={14} /> Beat board · {beats.length}</div>
-          <button type="button" className={cx(s.btn, s.small)} aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={12} /> New beat</button>
+          <Button type="button" variant="quiet" size="sm" aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={12} /> New beat</Button>
         </div>
         {adding && (
           <form onSubmit={add} className={s.panel} style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label className={s.srOnly} htmlFor="beat-title">Beat title</label>
-            <input id="beat-title" autoFocus className={s.input} placeholder="Beat title — e.g. “The match goes out”" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+            <Input id="beat-title" autoFocus size="sm" placeholder="Beat title — e.g. “The match goes out”" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
             <label className={s.srOnly} htmlFor="beat-content">What happens</label>
-            <textarea id="beat-content" className={s.textarea} placeholder="What happens in this beat?" value={content} onChange={(e) => setContent(e.target.value)} />
+            <Textarea id="beat-content"  placeholder="What happens in this beat?" value={content} onChange={(e) => setContent(e.target.value)} />
             <div className={s.row}>
-              <button type="submit" className={s.btnPrimary} disabled={busy || !title.trim()}>{busy ? 'Adding…' : 'Add beat'}</button>
-              <button type="button" className={s.btnGhost} onClick={() => setAdding(false)}>Cancel</button>
+              <Button type="submit" variant="primary" size="sm" disabled={busy || !title.trim()}>{busy ? 'Adding…' : 'Add beat'}</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
             </div>
           </form>
         )}
         {beats.length ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
             {beats.map((beat, i) => <BeatCard key={beat.id} beat={beat} index={i} onDelete={remove} onPush={push} pushing={pushing === beat.id} />)}
           </div>
         ) : (

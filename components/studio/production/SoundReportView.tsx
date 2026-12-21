@@ -9,6 +9,9 @@ import { sceneChip } from '@/lib/studio/record-links';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type SoundEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; take: string; mic: string; wildTrack: string; roomTone: string; notes: string };
 
@@ -40,27 +43,27 @@ export function SoundReportView() {
           <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '0 0 100px' }}>
             <span className={s.label}>Take</span>
-            <input className={s.input} value={draft.take} onChange={(e) => setDraft({ ...draft, take: e.target.value })} placeholder="1A" />
+            <Input size="sm" value={draft.take} onChange={(e) => setDraft({ ...draft, take: e.target.value })} placeholder="1A" />
           </label>
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Mic / input</span>
-            <input className={s.input} value={draft.mic} onChange={(e) => setDraft({ ...draft, mic: e.target.value })} placeholder="Boom + lav" />
+            <Input size="sm" value={draft.mic} onChange={(e) => setDraft({ ...draft, mic: e.target.value })} placeholder="Boom + lav" />
           </label>
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Wild track</span>
-            <input className={s.input} value={draft.wildTrack} onChange={(e) => setDraft({ ...draft, wildTrack: e.target.value })} placeholder="Ambience" />
+            <Input size="sm" value={draft.wildTrack} onChange={(e) => setDraft({ ...draft, wildTrack: e.target.value })} placeholder="Ambience" />
           </label>
           <label className={s.field} style={{ flex: '1 1 160px' }}>
             <span className={s.label}>Room tone</span>
-            <input className={s.input} value={draft.roomTone} onChange={(e) => setDraft({ ...draft, roomTone: e.target.value })} placeholder="30s" />
+            <Input size="sm" value={draft.roomTone} onChange={(e) => setDraft({ ...draft, roomTone: e.target.value })} placeholder="30s" />
           </label>
-          <button className={s.btnPrimary} onClick={add} disabled={!draft.take.trim()}>
+          <Button variant="primary" size="sm" onClick={add} disabled={!draft.take.trim()}>
             <Plus size={12} /> Log
-          </button>
+          </Button>
         </div>
         <label className={s.field} style={{ marginTop: 8 }}>
           <span className={s.label}>Notes</span>
-          <textarea className={s.textarea} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
+          <Textarea  value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} rows={2} />
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
@@ -75,9 +78,9 @@ export function SoundReportView() {
               {s2.wildTrack && <span className={s.hint}>Wild: {s2.wildTrack}</span>}
               {s2.roomTone && <span className={s.hint}>RT: {s2.roomTone}</span>}
               {canWrite && (
-              <button className={s.btn} onClick={() => remove(s2.id)} title="Delete" style={{ marginLeft: 'auto' }}>
+              <Button variant="quiet" size="sm" onClick={() => remove(s2.id)} title="Delete" style={{ marginLeft: 'auto' }}>
                 <Trash2 size={12} />
-              </button>
+              </Button>
               )}
             </div>
             {s2.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{s2.notes}</p>}

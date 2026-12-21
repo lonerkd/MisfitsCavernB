@@ -13,6 +13,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { FilterBar } from '@/components/ui/FilterBar';
+import { Select } from '@/components/ui/Select';
 
 const STATUSES = ['planned', 'shot', 'omitted'] as const;
 
@@ -82,12 +83,12 @@ export function ShotListView() {
 
       <label className={s.stack}>
         <span className={s.hint}>Scene</span>
-        <select className={s.select} value={sceneFilter} onChange={(e) => setSceneFilter(e.target.value)}>
+        <Select size="sm" value={sceneFilter} onChange={(e) => setSceneFilter(e.target.value)}>
           <option value="all">All scenes</option>
           {scenes.rows.sort((a, b) => a.scene_number - b.scene_number).map((sc) => (
             <option key={sc.id} value={sc.id}>{sc.scene_number}. {sc.heading ?? sc.title}</option>
           ))}
-        </select>
+        </Select>
       </label>
 
       {doubtfulListed && (
