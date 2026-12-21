@@ -12,7 +12,7 @@ import { dayConflicts, describeRange, useProjectAvailability } from '@/lib/avail
 import { placeResolver } from '@/lib/film/places';
 import {
   EMERGENCY_FIELDS, callTextBody, findCall, issueState, issuedCallFor, locationKey, smsHref, studio, toSnapshot, useCallSheetAcks, useCastings, useCallSheets, useCallSheetCalls, useProjectLocations, useShootDays,
-  type CallSheet, type CallSheetAck, type CallSheetCall, type CallSheetPatch, type CallTarget, type IssueState, type SceneRow,
+  type CallSheet, type CallSheetAck, type CallSheetCall, type CallSheetPatch, type CallTarget, type IssueState, type SceneRow, issueTally,
 } from '@/lib/studio';
 import { lightLine, lightNoteText, type FilmDay } from '@/lib/film/days';
 import { lightNoteBrief } from '@/lib/film/sky';
@@ -36,6 +36,7 @@ import s from '../studio.module.css';
 import c from './callsheet.module.css';
 
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { Section, StatStrip } from '../blocks';
 
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
 const NearestHelp = dynamic(() => import('./NearestHelp').then((m) => m.NearestHelp), { ssr: false });
@@ -158,9 +159,20 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
     if (!ok) toast('Could not open the print dialog.', 'error');
   };
 
+  const tally = issueTally(days.map((day) => {
+    const sh = sheetFor(day);
+    return issueState(sh, calls.rows.filter((x) => x.call_sheet_id === sh?.id));
+  }));
+
   return (
     <div className={s.panel}>
-      <div className={s.panelTitle}>Call sheets</div>
+      <Section id="call-sheets" title="Call sheets">
+      <StatStrip items={[
+        { value: days.length, label: days.length === 1 ? 'Shoot day' : 'Shoot days' },
+        { value: tally.issued, label: 'Issued' },
+        { value: tally.draft, label: 'Draft' },
+        tally.changed > 0 && { value: tally.changed, label: 'Changed' },
+      ]} />
       {(sheets.status === 'error' || calls.status === 'error') && <div className={s.hint} style={{ color: 'var(--danger)' }}>{sheets.error || calls.error}</div>}
       <div className={c.list}>
         {days.map((day) => {
@@ -208,6 +220,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
           );
         })}
       </div>
+      </Section>
     </div>
   );
 }

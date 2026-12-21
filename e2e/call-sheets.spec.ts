@@ -64,6 +64,10 @@ test.describe('Call sheets reach the crew (local Supabase)', () => {
     await sam.goto('/studio?tab=production&view=schedule');
     await chooseProject(sam, projectId);
 
+    // The panel opens with its tally: one shoot day, nothing issued yet.
+    const tally = sam.getByRole('region', { name: 'Call sheets' });
+    await expect(tally.getByText('Shoot day', { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(tally.getByText('Draft', { exact: true }).first()).toBeVisible();
     await sam.getByRole('button', { name: /^Day 1/ }).click({ timeout: 30_000 });
     await expect(sam.getByRole('status').filter({ hasText: 'Draft' })).toBeVisible();
     await expect(sam.getByRole('button', { name: 'Send to crew' })).toBeDisabled();
