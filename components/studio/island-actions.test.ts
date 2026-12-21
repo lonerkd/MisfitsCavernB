@@ -21,7 +21,9 @@ describe('the island offers what the context can act on', () => {
   });
 
   it('Studio publishes brain jumps and no direct controls', () => {
-    expect(studio).toContain('jumps: brain.map');
+    expect(studio).toContain('jumps: brain.flatMap');
+    // The one second pill button is a reason, not a control: it says why the need is offered (owner default A, 2026-12-21).
+    expect(studio).toContain("label: 'Why this?'");
     // Add-a-note, tab-cycling and brain Dismiss chips left the island
     // (owner, Dec 11 2026: the island switches places — the Map, Caps+W —
     // workflows control; the note lives on the Overview notes panel).
