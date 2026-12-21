@@ -36,7 +36,7 @@ export function SupportThread({ kase, viewer, onChange }: { kase: SupportCase; v
     <section aria-label="Conversation" style={{ display: 'grid', gap: 12 }}>
       {messages.error != null && (
         <p role="alert" style={{ color: 'var(--danger)' }}>
-          Could not load the conversation. <button type="button" onClick={messages.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
+          Could not load the conversation. <Button type="button" onClick={messages.reload} variant="ghost" size="sm">Try again</Button>
         </p>
       )}
       {messages.loading && !messages.data && <SkeletonList label="Loading the conversation" rows={2} height={64} />}

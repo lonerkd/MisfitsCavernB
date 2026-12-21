@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import React from 'react';
@@ -30,9 +31,9 @@ export function FindReplaceBar({
       <input value={replaceText} onChange={e => setReplaceText(e.target.value)} placeholder="Replace..." style={{ flex: 1, maxWidth: 240, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', borderRadius: 4, padding: '6px 10px', color: 'var(--fg-strong)', fontSize: 12, outline: 'none' }} />
       <button type="button" aria-pressed={matchCase} title="Match case" onClick={() => setMatchCase(!matchCase)} style={{ background: matchCase ? 'rgba(var(--ink-rgb), 0.14)' : 'rgba(var(--ink-rgb), 0.05)', border: 'none', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-strong)', fontSize: 11, cursor: 'pointer' }}>Aa</button>
       <span style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)' }}>{findCount} found</span>
-      <button onClick={onReplaceOne} style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: 'none', borderRadius: 4, padding: '4px 10px', color: 'var(--fg-strong)', fontSize: 11, cursor: 'pointer' }}>Replace</button>
-      <button onClick={onReplaceAll} style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: 'none', borderRadius: 4, padding: '4px 10px', color: 'var(--fg-strong)', fontSize: 11, cursor: 'pointer' }}>All</button>
-      <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer' }}><X size={14} /></button>
+      <Button onClick={onReplaceOne} variant="quiet" size="sm">Replace</Button>
+      <Button onClick={onReplaceAll} variant="quiet" size="sm">All</Button>
+      <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm"><X size={14} /></Button>
     </motion.div>
   );
 }

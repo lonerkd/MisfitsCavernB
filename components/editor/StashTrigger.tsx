@@ -4,6 +4,7 @@
 // Tab puts the snippet there (`lib/scriptos/snippets.ts`). Saved for everyone who opens the script; a word another
 // snippet of the script already uses is refused and the old word stays.
 
+import { Button } from '@/components/ui/Button';
 import React, { useState } from 'react';
 import { normalizeTrigger } from '@/lib/scriptos/snippets';
 import { setStashTrigger, type StashItem } from '@/lib/scriptos/stash';
@@ -54,7 +55,7 @@ export function StashTrigger({ item, onSaved, toast }: { item: StashItem; onSave
         aria-label="Trigger word for this snippet" placeholder="word"
         size="sm"
       />
-      <button type="submit" disabled={saving} aria-label="Save trigger" style={{ fontSize: 11, background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0 }}>{saving ? 'Saving…' : 'Save'}</button>
+      <Button type="submit" disabled={saving} aria-label="Save trigger" variant="ghost" size="sm">{saving ? 'Saving…' : 'Save'}</Button>
     </form>
   );
 }

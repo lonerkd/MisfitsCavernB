@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
@@ -144,7 +145,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
           <input type="number" min={5} max={120} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} aria-label="Minutes per candidate" style={{ ...field, width: 64 }} />
           <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Address" aria-label="Audition address" style={{ ...field, flex: '1 1 160px' }} />
           <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notes" aria-label="Audition day notes" style={{ ...field, flex: '2 1 180px' }} />
-          <button type="button" onClick={() => void create()} disabled={busy || !form.date} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Add audition day</button>
+          <Button type="button" onClick={() => void create()} disabled={busy || !form.date} variant="primary" size="sm">Add audition day</Button>
         </div>
       )}
     </div>

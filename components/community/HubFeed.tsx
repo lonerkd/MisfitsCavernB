@@ -4,6 +4,7 @@
 // (updates) and Learn (guides), for everyone or one audience. Signed-in people
 // read published posts; admins also see drafts and write them at /admin/hub (RLS decides).
 
+import { Button } from '@/components/ui/Button';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Pin } from 'lucide-react';
@@ -81,7 +82,7 @@ export function HubFeed() {
         {waiting && <SkeletonList label="Loading the hub" rows={3} height={96} />}
         {state === 'error' && !waiting && (
           <p role="alert" style={{ color: 'var(--danger)' }}>
-            Could not load the hub. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
+            Could not load the hub. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button>
           </p>
         )}
         {state === 'ready' && !waiting && shown.length === 0 && (

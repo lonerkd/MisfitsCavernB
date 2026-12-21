@@ -187,7 +187,7 @@ export default function AdminReportsPage() {
       </div>
 
       {reports.error ? (
-        <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the reports. <button type="button" onClick={reports.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
+        <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the reports. <Button type="button" onClick={reports.reload} variant="ghost" size="sm">Try again</Button></p>
       ) : reports.loading && !reports.data ? (
         <SkeletonList label="Loading reports" rows={3} height={72} />
       ) : rows.length === 0 ? (

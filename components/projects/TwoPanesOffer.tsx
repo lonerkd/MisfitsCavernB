@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Columns2, X } from 'lucide-react';
@@ -25,7 +26,7 @@ export function TwoPanesOffer({ projectId, phase }: { projectId: string; phase: 
       <span style={{ flex: 1, minWidth: 200 }}>This screen has room for two panes: the project on one side, the tool you are working in on the other.</span>
       <Link href={`/split${projectPairSearch(projectId, phase)}`} onClick={() => remember('accepted')}
         style={{ padding: '6px 12px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--bg)', textDecoration: 'none', fontSize: 12 }}>Open two panes</Link>
-      <button type="button" onClick={() => answer('declined')} aria-label="Not now" style={{ background: 'transparent', border: 0, color: 'var(--fg-muted)', cursor: 'pointer', display: 'inline-flex' }}><X size={14} aria-hidden /></button>
+      <Button type="button" onClick={() => answer('declined')} aria-label="Not now" variant="ghost" size="sm" style={{ display: 'inline-flex' }}><X size={14} aria-hidden /></Button>
     </div>
   );
 }

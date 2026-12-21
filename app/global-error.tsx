@@ -5,6 +5,7 @@
 // plain styles — the suite's theme and fonts may be what failed. The error is
 // sent to the suite's log (Admin › Errors).
 
+import { Button } from '@/components/ui/Button';
 import { useEffect } from 'react';
 import { maybeReloadForChunkError } from '@/lib/errors/chunkReload';
 import { reportError } from '@/lib/errors/report';
@@ -27,13 +28,13 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
           <p style={{ fontSize: 14, lineHeight: 1.5, color: '#a9a495', margin: '0 0 20px' }}>
             It’s been reported. Reload to try again — your work is saved as you go.
           </p>
-          <button
+          <Button
             type="button"
             onClick={() => window.location.reload()}
-            style={{ minHeight: 44, padding: '10px 22px', borderRadius: 9999, border: 0, background: 'var(--accent)', color: '#040710', fontFamily: 'inherit', fontSize: 13, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', fontWeight: 700, cursor: 'pointer' }}
+            variant="primary" size="sm"
           >
             Reload
-          </button>
+          </Button>
           {error?.digest && <p style={{ fontSize: 11, color: '#7d7a70', marginTop: 16 }}>Reference: {error.digest}</p>}
         </main>
       </body>

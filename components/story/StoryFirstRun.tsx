@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useState } from 'react';
 import { useUiPrefs } from '@/lib/os/uiPrefs';
 import { useToast } from '@/components/ui/Toast';
@@ -34,8 +35,8 @@ export function StoryFirstRun({ onStart, ...o }: {
       <p style={{ margin: 0, flex: '1 1 220px', fontSize: 13 }}>
         <strong>{words.newOne}</strong> Answer seven questions and get a {words.unit} skeleton to write into. Or just start typing.
       </p>
-      <button type="button" onClick={onStart} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontWeight: 600 }}>Start the story interview</button>
-      <button type="button" onClick={skip} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', cursor: 'pointer' }}>Skip</button>
+      <Button type="button" onClick={onStart} variant="primary" size="sm">Start the story interview</Button>
+      <Button type="button" onClick={skip} variant="ghost" size="sm">Skip</Button>
     </aside>
   );
 }

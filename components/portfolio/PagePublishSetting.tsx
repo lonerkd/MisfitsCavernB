@@ -2,6 +2,7 @@
 
 // "Your page": whether the person has a public portfolio page at /u/<username>, off until they publish it. The database enforces it
 // (get_portfolio_page); this changes the setting, says what each choice means and gives the link once there is one.
+import { Select } from '@/components/ui/Select';
 import React, { useEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { getMyPortfolioPage, getPortfolioOwner, setMyPortfolioPage } from '@/lib/supabase/portfolio';
@@ -45,10 +46,10 @@ export function PagePublishSetting({ userId }: { userId: string }) {
     <section aria-label="Your portfolio page" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 16, marginBottom: 32, display: 'grid', gap: 10 }}>
       <div style={{ display: 'grid', gap: 4 }}>
         <label htmlFor="portfolio-page-setting" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Your page</label>
-        <select id="portfolio-page-setting" value={setting} disabled={saving} onChange={(e) => void change(e.target.value as PagePublish)}
-          style={{ padding: '8px 10px', background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border-2)', borderRadius: 4, cursor: 'pointer' }}>
+        <Select id="portfolio-page-setting" value={setting} disabled={saving} onChange={(e) => void change(e.target.value as PagePublish)}
+          size="sm">
           {PAGE_SETTINGS.map((s) => <option key={s} value={s}>{PAGE_LABEL[s]}</option>)}
-        </select>
+        </Select>
       </div>
       <p style={{ margin: 0, fontSize: 13, color: 'var(--fg-dim)' }}>{PAGE_NOTE[setting]}</p>
       {url && (

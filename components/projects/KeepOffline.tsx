@@ -4,6 +4,7 @@
 // them onto this device, so a writer on a plane or a crew in a basement can open and work on it with no signal. Pressing
 // it again refreshes the copy. The work is `lib/offline/keep.ts`, loaded on the first press.
 
+import { Button } from '@/components/ui/Button';
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { CloudDownload, Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -83,7 +84,7 @@ export function KeepOffline({ projectId, userId }: { projectId: string; userId: 
       {kept && !busy ? <Check size={14} aria-hidden /> : <CloudDownload size={14} aria-hidden />} {label}
     </button>
     {kept && !busy && (
-      <button type="button" onClick={() => void forget()} aria-label="Remove the offline copy from this device" style={{ fontSize: 12, background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>Remove</button>
+      <Button type="button" onClick={() => void forget()} aria-label="Remove the offline copy from this device" variant="ghost" size="sm">Remove</Button>
     )}
     </span>
   );

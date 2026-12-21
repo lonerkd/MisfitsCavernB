@@ -83,7 +83,7 @@ export default function AdminChannelPresetsPage() {
       </form>
 
       {loaded.error ? (
-        <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the suggestions. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>
+        <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the suggestions. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
       ) : loaded.loading && !loaded.data ? (
         <SkeletonList label="Loading channel suggestions" rows={4} height={44} />
       ) : byPhase.map((g) => (

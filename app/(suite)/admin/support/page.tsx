@@ -4,6 +4,7 @@
 // them), those needing an answer first. Answering moves a case to "waiting on
 // them" and notifies the person; an admin can also set the status by hand.
 
+import { Button } from '@/components/ui/Button';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLoad } from '@/lib/hooks/useLoad';
@@ -54,7 +55,7 @@ export default function AdminSupportPage() {
       </div>
 
       {state === 'loading' && <SkeletonList label="Loading support cases" rows={3} height={56} />}
-      {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the cases. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
+      {state === 'error' && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the cases. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>}
       {state === 'ready' && cases.length === 0 && <p style={{ color: 'var(--fg-muted)' }}>Nothing here.</p>}
       {state === 'ready' && cases.length > 0 && (
         <ul style={{ listStyle: 'none', margin: '0 0 24px', padding: 0, display: 'grid', gap: 8 }}>

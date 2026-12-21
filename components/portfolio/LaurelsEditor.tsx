@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { addLaurel, listLaurels, removeLaurel, type Laurel, type LaurelKind } from '@/lib/supabase/portfolio';
@@ -58,7 +59,7 @@ export function LaurelsEditor({ pieceId, title }: { pieceId: string; title: stri
         {(items ?? []).map((l) => (
           <li key={l.id} style={{ ...field, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             {laurelLine(l)}
-            <button type="button" onClick={() => void remove(l.id)} aria-label={`Remove ${l.name} from ${title}`} style={{ background: 'none', border: 'none', color: 'var(--fg)', cursor: 'pointer', display: 'flex', padding: 0 }}><X size={12} /></button>
+            <Button type="button" onClick={() => void remove(l.id)} aria-label={`Remove ${l.name} from ${title}`} variant="ghost" size="sm" style={{ display: 'flex' }}><X size={12} /></Button>
           </li>
         ))}
       </ul>
