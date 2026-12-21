@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { DUR } from '@/lib/ui/motion';
 
 // Compare two versions of the script — any locked revision against another, or against the draft in hand — scene by
@@ -371,7 +372,7 @@ export function CompareVersions({
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.08)', flexShrink: 0 }}>
           <h3 style={{ margin: 0, fontSize: 15, fontFamily: 'var(--display)', letterSpacing: '-0.02em', color: 'var(--fg)' }}>Compare versions</h3>
-          <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 }}><X size={16} aria-hidden /></button>
+          <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm"><X size={16} aria-hidden /></Button>
         </div>
 
         {reading ? message('Reading the versions…', 'status')

@@ -42,15 +42,15 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
     >
       <div style={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 8 }}>
         {onDelete && (
-          <button aria-label="Delete Beat"
+          <Button aria-label="Delete Beat"
             onClick={() => onDelete(beat.id)}
-            style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer' }}
+            variant="ghost" size="sm"
             title="Delete Beat"
             onMouseEnter={e => e.currentTarget.style.color = '#ff4444'}
             onMouseLeave={e => e.currentTarget.style.color = '#444'}
           >
             <Trash2 size={12} />
-          </button>
+          </Button>
         )}
       </div>
       <div>

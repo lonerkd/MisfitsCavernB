@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { PROJECT_VISIBILITY } from '@/lib/supabase/projects';
 import type { ProjectHubViewModel } from './types';
 
@@ -35,15 +36,11 @@ export function VisibilityPicker({
         ))}
       </select>
       {visibility === 'link' && (
-        <button
+        <Button
           onClick={onCopyShareLink}
           title="Copy the share link — anyone with it can view this project"
-          style={{
-            fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--jobs-text)',
-            background: 'color-mix(in srgb, var(--jobs-color) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--jobs-color) 30%, transparent)',
-            borderRadius: 8, padding: '4px 10px', cursor: 'pointer', whiteSpace: 'nowrap',
-          }}
-        >Copy link</button>
+          variant="ghost" size="sm"
+        >Copy link</Button>
       )}
     </div>
   );

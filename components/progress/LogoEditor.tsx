@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { isLogoUrl, setProjectLogo } from '@/lib/supabase/progress';
@@ -50,9 +51,9 @@ export function LogoEditor({ projectId, value, onSaved }: {
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } if (e.key === 'Escape') setDraft(value ?? ''); }}
         style={{ flex: '1 1 240px', minWidth: 0, background: 'transparent', color: 'var(--fg)', border: 0, borderBottom: '1px solid var(--border)', padding: '4px 0', fontFamily: 'var(--ui)', fontSize: 'var(--text-sm)' }}
       />
-      <button type="button" onClick={save} disabled={!changed || invalid || saving} style={{ fontFamily: 'var(--ui)', fontSize: 'var(--text-xs)', padding: '4px 10px', borderRadius: 9999, border: '1px solid var(--border-2)', background: 'transparent', color: 'var(--fg-strong)' }}>
+      <Button type="button" onClick={save} disabled={!changed || invalid || saving} variant="ghost" size="sm">
         {saving ? 'Saving…' : trimmed === '' && value ? 'Remove' : 'Save'}
-      </button>
+      </Button>
       {invalid && <span role="alert" style={{ fontFamily: 'var(--ui)', fontSize: 'var(--text-xs)', color: 'var(--fg-dim)' }}>Use an https link.</span>}
     </div>
   );

@@ -156,7 +156,7 @@ export default function AdminHubPage() {
       )}
 
       {state === 'loading' && <SkeletonList label="Loading posts" rows={3} height={64} style={{ marginTop: 20 }} />}
-      {state === 'error' && <p role="alert" style={{ color: 'var(--danger)', marginTop: 20 }}>Could not load the posts. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button></p>}
+      {state === 'error' && <p role="alert" style={{ color: 'var(--danger)', marginTop: 20 }}>Could not load the posts. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>}
       {state === 'ready' && posts.length === 0 && <p style={{ color: 'var(--fg-muted)', marginTop: 20 }}>No posts yet.</p>}
       {state === 'ready' && posts.length > 0 && (
         <ul style={{ listStyle: 'none', margin: '20px 0 0', padding: 0, display: 'grid', gap: 8 }}>

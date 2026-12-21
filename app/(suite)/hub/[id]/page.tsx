@@ -2,6 +2,7 @@
 
 // /hub/<id> — one hub post. Opening it marks it read (the "new" badge).
 
+import { Button } from '@/components/ui/Button';
 import React, { use, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
@@ -36,7 +37,7 @@ export default function HubPostPage({ params }: { params: Promise<{ id: string }
         {loaded.loading && !loaded.data && <Skeleton label="Loading this post" height={220} style={{ marginTop: 16 }} />}
         {loaded.error != null && (
           <p role="alert" style={{ color: 'var(--danger)' }}>
-            Could not load this post. <button type="button" onClick={loaded.reload} style={{ color: 'inherit', textDecoration: 'underline', background: 'none', border: 'none', cursor: 'pointer' }}>Try again</button>
+            Could not load this post. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button>
           </p>
         )}
         {!loaded.loading && !loaded.error && !post && <p style={{ color: 'var(--fg-muted)', marginTop: 24 }}>This post isn’t here — it may have been taken down.</p>}

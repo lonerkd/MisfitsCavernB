@@ -3,6 +3,7 @@
 // A thin strip across the suite while an incident is open: the most severe one,
 // a link to its Status page, and a way to dismiss it for this session.
 
+import { Button } from '@/components/ui/Button';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { X } from 'lucide-react';
@@ -50,7 +51,7 @@ export function IncidentBanner() {
     <div role="status" style={{ position: 'relative', zIndex: 40, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 16px', fontSize: 13, background: 'var(--bg-3)', borderBottom: `2px solid ${COLOR[sev]}`, color: 'var(--fg)' }}>
       <span style={{ color: COLOR[sev], fontWeight: 700 }}>{SEVERITY_LABEL[sev]} incident</span>
       <Link href={`/hub/${incident.id}`} style={{ color: 'var(--fg-strong)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{incident.title}</Link>
-      <button type="button" onClick={close} aria-label="Dismiss incident banner" style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4 }}><X size={14} aria-hidden /></button>
+      <Button type="button" onClick={close} aria-label="Dismiss incident banner" variant="ghost" size="sm" style={{ display: 'inline-flex' }}><X size={14} aria-hidden /></Button>
     </div>
   );
 }

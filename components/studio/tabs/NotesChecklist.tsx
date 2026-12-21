@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useEffect, useState } from 'react';
 import { CheckSquare, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -70,7 +71,7 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
                   <DiscSwitch compact hideState label={t.title} on={t.completed} onChange={() => void toggle(t)}
                     text={<span style={{ textDecoration: t.completed ? 'line-through' : 'none', color: t.completed ? 'var(--fg-muted)' : 'var(--fg)' }}>{t.title}</span>} />
                 </span>
-                <button type="button" aria-label={`Delete ${t.title}`} onClick={() => void remove(t)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)' }}><Trash2 size={14} aria-hidden /></button>
+                <Button type="button" aria-label={`Delete ${t.title}`} onClick={() => void remove(t)} variant="ghost" size="sm"><Trash2 size={14} aria-hidden /></Button>
               </li>
             ))}
           </ul>
