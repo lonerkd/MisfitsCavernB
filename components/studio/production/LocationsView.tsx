@@ -30,6 +30,10 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { useLiveRows } from '@/lib/studio/live';
 import { listRecordLinkSummary, type RecordLinkSummary } from '@/lib/supabase/productionRecords';
 import { recordsByTarget, type KindCount } from '@/lib/studio/record-links';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 // Open-data photos and details load on demand, so their code stays off the page until a location is placed.
 const PlaceAbout = dynamic(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { ssr: false });
@@ -143,14 +147,14 @@ export function LocationsView() {
             {unlisted.map((row) => {
               const w = world.get(row.name);
               return (
-                <li key={row.name} className={s.panel} data-testid="unlisted-place" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 14px' }}>
+                <li key={row.name} className={s.panel} data-testid="unlisted-place" style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: '10px 12px' }}>
                   <span style={{ flex: '1 1 200px', minWidth: 0 }}>
                     <span style={{ display: 'block', fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{row.name}</span>
                     <span className={s.hint}>{row.scenes.length} scene{row.scenes.length === 1 ? '' : 's'}{w && w.appearances.length ? ` · scene${w.appearances.length === 1 ? '' : 's'} ${w.appearances.map((a) => a.number).join(', ')}` : ''}</span>
                   </span>
-                  <button type="button" className={cx(s.btn, s.small)} disabled={busyAdd === row.name} onClick={() => void addPlace(row.name)} aria-label={`Add as location: ${row.name}`}>
+                  <Button type="button" variant="quiet" size="sm" disabled={busyAdd === row.name} onClick={() => void addPlace(row.name)} aria-label={`Add as location: ${row.name}`}>
                     <Plus size={12} aria-hidden /> Add as location
-                  </button>
+                  </Button>
                 </li>
               );
             })}
@@ -158,9 +162,9 @@ export function LocationsView() {
         </section>
       )}
       <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
-        <input className={s.input} style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
+        <Input size="sm" style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
           value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
-        <button type="submit" className={cx(s.btn, s.small)} disabled={!adding.trim()}><Plus size={12} /> Add</button>
+        <Button type="submit" variant="quiet" size="sm" disabled={!adding.trim()}><Plus size={12} /> Add</Button>
       </form>
       <WorldInsights scenes={scenes.rows} records={records.rows} days={days.rows} />
     </div>
@@ -234,7 +238,7 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
   return (
     <li className={s.panel} style={{ padding: 0 }}>
       <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={id}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: ready.ready ? 'var(--ok)' : rec ? 'var(--warn)' : 'rgba(var(--ink-rgb), 0.25)' }} aria-hidden />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{row.name}</span>
@@ -246,34 +250,34 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
         <ChevronDown size={14} aria-hidden style={{ transform: expanded ? 'rotate(180deg)' : undefined, transition: 'transform 0.2s' }} />
       </button>
       {expanded && (
-        <div id={id} className={s.stack} style={{ gap: 12, padding: '0 14px 14px' }}>
+        <div id={id} className={s.stack} style={{ gap: 12, padding: '0 12px 12px' }}>
           <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <SteppedDisc compact label={`${row.name} status`} value={(rec?.status ?? 'scouting') as (typeof LOCATION_STATUS)[number]['id']}
               options={LOCATION_STATUS.map((st) => ({ value: st.id, label: st.label }))}
               onChange={(st) => void save({ status: st })} />
-            <select className={s.select} aria-label={`${row.name} permit`} value={rec?.permit ?? 'unknown'} onChange={(e) => void save({ permit: e.target.value })} style={{ width: 'auto' }}>
+            <Select size="sm" aria-label={`${row.name} permit`} value={rec?.permit ?? 'unknown'} onChange={(e) => void save({ permit: e.target.value })} style={{ width: 'auto' }}>
               {PERMIT_STATE.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select>
+            </Select>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
             {rec && (
               <label className={s.stack} style={{ gap: 4 }}>
                 <span className={s.hint}>Name (every scene at this place follows)</span>
-                <input className={s.input} defaultValue={rec.name} key={`name:${rec.name}`} maxLength={200} onBlur={(e) => void rename(e.target)} />
+                <Input size="sm" defaultValue={rec.name} key={`name:${rec.name}`} maxLength={200} onBlur={(e) => void rename(e.target)} />
               </label>
             )}
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Address</span>
-              <input className={s.input} defaultValue={rec?.address ?? ''} key={`a:${rec?.address}`} maxLength={500} onBlur={(e) => text('address', e.target.value)} />
+              <Input size="sm" defaultValue={rec?.address ?? ''} key={`a:${rec?.address}`} maxLength={500} onBlur={(e) => text('address', e.target.value)} />
             </label>
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Contact (name, phone)</span>
-              <input className={s.input} defaultValue={rec?.contact ?? ''} key={`c:${rec?.contact}`} maxLength={300} onBlur={(e) => text('contact', e.target.value)} />
+              <Input size="sm" defaultValue={rec?.contact ?? ''} key={`c:${rec?.contact}`} maxLength={300} onBlur={(e) => text('contact', e.target.value)} />
               <GoogleContactPicker onPick={(g) => text('contact', [g.name, g.phone ?? g.email].filter(Boolean).join(', '))} />
             </label>
             <label className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Cost</span>
-              <input className={s.input} type="number" min={0} step="0.01" defaultValue={rec?.cost ?? ''} key={`$:${rec?.cost}`}
+              <Input size="sm" type="number" min={0} step="0.01" defaultValue={rec?.cost ?? ''} key={`$:${rec?.cost}`}
                 onBlur={(e) => { const v = e.target.value.trim(); const n = v ? Number(v) : null; if (n !== (rec?.cost ?? null) && (n === null || Number.isFinite(n))) void save({ cost: n }); }} />
             </label>
           </div>
@@ -297,12 +301,12 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
           )}
           <label className={s.stack} style={{ gap: 4 }}>
             <span className={s.hint}>Notes (access, parking, power, noise, hours)</span>
-            <textarea className={s.textarea} rows={2} defaultValue={rec?.notes ?? ''} key={`n:${rec?.notes}`} maxLength={5000} onBlur={(e) => text('notes', e.target.value)} />
+            <Textarea  rows={2} defaultValue={rec?.notes ?? ''} key={`n:${rec?.notes}`} maxLength={5000} onBlur={(e) => text('notes', e.target.value)} />
           </label>
           <Appearances name={row.name} where={where} />
           <div className={s.row} style={{ gap: 8 }}>
             {rec?.address && <a href={mapHref(rec.address)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}><MapPin size={12} /> Map<span className="sr-only"> (opens in a new tab)</span></a>}
-            {rec && <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void remove()}><Trash2 size={12} /> Remove record</button>}
+            {rec && <Button type="button" variant="ghost" size="sm" onClick={() => void remove()}><Trash2 size={12} /> Remove record</Button>}
           </div>
         </div>
       )}
@@ -331,9 +335,9 @@ function Appearances({ name, where }: { name: string; where?: WorldLocation }) {
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {list.map((a) => (
               <li key={a.sceneId} data-testid="appearance" style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
-                <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => openInScript({ id: a.sceneId, script_id: a.scriptId ?? scriptId })} aria-label={`Sc ${a.number} — open scene ${a.number} in the script`}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => openInScript({ id: a.sceneId, script_id: a.scriptId ?? scriptId })} aria-label={`Sc ${a.number} — open scene ${a.number} in the script`}>
                   Sc {a.number} <ArrowRight size={12} aria-hidden />
-                </button>
+                </Button>
                 <span style={{ flex: '1 1 160px', minWidth: 0, fontSize: 13, color: 'var(--fg)' }}>{a.heading || `Scene ${a.number}`}</span>
                 <span className={s.hint}>{meta(a)}</span>
               </li>

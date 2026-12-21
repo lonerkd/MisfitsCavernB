@@ -49,10 +49,10 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}
           style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}>
           <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()}
-            style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 28 }}>
+            style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 24 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)', marginBottom: 6 }}>New Production</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: 20 }}>Start a project</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <Input
                 autoFocus
                 label="Title"
@@ -182,7 +182,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           background: 'var(--glass)',
           border: `1px solid ${hovered ? phase + '44' : 'rgba(var(--ink-rgb), 0.06)'}`,
           borderRadius: 14,
-          padding: 18,
+          padding: 16,
           position: 'relative',
           overflow: 'hidden',
           boxShadow: hovered ? `0 16px 48px rgba(var(--scrim-rgb), 0.7), 0 0 32px ${phase}12` : '0 2px 12px rgba(var(--scrim-rgb), 0.4)',
@@ -197,7 +197,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
         }} />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <div style={{
               width: 28, height: 28, borderRadius: 8,
               background: `${phase}18`,
@@ -247,7 +247,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
 
         {r && pct !== null && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 5 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 4 }}>
             <span>{r.phaseLabel}{r.stageLabel && r.stageLabel !== r.phaseLabel ? ` · ${r.stageLabel}` : ''}</span>
             <span>{r.done === r.total ? 'Ready for the next phase' : `${r.done} of ${r.total} done`}</span>
           </div>
@@ -320,7 +320,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
     <div className="mc-board-col" data-empty={projects.length === 0 || undefined} style={{ minWidth: 260, flex: '0 0 260px' }}>
       <div style={{
         display: 'flex', alignItems: 'center', gap: 8,
-        marginBottom: 14, padding: '0 2px',
+        marginBottom: 12, padding: '0 2px',
       }}>
         <div style={{
           width: 6, height: 6, borderRadius: '50%',
@@ -345,7 +345,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
           background: 'rgba(var(--ink-rgb), 0.04)',
           border: '1px solid var(--hairline)',
           borderRadius: 8,
-          padding: '2px 7px',
+          padding: '2px 6px',
         }}>
           {projects.length}
         </div>
@@ -566,7 +566,7 @@ export default function ProjectsPage() {
 
       {/* The top bar is the island's now: back, place and project live there. The page has its own head, like Home's:
           what this is, how much is in flight, and the one action — New Project, on the phone too (the island no longer carries it). */}
-      <header style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', padding: '28px 24px 4px' }}>
+      <header style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', padding: '24px 24px 4px' }}>
         <div style={{ minWidth: 0 }}>
           <h1 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-2)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>Projects</h1>
           {loaded && total > 0 && (
@@ -608,7 +608,7 @@ export default function ProjectsPage() {
         minHeight: '100dvh',
       }} className="mc-board mc-edge-fade" data-has-shown={shown.length > 0 || undefined}>
         {!loaded ? (
-          <div style={{ display: 'flex', gap: 18, padding: '4px 2px' }}>
+          <div style={{ display: 'flex', gap: 16, padding: '4px 2px' }}>
             {[0, 1, 2, 3].map(c => (
               <div key={c} style={{ width: 260, flexShrink: 0 }}>
                 <Skeleton height={14} width="50%" radius="xs" style={{ marginBottom: 16 }} />
@@ -643,7 +643,7 @@ export default function ProjectsPage() {
           </motion.div>
         ) : (
         <>
-<div role="search" aria-label="Projects" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
+<div role="search" aria-label="Projects" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
           <SearchField value={query} onChange={setQuery} label="Search projects" placeholder="Search projects, people…" style={{ flex: '0 1 280px', minWidth: 180 }} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>
             Sort
@@ -654,7 +654,7 @@ export default function ProjectsPage() {
           </label>
           <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}
             style={{
-              display: 'flex', alignItems: 'center', gap: 6, padding: '6px 11px', borderRadius: 9999, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 9999, cursor: 'pointer',
               border: `1px solid ${showArchived ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.1)'}`,
               background: showArchived ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: showArchived ? 'var(--fg)' : 'var(--fg-muted)',
               fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
@@ -692,7 +692,7 @@ export default function ProjectsPage() {
           transition={{ duration: DUR.slower, ease: EASE_EXPO }}
           style={{
             display: 'flex',
-            gap: 18,
+            gap: 16,
             width: 'max-content',
             minWidth: '100%',
           }}

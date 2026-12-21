@@ -11,6 +11,7 @@ import type { HubPost } from '@/lib/hub/posts';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { Textarea } from '@/components/ui/Textarea';
 
 const stamp = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -66,7 +67,7 @@ export function IncidentDetail({ post, onChange }: { post: HubPost; onChange: ()
       {isAdmin && (
         <form onSubmit={(e) => { e.preventDefault(); void post_(); }} style={{ display: 'grid', gap: 8 }}>
           <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' }}>Post an update
-            <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3} style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 8, color: 'var(--fg-strong)' }} />
+            <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3}  />
           </label>
           <div style={{ display: 'flex', gap: 8 }}>
             <Button type="submit" disabled={busy || !text.trim()}>{busy ? 'Posting…' : 'Post update'}</Button>

@@ -5,7 +5,7 @@
 /* The accent and what's derived from it. .scope carries them to the unlock reveal, which is
    portalled out of the panel (to sit above the island) and would otherwise lose them. */
 .panel, .scope {
-  --pa: #e8431a;
+  --pa: var(--accent);
   --pa-dim: color-mix(in srgb, var(--pa) 14%, transparent);
   --pa-line: color-mix(in srgb, var(--pa) 38%, transparent);
 }
@@ -15,7 +15,7 @@
   background: linear-gradient(180deg, var(--surface), var(--surface-2));
   border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 22px;
+  padding: 20px;
   position: relative;
   overflow: hidden;
   backdrop-filter: var(--frost, none); -webkit-backdrop-filter: var(--frost, none);
@@ -27,7 +27,7 @@
   pointer-events: none;
 }
 
-.head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; position: relative; }
+.head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: relative; }
 .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .phaseName { font-family: var(--display); font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.02em; line-height: 1; color: var(--fg); margin: 4px 0 0; font-weight: 400; }
 .summary { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); margin-top: 6px; }
@@ -77,25 +77,25 @@
 @media (hover: none) { .timelineBtn:hover { color: var(--fg-dim); } .timelineBtn[data-state='current']:hover { color: var(--pa); } }
 
 /* ── Milestones ──────────────────────────────────────── */
-.cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 22px; margin-top: 18px; position: relative; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; margin-top: 16px; position: relative; }
 @media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
 .sectionTitle { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 10px; font-weight: 400; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .sectionHeading { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; margin: 0; }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .milestone {
   display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: start;
-  padding: 11px 13px; border-radius: 14px; border: 1px solid var(--border); background: var(--sunken);
+  padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--sunken);
 }
 .milestoneDone { background: transparent; border-color: transparent; }
 .milestoneNow { border-color: var(--pa-line); background: var(--pa-dim); }
 .check {
   width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgba(var(--fg-rgb), 0.3);
-  display: grid; place-items: center; margin-top: 1px; color: transparent;
+  display: grid; place-items: center; margin-top: 2px; color: transparent;
 }
 .checkDone { background: var(--ok); border-color: var(--ok); color: var(--bg); }
 .mLabel { font-size: 14px; line-height: 1.35; color: var(--fg-strong, var(--fg)); }
 .milestoneDone .mLabel { color: var(--fg-muted); }
-.mHint { font-size: 12px; color: var(--fg-dim); margin-top: 3px; line-height: 1.45; }
+.mHint { font-size: 12px; color: var(--fg-dim); margin-top: 2px; line-height: 1.45; }
 .go {
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
   color: var(--pa); background: transparent; border: 1px solid var(--pa-line); border-radius: 9999px;
@@ -104,10 +104,10 @@
 .go:hover { background: var(--pa-dim); }
 .go:focus-visible { outline: 2px solid var(--pa); outline-offset: 2px; }
 
-.advance { margin-top: 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.advance { margin-top: 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .primary {
-  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 18px; border-radius: 9999px;
-  border: 1px solid var(--pa); background: var(--pa); color: var(--pa-ink, #fff); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 9999px;
+  border: 1px solid var(--pa); background: var(--pa); color: var(--pa-ink, var(--on-accent)); cursor: pointer;
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
   transition: transform var(--dur) var(--ease-expo), box-shadow var(--dur) var(--ease-expo);
 }
@@ -115,7 +115,7 @@
 .primary:focus-visible, .ghost:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .primary:disabled { opacity: 0.5; cursor: wait; transform: none; }
 .ghost {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 9999px;
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 9999px;
   border: 1px solid var(--line); background: transparent; color: var(--fg-muted); cursor: pointer;
   font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps);
 }
@@ -127,7 +127,7 @@
 .bricks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .brick {
   position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 76px;
-  padding: 14px 12px 10px; border-radius: 8px; text-align: left; text-decoration: none;
+  padding: 12px 12px 10px; border-radius: 8px; text-align: left; text-decoration: none;
   border: 1px solid var(--line); background: rgba(var(--fg-rgb), 0.025); color: var(--fg);
   font: inherit; cursor: pointer; transition: transform var(--dur) var(--ease-expo), border-color var(--dur) var(--ease-expo), background var(--dur) var(--ease-expo);
 }
@@ -172,15 +172,15 @@
 
 /* ── Locked tool (a Studio tab before its phase) ─────── */
 .locked {
-  max-width: 560px; margin: 48px auto calc(var(--taskbar-height, 0px) + 120px); text-align: center; padding: 36px 28px;
+  max-width: 560px; margin: 48px auto calc(var(--taskbar-height, 0px) + 120px); text-align: center; padding: 32px 24px;
   border: 1px dashed rgba(var(--fg-rgb), 0.18); border-radius: 20px; background: rgba(var(--fg-rgb), 0.02);
 }
-.lockedIcon { width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 14px; display: grid; place-items: center; background: rgba(var(--fg-rgb), 0.05); color: var(--fg-muted); }
+.lockedIcon { width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 12px; display: grid; place-items: center; background: rgba(var(--fg-rgb), 0.05); color: var(--fg-muted); }
 .lockedTitle { font-family: var(--display); font-size: var(--display-4); letter-spacing: -0.02em; margin: 0; font-weight: 800; color: var(--fg); }
-.lockedText { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); line-height: 1.6; margin: 10px 0 18px; }
+.lockedText { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); line-height: 1.6; margin: 10px 0 16px; }
 .lockedLine { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; max-width: 100%; }
 .lockedGlyph { position: static !important; flex: none; align-self: center; }
-.needs { text-align: left; margin: 0 0 20px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--sunken); }
+.needs { text-align: left; margin: 0 0 20px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--sunken); }
 .needsHead { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 10px; font-weight: 600; }
 .needsList { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .needsItem { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -199,16 +199,16 @@
 /* ── Unlock reveal ────────────────────────────────────── */
 .backdrop { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--glass); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm); display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
 .reveal {
-  width: min(560px, 100%); border-radius: 20px; padding: 30px 26px 24px; text-align: center; position: relative; overflow: hidden;
+  width: min(560px, 100%); border-radius: 20px; padding: 32px 24px 24px; text-align: center; position: relative; overflow: hidden;
   /* Theme surfaces, not a fixed night blue: on Paper the title (var(--fg), dark) sat
      on a near-black card and could not be read (live walk, 2026-12-19). */
   background: linear-gradient(180deg, var(--surface), var(--surface-2)); border: 1px solid var(--pa-line, rgba(var(--accent-rgb), 0.4));
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28), 0 0 80px var(--pa-dim, rgba(var(--accent-rgb), 0.15));
+  box-shadow: 0 30px 80px rgba(var(--scrim-rgb), 0.28), 0 0 80px var(--pa-dim, rgba(var(--accent-rgb), 0.15));
 }
 .revealEyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--pa); }
 .revealTitle { font-family: var(--display); font-size: clamp(2.2rem, 7vw, 3.2rem); letter-spacing: -0.02em; line-height: 1; margin: 8px 0 6px; font-weight: 400; color: var(--fg); }
 .revealText { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); margin: 0 0 20px; }
-.revealBricks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 22px; text-align: left; }
+.revealBricks { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 20px; text-align: left; }
 
 /* The project's format, changed from the panel (owner). */
 .inlineBtn {
@@ -219,14 +219,14 @@
 .inlineBtn:hover { color: var(--fg); }
 .inlineBtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .formatBox {
-  display: flex; flex-direction: column; gap: 10px; margin: 14px 0 4px; padding: 14px; border-radius: 14px;
+  display: flex; flex-direction: column; gap: 10px; margin: 12px 0 4px; padding: 12px; border-radius: 14px;
   border: 1px solid rgba(var(--fg-rgb), 0.1); background: rgba(var(--fg-rgb), 0.02);
 }
 
 /* ── The phase the project's data says it has reached ─────── */
 .suggest {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: relative;
-  margin: 16px 0 0; padding: 12px 14px; border-radius: 14px;
+  margin: 16px 0 0; padding: 12px 12px; border-radius: 14px;
   border: 1px solid var(--pa-line); background: var(--pa-dim);
 }
 .suggestIcon { color: var(--pa); flex-shrink: 0; }
@@ -246,7 +246,7 @@
 .introClose {
   display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
   background: none; border: 1px solid rgba(var(--fg-rgb), 0.18); border-radius: 99px;
-  color: var(--fg-muted); font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); padding: 4px 9px; cursor: pointer;
+  color: var(--fg-muted); font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); padding: 4px 8px; cursor: pointer;
 }
 .introClose:hover { color: var(--fg); }
 .introClose:focus-visible { outline: 2px solid var(--pa); outline-offset: 2px; }

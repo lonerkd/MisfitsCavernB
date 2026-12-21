@@ -1,12 +1,12 @@
 /* Sections are doubled-class: the Studio page zeroes section padding (.page section). */
 .wrap { display: flex; flex-direction: column; gap: 16px; }
-.day.day, .log.log { padding: 18px; border-radius: 14px; background: rgba(var(--ink-rgb), 0.025); border: 1px solid rgba(var(--ink-rgb), 0.07); display: flex; flex-direction: column; gap: 14px; }
+.day.day, .log.log { padding: 16px; border-radius: 14px; background: rgba(var(--ink-rgb), 0.025); border: 1px solid rgba(var(--ink-rgb), 0.07); display: flex; flex-direction: column; gap: 12px; }
 .dayHead { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
 .eyebrow { margin: 0 0 4px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); font-weight: 400; }
 .dayTitle { margin: 0; font-family: var(--display); font-size: 26px; letter-spacing: -0.02em; line-height: 1.1; }
-.meta { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--fg-muted); }
+.meta { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--fg-muted); }
 .meta span { display: inline-flex; align-items: center; gap: 4px; }
-.myCall { display: flex; flex-direction: column; align-items: flex-end; padding: 10px 14px; border-radius: 14px; background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); }
+.myCall { display: flex; flex-direction: column; align-items: flex-end; padding: 10px 12px; border-radius: 14px; background: rgba(var(--accent-rgb), 0.12); border: 1px solid rgba(var(--accent-rgb), 0.3); }
 .myCall span { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
 .myCall strong { font-family: var(--display); font-size: 28px; line-height: 1; }
 .myCall em { font-size: 11px; color: var(--fg-muted); font-style: normal; margin-top: 2px; }
@@ -16,7 +16,7 @@
 .clockBtn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 64px; padding: 10px 12px; border-radius: 14px; border: 1px dashed rgba(var(--ink-rgb), 0.16); background: none; color: var(--fg); cursor: pointer; text-align: left; font: inherit; }
 .clockBtn:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.04); }
 .clockBtn:disabled { cursor: default; }
-.clockOn { border-style: solid; border-color: rgba(52, 199, 123, 0.4); background: rgba(52, 199, 123, 0.08); }
+.clockOn { border-style: solid; border-color: rgba(var(--ok-rgb), 0.4); background: rgba(var(--ok-rgb), 0.08); }
 .clockLabel { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
 .clockTap { font-size: 13px; color: var(--fg-muted); }
 .clockTime { font-family: var(--display); font-size: 22px; line-height: 1; color: var(--ok); }
@@ -25,7 +25,7 @@
 .clockActions button { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid rgba(var(--ink-rgb), 0.15); background: none; color: var(--fg); cursor: pointer; }
 .status { margin: 0; font-size: 13px; color: var(--fg-muted); }
 .status strong { color: var(--fg); }
-.over { color: #ff8a73; }
+.over { color: var(--danger); }
 
 .progress { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 640px) { .progress { grid-template-columns: 1fr; } }
@@ -33,8 +33,8 @@
 .meterHead { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
 
 .scenes { display: flex; flex-direction: column; gap: 12px; }
-.scene { padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(var(--ink-rgb), 0.07); background: rgba(var(--ink-rgb), 0.02); display: flex; flex-direction: column; gap: 10px; }
-.sceneWrapped { border-color: rgba(52, 199, 123, 0.3); background: rgba(52, 199, 123, 0.04); }
+.scene { padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(var(--ink-rgb), 0.07); background: rgba(var(--ink-rgb), 0.02); display: flex; flex-direction: column; gap: 10px; }
+.sceneWrapped { border-color: rgba(var(--ok-rgb), 0.3); background: rgba(var(--ok-rgb), 0.04); }
 .sceneHead { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
 .sceneTitle { margin: 0; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: var(--caps-track); text-transform: var(--caps); }
 .num { display: inline-flex; min-width: 22px; justify-content: center; margin-right: 6px; padding: 2px 6px; border-radius: 8px; background: rgba(var(--accent-rgb), 0.18); color: var(--accent); }
@@ -47,7 +47,7 @@
 .shotGot .shotWhat { color: var(--ok); }
 .shotDropped .shotWhat { color: var(--fg-muted); text-decoration: line-through; }
 .got, .drop { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; min-width: 64px; justify-content: center; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(var(--ink-rgb), 0.14); background: none; color: var(--fg-muted); font-family: var(--mono); font-size: 11px; cursor: pointer; }
-.got[aria-pressed='true'] { background: #34c77b; border-color: #34c77b; color: #06150d; }
+.got[aria-pressed='true'] { background: var(--ok); border-color: var(--ok); color: var(--bg); }
 .drop[aria-pressed='true'] { background: rgba(var(--ink-rgb), 0.12); color: var(--fg); }
 
 .contToggle { align-self: flex-start; padding: 4px 10px; min-height: 28px; border-radius: 999px; border: 1px solid rgba(var(--ink-rgb), 0.12); background: none; color: var(--fg-muted); font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); cursor: pointer; }
@@ -71,7 +71,7 @@
 .sync:empty { display: none; }
 .sync {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; padding: 10px 12px; border-radius: 8px;
-  font-size: 13px; line-height: 1.5; color: var(--fg); border: 1px solid rgba(124, 196, 255, 0.35); background: rgba(124, 196, 255, 0.08);
+  font-size: 13px; line-height: 1.5; color: var(--fg); border: 1px solid rgba(var(--info-rgb), 0.35); background: rgba(var(--info-rgb), 0.08);
 }
 .syncOff { border-color: rgba(var(--warn-rgb), 0.5); background: rgba(var(--warn-rgb), 0.1); }
 

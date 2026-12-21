@@ -367,7 +367,7 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
             {!m.done && m.detail && <div className={p.mDetail}>{m.detail}</div>}
             {m.id === next && MILESTONE_ROLES[m.id]?.length > 0 && <div className={p.mWho}>Usually: {MILESTONE_ROLES[m.id].join(', ')}</div>}
             {!m.done && m.progress && (
-              <ProgressBar value={m.progress.value} max={m.progress.of} label={`${m.label} progress`} tone="phase" size="sm" style={{ marginTop: 7 }} />
+              <ProgressBar value={m.progress.value} max={m.progress.of} label={`${m.label} progress`} tone="phase" size="sm" style={{ marginTop: 6 }} />
             )}
           </div>
           {!m.done && (

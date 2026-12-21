@@ -48,7 +48,7 @@ export function ScheduleView({ crew }: { crew: Array<{ user_id: string; role: st
   }
 
   return (
-    <div className={s.stack} style={{ gap: 28 }}>
+    <div className={s.stack} style={{ gap: 24 }}>
       <ToolHeader icon={<Calendar size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.schedule} title="Schedule"
         purpose="The stripboard and the call sheets: which scenes shoot on which day."
         accent={project.accent_color}
