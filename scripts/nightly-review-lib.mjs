@@ -93,3 +93,22 @@ export function validateReview(text) {
   }
   return { ok: true, findings: unchecked(s).length };
 }
+
+/**
+ * What the Claude step's execution file says about a failed run. A run that ended after one turn or less, at no cost and with no
+ * model usage, never reached a model: the call was refused (an expired or revoked CLAUDE_CODE_OAUTH_TOKEN, or a usage limit), which no
+ * change to the prompt or the workflow can fix. `exec` is the parsed execution file (an array of events); the last `result` decides.
+ */
+export function classifyFailure(exec) {
+  const result = Array.isArray(exec) ? [...exec].reverse().find((e) => e && e.type === 'result') : undefined;
+  if (!result) return { kind: 'unknown', message: 'The Claude step left no result line, so there is nothing to classify. Read the step log.' };
+  const used = result.modelUsage && Object.keys(result.modelUsage).length > 0;
+  const refused = (result.num_turns ?? 0) <= 1 && !(result.total_cost_usd > 0) && !used;
+  if (refused) {
+    return {
+      kind: 'refused',
+      message: `The review was refused before any model ran (turns ${result.num_turns ?? 0}, cost ${result.total_cost_usd ?? 0}, no model usage, ${result.duration_ms ?? '?'} ms). The workflow and prompt are not the cause: the owner's CLAUDE_CODE_OAUTH_TOKEN is expired or revoked, or its usage limit is spent. Only the owner can renew it.`,
+    };
+  }
+  return { kind: 'ran', message: `The review ran (turns ${result.num_turns}, cost ${result.total_cost_usd}) and then failed: ${String(result.result ?? (result.errors ?? []).join('; ')).slice(0, 500)}` };
+}
