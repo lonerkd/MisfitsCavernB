@@ -13,11 +13,12 @@ import { useStudio } from '@/components/studio/StudioContext';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { useCurrentUser } from '@/lib/os';
 import { useGuidance } from '@/lib/guides/useGuidance';
-import { stepForTool } from '@/lib/guides/tool-guidance';
+import { stepForTab, stepForTool } from '@/lib/guides/tool-guidance';
 import { useGuideView } from './useGuideView';
 import g from './guides.module.css';
 
-export function ToolGuidance({ view }: { view: string }) {
+/** A Production view (`view`), or another Studio tab (`tab`, with its `section` when the tab has several). */
+export function ToolGuidance({ view, tab, section }: { view?: string; tab?: 'story' | 'post' | 'share'; section?: string }) {
   const { project, isOwner } = useStudio();
   const { user } = useCurrentUser();
   const progressCtx = useProgressContext();
@@ -30,7 +31,7 @@ export function ToolGuidance({ view }: { view: string }) {
   const [later, setLater] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!loaded || !user || !progressLoaded || !profile || !guide || guidance.state.off || guidance.state.muted || progress.hidden || later) return null;
-  const step = stepForTool(guide, view);
+  const step = tab ? stepForTab(guide, tab, section) : stepForTool(guide, view ?? '');
   if (!step) return null;
 
   const done = async () => {

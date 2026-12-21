@@ -14,3 +14,16 @@ export function stepForTool(view: GuideView | null, productionView: string): Gui
   }
   return null;
 }
+
+/** The same for a Studio tab that is not Production: a step whose place is that tab (and, when named, that section). Story's
+ *  scenes, Post and Share carry steps that point at the tab itself, not at a Production view. */
+export function stepForTab(view: GuideView | null, tab: 'story' | 'post' | 'share', section?: string): GuideStep | null {
+  if (!view) return null;
+  const here = (s: GuideStep) => !s.done && s.place.kind === 'studio' && s.place.tab === tab && (section === undefined || s.place.section === section);
+  if (view.next && here(view.next)) return view.next;
+  for (const ph of view.phases) {
+    const hit = ph.steps.find(here);
+    if (hit) return hit;
+  }
+  return null;
+}
