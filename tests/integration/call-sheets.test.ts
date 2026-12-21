@@ -105,9 +105,10 @@ describe('reminders', () => {
     expect(error).toBeNull();
     expect(sent).toBeGreaterThanOrEqual(3);
     const jordan = (await notes(cast.jordan)).at(-1)!;
-    expect(jordan.title).toBe('Tomorrow: Night Shoot, Day 1');
+    const dateWord = new Date(`${tomorrow}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }).replace(',', '').replace(/^(\w+) (\w+) (\d+)$/, '$1 $2 $3');
+    expect(jordan.title).toBe(`${dateWord}: Night Shoot, Day 1`);
     expect(jordan.body).toBe('Your call 07:00 as MAYA. At 40 Pier St.');
-    expect((await notes(cast.sam)).map((n) => n.title)).toEqual(['Tomorrow: Night Shoot, Day 1']);
+    expect((await notes(cast.sam)).map((n) => n.title)).toEqual([`${dateWord}: Night Shoot, Day 1`]);
     expect(await notes(cast.riley)).toEqual([]);
 
     // Already reminded: nothing more for this sheet.

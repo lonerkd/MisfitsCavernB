@@ -33,11 +33,12 @@ test.describe('The island says where the shoot day is (local Supabase)', () => {
 
   test('on set today: rolling, hours on set, and time to wrap, then over', async () => {
     test.setTimeout(150_000);
-    // Midday-ish so "3 hours ago" and "1 hour from now" are the same calendar day for any run time that matters.
-    const now = new Date();
+    // Every time is built from noon today and the browser's clock is pinned to that noon after sign-in, so "3 hours ago" and "1 hour
+    // from now" are the same calendar day whatever the real hour is (the test used to skip itself near midnight).
+    const real = new Date();
+    const now = new Date(real.getFullYear(), real.getMonth(), real.getDate(), 12, 0, 0);
     const callAt = new Date(now.getTime() - 3 * 3600_000);
     const wrapPlan = new Date(now.getTime() + 60 * 60_000);
-    test.skip(local(callAt) !== local(now) || local(wrapPlan) !== local(now), 'near midnight the day would straddle two dates');
 
     const sheet = (await admin.from('call_sheets').insert({ project_id: projectId, shoot_day: 1, shoot_date: local(now), general_call: hhmm(callAt), estimated_wrap: `${hhmm(wrapPlan)}:00` }).select('id').single()).data!.id;
     await admin.from('set_log').insert([
@@ -50,6 +51,7 @@ test.describe('The island says where the shoot day is (local Supabase)', () => {
     const page = await ctx.newPage();
     try {
       await signInAs(page, { email: email, password: PASSWORD });
+      await page.clock.setFixedTime(now); // after sign-in: a session checked against a pinned clock does not complete
       await page.goto('/studio?tab=production&view=onset');
       await chooseProject(page, projectId);
       await page.goto('/today');
