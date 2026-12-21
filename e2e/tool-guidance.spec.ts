@@ -38,4 +38,20 @@ test.describe.serial('Guidance inside a production tool (local Supabase)', () =>
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('tool-guidance')).toHaveCount(0);
   });
+
+  test('the Post and Share tabs say their own step too', async ({ page }) => {
+    test.setTimeout(150_000);
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    // The earlier test muted the project's guidance; open it again for this one.
+    await admin.from('projects').update({ status: 'post-production', settings: { guidanceOff: false } }).eq('id', projectId);
+    await admin.from('profiles').update({ ui_prefs: { guide: { hours: 8, experience: 'some', team: 'small' }, guidance: {} } }).eq('id', owner.id);
+    await page.goto(`/studio?tab=post&project=${projectId}`);
+    const note = page.getByTestId('tool-guidance');
+    await expect(note).toBeVisible({ timeout: 40_000 });
+    await expect(note).toContainText('Guide ·');
+    if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/tool-guidance-post.png` });
+    await page.goto(`/studio?tab=share&project=${projectId}`);
+    await expect(page.getByTestId('tool-guidance')).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByTestId('tool-guidance')).toContainText('Share it');
+  });
 });
