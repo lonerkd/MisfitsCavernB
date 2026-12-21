@@ -33,6 +33,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import { whyLine } from '@/lib/brain/why';
 import { brainControls, breakdownSuggestions, ISLAND_BRAIN_LIMIT, projectNeeds, stripboardSuggestion, suggestionControls, useBrainMemory, type BrainControl, type BrainSuggestion, type BrainViewer } from '@/lib/brain';
 import { useBreakdown, useBreakdownMemory } from '@/lib/breakdown';
 import { suggestForProject } from '@/lib/breakdown/disperse';
@@ -137,6 +138,7 @@ export function BrainIslandControls({ shownTabs, onControls }: {
         },
       }).map((c) => ({
         ...c,
+        why: whyLine(c.need!, viewer),
         dismiss: () => {
           dismissNeed(c.need!.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error'));
         },

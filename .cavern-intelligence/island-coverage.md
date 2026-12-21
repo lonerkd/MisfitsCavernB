@@ -26,7 +26,7 @@
 | `app/(suite)/projects/page.tsx` | zone | (computed) | `Phase` · `Ready (conditional)` | — | — | **2** `open-project-…` → Open project · **3** `write-project-…` → Write · **9** `archive-project-…` (computed) (conditional) |
 | `app/(suite)/projects/page.tsx` | stage | Projects | `Total` | — | — | — |
 | `app/(suite)/settings/page.tsx` | zone | (none) | `Settings` | — | — | **7** `view-…` → … |
-| `app/(suite)/studio/page.tsx` | stage | Studio | `Section` | `(computed)` (computed) | — | — |
+| `app/(suite)/studio/page.tsx` | stage | Studio | `Section` | — | — | — |
 | `app/(suite)/welcome/page.tsx` | zone | (computed) | `Start` | — | — | **1** `welcome-…` → … |
 | `components/audio/SceneTimeline.tsx` | stage | Sound | `Scenes` · `No music` · `Playing (conditional)` | — | — | — |
 | `components/community/YourDay.tsx` | zone | … · Day … | `Call` | — | — | **8** `onset-…` → Open On Set (conditional) · **2** `callsheet-…` → Call sheet |
