@@ -13,6 +13,13 @@
 
 import type { FormatQuestionOverrides } from './core';
 
+/**
+ * A format's pace against the budget tier's pages a day (brief Slice 5). The tier is worded for scripted live action; a format
+ * that shoots slower or faster scales it. A default, not a measurement: documentary shoots (interviews, set-ups around people who
+ * are not actors) are taken at 0.7 of the tier's pace; formats not named here keep the tier's pace.
+ */
+export const FORMAT_PACE: Record<string, number> = { Documentary: 0.7 };
+
 export const FORMAT_OVERRIDES: FormatQuestionOverrides = {
   // A music video is built around the track: the song is the script, the
   // shoot is a day or two, and nothing is measured in pages.
