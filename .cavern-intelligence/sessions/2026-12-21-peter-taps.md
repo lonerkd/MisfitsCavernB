@@ -5,19 +5,19 @@ Format: **What** · **Open** · **Clicks** · **You should see** · **Your one t
 
 ## 1. Editor on iPhone
 - **What:** a real-phone pass of the script editor (keyboard, rotation, rails). Only a real device can check it.
-- **Open:** `https://misfitscavern.com/projects` on the iPhone, sign in, open any project, tap Write (check: `/projects/<id>?tab=write`).
+- **Open:** `https://misfitscavern.com/projects` on the iPhone, sign in, open any project, tap Write (check: `/projects/<id>`).
 - **Clicks:** tap into the script, type a line, rotate to landscape and back, open the Tools rail, tap Script.
 - **See:** the keyboard never covers the line you type; the rail opens without a gap; rotating keeps your place.
 - **Tap:** reply "phone OK" or name what broke (one screenshot).
 - **Muse:** on OK, closes the BACKLOG §2 phone line; on a break, reproduces it in the mobile spec, fixes it, ships a PR.
 
-## 2. #1216 (CI applies migrations): secrets and close decision
-- **What:** a PR that applies merged migrations to production and staging automatically; it waits on database secrets and your yes.
-- **Open:** `https://github.com/lonerkd/MisfitsCavernB/pull/1216`, then `…/settings/secrets/actions`.
-- **Clicks:** (a) read the PR title and its "what it needs" list; (b) Settings › Secrets and variables › Actions › New repository secret: add `PRODUCTION_DB_PASSWORD` (also fixes the drift check) and the staging one the PR names.
-- **See:** the secrets listed by name only.
-- **Tap:** decide **Yes, apply automatically** or **No, keep applying by hand**; and paste the secret values yourself (Muse never sees them).
-- **Muse:** Yes: marks #1216 ready, runs a migration-free dry run, merges when green, dispatches `production-drift.yml`. No: closes #1216 with your reason and keeps the by-hand procedure.
+## 2. #1216 (CI applies migrations): fix the production secret, then decide
+- **What:** a PR that applies merged migrations to production and staging automatically. Its secrets exist (`STAGING_MIGRATE_DB_URL` and `PRODUCTION_MIGRATE_DB_URL`, updated Dec 16); the blocker is that the **production value's password is wrong (28P01, password authentication failed)**.
+- **Open:** `https://github.com/lonerkd/MisfitsCavernB/settings/secrets/actions`, and the PR `https://github.com/lonerkd/MisfitsCavernB/pull/1216`.
+- **Clicks:** `PRODUCTION_MIGRATE_DB_URL` › pencil (Update) › paste the production connection string with the current database password (Supabase › Project Settings › Database) › Update secret.
+- **See:** the secret's "Updated" date changes; its value is never shown.
+- **Tap:** paste the corrected string, then decide **Yes, apply automatically** or **No, keep applying by hand**. (`PRODUCTION_DB_PASSWORD`, for the drift check, is a separate secret and still unset.)
+- **Muse:** Yes: re-runs #1216's check against production read-only, marks it ready, merges when green, dispatches `production-drift.yml`. No: closes #1216 with your reason.
 
 ## 3. House / Spotify
 - **What:** House playlists and Spotify sync need a Spotify Premium account to prove playback.
@@ -36,17 +36,15 @@ Format: **What** · **Open** · **Clicks** · **You should see** · **Your one t
 - **Muse:** each ✗ becomes a fix PR with a spec; all ✓ closes the line.
 
 ## 5. CodeQL dismissals #37, #18, #15
-- **What:** three open code-scanning alerts that are false positives of the query (this session's token returns 403, so only you can dismiss). I could not read which number is which; the five known false positives are in BACKLOG 3.84 and the reasons below match them.
-- **Open:** `https://github.com/lonerkd/MisfitsCavernB/security/code-scanning/37` (then `/18`, `/15`).
-- **Clicks:** Dismiss alert › choose the reason › paste the comment › Dismiss.
-- **See:** the alert's file; match it to a row:
-  - `components/ui/Avatar.tsx` → **False positive**: "The address is checked (http(s), blob, same-origin path, image data; Avatar.test.tsx). The query does not recognise the check."
-  - `app/api/links/route.ts` or `lib/integrations/safe-fetch.ts` → **False positive**: "Host-fixed builders (links.ts, page-meta.ts) and guardedLookup guard the address; an extra check made CodeQL report new alerts (PR #1302), so it was left."
-  - `scripts/demo/build.ts` (md5) → **Won't fix**: "md5 only derives a stable demo uuid, not a secret; changing it would change every demo id."
-  - `public/sw.js` → **False positive**: "The address goes through new URL(p, origin) with an origin check."
-  - Anything else: leave it and tell Muse the file.
-- **Tap:** Dismiss, three times.
-- **Muse:** re-reads the alert list (needs a token with `security_events`), updates 3.84 and removes the done lines.
+- **What:** three open alerts that are false positives of the query (this session's token gets 403, so only you can dismiss). Verified in the browser: **#37** links SSRF (critical, `app/api/links/route.ts`), **#18** MD5 (gravatar address), **#15** DOM HTML (script editor).
+- **Open:** `https://github.com/lonerkd/MisfitsCavernB/security/code-scanning/37`, then `/18`, then `/15`.
+- **Clicks:** Dismiss alert › pick the reason › paste the comment › Dismiss alert.
+- **See:** the alert closes and leaves the open list.
+  - **#37**: *False positive*: "Server requests go through host-fixed builders (links.ts, page-meta.ts) and guardedLookup for any other page; an extra check made CodeQL report new alerts (PR #1302), so the query does not recognise a check on the parsed address."
+  - **#18**: *Won't fix* (or False positive): "MD5 is the address Gravatar requires for an avatar lookup, not a password or secret hash."
+  - **#15**: *False positive*: "The HTML is the editor's own escaped markup (check the file before pasting; if it renders anything a person typed unescaped, leave it open and tell Muse)."
+- **Tap:** Dismiss, three times (read #15's file line first).
+- **Muse:** re-reads the alert list, updates 3.84.
 
 ## 6. Studio Home
 - **What:** the project's Studio landing: what the page offers first, and the "Next" card.
@@ -63,3 +61,8 @@ Format: **What** · **Open** · **Clicks** · **You should see** · **Your one t
 - **See:** the card explains its reason; the island pill only jumps.
 - **Tap:** pick: **A** a second small button on the pill, **B** a long-press for the reason, **C** leave it on the card only.
 - **Muse:** builds the pick (A/B need an island spec), ships a PR; for the breakdown offers, asks only whether the hub may read the script text.
+
+## Exact links (Peter is signed in on the shared browser)
+- Femme Fatale `43c8e3ec-4cd2-45b4-9c9a-e7a5eae8a7b4`: `https://misfitscavern.com/projects/43c8e3ec-4cd2-45b4-9c9a-e7a5eae8a7b4/prepro` and `/studio`.
+- QA-Night Shift `51d7d84a-0bd7-47fa-80a8-fd9e48b3e3d9`: `https://misfitscavern.com/projects/51d7d84a-0bd7-47fa-80a8-fd9e48b3e3d9/prepro` and `/studio`.
+- Use these for items 1, 4, 6 and 7 in place of `<id>`.
