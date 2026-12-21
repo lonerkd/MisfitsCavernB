@@ -4,6 +4,7 @@
 // productions you're on see the dates (never the note) when they plan shoot
 // days.
 
+import { Button } from '@/components/ui/Button';
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -66,10 +67,10 @@ export function AwayEditor({ userId }: { userId: string | null }) {
               <li key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8 }}>
                 <span style={{ fontSize: 13, color: 'var(--fg)' }}>{text}</span>
                 {r.note && <span style={{ fontSize: 12, color: 'var(--fg-muted)', flex: 1 }}>{r.note}</span>}
-                <button type="button" onClick={() => drop(r.id, text)} aria-label={`Remove ${text}`}
-                  style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 4, display: 'flex' }}>
+                <Button type="button" onClick={() => drop(r.id, text)} aria-label={`Remove ${text}`}
+                  variant="ghost" size="sm" style={{ marginLeft: 'auto', display: 'flex' }}>
                   <X size={14} aria-hidden />
-                </button>
+                </Button>
               </li>
             );
           })}

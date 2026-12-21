@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { DUR } from '@/lib/ui/motion';
 
 // Branches of a script (wishlist 4.12), in the editor's Script panel: make a branch of the open script, open one, and
@@ -117,7 +118,7 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.08)', flexShrink: 0 }}>
           <h3 style={{ margin: 0, fontSize: 15, fontFamily: 'var(--display)', letterSpacing: '-0.02em', color: 'var(--fg)' }}>{heading}</h3>
-          <button aria-label="Close" onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 }}><X size={16} aria-hidden /></button>
+          <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm"><X size={16} aria-hidden /></Button>
         </div>
 
         {state.kind === 'reading' && <p role="status" style={{ padding: 24, color: 'var(--fg-muted)', fontSize: 13 }}>Reading both sides…</p>}
@@ -236,7 +237,7 @@ export function ScriptBranches({ script, content, onApply, onOpen, toast }: Prop
       {failed && <div role="status" style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Branches could not be read. Check your connection.</div>}
       {family?.source && (
         <div style={{ fontSize: 12, color: 'var(--fg-muted)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <span>A branch of <button onClick={() => onOpen(family.source!.id)} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--fg-strong)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}>{family.source.title}</button></span>
+          <span>A branch of <Button onClick={() => onOpen(family.source!.id)} variant="ghost" size="sm">{family.source.title}</Button></span>
           <button style={{ ...BTN, alignSelf: 'flex-start' }} onClick={() => setMerging({ other: family.source!, direction: 'from-source' })}>
             <GitMerge size={12} aria-hidden style={{ verticalAlign: -2, marginRight: 4 }} />Bring in its changes
           </button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 
 import { useEffect, useState } from 'react';
@@ -51,16 +52,12 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       </div>
       )}
       <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-        <button
+        <Button
           onClick={() => window.location.reload()}
-          style={{
-            padding: '10px 22px', borderRadius: 9999, background: 'var(--accent)', color: 'var(--on-accent)',
-            border: 'none', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
-            textTransform: 'var(--caps)', fontWeight: 600, cursor: 'pointer',
-          }}
+          variant="primary" size="sm"
         >
           Try Again
-        </button>
+        </Button>
         <Link
           href="/"
           style={{

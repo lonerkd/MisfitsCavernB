@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/Button';
 import { SCRIPT_TEXT_HINTS } from './textHints';
 import { matchChord } from '@/lib/os/chords';
 import React, { useLayoutEffect, useMemo, useState } from 'react';
@@ -171,7 +172,7 @@ export const HighlightLine = React.memo(function HighlightLine({
           />
           <div style={{ display: 'flex', gap: 6 }}>
             <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '4px', cursor: 'pointer', fontSize: 11 }}>Add</button>
-            <button onClick={() => setAnnotationDraft(null)} style={{ background: 'none', border: '1px solid var(--line)', color: 'var(--fg-dim)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontSize: 11 }}>Cancel</button>
+            <Button onClick={() => setAnnotationDraft(null)} variant="ghost" size="sm">Cancel</Button>
           </div>
         </div>
       )}
@@ -395,7 +396,7 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                 }}>
                   <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} aria-hidden />
                   Tag mode — select words to tag them · underlined words are suggestions
-                  <button type="button" onClick={() => bd.setMode(false)} style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, textDecoration: 'underline' }}>Exit</button>
+                  <Button type="button" onClick={() => bd.setMode(false)} variant="ghost" size="sm">Exit</Button>
                 </div>
               )}
 

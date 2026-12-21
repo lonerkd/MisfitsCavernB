@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useState, useEffect } from 'react';
 import { Save, LogOut, ExternalLink, Film, FileText, Briefcase, Settings } from 'lucide-react';
 import Link from 'next/link';
@@ -198,9 +199,9 @@ export default function ProfilePage() {
               <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
                 {activeTab === 'scripts' ? 'My Screenplays' : activeTab === 'projects' ? 'My Productions' : 'My Posted Jobs'}
               </span>
-              <button onClick={() => setActiveTab(null)} style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)' }}>
+              <Button onClick={() => setActiveTab(null)} variant="ghost" size="sm">
                 [CLOSE]
-              </button>
+              </Button>
             </div>
 
             {activeTab === 'scripts' && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { Select } from '@/components/ui/Select';
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
 import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -647,10 +648,10 @@ export default function ProjectsPage() {
           <SearchField value={query} onChange={setQuery} label="Search projects" placeholder="Search projects, people…" style={{ flex: '0 1 280px', minWidth: 180 }} />
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>
             Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}
-              style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--line)', background: 'var(--bg-3)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, textTransform: 'none', letterSpacing: 0 }}>
+            <Select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}
+              size="sm">
               {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select>
+            </Select>
           </label>
           <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}
             style={{

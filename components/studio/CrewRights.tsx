@@ -64,8 +64,8 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
         {extraCrafts.map((c) => (
           <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: '3px 4px 3px 8px', borderRadius: 9999, background: 'var(--surface-2)', color: 'var(--fg-strong)' }}>
             {c}
-            <button type="button" disabled={busy} aria-label={`Remove ${c} from ${name}`} onClick={() => void run(() => removeCrewCraft(projectId, userId, c, currentUserId))}
-              style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 2 }}><X size={12} aria-hidden /></button>
+            <Button type="button" disabled={busy} aria-label={`Remove ${c} from ${name}`} onClick={() => void run(() => removeCrewCraft(projectId, userId, c, currentUserId))}
+              variant="ghost" size="sm" style={{ display: 'inline-flex' }}><X size={12} aria-hidden /></Button>
           </span>
         ))}
         <div style={{ minWidth: 180 }}>

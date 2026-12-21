@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { PanelLoading } from '@/components/ui/Loading';
 import { ReportButton } from '@/components/ui/ReportButton';
 import React, { useState, useEffect, useEffectEvent } from 'react';
@@ -260,7 +261,7 @@ export default function CrewMemberPage() {
                   {viewerId === profile.id && (c.portfolio_project_id ? (
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)' }}>In your portfolio</span>
                   ) : (
-                    <button type="button" disabled={adding === c.project_id}
+                    <Button type="button" disabled={adding === c.project_id}
                       aria-label={`Add to portfolio: ${c.title}`}
                       onClick={async () => {
                         setAdding(c.project_id);
@@ -271,9 +272,9 @@ export default function CrewMemberPage() {
                         } catch (e) { toast(e instanceof Error ? e.message : 'Could not add it', 'error'); }
                         finally { setAdding(null); }
                       }}
-                      style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', padding: '8px 12px', minHeight: 32, borderRadius: 8, border: '1px solid rgba(var(--accent-rgb), 0.4)', background: 'rgba(var(--accent-rgb), 0.1)', color: 'var(--fg)', cursor: 'pointer' }}>
+                      variant="primary" size="sm">
                       {adding === c.project_id ? 'Adding…' : 'Add to portfolio'}
-                    </button>
+                    </Button>
                   ))}
                 </li>
               ))}

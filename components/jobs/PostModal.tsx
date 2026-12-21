@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { useState } from 'react';
 import { DollarSign, X } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -92,9 +93,9 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
               Post a Position
             </div>
           </div>
-          <button aria-label="Close" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-dim)', padding: 4 }}>
+          <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm">
             <X size={16} />
-          </button>
+          </Button>
         </div>
 
         <div style={{

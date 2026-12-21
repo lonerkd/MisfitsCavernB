@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Trash2, Pencil, Lock, Users, PenLine } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -156,15 +157,15 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
                     <>
                       <Textarea aria-label="Edit note" value={editText} onChange={(e) => setEditText(e.target.value)} rows={3} maxLength={4000}  />
                       <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 6 }}>
-                        <button type="button" onClick={() => setEditing(null)} style={{ fontSize: 12, background: 'transparent', color: 'var(--fg)', border: 'none', cursor: 'pointer' }}>Cancel</button>
-                        <button type="button" onClick={() => void saveEdit(n.id)} style={{ fontSize: 12, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 4, padding: '4px 10px', cursor: 'pointer' }}>Save</button>
+                        <Button type="button" onClick={() => setEditing(null)} variant="ghost" size="sm">Cancel</Button>
+                        <Button type="button" onClick={() => void saveEdit(n.id)} variant="primary" size="sm">Save</Button>
                       </div>
                     </>
                   ) : <p style={{ margin: 0, fontSize: 13, color: 'var(--fg)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{n.body}</p>}
                   {editing !== n.id && (mine || (n.scope === 'project' && isProjectOwner)) && (
                     <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 6 }}>
-                      {mine && <button type="button" aria-label="Edit note" onClick={() => { setEditing(n.id); setEditText(n.body); }} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><Pencil size={14} aria-hidden /></button>}
-                      <button type="button" aria-label="Delete note" onClick={() => void remove(n)} style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><Trash2 size={14} aria-hidden /></button>
+                      {mine && <Button type="button" aria-label="Edit note" onClick={() => { setEditing(n.id); setEditText(n.body); }} variant="ghost" size="sm"><Pencil size={14} aria-hidden /></Button>}
+                      <Button type="button" aria-label="Delete note" onClick={() => void remove(n)} variant="ghost" size="sm"><Trash2 size={14} aria-hidden /></Button>
                     </div>
                   )}
                 </li>
@@ -173,9 +174,9 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
           </ul>
         )}
       {quick && notes && notes.length > limit && (
-        <button type="button" onClick={() => setShowAll((v) => !v)} style={{ alignSelf: 'flex-start', background: 'transparent', border: 'none', color: 'var(--accent)', fontSize: 12, cursor: 'pointer', padding: 0 }}>
+        <Button type="button" onClick={() => setShowAll((v) => !v)} variant="ghost" size="sm" style={{ alignSelf: 'flex-start' }}>
           {showAll ? 'Show fewer' : `Show all ${notes.length} notes`}
-        </button>
+        </Button>
       )}
     </section>
   );

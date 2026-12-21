@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { SCRIPT_TEXT_HINTS } from './textHints';
 import { moveTarget, focusMoved } from '@/lib/util/reorderKeys';
 import React, { useState } from 'react';
@@ -276,7 +277,7 @@ export function OutlineView({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16, alignItems: 'center' }}>
         {unread
           ? (story.error
-            ? <><span role="alert" style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Could not load the story structure.</span><button type="button" onClick={story.retry} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', cursor: 'pointer' }}>Retry</button></>
+            ? <><span role="alert" style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Could not load the story structure.</span><Button type="button" onClick={story.retry} variant="quiet" size="sm">Retry</Button></>
             : <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Loading the story structure…</span>)
           : <StructurePicker value={structureId} onChange={pickStructure} form={story.form} />}
         {structure.id !== 'none' && (
@@ -285,7 +286,7 @@ export function OutlineView({
           </span>
         )}
         {structure.id !== 'none' && (
-          <button type="button" onClick={() => onApplyStructure(templateSkeleton(structure.beats))} title="Add a scene for each beat that is not in the script yet" style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', cursor: 'pointer' }}>Add beats as scenes</button>
+          <Button type="button" onClick={() => onApplyStructure(templateSkeleton(structure.beats))} title="Add a scene for each beat that is not in the script yet" variant="quiet" size="sm">Add beats as scenes</Button>
         )}
         {(story.projectId ? story.unsaved : structure.id !== 'none') && (
           <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Preview only, not saved</span>
@@ -297,7 +298,7 @@ export function OutlineView({
         ))}
         <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--fg-muted)', alignSelf: 'center' }}>{filteredScenes.length} scene{filteredScenes.length !== 1 ? 's' : ''}</span>
         {onStoryInterview && (
-          <button onClick={onStoryInterview} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--fg-strong)', cursor: 'pointer' }}>Interview</button>
+          <Button onClick={onStoryInterview} variant="quiet" size="sm">Interview</Button>
         )}
       </div>
       {filteredScenes.length === 0 ? (

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useState, useEffect } from 'react';
 import { User } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
@@ -194,7 +195,7 @@ export default function CrewPage() {
             icon={<User size={28} />}
             title={mode === 'project' ? "Couldn't load this project's crew" : "Couldn't load the crew directory"}
             subtitle={loadError}
-            action={<button onClick={retry} style={{ marginTop: 16, padding: '8px 20px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 12, cursor: 'pointer', fontWeight: 600 }}>Retry</button>}
+            action={<Button onClick={retry} variant="primary" size="sm" style={{ marginTop: 16 }}>Retry</Button>}
           />
         ) : displayList.length === 0 ? (
           <EmptyState

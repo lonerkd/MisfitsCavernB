@@ -105,7 +105,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8 }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" style={{ flex: 1, minWidth: 0, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 8 }} />
-        <button type="button" onClick={() => { if (!name.trim()) return; setWorld((w) => addLocation(w, { id: crypto.randomUUID(), name: name.trim(), description: '', mood: '' })); setName(''); }} style={{ padding: '8px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
+        <Button type="button" onClick={() => { if (!name.trim()) return; setWorld((w) => addLocation(w, { id: crypto.randomUUID(), name: name.trim(), description: '', mood: '' })); setName(''); }} variant="primary" size="sm">Add</Button>
       </div>
 
       <div style={{ background: 'var(--bg-3)', border: '1px solid var(--border)', borderRadius: 14, overflow: 'hidden' }}>
@@ -142,12 +142,12 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           <div key={l.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <strong style={{ fontSize: 12 }}>{l.title}</strong>
             <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{l.body}</span>
-            <button type="button" onClick={() => setWorld((w) => ({ ...w, lore: w.lore.filter((x) => x.id !== l.id) }))} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>
+            <Button type="button" onClick={() => setWorld((w) => ({ ...w, lore: w.lore.filter((x) => x.id !== l.id) }))} variant="ghost" size="sm" style={{ marginLeft: 'auto' }}>×</Button>
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
           <input value={loreTitle} onChange={(e) => setLoreTitle(e.target.value)} placeholder="Title" aria-label="Lore title" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
-          <button type="button" onClick={() => { if (!loreTitle.trim()) return; setWorld((w) => ({ ...w, lore: [...w.lore, { id: crypto.randomUUID(), title: loreTitle.trim(), body: '' }] })); setLoreTitle(''); }} style={{ padding: '4px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
+          <Button type="button" onClick={() => { if (!loreTitle.trim()) return; setWorld((w) => ({ ...w, lore: [...w.lore, { id: crypto.randomUUID(), title: loreTitle.trim(), body: '' }] })); setLoreTitle(''); }} variant="primary" size="sm">Add</Button>
         </div>
       </section>
 
@@ -156,12 +156,12 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         {world.rules.map((r: WorldRule) => (
           <div key={r.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <span style={{ fontSize: 12 }}>{r.rule}</span>
-            <button type="button" onClick={() => setWorld((w) => ({ ...w, rules: w.rules.filter((x) => x.id !== r.id) }))} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>
+            <Button type="button" onClick={() => setWorld((w) => ({ ...w, rules: w.rules.filter((x) => x.id !== r.id) }))} variant="ghost" size="sm" style={{ marginLeft: 'auto' }}>×</Button>
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
           <input value={rule} onChange={(e) => setRule(e.target.value)} placeholder="A rule of this world" aria-label="Rule" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
-          <button type="button" onClick={() => { if (!rule.trim()) return; setWorld((w) => ({ ...w, rules: [...w.rules, { id: crypto.randomUUID(), rule: rule.trim() }] })); setRule(''); }} style={{ padding: '4px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
+          <Button type="button" onClick={() => { if (!rule.trim()) return; setWorld((w) => ({ ...w, rules: [...w.rules, { id: crypto.randomUUID(), rule: rule.trim() }] })); setRule(''); }} variant="primary" size="sm">Add</Button>
         </div>
       </section>
 
@@ -170,13 +170,13 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         {world.timeline.map((t: WorldTimelineEvent) => (
           <div key={t.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <span style={{ fontSize: 12 }}><strong>{t.when}</strong> — {t.what}</span>
-            <button type="button" onClick={() => setWorld((w) => ({ ...w, timeline: w.timeline.filter((x) => x.id !== t.id) }))} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>
+            <Button type="button" onClick={() => setWorld((w) => ({ ...w, timeline: w.timeline.filter((x) => x.id !== t.id) }))} variant="ghost" size="sm" style={{ marginLeft: 'auto' }}>×</Button>
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
           <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="When" aria-label="When" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
           <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What" aria-label="What" style={{ flex: 2, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
-          <button type="button" onClick={() => { if (!what.trim()) return; setWorld((w) => ({ ...w, timeline: [...w.timeline, { id: crypto.randomUUID(), when: when.trim(), what: what.trim() }] })); setWhen(''); setWhat(''); }} style={{ padding: '4px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer' }}>Add</button>
+          <Button type="button" onClick={() => { if (!what.trim()) return; setWorld((w) => ({ ...w, timeline: [...w.timeline, { id: crypto.randomUUID(), when: when.trim(), what: what.trim() }] })); setWhen(''); setWhat(''); }} variant="primary" size="sm">Add</Button>
         </div>
       </section>
       </div>

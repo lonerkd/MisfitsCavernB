@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { useChunkReload } from '@/lib/errors/useChunkReload';
 
@@ -15,7 +16,7 @@ export default function AuthError({ error, reset }: { error: Error & { digest?: 
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)'}}>Error ID: {error.digest}</div>
       )}
       <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
-        <button onClick={reset} style={{ padding: '10px 24px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer' }}>TRY AGAIN</button>
+        <Button onClick={reset} variant="primary" size="sm">TRY AGAIN</Button>
         <Link href="/" style={{ padding: '10px 24px', background: 'transparent', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.15)', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', textDecoration: 'none' }}>GO HOME</Link>
       </div>
     </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useCallback, useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
 import { Link2, Copy, RefreshCw } from 'lucide-react';
@@ -148,9 +149,9 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
                     onFocus={(e) => e.currentTarget.select()}
                     style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'rgba(var(--ink-rgb), 0.04)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 12 }}
                   />
-                  <button type="button" onClick={copy} aria-label="Copy link" title="Copy link" style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'transparent', color: 'var(--fg-muted)', cursor: 'pointer' }}>
+                  <Button type="button" onClick={copy} aria-label="Copy link" title="Copy link" variant="ghost" size="sm">
                     <Copy size={14} />
-                  </button>
+                  </Button>
                 </div>
                 <button type="button" onClick={newLink} disabled={busy} style={{ ...label, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer' }}>
                   <RefreshCw size={12} /> New link (closes the old one)

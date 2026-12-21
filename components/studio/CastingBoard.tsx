@@ -1,5 +1,7 @@
 'use client';
 
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -287,8 +289,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                       <div style={{ fontSize: 13, fontWeight: 600 }}>{cast.username || 'Crew member'}</div>
                       <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>Cast</div>
                     </div>
-                    {decides && <button onClick={() => setAssigning(a => !a)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer' }}>Recast</button>}
-                    {decides && <button onClick={() => clearCasting(sel.name)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--danger)', background: 'transparent', border: '1px solid rgba(var(--danger-rgb), 0.3)', borderRadius: 8, padding: '5px 10px', cursor: 'pointer' }}>Remove</button>}
+                    {decides && <Button onClick={() => setAssigning(a => !a)} variant="quiet" size="sm">Recast</Button>}
+                    {decides && <Button onClick={() => clearCasting(sel.name)} variant="danger" size="sm">Remove</Button>}
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px dashed rgba(var(--ink-rgb), 0.14)', borderRadius: 8, marginBottom: assigning ? 12 : 24 }}>
@@ -330,7 +332,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                               <Avatar src={m.profiles?.avatar_url} name={m.profiles?.username || 'Crew'} size={44} />
                               <div style={{ fontSize: 13, fontWeight: 600 }}>{m.profiles?.username || 'Unknown'}</div>
                               <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>{m.craft || (m.role === 'lead' ? 'Lead' : 'Crew')}</div>
-                              <button type="button" onClick={() => assign(id)} style={{ padding: '5px 10px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 11 }}>Cast</button>
+                              <Button type="button" onClick={() => assign(id)} variant="primary" size="sm">Cast</Button>
                             </div>
                           );
                         })}
@@ -349,8 +351,8 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                       <option value="">Candidate…</option>
                       {crew.map((m) => <option key={m.id} value={m.user_id}>{m.profiles?.username || 'Crew'}</option>)}
                     </select>
-                    <input type="datetime-local" value={auditionAt} onChange={(e) => setAuditionAt(e.target.value)} aria-label="Audition time" style={{ background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 }} />
-                    <button type="button" onClick={() => void schedule()} disabled={!auditionUser || !auditionAt} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Schedule</button>
+                    <Input type="datetime-local" value={auditionAt} onChange={(e) => setAuditionAt(e.target.value)} aria-label="Audition time" size="sm" />
+                    <Button type="button" onClick={() => void schedule()} disabled={!auditionUser || !auditionAt} variant="primary" size="sm">Schedule</Button>
                   </div>
                 )}
 
@@ -360,7 +362,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   {auditions.map((a) => (
                     <div key={a.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8 }}>
                       <span style={{ flex: 1, fontSize: 12 }}>{new Date(a.scheduled_at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                      {decides && <button type="button" onClick={() => void cancelAud(a.id)} aria-label="Cancel audition" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
+                      {decides && <Button type="button" onClick={() => void cancelAud(a.id)} aria-label="Cancel audition" variant="ghost" size="sm">×</Button>}
                     </div>
                   ))}
                 </div>
@@ -398,13 +400,13 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
                   {notes.map((n) => (
                     <div key={n.id} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8 }}>
                       <span style={{ flex: 1, fontSize: 12 }}>{n.note}</span>
-                      {decides && <button onClick={() => void removeNote(n.id)} aria-label="Remove note" style={{ background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>×</button>}
+                      {decides && <Button onClick={() => void removeNote(n.id)} aria-label="Remove note" variant="ghost" size="sm">×</Button>}
                     </div>
                   ))}
                   {!caps.loading && !decides && <div style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Casting notes and auditions are written by the people who decide casting.</div>}
                   {decides && <div style={{ display: 'flex', gap: 6 }}>
                     <input value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Add a note…" style={{ flex: 1, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg)', fontSize: 12 }} />
-                    <button onClick={() => void addNote()} disabled={!noteDraft.trim()} style={{ padding: '6px 12px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontSize: 12 }}>Add</button>
+                    <Button onClick={() => void addNote()} disabled={!noteDraft.trim()} variant="primary" size="sm">Add</Button>
                   </div>}
                 </div>
 
