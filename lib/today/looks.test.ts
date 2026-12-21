@@ -37,6 +37,12 @@ describe('lookDay', () => {
     const d = lookDay({ ...base, day: { day_number: 1, shoot_date: '2026-11-20' }, scenes: base.scenes.map((x) => (x.id === 'a' ? { ...x, shoot_day: null } : x)) });
     expect(d.scenes.map((x) => x.scene_number)).toEqual([1]);
   });
+  it('says when day 1 is only everything because the board was never split', () => {
+    const unsplit = { ...base, day: { day_number: 1, shoot_date: '2026-11-20' }, scenes: base.scenes.map((x) => ({ ...x, shoot_day: 1 })) };
+    expect(lookDay(unsplit).attention).toContain('Every scene is still on day 1, so these looks cover the whole script until the board is split into shoot days');
+    expect(lookDay({ ...unsplit, scenes: base.scenes, day: { day_number: 1, shoot_date: '2026-11-20' } }).attention.join(' ')).not.toMatch(/still on day 1/);
+    expect(lookDay({ ...unsplit, day: { day_number: 2, shoot_date: '2026-11-21' } }).attention.join(' ')).not.toMatch(/still on day 1/);
+  });
   it('knows the looks crafts', () => {
     expect(['Costume designer', 'Makeup artist', 'Hair stylist', 'Wardrobe assistant'].every(isLookCraft)).toBe(true);
     expect(isLookCraft('Gaffer')).toBe(false);
