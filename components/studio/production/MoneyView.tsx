@@ -324,7 +324,7 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
   return (
     <Section id="money-spend" icon={<Store size={14} />} title="Spend" aside="· purchase orders and payments">
       <InlineAdd onSubmit={add} label="Add spend">
-        <label className={s.stack} style={{ gap: 4, gridColumn: 'span 2' }}><span className={s.hint}>What for</span>
+        <label className={s.stack} style={{ gap: 4, gridColumn: '1 / -1' }}><span className={s.hint}>What for</span>
           <Input size="sm" value={form.description} maxLength={300} required onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Lens package, 3 days" /></label>
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Amount ($)</span>
           <Input size="sm" type="number" min={0} step="0.01" required value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label>
