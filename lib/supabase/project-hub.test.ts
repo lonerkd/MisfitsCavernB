@@ -8,15 +8,16 @@ import {
 } from './project-hub';
 
 const boom = { message: 'permission denied' };
+/** The shared state read's counts (lib/os/facts). */
+const counted = (over: Partial<Record<'scenes' | 'tasks' | 'tasks_done' | 'media', number>> = {}) =>
+  Promise.resolve({ scenes: 0, tasks: 0, tasks_done: 0, media: 0, ...over });
 
 describe('getProjectOverview', () => {
   it('sums the scene index in eighths and counts what is done', async () => {
     useFake({
       scripts: { data: [{ id: 's1' }, { id: 's2' }] },
-      project_tasks: { data: [{ completed: true }, { completed: false }, { completed: true }] },
       budget_items: { data: [{ amount: 100 }, { amount: '250.5' }, { amount: null }] },
       scenes: { data: [{ est_duration: '3/8' }, { est_duration: '1 2/8' }, { est_duration: '' }, { est_duration: null }] },
-      media: { count: 7 },
       campaigns: { count: 2 },
       project_crew: { data: [
         { user_id: 'a', role: 'lead', craft: null, profiles: { username: 'maya' } },
@@ -25,7 +26,7 @@ describe('getProjectOverview', () => {
       ] },
       projects: { data: { festival_submissions: [{ status: 'accepted' }] } },
     });
-    const o = await getProjectOverview('p1');
+    const o = await getProjectOverview('p1', counted({ scenes: 4, tasks: 3, tasks_done: 2, media: 7 }));
     expect(o.scripts).toBe(2);
     expect(o.scenes).toBe(4);
     expect(o.eighths).toBe(5); // 3/8, and the 2/8 inside "1 2/8"
@@ -45,8 +46,13 @@ describe('getProjectOverview', () => {
 
   it('is empty, not broken, for a project with nothing in it', async () => {
     useFake({});
-    const o = await getProjectOverview('p1');
+    const o = await getProjectOverview('p1', counted());
     expect(o).toMatchObject({ scripts: 0, scenes: 0, eighths: 0, tasks: 0, budget: 0, concepts: 0, campaigns: 0, festivalsSubmitted: 0, festivalsAccepted: 0, crew: [] });
+  });
+
+  it('says so when the shared read cannot see the project', async () => {
+    useFake({});
+    await expect(getProjectOverview('p1', Promise.resolve(null))).rejects.toThrow('Could not read the project');
   });
 
   it('counts festivals like get_project_progress: submitted or accepted, skipping anything malformed', async () => {
@@ -54,7 +60,7 @@ describe('getProjectOverview', () => {
       { status: 'planned' }, { status: 'submitted' }, { status: 'accepted' }, { status: 'rejected' },
       null, 'Sundance', [], { name: 'no status' }, { status: 3 },
     ] } } });
-    const o = await getProjectOverview('p1');
+    const o = await getProjectOverview('p1', counted());
     expect(o.festivalsSubmitted).toBe(2);
     expect(o.festivalsAccepted).toBe(1);
   });
@@ -63,12 +69,12 @@ describe('getProjectOverview', () => {
     { oops: true }, null, 'x',
   ])('counts no festivals when the column is not a list (%o)', async (festival_submissions) => {
     useFake({ projects: { data: { festival_submissions } } });
-    expect(await getProjectOverview('p1')).toMatchObject({ festivalsSubmitted: 0, festivalsAccepted: 0 });
+    expect(await getProjectOverview('p1', counted())).toMatchObject({ festivalsSubmitted: 0, festivalsAccepted: 0 });
   });
 
   it('throws when any read fails, rather than showing a partial page', async () => {
     useFake({ budget_items: { error: boom } });
-    await expect(getProjectOverview('p1')).rejects.toBe(boom);
+    await expect(getProjectOverview('p1', counted())).rejects.toBe(boom);
   });
 });
 
