@@ -159,3 +159,17 @@ describe('per-unit questions', () => {
     expect(unitCoverage(def, []).fields.every((f) => f.total === 0)).toBe(true);
   });
 });
+
+describe('who answers a kind', () => {
+  it('reads departments after the name and writes them back', () => {
+    const r = parseKindsText('Guest [production, Direction]: Who');
+    if (!('kinds' in r)) throw new Error(r.error);
+    expect(r.kinds[0]).toMatchObject({ kind: 'guest', label: 'Guest', departments: ['production', 'direction'] });
+    expect(parseKindsText(kindsText(r.kinds))).toEqual(r);
+    expect(toCustomKinds(r.kinds)).toEqual(r.kinds);
+  });
+  it('refuses a department the suite does not have, and drops one in stored data', () => {
+    expect(parseKindsText('Guest [catering]: Who')).toHaveProperty('error');
+    expect(toCustomKinds([{ kind: 'guest', label: 'Guest', fields: [], departments: ['catering'] }])[0]).not.toHaveProperty('departments');
+  });
+});
