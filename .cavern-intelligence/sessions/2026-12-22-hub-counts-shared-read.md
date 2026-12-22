@@ -4,4 +4,4 @@ The project page's overview counted tasks, media and scenes with its own queries
 
 **Left (slice 1):** the hub still reads its own scripts (empty ones count), script length, budget, milestones, crew and campaigns, which are sums or lists the state does not carry. The brain reads the rows it names (casting, paperwork, money), not counts.
 
-**Verified:** unit tests for `lib/supabase/project-hub`, `components/projects`, `lib/brain`, `lib/os` (698 passed), typecheck, lint. Not looked at in a browser.
+**Verified:** unit tests for `lib/supabase/project-hub`, `components/projects`, `lib/brain`, `lib/os` (698 passed), typecheck, lint; production build against the local stack in Chromium: a seeded project with 2 of 3 tasks done and 2 images shows 2/3 tasks and 2 references on its hub, no page errors.
