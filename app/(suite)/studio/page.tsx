@@ -348,7 +348,7 @@ export default function StudioPage() {
             <BrainIslandControls shownTabs={shownTabs} onControls={setBrain} />
             <ProgressContext.Provider value={progressState}>
               <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} project={{ id: activeProject.id, title: activeProject.title }} />
-              <SectionToolStrip section={current} tools={tools} openTool={openTool} onTool={goTool} />
+              <SectionToolStrip section={current} tools={tools} openTool={openTool} onTool={goTool} projectId={activeProject.id} />
               <div role="tabpanel" aria-label={openTool ? `${sectionLabel(current, shape)}: ${openTool.label}` : sectionLabel(current, shape)}>
                 {tabLock && !peeked.has(tab) ? (
                   <LockedTool
