@@ -343,7 +343,8 @@ async function assemble(
   // formats (they declare the kinds) and the project row (its own kinds and packs) loaded.
   const [items, formats] = await Promise.all([attempt(listItems(projectId)), attempt(loadFormats())]);
   if (items && formats && projectRow && signals) {
-    input.units = unitGaps(signals.project_type, (projectRow as { settings?: unknown }).settings, formats, items);
+    input.units = unitGaps(signals.project_type, (projectRow as { settings?: unknown }).settings, formats, items,
+      extras.viewer && !extras.viewer.isOwner ? departmentOf(extras.viewer.role) : null);
   }
   if (signing) input.signing = signing.map((r) => ({ status: r.status, title: r.title }));
 

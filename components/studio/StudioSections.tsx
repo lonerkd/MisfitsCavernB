@@ -8,6 +8,7 @@ import { FULL_SHAPE, sectionLabel, shapeShows, type PackShape, type SectionTool,
 import { Button } from '@/components/ui/Button';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { cx } from './ui';
+import { studioPath } from '@/lib/os/studio-paths';
 import { PillZone } from '@/components/island/PillZone';
 import page from '@/app/(suite)/studio/studio-page.module.css';
 
@@ -55,8 +56,26 @@ const LockMark = ({ phase }: { phase: string }) => (
   </>
 );
 
+/**
+ * A rail item's real address (3.75 item 3b): `/studio/<section>/<tool>?project=<id>`, so open-in-new-tab, copy-link and
+ * middle-click work. A plain click still moves in place (no page load); a click with a modifier key is left to the browser.
+ */
+function railLink(href: string, go: () => void) {
+  return {
+    href,
+    onClick: (e: React.MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      go();
+    },
+  } as unknown as React.ButtonHTMLAttributes<HTMLButtonElement>;
+}
+const withProject = (path: string, projectId?: string | null) => (projectId ? `${path}?project=${encodeURIComponent(projectId)}` : path);
+
 /** The sections as a column of tabs: the rail's top. The Office drawer sits under a rule, apart from the six steps of the work. */
-export function SectionRail({ sections, current, onSection, lockOf, tools, openTool, onTool, toolLockOf, stage }: {
+export function SectionRail({ sections, current, onSection, lockOf, tools, openTool, onTool, toolLockOf, stage, projectId }: {
+  /** The open project, carried in each item's address. */
+  projectId?: string | null;
   sections: readonly StudioSectionId[];
   current: StudioSectionId;
   onSection: (id: StudioSectionId) => void;
@@ -83,7 +102,7 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
         role="tab"
         aria-selected={current === id}
         className={cx(page.railItem, page.railSection, current === id && page.railItemOn)}
-        onClick={() => onSection(id)}
+        {...railLink(withProject(studioPath(id), projectId), () => onSection(id))}
       >
         <SectionIcon id={id} /> {L(id)}
         {stage && stage.section === id && (
@@ -129,7 +148,7 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
                       role="tab"
                       aria-selected={on}
                       className={cx(page.railItem, on && page.railItemOn)}
-                      onClick={() => onTool(t)}
+                      {...railLink(withProject(studioPath(current, t.key), projectId), () => onTool(t))}
                     >
                       {t.label}
                       {lock && <LockMark phase={lock.phaseLabel} />}
@@ -151,7 +170,8 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
  * sections, for the sections whose own page has no row of tools (Prep, Shoot,
  * Office, Release). Write, the Library and Post keep their own rows.
  */
-export function SectionToolStrip({ section, tools, openTool, onTool }: {
+export function SectionToolStrip({ section, tools, openTool, onTool, projectId }: {
+  projectId?: string | null;
   section: StudioSectionId;
   tools: readonly SectionTool[];
   openTool: SectionTool | null;
@@ -165,7 +185,7 @@ export function SectionToolStrip({ section, tools, openTool, onTool }: {
         label={`${sectionLabel(section, shape)} tools`}
         value={openTool?.key ?? ''}
         onChange={(key) => { const t = tools.find((x) => x.key === key); if (t) onTool(t); }}
-        options={tools.map((t) => ({ value: t.key, label: t.label }))}
+        options={tools.map((t) => ({ value: t.key, label: t.label, href: withProject(studioPath(section, t.key), projectId) }))}
       />
     </div>
   );
@@ -194,7 +214,7 @@ export function StudioBreadcrumb({ section, tool, onSection, project }: {
         )}
         <li>
           {tool ? (
-            <Button type="button" variant="ghost" size="sm" onClick={() => onSection(section)}>{word}</Button>
+            <Button type="button" variant="ghost" size="sm" {...railLink(withProject(studioPath(section), project?.id), () => onSection(section))}>{word}</Button>
           ) : (
             <span aria-current="page">{word}</span>
           )}

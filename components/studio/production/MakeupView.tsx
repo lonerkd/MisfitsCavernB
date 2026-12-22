@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Palette, Plus, Trash2 } from 'lucide-react';
+import { Palette, Plus } from 'lucide-react';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { CharacterLinkField, LinkField, NotInSceneNote, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
@@ -11,6 +11,8 @@ import { ToolHeader } from '../ToolHeader';
 import { DEPARTMENT_CATEGORIES, FromTheBreakdown } from './BreakdownByScene';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import EmptyState from '@/components/ui/EmptyState';
+import { RecordInlineEdit, RecordRowActions } from './RecordInlineEdit';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -19,6 +21,7 @@ type MakeupEntry = { id: string; scene_ids?: string[]; character_id?: string | n
 
 export function MakeupView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('makeup');
+  const [editing, setEditing] = useState<string | null>(null);
   const t = useRecordTargets();
   const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<MakeupEntry, 'id'>>({
@@ -71,23 +74,29 @@ export function MakeupView() {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (
           <li key={m.id} className={s.panel} style={{ padding: 12 }}>
+            {editing === m.id ? (
+              <RecordInlineEdit record={m} required="character" fields={[{ key: 'character', label: 'Character' }, { key: 'scene', label: 'Scene' }, { key: 'look', label: 'Look' }, { key: 'artist', label: 'Artist' }, { key: 'photo', label: 'Photo link' }, { key: 'notes', label: 'Notes', long: true }]} onCancel={() => setEditing(null)}
+                onSave={(next) => save(items.map((x) => (x.id === next.id ? next : x)))} />
+            ) : (<>
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{characterName(m, t.characterById)}</span>
               {sceneChip(m, t.sceneById) && <span className={s.tagText}>Sc {sceneChip(m, t.sceneById)}</span>}
               {m.look && <span className={s.hint}>{m.look}</span>}
               {linkedName(m.person_id, m.artist, links.personById) && <span className={s.hint}>{linkedName(m.person_id, m.artist, links.personById)}</span>}
               {canWrite && (
-              <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete">
-                <Trash2 size={12} />
-              </Button>
+              <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
+                <RecordRowActions onEdit={() => setEditing(m.id)} onDelete={() => remove(m.id)} />
+              </span>
               )}
             </div>
             <NotInSceneNote record={m} t={t} />
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
             {m.photo && (m.photo.startsWith('http://') || m.photo.startsWith('https://')) && <p className={s.hint} style={{ marginTop: 4, fontSize: 11 }}><a href={m.photo} target="_blank" rel="noreferrer">{m.photo}</a></p>}
+          </>)}
           </li>
         ))}
       </ul>
+      {items.length === 0 && <EmptyState icon={null} title="No looks logged yet" subtitle="Log each character's look so makeup and hair can match it from scene to scene." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
     </div>
   );

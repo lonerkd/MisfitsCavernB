@@ -77,7 +77,11 @@ test.describe('The island (local Supabase)', () => {
     await page.getByRole('group', { name: /^Suite apps/ }).hover();
     // The deck's middle window shows 2 of the apps at rest and opens to 6 under a hovering mouse (owner, 2026-12-13; lib/island/deckWindow.ts).
     for (const name of ['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Profile', 'Settings']) {
-      await expect(island(page).getByRole('link', { name, exact: true })).toBeVisible();
+      // The deck opens under a hovering mouse; if the pointer drifted off on a slow run, hover again and re-check.
+      await expect(async () => {
+        await page.getByRole('group', { name: /^Suite apps/ }).hover();
+        await expect(island(page).getByRole('link', { name, exact: true })).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 15_000 });
     }
     await expect(page.getByRole('button', { name: 'Search (Caps Lock, then tilde)' })).toBeVisible();
     await page.waitForTimeout(600);

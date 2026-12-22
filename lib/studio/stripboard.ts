@@ -123,3 +123,8 @@ export function scheduleSummary(scenes: Array<{ shoot_day?: number | null }>): s
   if (isUnsplitBoard(scenes)) return `${sceneWord} · not split into days yet`;
   return `${sceneWord} · ${days} ${days === 1 ? 'shoot day' : 'shoot days'}`;
 }
+
+/** The call sheets panel's note for a board nobody has split into days: it would offer one "Day 1" sheet for every scene. */
+export function unsplitCallSheetNote(scenes: Array<{ shoot_day?: number | null }>): string | null {
+  return isUnsplitBoard(scenes) ? 'Every scene is still on day 1, so there is one sheet for all of them. Split the board into shoot days in the Schedule first and each day gets its own sheet.' : null;
+}

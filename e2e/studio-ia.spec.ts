@@ -38,6 +38,10 @@ test.describe('Studio IA: six tabs (local Supabase)', () => {
     // Each tab leads with its name; a tab may carry its stage marker after it (Prep's "● 0/12", one timeline #1188) or a
     // hidden "(opens in …)" for a phase not reached yet.
     await expect(tabs).toHaveText(['Home', 'Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release', 'Office'].map((n) => new RegExp(`^\\s*${n}(?![a-z])`)));
+    // Each rail item is a real link to its path address (3.75 item 3b), and still looks like the tab it was.
+    const prep = tabs.filter({ hasText: /^\s*Prep/ });
+    await expect(prep).toHaveAttribute('href', new RegExp(`^/studio/prep\\?project=${projectId}$`));
+    expect(await prep.evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe('none');
     // Where you are, in words: Studio › Write › Scenes.
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveText(/Studio.*Write.*Scenes/);
 

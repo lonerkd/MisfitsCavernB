@@ -8,6 +8,7 @@ import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './R
 import { linkedName, sceneChip } from '@/lib/studio/record-links';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { useStudio } from '../StudioContext';
+import EmptyState from '@/components/ui/EmptyState';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -91,6 +92,7 @@ export function VfxView() {
           </li>
         ))}
       </ul>
+      {items.length === 0 && <EmptyState icon={null} title="No VFX shots yet" subtitle="List each VFX shot with its vendor and status." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
     </div>
   );

@@ -7,6 +7,7 @@ import { ReadOnlyNote } from './ReadOnlyNote';
 import { LinkField, SceneLinkField, useLinkTargets, useRecordTargets } from './RecordLinks';
 import { linkedName } from '@/lib/studio/record-links';
 import { sceneChip } from '@/lib/studio/record-links';
+import EmptyState from '@/components/ui/EmptyState';
 import { ToolHeader } from '../ToolHeader';
 import { EditorPackagePanel } from './EditorPackagePanel';
 import s from '../studio.module.css';
@@ -64,6 +65,7 @@ export function EditorialView() {
         </label>
       </div>
       ) : <ReadOnlyNote reason={readOnlyReason} />}
+      {items.length === 0 && <EmptyState icon={null} title="Nothing handed to editorial yet" subtitle="Log each handoff with what went and whether it was delivered." />}
       {items.length > 0 && shown.length === 0 && <p className={s.hint}>No records match your search.</p>}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {shown.map((m) => (

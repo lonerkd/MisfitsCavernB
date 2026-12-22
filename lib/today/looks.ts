@@ -3,6 +3,7 @@
 // supplies the rows it read (through RLS); the card and the tests read the same function. It only reports what the suite holds.
 
 import { daysUntil } from './core';
+import { isUnsplitBoard } from '@/lib/studio/stripboard';
 import { lookChangeText, lookChanges, lookChangesOnDay } from '@/lib/film/continuity';
 
 /** Crafts whose working day is the looks: they see this card on Your day. */
@@ -42,6 +43,8 @@ export function lookDay(i: LookDayInput): LookDay {
   const inDays = i.day.shoot_date ? daysUntil(i.day.shoot_date, i.today) : null;
   const attention: string[] = [];
   if (scenes.length === 0) attention.push('Nothing is scheduled on this day yet');
+  // A board nobody has split into days files every scene under day 1: say so, or this day reads as the whole shoot's looks by accident.
+  if (i.day.day_number === 1 && isUnsplitBoard(i.scenes)) attention.push('Every scene is still on day 1, so these looks cover the whole script until the board is split into shoot days');
   const missing = scenes.reduce((n, s) => n + s.looks.filter((l) => !l.look).length, 0);
   if (missing) attention.push(`${missing} ${missing === 1 ? 'look is' : 'looks are'} not written down yet`);
   const changes = lookChangesOnDay(lookChanges(i.scenes, i.states), dayScenes);

@@ -40,7 +40,7 @@
 | `components/lounge/ChannelRail.tsx` | zone | (computed) | `Channel` · `Unread (conditional)` | — | — | **1** `open-channel-…` (computed) |
 | `components/lounge/CrewList.tsx` | zone | (computed) | `Role` · `Status` | — | — | **5** `message-…` → Message … |
 | `components/lounge/useLounge.ts` | stage | (computed) | `Online` · `Msgs` · `Unread (conditional)` | — | — | — |
-| `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | `need:…` (computed) (conditional) · `suggestion:…` (computed) (conditional) | — | — |
+| `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | `need:…` (computed) (conditional) · `need:…:why` Why this? (conditional) · `suggestion:…` (computed) (conditional) | — | — |
 | `components/studio/boards/BoardsPanel.tsx` | zone | (computed) | `Board` | — | — | **2** `open-board-…` → Open board · **3** `rename-board-…` Rename board (conditional) · **6** `share-board-…` (computed) (conditional) · **9** `delete-board-…` Delete board (conditional) |
 | `components/studio/boards/BoardsPanel.tsx` | zone | (computed) | `Card` · `Pins (conditional)` | — | — | **2** `select-card-…` → Select card · **3** `edit-card-…` Edit note (conditional) · **7** `open-thing-…` Open card (conditional) · **1** `branch-card-…` Branch from here (conditional) · **4** `front-card-…` Bring to front (conditional) · **9** `remove-card-…` Remove from board (conditional) |
 | `components/studio/CrewBoards.tsx` | zone | (computed) | `Role` · `Status` | — | — | **5** `message-crew` → Message in Lounge |

@@ -3,6 +3,7 @@
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { Camera, Check, Clapperboard, CloudOff, FileText, MapPin, Minus, Plus, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -131,7 +132,7 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
       />
     );
   }
-  if (!sheet) return <p className={s.hint}>Loading the schedule…</p>;
+  if (!sheet) return <div className={s.stack}><SkeletonList label="Loading the schedule" rows={3} height={56} /></div>;
 
   const stamp = async (kind: ClockKind) => {
     const entry = { id: crypto.randomUUID(), project_id: project.id, kind, call_sheet_id: sheet.id, at: new Date().toISOString() };
