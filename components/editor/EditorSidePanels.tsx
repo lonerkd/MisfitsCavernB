@@ -10,7 +10,8 @@ import type { LiveRows } from '@/lib/studio/live';
 import { addToStash, removeFromStash, type StashItem } from '@/lib/scriptos/stash';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { StashTrigger } from './StashTrigger';
-import { Wand2, History, AlertCircle, Bookmark, Settings, Tags, BarChart3, ChevronDown, ChevronRight, Music, Lightbulb, Images, StickyNote } from 'lucide-react';
+import { Wand2, History, AlertCircle, Bookmark, Settings, Tags, BarChart3, Music, Lightbulb, Images, StickyNote } from 'lucide-react';
+import { DisclosureChevron } from './DisclosureChevron';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { REVISION_COLORS, type Revision } from '@/lib/scriptos/revisions';
 import { slugPlace } from '@/lib/scriptos/rename';
@@ -129,7 +130,7 @@ function SectionHeader({
     >
       <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle}
         style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, background: 'transparent', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit', fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)' }}>
-        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <DisclosureChevron open={open} />
         <span aria-hidden style={{ width: 22, height: 22, borderRadius: 8, display: 'grid', placeItems: 'center', flexShrink: 0, color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 38%, transparent)' }}><Icon size={12} /></span>
         <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
         {count != null && (
@@ -343,7 +344,7 @@ export function EditorRightPanels({
                                 <div key={rule} style={{ border: '1px solid rgba(var(--ink-rgb), 0.06)', borderRadius: 8, overflow: 'hidden' }}>
                                   <Button variant="ghost" size="sm" type="button" aria-expanded={open} onClick={() => setOpenLintGroups(g => ({ ...g, [rule]: !open }))}
                                     style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.02)', border: 'none', cursor: 'pointer', color: 'var(--fg)', minWidth: 0, height: 'auto', minHeight: 0, justifyContent: 'flex-start' }}>
-                                    {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                    <DisclosureChevron open={open} />
                                     <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rule}</span>
                                     <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)' }}>{issues.length}</span>
                                   </Button>

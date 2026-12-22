@@ -64,7 +64,14 @@ test.describe('The Caps layer (local Supabase)', () => {
     // Hovering the middle with the mouse expands it to 6; leaving collapses
     // it back to the remembered count. A hidden app's Caps key still works
     // either way (P is Portfolio, past the window).
+    // The deck must not move out from under the pointer as it opens: a strip that shifts closes again at once.
+    const stripTop = () => page.locator('.mc-app-strip').evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    await page.waitForTimeout(1_000);
+    const before = await stripTop();
     await page.locator('.mc-app-strip').hover();
+    await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '6');
+    await page.waitForTimeout(1_000);
+    expect(await stripTop()).toBe(before);
     await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '6');
     for (const name of ['Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release']) {
       await expect(page.locator('[data-taskbar]').getByRole('link', { name, exact: true })).toBeVisible();

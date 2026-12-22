@@ -54,7 +54,7 @@ export function PathMap({ projectId, progress, pack, accent, onNavigate }: {
                 onClick={() => setChosen(r.index)}
               >
                 <span className={m.regionName}>
-                  {r.state === 'here' && <MapPin aria-hidden className={m.pin} />}
+                  {r.state === 'here' && <MapPin size={14} aria-hidden className={m.pin} />}
                   {r.label}
                 </span>
                 {' '}
@@ -77,6 +77,12 @@ export function PathMap({ projectId, progress, pack, accent, onNavigate }: {
   );
 }
 
+/** The mark on a place of the road: reached, not for this project, or where the project stands. */
+function PlaceMark({ state, here }: { state: string; here?: boolean }) {
+  const Mark = state === 'done' ? Check : state === 'not-for' ? Minus : here ? MapPin : null;
+  return Mark && <Mark size={12} />;
+}
+
 function RegionDetail({ region, projectId, onNavigate, hereLabel }: {
   region: MapRegion;
   projectId: string;
@@ -93,7 +99,7 @@ function RegionDetail({ region, projectId, onNavigate, hereLabel }: {
           {region.places.map((pl) => (
             <li key={pl.id} className={m.place} data-state={pl.state} data-here={pl.here || undefined}>
               <span className={m.marker} aria-hidden>
-                {pl.state === 'done' ? <Check /> : pl.state === 'not-for' ? <Minus /> : pl.here ? <MapPin /> : null}
+                <PlaceMark state={pl.state} here={pl.here} />
               </span>
               <span className={m.placeText}>
                 <PlaceLink place={pl.place} projectId={projectId} onNavigate={onNavigate} className={m.placeLink} title={pl.hint}
@@ -120,15 +126,16 @@ function RegionDetail({ region, projectId, onNavigate, hereLabel }: {
           <ul className={m.toolList}>
             {region.tools.map((t) => {
               const Icon = TOOL_ICON[t.id];
+              const glyph = <Icon size={14} aria-hidden />;
               return (
                 <li key={t.id}>
                   {t.picked ? (
                     <PlaceLink place={t.place} projectId={projectId} onNavigate={onNavigate} className={m.tool} title={t.blurb}>
-                      <Icon aria-hidden />{t.label}{t.early && <span className={m.early}> · early</span>}
+                      {glyph}{t.label}{t.early && <span className={m.early}> · early</span>}
                     </PlaceLink>
                   ) : (
                     <span className={`${m.tool} ${m.toolWaiting}`} title={`${t.blurb} Opens in ${region.label}; the project is in ${hereLabel}.`}>
-                      <Icon aria-hidden />{t.label}
+                      {glyph}{t.label}
                     </span>
                   )}
                 </li>

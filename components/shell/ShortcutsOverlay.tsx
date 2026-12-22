@@ -30,6 +30,8 @@ export default function ShortcutsOverlay() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { setOpen(false); setFilter(''); return; }
+      // The island answers Caps Lock + ? itself (it asks this sheet to open); toggling again here would close it.
+      if (e.defaultPrevented) return;
       if (matchChord(e)?.id === 'help') { e.preventDefault(); setFilter(''); setOpen(o => !o); return; }
 
       if (e.key === '?' && !e.metaKey && !e.ctrlKey) {
