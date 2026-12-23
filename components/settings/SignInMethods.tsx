@@ -88,6 +88,7 @@ export function SignInMethods({ Row }: { Row: ComponentType<RowProps> }) {
     <Button
       variant="quiet"
       size="sm"
+      aria-label={`Disconnect ${identityLabel(identity.provider)}`}
       disabled={busy !== null || !canDisconnect(identities, identity)}
       title={canDisconnect(identities, identity) ? undefined : 'Your only way to sign in. Connect another first.'}
       onClick={() => void disconnect(identity)}
@@ -117,7 +118,7 @@ export function SignInMethods({ Row }: { Row: ComponentType<RowProps> }) {
               hint={`Sign in with your ${label} account too.`}
               keywords="sign in method login connect link account"
               control={
-                <Button variant="quiet" size="sm" leftIcon={<ProviderMark provider={p} />} disabled={busy !== null} isLoading={busy === p} onClick={() => void connect(p)}>
+                <Button variant="quiet" size="sm" aria-label={`Connect ${label}`} leftIcon={<ProviderMark provider={p} />} disabled={busy !== null} isLoading={busy === p} onClick={() => void connect(p)}>
                   Connect
                 </Button>
               }

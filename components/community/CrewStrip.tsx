@@ -11,12 +11,15 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { listDirectory } from '@/lib/supabase/profiles';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
+import { useCurrentUser } from '@/lib/os';
 
 const SHOWN = 8;
 
 export function CrewStrip() {
-  const loaded = useLoad('community:crew-open', () => listDirectory({ search: '', role: 'All', availability: 'OPEN', limit: SHOWN }));
-  const people = (loaded.data ?? []).slice(0, SHOWN);
+  const me = useCurrentUser().user?.id;
+  // One extra, so the strip stays full once the person looking is left out.
+  const loaded = useLoad('community:crew-open', () => listDirectory({ search: '', role: 'All', availability: 'OPEN', limit: SHOWN + 1 }));
+  const people = (loaded.data ?? []).filter((p) => p.id !== me).slice(0, SHOWN);
   const waiting = useLoadingHold(loaded.loading && !loaded.data);
 
   if (loaded.error) {
@@ -31,7 +34,7 @@ export function CrewStrip() {
   return (
     <div>
       {people.length === 0 ? (
-        <p style={{ color: 'var(--fg-muted)', margin: '0 0 12px' }}>Nobody has marked themselves open to work yet.</p>
+        <p style={{ color: 'var(--fg-muted)', margin: '0 0 12px' }}>Nobody else has marked themselves open to work yet.</p>
       ) : (
         <ul style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
           {people.map((p) => (
