@@ -28,6 +28,7 @@ import { ErrorBar } from './ui';
 import { CandidateShortlist } from './CandidateShortlist';
 import { AuditionDays } from './AuditionDays';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type CrewRow = { id: string; user_id: string; role: string; craft?: string | null; profiles?: { username?: string | null; avatar_url?: string | null } | null };
 
@@ -56,7 +57,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   const confirm = useConfirm();
   const { chars: scriptChars, status } = useScriptCharacters(scriptId, userId, scriptFormat);
   const chars = scriptChars.map((c) => ({ id: c.row?.id, name: c.name, color: c.color }));
-  const loading = status === 'loading';
+  const loading = useLoadingHold(status === 'loading');
   const [castings, setCastings] = useState<Record<string, Casting>>({});
   // The project whose castings have been read. Until then (and after a failed read) who is cast is unknown, not nobody:
   // casting over a role that only looks open would replace the real casting, and undoing that would delete it.
@@ -248,7 +249,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
       <AuditionDays projectId={projectId} projectTitle={project.title} accent={project.accent_color} logo={project.logo_url} userId={userId ?? null} canEdit={decides} refreshKey={sheetTick} />
       {loading && <SkeletonList label="Loading the casting board" rows={3} height={56} />}
       {!loading && chars.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Write characters in ScriptOS to populate the casting board.</div>}
-      {chars.length > 0 && (
+      {!loading && chars.length > 0 && (
         <div className="mc-collapse" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 24 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {(shownChars as unknown as typeof chars).map(c => {

@@ -35,6 +35,7 @@ import { PillZone } from '@/components/island/PillZone';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type CrewName = { user_id: string; username: string };
 
@@ -208,12 +209,13 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
 function SceneCostSection() {
   const { project, scenes } = useStudio();
   const bd = useBreakdown(project.id);
+  const waiting = useLoadingHold(bd.status === 'loading');
   const costs = useMemo(() => sceneCosts({
     scenes: scenes.rows.map((r) => ({ id: r.id, shoot_day: r.shoot_day ?? null })),
     categories: bd.categories.rows, elements: bd.elements.rows, tags: bd.tags.rows,
   }), [scenes.rows, bd.categories.rows, bd.elements.rows, bd.tags.rows]);
 
-  if (bd.status === 'loading') return null;
+  if (waiting) return <Skeleton label="Loading scene costs" height={96} radius="md" />;
   const label = (d: number | null) => (d === null ? 'Not scheduled' : `Day ${d}`);
   const anyTagged = scenes.rows.some((r) => (costs.byScene.get(r.id)?.elements ?? 0) > 0);
 

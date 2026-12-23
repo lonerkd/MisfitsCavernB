@@ -21,6 +21,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Select } from '@/components/ui/Select';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -30,6 +31,7 @@ export default function AdminBriefQuestionsPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const loaded = useLoad('brief-questions', async () => { resetQuestions(); return loadQuestions(); });
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
   const questions = useMemo(() => loaded.data ?? [], [loaded.data]);
   const [draft, setDraft] = useState<QuestionInput>({ ...EMPTY });
   const [busy, setBusy] = useState(false);
@@ -132,7 +134,7 @@ export default function AdminBriefQuestionsPage() {
 
       {loaded.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the questions. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
-      ) : loaded.loading && !loaded.data ? (
+      ) : waiting ? (
         <SkeletonList label="Loading the brief questions" rows={5} height={44} />
       ) : (
         BRIEF_PHASES.map((phase) => {
