@@ -331,6 +331,9 @@ The whole suite was walked live on misfitscavern.com (signed out, and signed in 
 - **The island going stale (M, island): not reproduced 2026-12-20.** On a local production build, going to Prep, Release and Post by address and pressing Back twice, the island's section followed the address every time and no `data-mc-zone="selected"` was left behind. The walk's wording variants ("Studio › Shoot · Section Open") come from the section tabs' own zone descriptors (`StudioSections.tsx`); done when a reproduction exists, or drop this line.
 - **Small ones (S each).** Settings opens on cursor options in a narrow column (the section chips now scroll sideways, `overflowX: auto` in `settings/page.tsx` since #1251, not re-looked at in a signed-in browser; the landing section is still unchecked); Crew open to work lists you and a QA account (3.37).
 
+### 3.85 The push delivery browser test cannot deliver — S (2026-12-22)
+`e2e/push.spec.ts` stands in a device on plain HTTP, but `web-push` only speaks TLS (`EPROTO`, reproduced outside the app), so its delivery case fails wherever it runs with VAPID keys; without them it skips. **Done when:** the stand-in serves HTTPS with a test certificate and the case passes against the local stack.
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 **Order (2026-10-10, owner: most impressive and impactful first):** island live activities (4.1) → money (4.6) → comparing versions (4.12) → industry interchange (4.9/4.10) → characters (4.8) → mood boards (4.5) → editor navigation (4.7) → casting (4.15) → offline (4.13) → world building (4.11); blocked on an outside service or decision: AI voices (4.14), translation (4.3), Discord (4.2), learning (4.4). Slices, schema and "done when" for each are in the ranking file; a slice moves into §3 when it starts.
