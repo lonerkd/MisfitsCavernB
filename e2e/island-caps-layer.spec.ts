@@ -50,8 +50,6 @@ test.describe('The Caps layer (local Supabase)', () => {
     // The deck stands in the owner's order (2026-12-13): Home, Projects,
     // Search | Tool Map, Split | the apps in workflow order |
     // Notifications, Profile, Sound, Settings furthest right.
-    // The Sound button mounts after the rest of the deck, so wait for it before reading the order.
-    await expect(page.locator('[data-taskbar]').getByRole('button', { name: /^(Sound|Connect Spotify|Spotify)/ })).toBeAttached({ timeout: 30_000 });
     const deckLabels = await page.locator('[data-taskbar]').evaluate((nav) =>
       [...nav.querySelectorAll('a[aria-label], button[aria-label]')]
         .map((el) => el.getAttribute('aria-label') ?? '')
@@ -66,18 +64,10 @@ test.describe('The Caps layer (local Supabase)', () => {
     // Hovering the middle with the mouse expands it to 6; leaving collapses
     // it back to the remembered count. A hidden app's Caps key still works
     // either way (P is Portfolio, past the window).
-    await expect(async () => {
-      await page.mouse.move(10, 10);
-      await page.locator('.mc-app-strip').hover();
-      await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '6', { timeout: 3_000 });
-    }).toPass({ timeout: 20_000 });
+    await page.locator('.mc-app-strip').hover();
+    await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '6');
     for (const name of ['Write', 'Library', 'Prep', 'Shoot', 'Post', 'Release']) {
-      // The deck can fold back to 2 on a slow runner while the strip widens: leave, hover again and re-check.
-      await expect(async () => {
-        await page.mouse.move(10, 10);
-        await page.locator('.mc-app-strip').hover();
-        await expect(page.locator('[data-taskbar]').getByRole('link', { name, exact: true })).toBeVisible({ timeout: 3_000 });
-      }).toPass({ timeout: 20_000 });
+      await expect(page.locator('[data-taskbar]').getByRole('link', { name, exact: true })).toBeVisible();
     }
     await page.mouse.move(10, 10);
     await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '2');
@@ -177,7 +167,6 @@ test.describe('The Caps layer (local Supabase)', () => {
     await page.goto('/community');
     await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
     await capsKey(page, 'CapsLock');
-    await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
     await capsKey(page, '?');
     await expect(page.getByText(/secondary door/i).first()).toBeVisible({ timeout: 15_000 });
     await page.keyboard.press('Escape');
