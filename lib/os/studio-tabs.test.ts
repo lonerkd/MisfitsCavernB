@@ -23,6 +23,9 @@ describe('librarySections', () => {
   it('keeps references, find, boards and sound for a notes project; pitch and promos hide with the phases', () => {
     expect(librarySections({ phased: false })).toEqual(['references', 'find', 'boards', 'sound']);
   });
+  it('keeps Pitch for a notes project that already has a pitch board, and still no Promos', () => {
+    expect(librarySections({ phased: false }, { pitchBoard: true })).toEqual(['references', 'find', 'boards', 'sound', 'pitch']);
+  });
 });
 
 describe('resolveStudioTab', () => {

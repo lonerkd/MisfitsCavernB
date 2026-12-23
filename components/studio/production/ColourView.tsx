@@ -6,6 +6,8 @@
 import React, { useState } from 'react';
 import { Palette, Plus, Trash2 } from 'lucide-react';
 import { useStudio } from '../StudioContext';
+import EmptyState from '@/components/ui/EmptyState';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { ToolHeader } from '../ToolHeader';
 import { LOOK_STATUSES, lookGaps, lookSummary } from '@/lib/os/finish-tools';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
@@ -24,7 +26,8 @@ export function ColourView() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load the looks. <button type="button" onClick={() => void reload()}>Try again</button></p></div>;
+  if (status === 'loading') return <div className={s.stack}><SkeletonList label="Loading the looks" rows={3} height={56} /></div>;
+  if (status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load the looks. <Button type="button" variant="quiet" size="sm" onClick={() => void reload()}>Try again</Button></p></div>;
 
   const text = (v: unknown) => (typeof v === 'string' ? v : '');
   const setField = (row: (typeof rows)[number], key: string, value: string) => change(row, { fields: { ...row.fields, [key]: value } as Fields });
@@ -38,7 +41,7 @@ export function ColourView() {
         <Input id="look-name" size="sm" style={{ flex: 1 }} placeholder="A look: “Warm interiors”, “Night exteriors”…" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || busy}><Plus size={12} /> Add look</Button>
       </form>
-      {status === 'ready' && rows.length === 0 && <p className={s.hint}>No looks yet. Add one for each way the film is graded; the colour-grade step then has something to be checked against.</p>}
+      {status === 'ready' && rows.length === 0 && <EmptyState icon={null} title="No looks yet" subtitle="Add one for each way the film is graded; the colour-grade step then has something to be checked against." />}
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {rows.map((r) => (
           <li key={r.id} className={s.panel} style={{ padding: 12 }}>

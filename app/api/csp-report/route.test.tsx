@@ -30,4 +30,17 @@ describe('csp report endpoint', () => {
     expect((await POST(post('not json', '2.2.2.2'))).status).toBe(204);
     expect((await POST(post('x'.repeat(9000), '3.3.3.3'))).status).toBe(204);
   });
+
+  it('stops reading a huge anonymous body instead of holding all of it', async () => {
+    let pulled = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) { if (pulled >= 1000) return c.close(); pulled++; c.enqueue(new Uint8Array(1024)); },
+      cancel() { cancelled = true; },
+    });
+    const req = new NextRequest('http://localhost/api/csp-report', { method: 'POST', body, headers: { 'x-forwarded-for': '4.4.4.4' }, duplex: 'half' } as ConstructorParameters<typeof NextRequest>[1]);
+    expect((await POST(req)).status).toBe(204);
+    expect(cancelled).toBe(true);
+    expect(pulled).toBeLessThan(20);
+  });
 });

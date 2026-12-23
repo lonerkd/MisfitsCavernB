@@ -48,7 +48,7 @@ describe('every island dial works', () => {
   });
   it('the hints row answers to its switch', () => {
     expect(page).toContain('label="Caps Lock hints"');
-    expect(taskbar).toContain("mode === 'caps' && statePrefs.hints");
+    expect(taskbar).toContain("keys && statePrefs.hints");
   });
   it('typing behaviour and dot hold reach the dot', () => {
     expect(page).toContain('label="While typing"');
