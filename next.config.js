@@ -41,21 +41,25 @@ function frameRules(ownFramesOnly) {
 }
 
 // The script policy, stage one (BACKLOG 3.81): Report-Only, so nothing is ever blocked. It names where scripts, connections,
-// frames and workers may come from today and sends every miss to /api/csp-report, which logs one line per report. Inline scripts
-// are still allowed (the theme script, Next's own), and images and media are left out on purpose: people paste any address
-// there. Stage two (a per-request nonce, then enforcing) waits for a week of reports with nothing the suite needs.
-const SUPABASE_HOST = process.env.NEXT_PUBLIC_SUPABASE_URL
-  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host
-  : 'fxsryglwpwcqkfjljbrm.supabase.co';
-const REPORT_ONLY_CSP = [
-  "script-src 'self' 'unsafe-inline' https://sdk.scdn.co",
-  `connect-src 'self' https://${SUPABASE_HOST} wss://${SUPABASE_HOST} https://api.spotify.com https://accounts.spotify.com https://*.googleapis.com https://api.open-meteo.com https://api.pwnedpasswords.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co`,
-  "frame-src 'self' https://sdk.scdn.co https://open.spotify.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://drive.google.com",
-  "worker-src 'self' blob:",
-  'report-uri /api/csp-report',
-].join('; ');
+// frames and workers may come from, only for what the browser itself loads (the evidence for each host is in
+// routing-and-surface.md › Headers), and sends every miss to /api/csp-report. Server-side calls (Google, Geoapify, Wikipedia…)
+// are not the browser's and are not listed. Inline scripts are still allowed (the theme script, Next's own), and images and media
+// are left out on purpose: people paste any address there.
+const PRODUCTION_SUPABASE_URL = 'https://fxsryglwpwcqkfjljbrm.supabase.co';
+function reportOnlyCsp(supabaseUrl) {
+  // REST, Auth and Storage on the project's origin, Realtime on the same host as a websocket (ws for a local http stack).
+  const api = new URL(supabaseUrl || PRODUCTION_SUPABASE_URL);
+  const socket = `${api.protocol === 'http:' ? 'ws:' : 'wss:'}//${api.host}`;
+  return [
+    "script-src 'self' 'unsafe-inline' https://sdk.scdn.co",
+    `connect-src 'self' ${api.origin} ${socket} https://api.spotify.com https://accounts.spotify.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co https://api.open-meteo.com https://api.pwnedpasswords.com`,
+    "frame-src 'self' https://sdk.scdn.co https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com",
+    "worker-src 'self'",
+    'report-uri /api/csp-report',
+  ].join('; ');
+}
 
-const REPORT_ONLY = { key: 'Content-Security-Policy-Report-Only', value: REPORT_ONLY_CSP };
+const REPORT_ONLY = { key: 'Content-Security-Policy-Report-Only', value: reportOnlyCsp(process.env.NEXT_PUBLIC_SUPABASE_URL) };
 
 const nextConfig = {
   reactStrictMode: true,
@@ -95,4 +99,5 @@ const nextConfig = {
 
 module.exports = nextConfig;
 module.exports.SECURITY_HEADERS = SECURITY_HEADERS;
+module.exports.reportOnlyCsp = reportOnlyCsp;
 

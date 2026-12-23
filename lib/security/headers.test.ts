@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
+import { z } from 'zod';
+import '../validation';
+import { videoEmbed } from '../studio/media-kind';
+import { spotifyEmbedSrc } from '../spotify/refs';
 
 const require = createRequire(import.meta.url);
 type Rule = { source: string; headers: { key: string; value: string }[] };
-const config = require('../../next.config.js') as { poweredByHeader: boolean; headers: () => Promise<Rule[]> };
+const config = require('../../next.config.js') as { poweredByHeader: boolean; headers: () => Promise<Rule[]>; reportOnlyCsp: (url?: string) => string };
+const sources = (policy: string, name: string) => policy.split('; ').find((d) => d.startsWith(`${name} `))?.split(' ').slice(1) ?? [];
 
 const headerOf = (rule: Rule, key: string) => rule.headers.find((h) => h.key === key)?.value;
 
@@ -18,6 +23,33 @@ describe('security headers', () => {
     expect(directive('script-src')).toContain('https://sdk.scdn.co');
     expect(directive('frame-src')).toContain('https://sdk.scdn.co');
     for (const host of ['https://api.open-meteo.com', 'https://api.pwnedpasswords.com', 'wss://*.spotify.com']) expect(directive('connect-src')).toContain(host);
+  });
+
+  it('names the Supabase project it was built for, in the scheme that project speaks', () => {
+    const local = sources(config.reportOnlyCsp('http://127.0.0.1:54321'), 'connect-src');
+    expect(local).toEqual(expect.arrayContaining(['http://127.0.0.1:54321', 'ws://127.0.0.1:54321']));
+    const hosted = sources(config.reportOnlyCsp('https://abc.supabase.co/'), 'connect-src');
+    expect(hosted).toEqual(expect.arrayContaining(['https://abc.supabase.co', 'wss://abc.supabase.co']));
+    expect(sources(config.reportOnlyCsp(), 'connect-src')).toContain('wss://fxsryglwpwcqkfjljbrm.supabase.co');
+  });
+
+  it('keeps zod from probing eval, which the policy would report', () => expect(z.config().jitless).toBe(true));
+
+  it('lets every player the app embeds into a frame', () => {
+    const frames = sources(config.reportOnlyCsp(), 'frame-src');
+    const embedded = [
+      videoEmbed('https://youtu.be/dQw4w9WgXcQ')?.src,
+      videoEmbed('https://vimeo.com/76979871')?.src,
+      videoEmbed('https://drive.google.com/file/d/1abcdefghijkl/view')?.src,
+      spotifyEmbedSrc({ kind: 'track', id: '4uLU6hMCjMI75M1A2tKUQC' }),
+    ];
+    for (const src of embedded) expect(frames).toContain(new URL(src as string).origin);
+  });
+
+  // Google, Geoapify and the rest are called by the server; a map is a link, not a frame. A host comes back with its evidence.
+  it('lists no host the browser never loads', () => {
+    const policy = config.reportOnlyCsp();
+    for (const host of ['googleapis.com', 'www.google.com', 'maps.google.com', 'openstreetmap.org', 'www.youtube.com', 'blob:']) expect(policy).not.toContain(host);
   });
 
   it('every page carries the baseline; only the share pages may be framed by others', async () => {
