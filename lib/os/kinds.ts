@@ -4,9 +4,15 @@
 // (`20261206000100`), each with an `entities` row under its own id, so it has a card and links like a scene.
 // Pure: no Supabase, safe in tests. Everything read from storage is read defensively; a malformed kind or field is dropped.
 
+import type { Dept } from '../guides/steps';
+
+// `Record` so a department added to the guide cannot be forgotten here.
+const DEPTS: Record<Dept, true> = { direction: true, production: true, writing: true, camera: true, sound: true, art: true, performer: true, post: true, other: true };
+const isDept = (d: unknown): d is Dept => typeof d === 'string' && Object.prototype.hasOwnProperty.call(DEPTS, d);
+
 export type FieldType = 'text' | 'longtext' | 'number' | 'date' | 'select' | 'check';
 export interface FieldDef { key: string; label: string; type: FieldType; options?: string[] }
-export interface KindDef { kind: string; label: string; plural: string; fields: FieldDef[] }
+export interface KindDef { kind: string; label: string; plural: string; fields: FieldDef[]; /** Who answers its questions; absent: the brain's own table (lib/brain/units). */ departments?: Dept[] }
 export type FieldValue = string | number | boolean;
 export type Fields = Record<string, FieldValue>;
 
@@ -227,7 +233,8 @@ export function toCustomKinds(raw: unknown): KindDef[] {
     const label = r.label.trim().slice(0, 40);
     const plural = typeof r.plural === 'string' && r.plural.trim() ? r.plural.trim().slice(0, 40) : `${label}s`;
     const fields = Array.isArray(r.fields) ? r.fields.map(toFieldDef).filter((f): f is FieldDef => !!f) : [];
-    out.push({ kind: r.kind, label, plural, fields });
+    const departments = Array.isArray(r.departments) ? [...new Set(r.departments.filter(isDept))] : [];
+    out.push({ kind: r.kind, label, plural, fields, ...(departments.length ? { departments } : {}) });
   }
   return out;
 }
@@ -334,11 +341,13 @@ const TYPE_WORDS: Record<string, FieldType> = { text: 'text', longtext: 'longtex
 /**
  * Kinds as plain lines, for the admin to type: `Episode/Episodes: Number (number), Status (Idea | Booked), Air date (date), Notes (longtext)`.
  * A field's type is in brackets: text (the default), longtext, number, date, check, or a list of choices split by `|`.
+ * Square brackets after the name say which departments answer it: `Guest [production, direction]: Who`.
  */
 export function kindsText(kinds: ReadonlyArray<KindDef>): string {
   return kinds.map((k) => {
     const fields = k.fields.map((f) => f.type === 'select' ? `${f.label} (${(f.options ?? []).join(' | ')})` : f.type === 'text' ? f.label : `${f.label} (${f.type})`);
-    return `${k.label}${k.plural !== `${k.label}s` ? `/${k.plural}` : ''}: ${fields.join(', ')}`.trimEnd();
+    const who = k.departments?.length ? ` [${k.departments.join(', ')}]` : '';
+    return `${k.label}${k.plural !== `${k.label}s` ? `/${k.plural}` : ''}${who}: ${fields.join(', ')}`.trimEnd();
   }).join('\n');
 }
 
@@ -349,7 +358,12 @@ export function parseKindsText(input: string): { kinds: KindDef[] } | { error: s
     const line = raw.trim();
     if (!line) continue;
     const colon = line.indexOf(':');
-    const head = (colon < 0 ? line : line.slice(0, colon)).trim();
+    const named = (colon < 0 ? line : line.slice(0, colon)).trim().match(/^(.*?)\s*(?:\[([^\]]*)\])?$/);
+    const head = named?.[1] ?? '';
+    const words = (named?.[2] ?? '').split(',').map((d) => d.trim().toLowerCase()).filter(Boolean);
+    const unknown = words.find((d) => !isDept(d));
+    if (unknown) return { error: `“${unknown}” is not a department (${Object.keys(DEPTS).join(', ')})` };
+    const departments = [...new Set(words.filter(isDept))];
     const [labelPart, pluralPart] = head.split('/').map((x) => x.trim());
     const kind = slugOfKind(labelPart ?? '');
     if (!kind) return { error: `“${head}” cannot be a kind name (use letters and numbers, and not a name the suite already uses)` };
@@ -372,7 +386,7 @@ export function parseKindsText(input: string): { kinds: KindDef[] } | { error: s
         fields.push({ key, label: fieldLabel.slice(0, 60), type: 'select', options });
       }
     }
-    kinds.push({ kind, label, plural: (pluralPart || `${label}s`).slice(0, 40), fields });
+    kinds.push({ kind, label, plural: (pluralPart || `${label}s`).slice(0, 40), fields, ...(departments.length ? { departments } : {}) });
   }
   if (kinds.length > 12) return { error: 'A format can name at most 12 kinds' };
   return { kinds };

@@ -5,7 +5,7 @@
 // Nothing here imports the Guide's step text or the role model, so a page that only reads facts does not ship them.
 
 import { MILESTONES, compileMilestones } from '../progress';
-import { addedMilestone, addedStep, checkPatch, type AddedStep, type MilestonePatch, type NeedPatch, type StepPatch } from './check';
+import { addedMilestone, addedNeed, addedStep, checkPatch, type AddedNeed, type AddedStep, type MilestonePatch, type NeedPatch, type StepPatch } from './check';
 import { PHASES } from '../phases';
 import { MILESTONE_RULES, type MilestoneRule } from './milestones';
 import { NEED_RULES, type NeedReader, type NeedRule } from './needs';
@@ -18,6 +18,7 @@ let milestoneRules: MilestoneRule[] = MILESTONE_RULES;
 let needRules = new Map<NeedReader, NeedRule>(NEED_RULES.map((r) => [r.reader, r]));
 let stepRules = new Map<string, { off: boolean; patch: StepPatch }>();
 let addedSteps: AddedStep[] = [];
+let addedNeeds: AddedNeed[] = [];
 let signature = '';
 
 function fillRoles() {
@@ -34,6 +35,9 @@ export const needRule = (reader: NeedReader): NeedRule | undefined => needRules.
 export const stepRule = (id: string): { off: boolean; patch: StepPatch } | undefined => stepRules.get(id);
 /** The whole new Guide steps an admin added and has not switched off, in the order of their keys. */
 export const addedStepRules = (): readonly AddedStep[] => addedSteps;
+
+/** The whole new needs an admin added and has not switched off, in the order of their keys. */
+export const addedNeedRules = (): readonly AddedNeed[] => addedNeeds;
 
 /**
  * Lay the admin's rows over the shipped rules. Idempotent: the same rows again change nothing. A row that is not
@@ -89,6 +93,11 @@ export function applyRuleRows(rows: unknown): void {
     return [r.reader, { ...r, label: p.patch.label ?? r.label, capability: p.patch.capability !== undefined ? p.patch.capability : r.capability, off: p.off || r.off }] as const;
   }));
   stepRules = steps;
+  addedNeeds = [...needPatches].sort(([a], [b]) => a.localeCompare(b)).flatMap(([id, p]) => {
+    if (p.off) return [];
+    const r = addedNeed(id, p.patch);
+    return r.ok ? [r.value] : [];
+  });
   addedSteps = [...steps].sort(([a], [b]) => a.localeCompare(b)).flatMap(([id, p]) => {
     if (p.off) return [];
     const r = addedStep(id, p.patch);

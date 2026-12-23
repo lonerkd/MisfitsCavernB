@@ -19,7 +19,9 @@ import type { Place } from '../os/progress';
 import { paperworkGaps, type PaperworkInput } from '../studio/documents';
 import { placeName } from '../studio/locations';
 import { moneySummary, type BudgetLine, type HoursLine, type SpendLine } from '../studio/money';
-import { needRule } from '../os/rules/live';
+import { addedNeedRules, needRule } from '../os/rules/live';
+import { evaluate } from '../os/rules/condition';
+import type { ProjectSignals } from '../os/progress';
 import type { NeedReader } from '../os/rules/needs';
 import { readinessByDay, type ReadinessDay, type ReadinessInput, type ReadinessScene } from '../studio/readiness';
 
@@ -31,6 +33,8 @@ export interface ProjectNeed {
   domain: NeedDomain;
   /** The rule it comes from (lib/os/rules/needs): its reader. */
   rule?: NeedReader;
+  /** What was read, in words, for a need that has no reader in code (one an admin added). */
+  read?: string;
   /** The area it belongs to, as the surfaces name it ('Cast', 'Budget'). */
   label: string;
   /** What is missing, in a few words. */
@@ -68,6 +72,8 @@ export interface ProjectNeedsInput extends ReadinessInput {
   /** Per kind of thing the project keeps (episodes, cuts…): how many units lack an answer to a declared question (lib/brain/units). */
   units?: ReadonlyArray<{ kind: string; plural: string; open: number; total: number; next: { unit: string; field: string } }>;
   staffing?: { missingCrafts: string[]; openPosts: number; candidates: number };
+  /** The project's facts and brief answers, what the needs an admin added are judged on. */
+  facts?: { signals: ProjectSignals; answers: Answers };
 }
 
 export interface ProjectNeeds {
@@ -366,6 +372,18 @@ function staffingNeeds(input: ProjectNeedsInput): ProjectNeed[] {
   return needs;
 }
 
+/** The needs an admin added (Admin › Path): shown while their condition is not met. No facts, no claim. */
+function addedRuleNeeds(input: ProjectNeedsInput): ProjectNeed[] {
+  const facts = input.facts;
+  if (!facts) return [];
+  return addedNeedRules()
+    .filter((r) => (!r.applies || evaluate(r.applies, facts.signals, facts.answers)) && !evaluate(r.done, facts.signals, facts.answers))
+    .map((r) => ({
+      id: `added:${r.id}`, domain: r.area, label: r.label, detail: r.detail, capability: r.capability,
+      read: 'the project’s facts', unblocks: 0, count: 1, place: r.place,
+    }));
+}
+
 /** The one needs-read: what this project still needs, across every domain the brain reads. */
 export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput): ProjectNeeds {
   const days = readinessByDay(scenes, input);
@@ -379,6 +397,7 @@ export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput)
     ...unitNeeds(input),
     ...guideNeeds(input),
     ...staffingNeeds(input),
+    ...addedRuleNeeds(input),
   ].filter((n) => !(n.rule && needRule(n.rule)?.off));
   return { needs, days, blockedScenes: blockedIds.size, clear: needs.length === 0 };
 }

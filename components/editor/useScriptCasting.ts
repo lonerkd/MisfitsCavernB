@@ -10,19 +10,20 @@ import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { awaitOSUser } from '@/lib/os';
 import { getCastingsForProject, removeCasting, setCasting, type Casting } from '@/lib/supabase/casting';
-import { getProjectCrew, type CrewMember } from '@/lib/supabase/crew-management';
+import { useProjectCrew } from '@/components/studio/production/useProjectCrew';
 
 export function useScriptCasting(projectId: string | undefined) {
   const { toast } = useToast();
   const [castings, setCastings] = useState<Record<string, Casting>>({});
-  const [projectCrew, setProjectCrew] = useState<CrewMember[]>([]);
+  const crew = useProjectCrew(projectId ?? null);
+  // The character bible shows its own bar; this also reaches the breakdown panel's owner list.
+  useEffect(() => { if (crew.failed) toast('Could not read the project’s crew.', 'error'); }, [crew.failed, toast]);
 
   // No project, no casting; a project's own load in the effect below.
-  useOnChange(projectId, (id) => { if (!id) { setCastings({}); setProjectCrew([]); } });
+  useOnChange(projectId, (id) => { if (!id) setCastings({}); });
   useEffect(() => {
     if (!projectId) return;
     getCastingsForProject(projectId).then(setCastings).catch(console.error);
-    getProjectCrew(projectId).then(setProjectCrew).catch(console.error);
   }, [projectId]);
 
   /** An empty `crewUserId` clears the casting. */
@@ -48,5 +49,5 @@ export function useScriptCasting(projectId: string | undefined) {
     }
   }, [projectId, toast, castings]);
 
-  return { castings, projectCrew, castCharacter };
+  return { castings, projectCrew: crew.rows, crewKnown: crew.known, crewFailed: crew.failed, reloadCrew: crew.reload, castCharacter };
 }

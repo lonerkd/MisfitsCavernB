@@ -2,10 +2,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ACCESS_MESSAGE, accessFor, adminClient, session } from './server';
 import type { GoogleFeature } from './scopes';
+import { checkRateLimit } from '@/lib/util/api-rate-limit';
+
+/** Per person, per feature, per minute: these act on the person's own Google account (Gmail sends real mail). */
+const PER_MINUTE: Partial<Record<GoogleFeature, number>> = { gmail: 10, meet: 10 };
 
 export async function withGoogle(req: NextRequest, feature: GoogleFeature, run: (token: string, email: string) => Promise<NextResponse>): Promise<NextResponse> {
   const s = await session(req);
   if (!s.userId) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
+  if (!checkRateLimit(s.userId, { maxRequests: PER_MINUTE[feature] ?? 60, windowMs: 60_000, scope: `google-${feature}` }).allowed) {
+    return s.finish(NextResponse.json({ error: 'Too many requests just now. Try again in a minute.' }, { status: 429 }));
+  }
   const admin = adminClient();
   if (!admin) return NextResponse.json({ error: ACCESS_MESSAGE['not-configured'].error }, { status: 503 });
   try {

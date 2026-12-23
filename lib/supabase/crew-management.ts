@@ -92,38 +92,31 @@ export async function removeCrewMember(
   }
 }
 
+/** Throws when the read fails: an empty list means the project has no crew, never that it could not be read. */
 export async function getProjectCrew(projectId: string): Promise<CrewMember[]> {
-  try {
+  const { data, error } = await supabase
+    .from('project_crew')
+    .select(`
+      id,
+      project_id,
+      user_id,
+      role,
+      craft,
+      status,
+      created_at,
+      profiles:user_id(username, avatar_url)
+    `)
+    .eq('project_id', projectId)
+    .order('role', { ascending: true });
 
-    const { data, error } = await supabase
-      .from('project_crew')
-      .select(`
-        id,
-        project_id,
-        user_id,
-        role,
-        craft,
-        status,
-        created_at,
-        profiles:user_id(username, avatar_url)
-      `)
-      .eq('project_id', projectId)
-      .order('role', { ascending: true });
+  if (error) throw error;
 
-    if (error) {
-      throw error;
-    }
-
-    return (data || []).map((member: any) => ({
-      ...member,
-      joined_at: member.created_at,
-      username: member.profiles?.username || (Array.isArray(member.profiles) ? member.profiles[0]?.username : undefined),
-      avatar_url: member.profiles?.avatar_url || (Array.isArray(member.profiles) ? member.profiles[0]?.avatar_url : undefined),
-    }));
-  } catch (error) {
-    console.error('Failed to fetch project crew:', error);
-    return [];
-  }
+  return (data || []).map((member: any) => ({
+    ...member,
+    joined_at: member.created_at,
+    username: member.profiles?.username || (Array.isArray(member.profiles) ? member.profiles[0]?.username : undefined),
+    avatar_url: member.profiles?.avatar_url || (Array.isArray(member.profiles) ? member.profiles[0]?.avatar_url : undefined),
+  }));
 }
 
 export async function updateCrewMemberRole(
