@@ -61,7 +61,7 @@
 }
 .place[data-state='done']:not(:last-child)::before { background: var(--pa-line); }
 .marker {
-  width: 22px; aspect-ratio: 1; flex-shrink: 0; border-radius: 9999px; display: grid; place-items: center;
+  width: 22px; aspect-ratio: 1; align-self: flex-start; flex-shrink: 0; border-radius: 9999px; display: grid; place-items: center;
   border: 2px solid var(--fg-dim); background: var(--surface); color: var(--pa-ink);
 }
 .marker svg { width: var(--icon-xs); height: var(--icon-xs); }

@@ -12,7 +12,8 @@ import { DUR } from '@/lib/ui/motion';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeftRight, ArrowRight, ChevronDown, ChevronRight, X } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, X } from 'lucide-react';
+import { DisclosureChevron } from './DisclosureChevron';
 import { useToast } from '@/components/ui/Toast';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { FilterBar } from '@/components/ui/FilterBar';
@@ -136,7 +137,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
         id={sceneId} onClick={onToggle} aria-expanded={open}
         style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', background: 'transparent', border: 'none', padding: '8px 4px', cursor: 'pointer', color: 'var(--fg)', ...(currentId === sceneId ? { outline: '2px solid var(--accent)', outlineOffset: -2, borderRadius: 8 } : {}) }}
       >
-        {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+        <DisclosureChevron open={open} />
         <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-strong)', background: tint(tone.tone, 18), border: `1px solid ${tint(tone.tone, 55)}`, borderRadius: 9999, padding: '2px 8px', whiteSpace: 'nowrap' }}>
           <span aria-hidden>{tone.mark} </span>{tone.label}{scene.moved && scene.status === 'changed' ? ' · moved' : ''}
         </span>
