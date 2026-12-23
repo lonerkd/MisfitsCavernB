@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { isLocalStack, pushEndpointAllowed } from './endpoint';
+import { request } from 'node:https';
+import { isLocalStack, pushAgent, pushEndpointAllowed } from './endpoint';
 
 describe('push endpoint guard', () => {
   it('refuses internal, non-https and odd-port addresses', async () => {
@@ -11,6 +12,13 @@ describe('push endpoint guard', () => {
 
   it('allows a public https address', async () => {
     expect(await pushEndpointAllowed('https://93.184.215.14/push/abc')).toBe(true);
+  });
+
+  it('refuses on the socket a name that resolves to this machine', async () => {
+    const error = await new Promise<Error>((resolve) => {
+      request('https://localhost:443/x', { agent: pushAgent }).on('error', resolve).end();
+    });
+    expect(error.message).toMatch(/Refused an internal address/);
   });
 
   it('knows a local stack from a hosted one', () => {
