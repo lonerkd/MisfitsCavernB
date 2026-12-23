@@ -129,7 +129,7 @@ export default function StudioPage() {
   const packs = activeProject?.settings?.packs;
   const shape = useMemo(() => shapeForProject(formats, projectType, packs), [formats, projectType, packs]);
   // The section the address is in, and its tools (lib/os/studio-sections.ts).
-  const library = librarySections(progress, { distribution: modules.distribution });
+  const library = librarySections(progress, { distribution: modules.distribution, pitchBoard: (progressState.signals?.pitch_boards ?? 0) > 0 });
   const sections = visibleStudioSections(tabs, { library, shape });
   const current = studioSectionOf({ tab, view, section });
   const tools = sectionTools(current, { library, shape });
