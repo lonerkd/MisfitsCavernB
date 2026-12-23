@@ -2,13 +2,14 @@
 
 import { Button } from '@/components/ui/Button';
 import { GoogleContactPicker } from '@/components/google/GoogleContactPicker';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { captureRows, restoreRows } from '@/lib/os/undo-rows';
+import { ErrorBar } from './ui';
 import { CandidateCompare } from './CandidateCompare';
 import { TapePlayer } from './TapePlayer';
 import { TapeRequests } from './TapeRequests';
@@ -27,7 +28,14 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
 }) {
   const { toast } = useToast();
   const confirm = useConfirm();
-  const [rows, setRows] = useState<CastingCandidate[]>([]);
+  const [loaded, setRows] = useState<CastingCandidate[]>([]);
+  // The role whose shortlist has been read, and the one whose read failed. Until a read succeeds the shortlist is unknown, not empty.
+  const role = `${projectId}:${characterId ?? ''}:${character}`;
+  const [readFor, setReadFor] = useState<string | null>(null);
+  const [failedFor, setFailedFor] = useState<string | null>(null);
+  const reads = useRef(0);
+  const known = readFor === role;
+  const rows = known ? loaded : [];
   const [name, setName] = useState('');
   const [reel, setReel] = useState('');
   const [note, setNote] = useState('');
@@ -77,7 +85,13 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the photo', 'error'); }
   };
 
-  const load = useCallback(() => listCandidates(projectId, character, characterId ?? undefined).then(setRows, () => setRows([])), [projectId, character, characterId]);
+  const load = useCallback(() => {
+    const read = ++reads.current; // a slower read for the role just left must not land on this one
+    return listCandidates(projectId, character, characterId ?? undefined).then(
+      (r) => { if (read === reads.current) { setRows(r); setReadFor(role); setFailedFor(null); } },
+      () => { if (read === reads.current) { setReadFor(null); setFailedFor(role); } },
+    );
+  }, [projectId, character, characterId, role]);
   useEffect(() => { void load(); }, [load]);
 
   const add = async () => {
@@ -113,7 +127,8 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
   return (
     <div style={{ marginBottom: 24 }}>
       <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Candidates</div>
-      {rows.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginBottom: 8 }}>No one shortlisted for this role yet.</div>}
+      {failedFor === role && <div style={{ marginBottom: 8 }}><ErrorBar message="Could not read the shortlist for this role." onRetry={() => void load()} /></div>}
+      {known && rows.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginBottom: 8 }}>No one shortlisted for this role yet.</div>}
       {rows.length > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, fontSize: 11, color: 'var(--fg-muted)' }}>
           <span>{compared.length < 2 ? `Tick two or three to compare them side by side.` : `${compared.length} picked.`}</span>
