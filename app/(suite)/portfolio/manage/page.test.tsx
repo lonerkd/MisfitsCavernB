@@ -3,8 +3,8 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const list = vi.fn();
-vi.mock('@/lib/supabase/portfolio', () => ({ getPortfolioProjects: (id: string) => list(id) }));
+const list = vi.fn(), create = vi.fn();
+vi.mock('@/lib/supabase/portfolio', () => ({ getPortfolioProjects: (id: string) => list(id), createPortfolioProject: (...a: unknown[]) => create(...a) }));
 vi.mock('@/lib/os', () => ({ awaitOSUser: async () => ({ id: 'u1' }) }));
 vi.mock('@/lib/formats/formats', () => ({ useFormats: () => ({ formats: [] }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -24,5 +24,25 @@ describe('/portfolio/manage', () => {
     expect(screen.queryByText('No portfolio projects yet')).toBeNull();
     fireEvent.click(retry);
     expect(await screen.findByText('No portfolio projects yet')).toBeTruthy();
+  });
+
+  it('Try again shows that it is reading, not the same message', async () => {
+    list.mockRejectedValueOnce(new Error('down')).mockReturnValue(new Promise(() => {}));
+    render(<ManagePortfolioPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /try again/i }));
+    expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
+    expect(screen.queryByText('No portfolio projects yet')).toBeNull();
+  });
+
+  it('a piece added after a failed read is shown, not hidden behind the error', async () => {
+    list.mockRejectedValueOnce(new Error('down')).mockResolvedValue([{ id: 'p1', title: 'Pier', visibility: 'private', portfolio_media: [] }]);
+    create.mockResolvedValue({ id: 'p1', title: 'Pier', visibility: 'private' });
+    render(<ManagePortfolioPage />);
+    await screen.findByRole('button', { name: /try again/i });
+    fireEvent.click(screen.getByRole('button', { name: /new project/i }));
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Pier' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add project' }));
+    expect(await screen.findByLabelText('Delete Pier')).toBeTruthy();
+    expect(screen.queryByText(/could not load your portfolio/i)).toBeNull();
   });
 });

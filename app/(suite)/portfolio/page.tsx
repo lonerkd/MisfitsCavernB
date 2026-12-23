@@ -321,8 +321,12 @@ export default function PortfolioPage() {
         if (!user) { setLoading(false); return; }
         setUid(user.id);
 
-        const [data, profile] = await Promise.all([getPortfolioProjects(user.id), getPortfolioOwner(user.id).catch(() => { setOwnerFailed(true); return null; })]);
-        setOwner(profile);
+        // Both settle before either is used, so a failed pieces read never costs the name and bio that did load.
+        const [piecesRead, profile] = await Promise.allSettled([getPortfolioProjects(user.id), getPortfolioOwner(user.id)]);
+        if (profile.status === 'fulfilled') setOwner(profile.value);
+        else setOwnerFailed(true);
+        if (piecesRead.status === 'rejected') throw piecesRead.reason;
+        const data = piecesRead.value;
         // The order the person chose in Manage (pins first, then their order): the first piece leads the page.
         // A project that reached the portfolio twice (a pitch board and a credit, say) shows once.
         const shown = showcase(data || []);

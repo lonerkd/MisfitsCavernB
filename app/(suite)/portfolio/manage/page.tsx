@@ -99,6 +99,8 @@ export default function ManagePortfolioPage() {
       setNewProject({ title: '', category: '', year: '', role: '', description: '', cover: '', visibility: 'private' });
       setShowNew(false);
       toast('Project added', 'success');
+      // The list never arrived: read it now, or the new piece stays hidden behind the error.
+      if (loadFailed) await load(user.id);
     } catch (err: any) {
       toast(err.message || 'Failed to create project', 'error');
     }
@@ -242,7 +244,7 @@ export default function ManagePortfolioPage() {
             ))}
           </div>
         ) : loadFailed ? (
-          <LoadFailed what="your portfolio" onRetry={() => { if (user) void load(user.id); }} />
+          <LoadFailed what="your portfolio" onRetry={() => { if (user) { setLoading(true); void load(user.id).finally(() => setLoading(false)); } }} />
         ) : projects.length === 0 && !showNew ? (
           <EmptyState icon={<Film size={28} />} title="No portfolio projects yet"
             subtitle="Add a short, a reel or a music video, with a link."

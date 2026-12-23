@@ -45,6 +45,12 @@ describe('/portfolio', () => {
     expect(screen.queryByText(/No campaigns planned/)).toBeNull();
   });
 
+  it('a failed pieces read keeps the name and bio that did load', async () => {
+    pieces.mockRejectedValue(new Error('down'));
+    render(<PortfolioPage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'maya' })).toBeTruthy();
+  });
+
   it('a failed profile read is said, and does not ask the person to write what may be there', async () => {
     owner.mockRejectedValue(new Error('down'));
     render(<PortfolioPage />);
