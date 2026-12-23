@@ -1,3 +1,6 @@
 /* A section's heading icon, on the icon scale (design-tokens.md). */
 .sectionIcon { display: inline-flex; }
 .sectionIcon svg { width: var(--icon-md); height: var(--icon-md); }
+
+/* A jump to a section (chip or address) stops below the sticky search bar. */
+.section { scroll-margin-top: calc(var(--s-12) * 3 + var(--s-2) + var(--mc-safe-top, 0px)); }

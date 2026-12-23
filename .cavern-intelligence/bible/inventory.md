@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**59 pages · 24 API routes · 134 tables · 101 database functions · 217 e2e specs**
+**59 pages · 24 API routes · 134 tables · 101 database functions · 218 e2e specs**
 
 ## Routes
 
@@ -61,7 +61,7 @@
 | `/profile` | signed in | `app/(suite)/profile/page.tsx` (374) | 107 files · components: availability, brand, crafts, island, ui · lib: auth, availability, brief, crafts, film, formats, guides, hooks, island, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, availability, keyboard-audit, page-errors, phone-core-surfaces, your-data |
 | `/projects/[id]` | signed in | `app/(suite)/projects/[id]/page.tsx` (447) | 252 files · components: brain, brand, brief, crafts, film, formats, guides, path, progress, projects, roles, studio, ui · lib: audio, auth, brain, breakdown, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, os, pocket, projects, push, pwa, review, roles, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, admin-path, announcements, brief, budget-lines, finishing-path, free-project, guides, island-back-popovers, journey-idea-to-delivery, keep-offline, keyboard-audit, layout, mobile, notes-pitch, page-errors, phases, phone-core-surfaces, project-manager, split-phone, split, task-card, task-edit, task-mention-person, themes, view-as-role, view-as |
 | `/projects` | signed in | `app/(suite)/projects/page.tsx` (719) | 125 files · components: brand, formats, island, ui · lib: auth, brief, film, formats, guides, hooks, island, lounge, offline, onboarding, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, free-project, island-back-popovers, island-caps-layer, island-one-popover, island, keyboard-audit, layout, login-smoke, mobile, notes-studio, onboarding, page-errors, phone-core-surfaces, phone-sheet, projects-keyboard-phase, route-smoke, search, themes |
-| `/settings` | signed in | `app/(suite)/settings/page.tsx` (751) | 145 files · components: Flag, auth, brand, guides, island, settings, ui · lib: account, audio, auth, brief, film, flags, formats, google, guides, hooks, island, notifications, offline, os, pocket, projects, push, pwa, scriptos, studio, supabase, themes, types, ui, util, validation, writing | accessibility, account-deletion, admin-actions, auth-journey, google-settings, island-caps-layer, island, keyboard-audit, mobile, notification-kinds, page-errors, phases, phone-core-surfaces, phone-keyboard, quiet-hours, route-smoke, settings-search, themes, your-data |
+| `/settings` | signed in | `app/(suite)/settings/page.tsx` (758) | 145 files · components: Flag, auth, brand, guides, island, settings, ui · lib: account, audio, auth, brief, film, flags, formats, google, guides, hooks, island, notifications, offline, os, pocket, projects, push, pwa, scriptos, studio, supabase, themes, types, ui, util, validation, writing | accessibility, account-deletion, admin-actions, auth-journey, google-settings, island-caps-layer, island, keyboard-audit, mobile, notification-kinds, page-errors, phases, phone-core-surfaces, phone-keyboard, quiet-hours, route-smoke, settings-search, sign-in-methods, themes, your-data |
 | `/showcase` | open (page checks) | `app/(suite)/showcase/page.tsx` (108) | 12 files · components: ui · lib: offline, showcase, studio, supabase, ui | accessibility, keyboard-audit, phone-core-surfaces, route-smoke |
 | `/split` | signed in | `app/(suite)/split/page.tsx` (488) | 121 files · components: brand, island, split, ui · lib: audio, auth, brief, film, formats, guides, hooks, island, offline, os, pocket, projects, push, pwa, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | global-chords, page-errors, split-phone, split |
 | `/studio/[section]/[[...tool]]` | signed in | `app/(suite)/studio/[section]/[[...tool]]/page.tsx` (22) | 22 files · components: — · lib: brief, formats, guides, os, writing | **none** |
@@ -950,6 +950,7 @@
 | `share-pages.spec.ts` | `/m/*`, `/m/not-a-uuid`, `/p/*`, `/p/not-a-real-token` |
 | `shortcut-search.spec.ts` | `/community` |
 | `shot-designer.spec.ts` | `/studio` |
+| `sign-in-methods.spec.ts` | `/settings` |
 | `sound-phone.spec.ts` | `/editor`, `/soundtrack`, `/studio` |
 | `split-phone.spec.ts` | `/editor`, `/projects/*`, `/split`, `/studio` |
 | `split.spec.ts` | `/auth`, `/editor`, `/lounge`, `/p/not-a-token`, `/projects/*`, `/split`, `/studio` |

@@ -77,7 +77,7 @@ function Section({ icon, title, keywords, children }: { icon: React.ReactNode; t
   return (
     <SettingsSearch.Provider value={{ query, sectionMatch, report }}>
     <PillZone descriptor={{ module: 'settings', title, fields: [{ label: 'Settings', value: title }], actions: [{ id: `view-${id}`, slot: 'view', label: `→ ${title}`, onClick: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }] }}>
-    <section id={id} style={{ marginBottom: 32 }}>
+    <section id={id} className={styles.section} style={{ marginBottom: 32 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, color: 'var(--accent)' }}>
         <span className={styles.sectionIcon} aria-hidden>{icon}</span>
         <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)' }}>{title}</h2>
@@ -183,6 +183,13 @@ export default function SettingsPage() {
     window.addEventListener(ISLAND_PREFS_EVENT, read);
     return () => window.removeEventListener(ISLAND_PREFS_EVENT, read);
   }, []);
+
+  // An address naming a section (a sign-in connect returns to one): the browser
+  // looked for it while the page was still loading, so go there now it stands.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (loaded && id.startsWith('settings-')) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+  }, [loaded]);
 
   useEffect(() => {
     supabase.auth.getSession().then(async ({ data }) => {
@@ -377,7 +384,7 @@ export default function SettingsPage() {
           </div>
           {!query && (
             <nav aria-label="Settings sections" style={{ display: 'flex', gap: 6, marginTop: 10, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2, maxWidth: '100%', minWidth: 0 }}>
-              {['Account', 'Workspace', 'Appearance', 'Island', 'Notifications', 'Calendar', 'Data & Privacy', 'Sessions'].map((name) => (
+              {['Account', 'Sign-in methods', 'Workspace', 'Appearance', 'Island', 'Notifications', 'Calendar', 'Data & Privacy', 'Sessions'].map((name) => (
                 <Button
                   key={name}
                   type="button"

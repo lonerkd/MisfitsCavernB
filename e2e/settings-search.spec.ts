@@ -36,4 +36,26 @@ test.describe('Settings search and island dials (local Supabase)', () => {
     await page.getByRole('button', { name: 'Clear settings search' }).click();
     await expect(page.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
   });
+
+  // Connecting a sign-in method returns to its section by anchor, and the chips
+  // jump by the same ids: neither may land under the sticky search bar.
+  test('a section reached by anchor or chip stands clear of the sticky bar', async ({ page }) => {
+    test.setTimeout(90_000);
+    await signInAs(page, { email: person.email, password: PASSWORD });
+    const bar = page.getByRole('navigation', { name: 'Settings sections' });
+    const clearOfBar = (name: string) => expect.poll(async () => {
+      const heading = await page.getByRole('heading', { name, exact: true }).boundingBox();
+      const nav = await bar.boundingBox();
+      return heading && nav ? heading.y - (nav.y + nav.height) : -999;
+    }, { timeout: 15_000 }).toBeGreaterThan(0);
+
+    await page.goto('/settings#settings-sign-in-methods');
+    // Wait for the jump itself, or the check passes on the page before it scrolls.
+    await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 15_000 }).toBeGreaterThan(200);
+    await clearOfBar('Sign-in methods');
+    await bar.getByRole('button', { name: 'Appearance' }).click();
+    await clearOfBar('Appearance');
+    await bar.getByRole('button', { name: 'Sign-in methods' }).click();
+    await clearOfBar('Sign-in methods');
+  });
 });
