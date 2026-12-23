@@ -9,6 +9,7 @@ import type React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { publicClient } from '@/lib/supabase/public';
+import ReportSharedLink from '@/components/ui/ReportSharedLink';
 import { parseScript } from '@/lib/scriptos/parser';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { logShareLookup } from '@/lib/scriptos/shareLog';
@@ -164,6 +165,7 @@ export default async function PublicScriptPage({ params }: { params: Promise<{ t
       </div>
 
       <footer style={{ textAlign: 'center', paddingBottom: 24 }}>
+        <div style={{ marginBottom: 8 }}><ReportSharedLink kind="script" token={token} /></div>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
           POWERED BY{' '}
           <Link href="/auth" style={{ color: 'rgba(var(--ink-rgb), 0.6)', textDecoration: 'none', borderBottom: '1px solid rgba(var(--ink-rgb), 0.2)' }}>

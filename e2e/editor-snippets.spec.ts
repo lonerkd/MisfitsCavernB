@@ -38,5 +38,16 @@ test.describe('Snippet expansion in the editor (local Supabase)', () => {
 
     await page.keyboard.press('Control+z');
     await expect(editor).toHaveValue(`${start};cold`);
+
+    // Typing `;` lists the triggers; picking one with part of its word typed expands it too.
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type(`${start};co`);
+    await expect(page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option', { name: ';cold' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(editor).toHaveValue(`${start}EXT. HARBOUR - NIGHT`);
+
+    // The Revisions header keeps its whole name: its buttons move under it, they do not squeeze it.
+    const clipped = await page.getByRole('button', { name: 'Revisions', exact: true }).getByText('Revisions').evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(clipped).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import { getPortfolioPage, publicClient } from '@/lib/supabase/public';
 import { headerOf } from '@/lib/portfolio/header';
 import { pageIsIndexable } from '@/lib/portfolio/page-setting';
 import { PrintOneSheetButton } from '@/components/portfolio/PrintOneSheetButton';
+import ReportSharedLink from '@/components/ui/ReportSharedLink';
 import { laurelLine } from '@/lib/portfolio/laurels';
 import { withoutRepeats } from '@/lib/portfolio/curation';
 import { groupPageCredits } from '@/lib/portfolio/page-credits';
@@ -58,7 +59,7 @@ export default async function PersonPortfolioPage({ params }: Params) {
         </div>
       </header>
 
-      <div style={{ maxWidth: 960, margin: '0 auto 24px' }}><PrintOneSheetButton data={data} /></div>
+      <div style={{ maxWidth: 960, margin: '0 auto 24px' }}><PrintOneSheetButton data={data} /> <ReportSharedLink kind="profile" token={data.profile.username ?? handle} /></div>
 
       {head.bio && <p style={{ maxWidth: 640, margin: '0 auto 40px', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{head.bio}</p>}
 
