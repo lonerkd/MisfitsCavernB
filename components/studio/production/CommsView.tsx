@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { MessageCircle, Plus, Trash2 } from 'lucide-react';
-import { getProjectCrew } from '@/lib/supabase/crew-management';
+import { useProjectCrew } from './useProjectCrew';
+import { ErrorBar } from '../ui';
 import { daysWaiting, localIsoDate } from '@/lib/studio/comms-wait';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
@@ -34,21 +35,11 @@ export function CommsView() {
     status: 'pending',
   });
   const [filter, setFilter] = useState<'all' | CommEntry['status']>('all');
-  const [names, setNames] = useState<string[]>([]);
   const namesListId = useId();
 
-  // Crew usernames on this project, so a "to" names a real person. A failed read leaves the field free-text.
-  useEffect(() => {
-    let live = true;
-    getProjectCrew(project.id).then(
-      (rows) => {
-        if (!live) return;
-        setNames(Array.from(new Set(rows.map((r) => r.username?.trim()).filter((n): n is string => Boolean(n)))));
-      },
-      () => { if (live) setNames([]); },
-    );
-    return () => { live = false; };
-  }, [project.id]);
+  // Crew usernames on this project, so a "to" names a real person. A failed read says so and leaves the field free-text.
+  const crew = useProjectCrew(project.id);
+  const names = Array.from(new Set(crew.rows.map((r) => r.username?.trim()).filter((n): n is string => Boolean(n))));
 
   const filtered = useMemo(
     () => (filter === 'all' ? shown : shown.filter((i) => i.status === filter)),
@@ -71,6 +62,8 @@ export function CommsView() {
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<MessageCircle size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.comms} title="Communications" purpose="Communications logged with cast, crew and vendors." summary={<>{items.length} logged · {items.filter((i) => i.status === 'pending').length} pending</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
+
+      {crew.failed && <ErrorBar message="Could not read the project’s crew, so there are no name suggestions." onRetry={crew.reload} />}
 
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>

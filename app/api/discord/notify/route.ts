@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
 import type { Database } from '@/lib/supabase/database.types';
-import { canSeeChannel, getChannelWebhookUrl, getUsername } from '@/lib/supabase/discord';
+import { canPostChannel, isSuspended, getChannelWebhookUrl, getUsername } from '@/lib/supabase/discord';
 import { discordNotifyBodySchema, discordWebhookUrlSchema, parseJsonBody } from '@/lib/validation';
 
 function getSupabaseAdmin() {
@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       global: { headers: { Authorization: `Bearer ${token}` } },
     }
   );
-  if (!(await canSeeChannel(supabaseAsUser, channelId))) {
+  if ((await isSuspended(supabaseAdmin, user.id)) || !(await canPostChannel(supabaseAsUser, channelId))) {
     return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
   }
 
@@ -74,10 +74,13 @@ export async function POST(req: NextRequest) {
   try {
     const discordRes = await fetch(storedUrl.data, {
       method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: senderName.slice(0, 80),
         content: content.slice(0, 2000),
+        allowed_mentions: { parse: [] },
       }),
     });
 

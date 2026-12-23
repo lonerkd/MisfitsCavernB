@@ -36,8 +36,26 @@ test.describe('Casting candidates (local Supabase)', () => {
     await page.getByRole('slider', { name: 'Status for Ana Reyes' }).click(); // shortlisted → callback
     await expect.poll(async () => (await stack.admin.from('casting_candidates').select('status').eq('project_id', project.id)).data?.[0]?.status).toBe('callback');
 
+    // A failed read is said, not shown as an empty shortlist, and the sheet does not print without it. Retry reads it.
+    const shortlistRead = /\/rest\/v1\/casting_candidates\?/;
+    await page.route(shortlistRead, (route) => route.abort());
     await page.reload();
     await page.getByRole('button', { name: /^MAYA/ }).click({ timeout: 60_000 });
+    const roleUnread = page.getByRole('alert').filter({ hasText: 'Could not read the shortlist for this role' });
+    const sheetUnread = page.getByRole('alert').filter({ hasText: 'every role’s shortlist' });
+    await expect(roleUnread).toBeVisible({ timeout: 30_000 });
+    await expect(sheetUnread).toBeVisible();
+    await expect(page.getByText('No one shortlisted for this role yet.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Print suite: the casting sheet' }).click();
+    await page.getByRole('button', { name: 'Print / PDF: the casting sheet' }).click();
+    await expect(page.getByText('it would print incomplete')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: /Print suite/ })).toHaveCount(0);
+    await page.unroute(shortlistRead);
+    await roleUnread.getByRole('button', { name: 'Retry' }).click();
+    await sheetUnread.getByRole('button', { name: 'Retry' }).click();
+    await expect(roleUnread).toHaveCount(0);
+    await expect(sheetUnread).toHaveCount(0);
     await expect(page.getByRole('slider', { name: 'Status for Ana Reyes' })).toHaveAttribute('aria-valuetext', 'Callback');
 
     // Two candidates side by side: tick both, Compare, a column each with the reel playing inline where it can.
@@ -69,7 +87,7 @@ test.describe('Casting candidates (local Supabase)', () => {
     for (const s of ['MAYA', 'Ana Reyes', 'callback', 'https://vimeo.com/123']) expect(printed).toContain(s);
     expect(printed).not.toContain('<b>tape</b>');
     // The print suite stays open for its other choices; close it before going on.
-    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Close Print suite' }).click(); // the print frame holds the focus, so Escape would not reach the dialog
     await expect(page.getByRole('dialog', { name: /Print suite/ })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Remove Ana Reyes' }).click();

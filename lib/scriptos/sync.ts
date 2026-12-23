@@ -14,6 +14,7 @@ import {
   encodeScriptTextState,
   LOCAL_EDIT_ORIGIN,
   mapThroughDelta,
+  mergeScriptTexts,
   rebaseSeededDoc,
   reconcileOpenedScript,
   REMOTE_EDIT_ORIGIN,
@@ -241,6 +242,9 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
       }, delay);
     };
 
+    // What was on screen as the script opened. Anything typed while it loads is the difference from this.
+    const openedContent = localContentRef.current;
+
     const setup = async () => {
       const user = await awaitOSUser();
       if (!user || cancelled) return;
@@ -317,12 +321,19 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         saveContent();
       });
 
+      // The writer did not wait for the load: keep what they typed, beside whatever the stored copies hold.
+      const typed = localContentRef.current;
+      const typedWhileOpening = typed !== openedContent;
+      if (typedWhileOpening) applyScriptText(text, mergeScriptTexts(openedContent, typed, text.toString()), LOCAL_EDIT_ORIGIN);
+
       const initialContent = text.toString();
       if (initialContent !== localContentRef.current) publish(initialContent);
       readyRef.current = true;
       readyForRef.current = scriptId;
       releaseLive = holdScriptLive(scriptId);
       persist();
+      // Those words went into the document before it was being watched, so ask for their save here.
+      if (typedWhileOpening) saveContent();
 
       const username = profileResult.data?.username || user.email?.split('@')[0] || 'Anonymous';
       usernameRef.current = username;

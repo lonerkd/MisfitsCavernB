@@ -9,7 +9,7 @@ import type { Dept } from '../guides/steps';
 
 /**
  * Which departments answer a kind's questions (derived from the existing crafts' departments, lib/guides/steps `departmentOf`).
- * A kind not named here is everyone's. A viewer who holds a craft is shown the gaps of their own department's kinds and of the
+ * A format's own kind line may name its departments instead (Admin › Formats). A kind not named either way is everyone's. A viewer who holds a craft is shown the gaps of their own department's kinds and of the
  * unnamed kinds; the owner (and a viewer with no craft) sees them all.
  */
 export const KIND_DEPARTMENTS: Record<string, ReadonlyArray<Dept>> = {
@@ -34,9 +34,9 @@ export function unitGaps(
   const kinds = kindsFor(format, s.kinds, toPacks(s.packs, format), formatKindsOf(formats));
   const out: UnitGap[] = [];
   for (const kind of [...new Set(items.map((i) => i.kind))]) {
-    const owners = KIND_DEPARTMENTS[kind];
-    if (dept && dept !== 'other' && owners && !owners.includes(dept)) continue;
     const def = kindDefOf(kinds, kind);
+    const owners = def.departments ?? KIND_DEPARTMENTS[kind];
+    if (dept && dept !== 'other' && owners && !owners.includes(dept)) continue;
     const units = items.filter((i) => i.kind === kind);
     const cover = unitCoverage(def, units);
     const open = units.filter((u) => cover.missing[u.id].length > 0);

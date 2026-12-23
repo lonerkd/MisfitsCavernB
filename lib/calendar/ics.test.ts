@@ -28,6 +28,10 @@ describe('the calendar feed', () => {
     expect(buildIcs([row({ start_time: '07:00', end_time: null })], now)).toContain('DURATION:PT1H');
     expect(buildIcs([row({ start_time: '07:00', end_time: '06:00' })], now)).toContain('DURATION:PT1H');
   });
+  it('escapes a lone carriage return, so a note cannot start a new line in the feed', () => {
+    expect(escapeText('a\rEND:VEVENT\r\nb')).toBe('a\\nEND:VEVENT\\nb');
+  });
+
   it('escapes text and folds long lines at 75 octets without splitting a character', () => {
     expect(escapeText('a,b;c\\d\ne')).toBe('a\\,b\\;c\\\\d\\ne');
     const folded = fold('DESCRIPTION:' + 'é'.repeat(80));

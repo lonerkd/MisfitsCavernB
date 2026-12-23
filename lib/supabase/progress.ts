@@ -5,8 +5,10 @@ import { composeRules, toPacks } from '@/lib/os/packs';
 import { PHASE_STATUS, type FormatStage, type Phase } from '@/lib/os/phases';
 import { tallyItems, toSignals, type ItemTally, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
+import { NO_PROJECT_PATH, toProjectPath, withProjectPath, type ProjectPath } from '@/lib/os/project-path';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
+import { applyRuleRows } from '@/lib/os/rules/live';
 import { guideDayFacts, type GuideAck, type GuideSheet } from '@/lib/guides/shoot-day-facts';
 import { todayLocal } from '@/lib/studio/day-path';
 import { dealList, dealWatch, deliverySummary } from '@/lib/projects/deals';
@@ -35,12 +37,25 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
     const items = state.graph?.items ?? 0;
-    const [companions, item_tally, stages] = await Promise.all([companionRules(own.packs, signals.project_type), items > 0 ? readItemTally(projectId) : Promise.resolve({}), formatStagesOf(signals.project_type)]);
-    const rules = composeRules(signals.format, companions);
-    // The stages a format adds come from the formats list, as the approval gates do: project_progress() does not carry them.
-    const withStages = rules && stages.length ? { ...rules, stages } : rules;
-    return { ...signals, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(withStages, own.stages) };
+    const [shaped, item_tally] = await Promise.all([withOwnPath(signals, own), items > 0 ? readItemTally(projectId) : Promise.resolve({})]);
+    return { ...shaped, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers };
   }, !!opts.fresh);
+}
+
+type OwnPath = { stages: StageOverrides; path: ProjectPath; packs: string[] };
+
+function toOwnPath(settings: unknown): OwnPath {
+  const s = settings as { stages?: unknown; packs?: unknown; path?: unknown } | null;
+  return { stages: toStageOverrides(s?.stages), path: toProjectPath(s?.path), packs: toPacks(s?.packs) };
+}
+
+/** The signals as this project shapes its path: its companion formats, its format's added stages, then its own stages and switches. */
+async function withOwnPath(signals: ProjectSignals, own: OwnPath): Promise<ProjectSignals> {
+  const [companions, stages] = await Promise.all([companionRules(own.packs, signals.project_type), formatStagesOf(signals.project_type)]);
+  const rules = composeRules(signals.format, companions);
+  // The stages a format adds come from the formats list, as the approval gates do: project_progress() does not carry them.
+  const withStages = rules && stages.length ? { ...rules, stages } : rules;
+  return { ...signals, packs: toPacks(own.packs, signals.project_type), skip_needs: own.path.skip_needs, format: withProjectPath(withStageOverrides(withStages, own.stages), own.path) };
 }
 
 /**
@@ -90,12 +105,11 @@ function sellingFacts(settings: unknown, festivalSubmissions: unknown): SellingF
   };
 }
 
-function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[]; work: WorkFacts; selling: SellingFacts }> {
+function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; path: ProjectPath; packs: string[]; work: WorkFacts; selling: SellingFacts }> {
   return sharedFactRead(`${projectId}|stages`, async () => {
     const [{ data, error }, work] = await Promise.all([supabase.from('projects').select('settings, festival_submissions').eq('id', projectId).maybeSingle(), readWorkFacts(projectId)]);
-    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [], work, selling: NO_SELLING };
-    const s = data?.settings as { stages?: unknown; packs?: unknown; mediaOffloads?: unknown } | null;
-    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work, selling: sellingFacts(data?.settings, data?.festival_submissions) };
+    if (error) return { stages: NO_STAGE_OVERRIDES, path: NO_PROJECT_PATH, packs: [], work, selling: NO_SELLING };
+    return { ...toOwnPath(data?.settings), work, selling: sellingFacts(data?.settings, data?.festival_submissions) };
   }, !!opts.fresh);
 }
 
@@ -180,11 +194,15 @@ export async function fetchProjectsSignals(projectIds: string[]): Promise<Record
   if (!ids.length) return {};
   const batches: string[][] = [];
   for (let i = 0; i < ids.length; i += BATCH) batches.push(ids.slice(i, i + BATCH));
-  const answers = await Promise.all(batches.map(async (p_projects) => {
-    const { data, error } = await supabase.rpc('projects_progress', { p_projects });
-    if (error) throw new Error(error.message || 'Could not load project progress');
-    return data;
-  }));
+  const [answers, settings] = await Promise.all([
+    Promise.all(batches.map(async (p_projects) => {
+      const { data, error } = await supabase.rpc('projects_progress', { p_projects });
+      if (error) throw new Error(error.message || 'Could not load project progress');
+      return data;
+    })),
+    readOwnPaths(batches),
+    readPathRules(),
+  ]);
   const out: Record<string, ProjectSignals> = {};
   for (const data of answers) {
     for (const [id, raw] of Object.entries((data && typeof data === 'object' ? data : {}) as Record<string, unknown>)) {
@@ -192,7 +210,24 @@ export async function fetchProjectsSignals(projectIds: string[]): Promise<Record
       if (s) out[id] = s;
     }
   }
+  await Promise.all(Object.entries(out).map(async ([id, s]) => { out[id] = await withOwnPath(s, settings.get(id) ?? toOwnPath(null)); }));
   return out;
+}
+
+/** Each listed project's own path settings; a batch that cannot be read leaves the format's path standing, as for one project. */
+async function readOwnPaths(batches: string[][]): Promise<Map<string, OwnPath>> {
+  const out = new Map<string, OwnPath>();
+  await Promise.all(batches.map(async (ids) => {
+    const { data, error } = await supabase.from('projects').select('id, settings').in('id', ids);
+    if (!error) for (const row of data ?? []) out.set(row.id, toOwnPath(row.settings));
+  }));
+  return out;
+}
+
+/** The admin's edits to the rules, so the list counts with the same rules as a project's page. Unread, the rules in force stay. */
+async function readPathRules(): Promise<void> {
+  const { data, error } = await supabase.from('path_rules').select('key, patch, off');
+  if (!error && data) applyRuleRows(data);
 }
 
 /** Owner only (RLS): shelve the project, or bring it back. */

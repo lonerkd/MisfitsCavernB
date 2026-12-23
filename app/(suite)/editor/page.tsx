@@ -24,7 +24,7 @@ import { lineOffset, type GoToTarget } from '@/lib/scriptos/goto';
 import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } from '@/lib/scriptos/history';
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
-import { expandSnippet } from '@/lib/scriptos/snippets';
+import { expandSnippet, triggerSuggestions } from '@/lib/scriptos/snippets';
 import { insertSnippet, startElement, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
@@ -216,7 +216,7 @@ export default function EditorPage() {
   // The cast people have chosen is what the reader knows about this project (read before the parse).
   const canTagMusic = useCanShape(activeProject?.id, !!sessionUser?.id && activeProject?.creator_id === sessionUser.id);
   const _canShareScript = useCanShareScript(currentScript, activeProject?.id === currentScript?.project_id ? activeProject?.creator_id : null);
-  const { castings, projectCrew, castCharacter: handleCastCharacter } = useScriptCasting(activeProject?.id);
+  const { castings, projectCrew, crewKnown, crewFailed, reloadCrew, castCharacter: handleCastCharacter } = useScriptCasting(activeProject?.id);
   const corrections = useReadingCorrections(currentScript?.project_id ?? null);
   const locations = useProjectLocations(activeProject?.id ?? null);
   const lineOverrides = useLineOverrides(currentScript?.id ?? null);
@@ -555,10 +555,25 @@ export default function EditorPage() {
     placeCaret(editor, edit.caret);
   };
 
+  // A stash snippet's trigger (`;word`) ending at the caret: the snippet takes its place as one undo step. False when the
+  // word before the caret names no snippet.
+  const expandAt = (editor: HTMLTextAreaElement, text: string, caret: number) => {
+    const edit = expandSnippet(text, caret, stash.rows, { title: currentScript?.title, scene: sceneHeading });
+    if (!edit) return false;
+    stopUndoCapturing();
+    setContent(edit.next);
+    placeCaret(editor, edit.caret);
+    // Close the step again once the expansion has reached the shared text, so typing that follows is its own undo.
+    setTimeout(stopUndoCapturing, 0);
+    return true;
+  };
+
   const acceptAutocomplete = (item: string) => {
     const editor = textareaRef.current;
     if (!editor) return;
     const edit = acceptCompletion(content, completionRange, item);
+    // A trigger picked from the list expands at once, however much of its word was typed.
+    if (item.startsWith(';') && expandAt(editor, edit.next, completionRange.start + item.length)) { setShowAutocomplete(false); return; }
     setContent(edit.next);
     setShowAutocomplete(false);
     placeCaret(editor, edit.caret);
@@ -631,18 +646,10 @@ export default function EditorPage() {
       }
     }
 
-    // A stash snippet's trigger (`;word`) right before the caret: Tab puts the snippet there, as one undo step.
-    if (e.key === 'Tab' && !e.shiftKey && editor && editor.selectionStart === editor.selectionEnd) {
-      const edit = expandSnippet(content, editor.selectionStart, stash.rows, { title: currentScript?.title, scene: sceneHeading });
-      if (edit) {
-        e.preventDefault();
-        stopUndoCapturing();
-        setContent(edit.next);
-        placeCaret(editor, edit.caret);
-        // Close the step again once the expansion has reached the shared text, so typing that follows is its own undo.
-        setTimeout(stopUndoCapturing, 0);
-        return;
-      }
+    // A stash snippet's trigger (`;word`) right before the caret: Tab puts the snippet there.
+    if (e.key === 'Tab' && !e.shiftKey && editor && editor.selectionStart === editor.selectionEnd && expandAt(editor, content, editor.selectionStart)) {
+      e.preventDefault();
+      return;
     }
 
     if (e.key === 'Tab') { e.preventDefault(); cycleElement(e.shiftKey); }
@@ -654,16 +661,7 @@ export default function EditorPage() {
     if (!editor) return;
     const cursor = editor.selectionStart;
     // The phone's Tab button expands a `;word` trigger too, as the desk Tab does.
-    if (!reverse && cursor === editor.selectionEnd) {
-      const snip = expandSnippet(content, cursor, stash.rows, { title: currentScript?.title, scene: sceneHeading });
-      if (snip) {
-        stopUndoCapturing();
-        setContent(snip.next);
-        placeCaret(editor, snip.caret);
-        setTimeout(stopUndoCapturing, 0);
-        return;
-      }
-    }
+    if (!reverse && cursor === editor.selectionEnd && expandAt(editor, content, cursor)) return;
     const lineIdx = content.substring(0, content.lastIndexOf('\n', cursor - 1) + 1).split('\n').length - 1;
     const edit = cycleLine(content, cursor, lines[lineIdx]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType);
     if (edit === 'empty') { insertElement('scene'); return; }
@@ -683,7 +681,7 @@ export default function EditorPage() {
     broadcastCursor(caretAt);
 
     const ta = e.target;
-    const found = suggestionsAt(val, caretAt, {
+    const found = triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
       slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
       characters: chars,
       transitions: TRANSITIONS,
@@ -1384,7 +1382,7 @@ export default function EditorPage() {
       <CharacterBibleModal
         open={showCharBible} onClose={() => setShowCharBible(false)}
         chars={chars} charProfiles={charProfiles} setCharProfiles={setCharProfiles} charStats={charStats}
-        castings={castings} projectCrew={projectCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
+        castings={castings} projectCrew={projectCrew} crewKnown={crewKnown} crewFailed={crewFailed} onRetryCrew={reloadCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
         currentScript={currentScript} corrections={corrections} onRefreshWriterMemory={refreshWriterMemory}
         lines={lines} scenes={parsedScenes} onJumpToLine={jumpToLine} initialSelected={bibleAt}
       />

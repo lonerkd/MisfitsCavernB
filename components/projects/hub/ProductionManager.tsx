@@ -18,6 +18,8 @@ import { PHASES } from '@/lib/os/phases';
 import { SKIPPABLE, setLabel, setSkipped, toStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { PackPicker } from './PackPicker';
+import { PathPicker } from './PathPicker';
+import { toProjectPath, type ProjectPath } from '@/lib/os/project-path';
 import { getProductionData, type BudgetRow, type CrewRow, type FestivalRow, type PortfolioRow, type TaskRow, type TimelineRow } from '@/lib/supabase/project-hub';
 import { notify } from '@/lib/supabase/notifications';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -46,7 +48,7 @@ async function fetchProjectPage(projectId: string) {
   return getProductionData(projectId);
 }
 
-export function ProductionManager({ projectId, projectTitle, accent, rawAccent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; rawAccent?: string | null; isOwner: boolean; visibility?: string | null }) {
+export function ProductionManager({ projectId, projectTitle, accent, rawAccent, isOwner, visibility, canPitch = true }: { projectId: string; projectTitle: string; accent: string; rawAccent?: string | null; isOwner: boolean; visibility?: string | null; /** False for a notes project with no pitch board: Studio has no Pitch section to link to. */ canPitch?: boolean }) {
   const { toast } = useToast();
   const confirmDialog = useConfirm();
   // Tints mix from the accent as the owner chose it, never from `accent`
@@ -234,6 +236,11 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
     const prev = settings;
     setSettings({ ...settings, stages: next });
     if (!await attempt(() => patchProjectSettings(projectId, { stages: next }))) setSettings(prev);
+  };
+  const savePath = async (next: ProjectPath) => {
+    const prev = settings;
+    setSettings({ ...settings, path: next });
+    if (!await attempt(() => patchProjectSettings(projectId, { path: next }))) setSettings(prev);
   };
   const savePacks = async (next: string[]) => {
     const prev = settings;
@@ -423,15 +430,15 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {portfolio.length === 0 ? (
             <>
               <Empty>No pitch board yet</Empty>
-              <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(var(--violet-rgb), 0.12)', border: '1px solid rgba(var(--violet-rgb), 0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
+              {canPitch && <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(var(--violet-rgb), 0.12)', border: '1px solid rgba(var(--violet-rgb), 0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
                 ✦ BUILD PITCH BOARD
-              </Link>
+              </Link>}
             </>
           ) : (
             portfolio.map(p => (
               <Row key={p.id}>
                 <span style={{ flex: 1, fontSize: 11 }}>{p.title}</span>
-                <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>
+                {canPitch && <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>}
                 <Link href={`/p/${p.share_token}`} aria-label="view" style={{ color: 'var(--fg-dim)', display: 'flex' }}><ExternalLink size={12} /></Link>
               </Row>
             ))
@@ -507,6 +514,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
             </Row>
           ))}
           <PackPicker projectId={projectId} packs={settings.packs ?? []} onChange={(next) => void savePacks(next)} accent={accent} />
+          <PathPicker projectId={projectId} path={toProjectPath(settings.path)} onChange={(next) => void savePath(next)} accent={accent} />
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Ecosystem modules</div>
           {([
             ['scriptos', 'ScriptOS'], ['studio', 'Studio'], ['lounge', 'Lounge'],

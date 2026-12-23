@@ -9,6 +9,7 @@ import { placeResolver } from '@/lib/film/places';
 import { locationKey, useCallSheets, useCastings, useProjectLocations, useShootDays } from '@/lib/studio';
 import { READINESS_CHECKS, nextShootDay, type CheckId, type ReadinessDay, type ReadinessInput, type SceneReadiness } from '@/lib/studio/readiness';
 import { projectNeeds } from '@/lib/brain/needs';
+import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
@@ -61,6 +62,7 @@ const fmtDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(
 export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => boolean }) {
   const { project, scenes, shots, mediaByScene, scriptId, followScene, openInScript, attendScene, castOf, doubtfulSceneOrdinals } = useStudio();
   const bd = useBreakdown(project.id);
+  const skipNeeds = useProjectProgress(project.id).signals?.skip_needs;
   const castings = useCastings(project.id);
   const sheets = useCallSheets(project.id);
   const locations = useProjectLocations(project.id);
@@ -110,7 +112,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
   // what they unblock — are the "what unblocks the most" list below. The
   // private re-derivation that used to live here is gone, so this board
   // and the brain's other surfaces can never tell two stories.
-  const brain = useMemo(() => projectNeeds(scenes.rows, input), [scenes.rows, input]);
+  const brain = useMemo(() => projectNeeds(scenes.rows, { ...input, skip: skipNeeds }), [scenes.rows, input, skipNeeds]);
   const days = brain.days;
   const all = useMemo(() => days.flatMap((d) => d.scenes), [days]);
   const next = useMemo(() => nextShootDay(days, localToday()), [days]);

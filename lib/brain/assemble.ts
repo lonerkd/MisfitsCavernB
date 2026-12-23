@@ -346,6 +346,8 @@ async function assemble(
     input.units = unitGaps(signals.project_type, (projectRow as { settings?: unknown }).settings, formats, items,
       extras.viewer && !extras.viewer.isOwner ? departmentOf(extras.viewer.role) : null);
   }
+  if (signals?.skip_needs?.length) input.skip = signals.skip_needs;
+  if (signals) input.facts = { signals, answers: input.brief?.answers ?? signals.answers ?? {} };
   if (signing) input.signing = signing.map((r) => ({ status: r.status, title: r.title }));
 
   // The budget: its lines, its spend, its timesheets, and the owner's
