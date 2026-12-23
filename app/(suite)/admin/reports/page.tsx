@@ -28,7 +28,7 @@ const MUTED = { margin: 0, color: 'var(--fg-muted)', fontSize: 13 } as const;
 function ReportedMessage({ reportId, hidden }: { reportId: string; hidden: boolean }) {
   const msg = useLoad(`message:${reportId}:${hidden}`, () => readReportedMessage(reportId));
   if (msg.error) return <p role="alert" style={MUTED}>The message is gone, or you cannot read it.</p>;
-  if (!msg.data) return msg.loading ? <LoadingText label="Loading the message" style={MUTED} /> : null;
+  if (!msg.data) return msg.loading ? <LoadingText label="Loading the message" style={{ ...MUTED, display: 'block' }} /> : null;
   return (
     <blockquote style={{ margin: 0, padding: '8px 12px', borderLeft: '3px solid rgba(var(--ink-rgb), 0.25)', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{msg.data.content}</span>
@@ -45,7 +45,7 @@ const isLink = (kind: ReportRow['kind']) => kind === 'board' || kind === 'projec
 function ReportedItem({ reportId, kind, hidden }: { reportId: string; kind: ReportRow['kind']; hidden: boolean }) {
   const item = useLoad(`item:${reportId}:${String(hidden)}`, () => readReportedItem(reportId));
   if (item.error) return <p role="alert" style={MUTED}>Could not read it; it may be gone.</p>;
-  if (!item.data) return item.loading ? <LoadingText label="Loading it" style={MUTED} /> : null;
+  if (!item.data) return item.loading ? <LoadingText label="Loading it" style={{ ...MUTED, display: 'block' }} /> : null;
   const { title, detail, share_token, external_url } = item.data;
   const link = { color: 'var(--accent)' };
   const shared = share_token ? sharedHref(kind, share_token) : null;

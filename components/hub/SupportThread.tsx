@@ -41,7 +41,7 @@ export function SupportThread({ kase, viewer, onChange }: { kase: SupportCase; v
           Could not load the conversation. <Button type="button" onClick={messages.reload} variant="ghost" size="sm">Try again</Button>
         </p>
       )}
-      {waiting && <SkeletonList label="Loading the conversation" rows={2} height={64} />}
+      {waiting && messages.error == null && <SkeletonList label="Loading the conversation" rows={2} height={64} />}
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 }}>
         {(waiting ? [] : messages.data ?? []).map((m) => (
           <li key={m.id} style={{ padding: 12, borderRadius: 14, border: '1px solid var(--line)', background: m.from_admin ? 'rgba(var(--accent-rgb), 0.06)' : 'var(--glass)' }}>
