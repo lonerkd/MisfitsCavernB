@@ -17,6 +17,7 @@ import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { deliveryNote } from '@/lib/notifications/delivery';
+import { IconButton } from '@/components/ui/IconButton';
 
 const MuteProjectButton = React.lazy(() => import('./MuteProjectButton'));
 
@@ -237,9 +238,9 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                       <React.Suspense fallback={null}><MuteProjectButton userId={userId} projectId={n.project_id} onMuted={projectMuted} /></React.Suspense>
                     )}
                   </div>
-                  <button aria-label="Dismiss" onClick={(e) => clearOne(e, n.id)} title="Dismiss" style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', flexShrink: 0, height: 'fit-content' }}>
+                  <IconButton label="Dismiss" size="sm" onClick={(e) => clearOne(e, n.id)}>
                     <X size={14} />
-                  </button>
+                  </IconButton>
                 </div>
               ))}
             </div>
