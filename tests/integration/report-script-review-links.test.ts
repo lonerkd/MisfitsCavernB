@@ -83,6 +83,13 @@ describe('reporting and closing', () => {
     }
   });
 
+  it('an admin can still close a script link its owner just switched off', async () => {
+    expect((await cast.sam.client.from('scripts').update({ shared: false }).eq('id', scriptId)).error).toBeNull();
+    expect((await casey.client.rpc('admin_hide_content', { p_kind: 'script', p_target: scriptId, p_hidden: true, p_reason: 'x' })).error).toBeNull();
+    expect((await cast.sam.client.from('scripts').select('share_token').eq('id', scriptId).single()).data?.share_token).toBeNull();
+    expect((await cast.sam.client.from('scripts').update({ shared: true, share_token: scriptToken }).eq('id', scriptId)).error).toBeNull();
+  });
+
   it('closing each link stops the public page; the work stays for the crew; the reporter is told', async () => {
     for (const id of [reports.script, reports.review]) {
       expect((await casey.client.rpc('admin_moderate_report', { p_report: id, p_action: 'hide', p_reason: 'Not theirs' })).error).toBeNull();

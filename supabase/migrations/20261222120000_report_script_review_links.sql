@@ -344,7 +344,8 @@ begin
     return new;
   end if;
   -- A moderator closing a reported link: an admin may turn sharing off (and drop the token), never on, and never sets a new one.
-  if tg_op = 'UPDATE' and old.shared and not new.shared
+  -- (Also when its owner switched it off a moment earlier and the token is still there.)
+  if tg_op = 'UPDATE' and not coalesce(new.shared, false)
      and (new.share_token is null or new.share_token = old.share_token) and internal.caller_is_admin() then
     return new;
   end if;
@@ -377,5 +378,6 @@ begin
   return new;
 end;
 $function$;
+REVOKE ALL ON FUNCTION internal.review_links_stay_revoked() FROM PUBLIC, anon, authenticated;
 CREATE TRIGGER review_links_stay_revoked BEFORE UPDATE OF revoked_at ON public.review_links
   FOR EACH ROW EXECUTE FUNCTION internal.review_links_stay_revoked();

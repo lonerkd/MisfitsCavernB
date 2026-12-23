@@ -2240,7 +2240,7 @@ function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
-function internal.scripts_share_guard() body=3f6c9339338d60013d52b945956d6021
+function internal.scripts_share_guard() body=426aa91b04edd1392d95d5b6af676a6e
 function internal.seed_breakdown_categories(p_project uuid) body=a93a659529362bd028ddeb7291d6aeb3
 function internal.shared_link_author(p_kind text, p_target uuid) body=65dc3ffefca8c3d38905263a5b4ca7bb
 function internal.shoot_days_date_to_call_sheet() body=e4538e1cc3c6d9d0b9db85fb0895308e
@@ -2479,7 +2479,7 @@ grant function internal.reading_memory_forget_correction() postgres
 grant function internal.reading_memory_from_correction() postgres
 grant function internal.reports_notify_outcome() postgres
 grant function internal.review_links_check() postgres
-grant function internal.review_links_stay_revoked() <default>
+grant function internal.review_links_stay_revoked() postgres
 grant function internal.scenes_link_place_and_day() postgres
 grant function internal.schedule_versions_immutable() postgres
 grant function internal.scripts_branch_guard() postgres
