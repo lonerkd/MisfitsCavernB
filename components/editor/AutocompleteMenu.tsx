@@ -12,7 +12,7 @@ export function AutocompleteMenu({ open, items, activeIdx, pos, onPick, onHover 
 }) {
   if (!open || items.length === 0) return null;
   return (
-    <div style={{
+    <div role="listbox" aria-label="Suggestions" style={{
       position: 'fixed', top: pos.top, left: pos.left,
       background: 'var(--bg-3)', border: '1px solid rgba(var(--ink-rgb), 0.12)',
       borderRadius: 8, padding: 4, zIndex: 1000, boxShadow: '0 10px 30px rgba(var(--scrim-rgb), 0.5)',
@@ -21,6 +21,8 @@ export function AutocompleteMenu({ open, items, activeIdx, pos, onPick, onHover 
       {items.map((item, idx) => (
         <div
           key={idx}
+          role="option"
+          aria-selected={idx === activeIdx}
           onMouseDown={(e) => { e.preventDefault(); onPick(item); }}
           onMouseEnter={() => onHover(idx)}
           style={{ padding: '6px 12px', fontSize: 12, color: idx === activeIdx ? 'var(--fg-strong)' : 'var(--fg-muted)', background: idx === activeIdx ? 'rgba(var(--ink-rgb), 0.08)' : 'transparent', borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--script)', letterSpacing: 0.5 }}
