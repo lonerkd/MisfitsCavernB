@@ -1,0 +1,171 @@
+/* The suite on a phone: a thumb-reach tab bar, and a sheet for everything else.
+   Shown only at phone widths (the desktop dock is hidden there, see globals). */
+
+/* The pill: where you are, and Capture. Fixed at the foot, clear of the home indicator. */
+.pill {
+  position: fixed; left: 50%; bottom: calc(var(--mc-pill-gap) + var(--mc-safe-bottom)); z-index: 9998;
+  transform: translateX(-50%);
+  display: none; align-items: center; gap: 6px;
+  width: min(calc(100% - 24px), 400px); padding: 5px 5px 5px 6px;
+  border-radius: 999px; border: 1px solid var(--border-2);
+  background: var(--surface);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+  transition: transform 0.22s ease, visibility 0s linear 0s;
+}
+@media (max-width: 760px) { .pill { display: flex; } }
+/* Slides down past the foot by its own height plus the home-indicator inset, so it is fully off screen. */
+/* Either fully there and opaque, or fully gone (off screen and visibility:hidden once it has slid away): never half faded, so a
+   transition caught mid-way by the browser chrome cannot leave a ghost of it over the page. */
+.hidden { transform: translate(-50%, calc(160% + env(safe-area-inset-bottom))); visibility: hidden; pointer-events: none; transition: transform 0.22s ease, visibility 0s linear 0.22s; }
+@media (prefers-reduced-motion: reduce) { .pill { transition: none; } }
+.pillMain {
+  flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 10px;
+  border: 0; border-radius: 999px; background: none; cursor: pointer; text-align: left; color: var(--fg);
+  font-family: var(--ui); -webkit-tap-highlight-color: transparent;
+}
+.pillMain:active { background: var(--fill); }
+.pillMain:focus-visible, .pillCapture:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.pillBack {
+  flex: none; width: 44px; min-height: 48px; display: grid; place-items: center; border-radius: 999px;
+  color: var(--fg-dim); -webkit-tap-highlight-color: transparent;
+}
+.pillBack:active { background: var(--fill); }
+.pillBack:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.pillDot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.pillText { min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: var(--text-base); }
+.pillText b { font-weight: 800; letter-spacing: -0.01em; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 1 auto; min-width: 0; }
+.pillText span { font-weight: 500; color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 100 auto; min-width: 0; }
+.pillUnread { margin-left: auto; flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/22px var(--ui); text-align: center; }
+.pillCapture {
+  position: relative; flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; background: var(--fg); color: var(--bg); -webkit-tap-highlight-color: transparent;
+}
+.pillCapture:active { transform: scale(0.95); }
+.pillWaiting { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/20px var(--ui); text-align: center; border: 2px solid var(--bg); }
+.tileBadge { position: absolute; top: 8px; right: 8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--limit); color: var(--on-accent); font: 800 var(--text-xs)/20px var(--ui); text-align: center; }
+
+/* ── The More sheet ───────────────────────────── */
+.scrim { position: fixed; inset: 0; z-index: 9999; background: rgba(var(--scrim-rgb), 0.45); }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10000;
+  max-height: min(86dvh, calc(100dvh - var(--mc-safe-top) - 8px)); overflow-y: auto; overscroll-behavior: contain; outline: none;
+  padding: 8px max(16px, var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom)) max(16px, var(--mc-safe-left));
+  background: var(--bg-2); border-top-left-radius: 22px; border-top-right-radius: 22px;
+  border-top: 1px solid var(--border-2);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.35);
+}
+/* The handle and the title are where a swipe down starts (a bigger target than the 5 px bar); the page must not scroll under the finger there. */
+.dragZone { touch-action: none; cursor: grab; }
+.dragZone:active { cursor: grabbing; }
+.grip { width: 40px; height: 5px; border-radius: 4px; background: rgba(var(--ink-rgb), 0.2); margin: 4px auto 12px; }
+.sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.sheetTitle { font-family: var(--display); font-size: 22px; letter-spacing: -0.02em; margin: 0; color: var(--fg-strong); font-weight: 400; }
+.close { width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--fill); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
+
+.section { margin: 14px 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
+/* Home and Projects, the deck's left cluster: two wide tiles, Search below. */
+.places { margin-bottom: 10px; grid-template-columns: repeat(2, 1fr); }
+/* What this page offers sits above the places: air between them, not touching. */
+.pageActions { margin-bottom: 14px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px;
+  min-height: 78px; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--sunken);
+  color: var(--fg); text-decoration: none; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left;
+}
+.tile:active { transform: scale(0.98); }
+.tileOn { border-color: var(--accent); background: var(--accent-dim); }
+.tileIcon { color: var(--accent); }
+
+.list { display: flex; flex-direction: column; gap: 6px; }
+.row {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--sunken); color: var(--fg); text-decoration: none; font-size: 14px;
+  cursor: pointer; text-align: left; width: 100%;
+}
+.rowOn { border-color: var(--accent); }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.rowMeta { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); text-transform: var(--caps); letter-spacing: var(--caps-track); }
+.pageAction { justify-content: space-between; }
+.toggleOn { color: var(--accent); font-family: var(--mono); font-size: 11px; }
+
+/* ── Continue from your other device ─────────── */
+.continueCard, .continueFloat {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 8px 10px 14px; border-radius: 14px;
+  border: 1px solid var(--accent); background: var(--accent-dim); color: var(--fg);
+}
+.continueFloat {
+  position: fixed; z-index: 9990; left: max(16px, var(--mc-safe-left)); bottom: calc(var(--taskbar-height, 0px) + 16px + var(--mc-safe-bottom)); max-width: min(420px, calc(100vw - 32px));
+  background: var(--bg-2); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  animation: mc-continue-in 0.25s ease-out;
+}
+/* Frosted mode (BACKLOG 3.48): the floating offer is lit glass, only where the blur can carry it (same guards as app/globals.css). */
+@media (prefers-reduced-transparency: no-preference) {
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :global([data-frosted]) .continueFloat {
+      background: color-mix(in srgb, var(--frost-tint) calc(var(--frost-lift) * 0.75), color-mix(in srgb, var(--bg-2) 54%, transparent));
+      backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost);
+    }
+  }
+}
+@media (max-width: 760px) { .continueFloat { left: max(12px, var(--mc-safe-left)); right: max(12px, var(--mc-safe-right)); max-width: none; bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom)); } }
+@keyframes mc-continue-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .continueFloat { animation: none; } }
+.continueIcon { color: var(--accent); flex: none; }
+.continueBody {
+  flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
+  border: 0; background: none; padding: 0; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.continueFrom { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); color: var(--fg-muted); }
+.continueLabel { font-size: 14.5px; font-weight: 600; color: var(--fg-strong); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.continueX { flex: none; width: 40px; height: 40px; border-radius: 8px; border: 0; background: none; color: var(--fg-muted); display: grid; place-items: center; cursor: pointer; }
+.continueX:hover, .continueX:focus-visible { background: var(--fill); color: var(--fg); }
+
+/* ── Capture ─────────────────────────────────── */
+.captureGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.captureGrid .tile:disabled { opacity: 0.5; }
+.captureField { display: flex; flex-direction: column; gap: 4px; }
+.captureField .section { margin-top: 4px; }
+.captureInput {
+  width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border-2);
+  background: var(--sunken); color: var(--fg); font: inherit; font-size: 16px;
+}
+textarea.captureInput { resize: vertical; line-height: 1.45; }
+.captureInput:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.captureForm { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.captureRow { display: flex; gap: 8px; justify-content: flex-end; }
+.capturePrimary, .captureGhost {
+  min-height: 48px; padding: 0 18px; border-radius: 14px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.capturePrimary { border: 0; background: var(--accent); color: var(--on-accent); }
+.capturePrimary:disabled { opacity: 0.5; cursor: default; }
+.captureGhost { border: 1px solid var(--border-2); background: none; color: var(--fg); }
+.captureHint { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--fg-muted); }
+.captureCheck { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--fg); }
+.captureDone { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--accent-dim); font-size: 14px; }
+.captureLink { margin-left: auto; min-height: 40px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.captureWaitName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.recorder { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 0 4px; }
+.recClock { font-family: var(--mono); font-size: 34px; letter-spacing: var(--caps-track); color: var(--fg-strong); font-variant-numeric: tabular-nums; }
+.recBtn {
+  width: 84px; height: 84px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+.recOn { animation: mc-rec 1.4s ease-in-out infinite; }
+@keyframes mc-rec { 50% { box-shadow: 0 0 0 12px var(--accent-dim); } }
+@media (prefers-reduced-motion: reduce) { .recOn { animation: none; } }
+.dictation { width: 100%; max-height: 160px; overflow-y: auto; padding: 10px 12px; border-radius: 14px; background: var(--sunken); font-size: 14px; line-height: 1.5; }
+.dictation p { margin: 0 0 4px; }
+.dictation span { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); margin-right: 6px; }
+.interim { color: var(--fg-muted); font-style: italic; }
+
+.pillCondition { font-size: 11px; color: var(--fg-dim); }
+.pillCondition[data-kind='offline'] { color: var(--limit, #b3261e); font-weight: 600; }
+.pillOnset { flex: 0 1 auto; min-width: 0; max-width: 58vw; display: inline-flex; align-items: center; border-radius: 999px; background: var(--accent); font-size: 11px; }
+.pillOnsetLink { padding: 6px 4px 6px 10px; color: var(--on-accent, #fff); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pillActivityBtn { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(var(--scrim-rgb), 0.18); color: var(--on-accent, #fff); font-size: 11px; font-weight: 700; flex: none; }
+.pillOnsetAway { min-width: 28px; min-height: 28px; border: 0; background: none; color: var(--on-accent, #fff); font-size: 14px; }

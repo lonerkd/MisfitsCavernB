@@ -1,0 +1,5 @@
+# 2026-12-20 — Format migrations' history rows re-keyed to their file versions
+
+`animation_and_anime_formats` and `format_stages` had been applied through the MCP, which stamps its own timestamp (production `20261220065849` / `082147`, staging `065905` / `082542`). Objects checked first on both projects: `project_formats.stages` exists, the Animation and Anime rows exist and both carry stages. Each history row was then re-keyed (`update … set version, name`, no DDL, nothing re-run) to `20261220100000_animation_and_anime_formats` and `20261220110000_format_stages`, so the history matches the files. Read back on both projects after the update.
+
+**Left (same method, not done here):** `20261219150000_creative_core_packs` sits under `20261220010309` (production) and `20261220011102` (staging) and `20261219180000_recent_work_published_pages` under `20261220010223` (production only; staging has no row, check it); the production drift dispatch still waits on the owner's `PRODUCTION_DB_PASSWORD`.

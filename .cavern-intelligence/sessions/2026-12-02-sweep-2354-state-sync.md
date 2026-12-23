@@ -1,0 +1,11 @@
+# Session - 2026-12-02: STATE sync — #884 merged, main CI green on c7b6888
+
+Hourly sweep, 23:54 CST. No new merges since the 22:54 run; HEAD is `c7b6888` (the #884 squash, parent `1af6d85` — cross-checked against `list_commits`).
+
+What this run confirmed: **#884 MERGED** by the 22:54 sweep (docs sync; squash `c7b6888`). **Main CI GREEN on `c7b6888`** (CI run 47039871309, push, Dec 3 05:04 UTC: checks/database/sbom/history/changes success; Supabase Preview failure = standing; secret scan 47039871287 + SBOM 47039871368 success) — resolves the in-progress item the 22:54 run left open. Drift still green (schedule runs 46494758107 Nov 30 and 46797803909 Dec 2, on `40e80c5` — no drift run on the new HEAD yet; next scheduled drift run due Dec 3 06:17 UTC). Migration line holds: production through `20261130000100` (newest of 178 files); staging recorded through `20261127000800`, unverified.
+
+Open queue unchanged: the two dependabot PRs (#879 vitest 5.1.2, head `5166a9e`; #880 minor-and-patch group of 6, head `7070d69`) — green on all checks, risk/high, need a Claude-session review; both now 3 behind main (compare API: main 3 ahead of base `40e80c5` — the 22:54 run's "2 behind" was one short). #731 open, 42 comments, unchanged. #868 open, 0 comments, unchanged.
+
+**Correction from this run:** the nightly review's next run is **not** due Dec 3 04:55 UTC as the 22:54 sweep recorded — `nightly-review.yml` schedules it at `37 7 * * *` UTC (07:37 UTC / 01:37 CST). The Dec 2 04:55 UTC run (46813372779) must have been a manual dispatch or a delayed trigger, not the cron. No nightly-review run was due or missed in this run's window; the next scheduled run is Dec 3 07:37 UTC. The review is still DOWN on the same two failed runs (46506553504 Nov 30, 46813372779 Dec 2); owner to check the token. The 20th nightly e2e is due Dec 3 ~21:09 CST; the 19th run (47025436810) is still the latest.
+
+Gmail triage: newest mail 23:06 CST — Copilot approved #884 (already merged). The 23:01 CST mail is the Claude review `startup_failure` on #884's branch (not a required check; same pattern). No new failure mail; no new GitGuardian mail since Nov 25. STATE.md / BACKLOG.md / backlog-detail.md / `.perch/mcp.json` blobs all unchanged except this sync.

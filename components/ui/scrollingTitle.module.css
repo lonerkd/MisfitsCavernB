@@ -1,0 +1,41 @@
+/* A song title that does not fit its slot, read the Spotify way: hold, drift sideways until the end
+   shows, hold, come back — instead of sitting cut off behind an ellipsis. The component measures the
+   overflow and only then adds .scrolling, with the distance and the cycle length as custom properties,
+   so a title that fits never moves and the box never changes size. */
+.wrap {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.inner {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.inner.scrolling {
+  display: inline-block;
+  overflow: visible;
+  text-overflow: clip;
+  will-change: transform;
+  animation: scrolling-title var(--st-duration, 8s) ease-in-out infinite;
+}
+
+/* A thumb or a cursor resting on the title holds it still, so it can be read mid-scroll. */
+.wrap:hover .inner.scrolling,
+.wrap:active .inner.scrolling {
+  animation-play-state: paused;
+}
+
+@keyframes scrolling-title {
+  0%, 15% { transform: translateX(0); }
+  50%, 65% { transform: translateX(var(--st-shift, 0px)); }
+  100% { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner.scrolling { animation: none; }
+}

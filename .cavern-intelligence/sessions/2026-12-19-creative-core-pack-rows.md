@@ -1,0 +1,17 @@
+# 2026-12-19: the creative core's pack rows (3.80, workstream C, the migration)
+
+**Owner ask:** "the cavern needs to BE the peak … the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind", and "let's get started building the whole of it asap". Plan: `plans/2026-12-19-creative-core.md`, workstream C, with decision 2's suggested answer (five packs, labelled beta).
+
+**Migration `20261219150000_creative_core_packs.sql`** (catalogue data and two CHECK constraints; no table, policy or function change; rides solo):
+- `scripts.format` and `project_formats.script_format` accept `lyrics` (the lyrics reader is in the code PR).
+- Three formats (after B's `20261219120000_pack_shaped_core`, whose `layers` and `words` columns they set: Music and Design core only, Book core and story): **Music** (lyrics; Writing · Demo · Recording · Mix & master · Release), **Book** (prose; Idea · Outline · Draft · Edit · Publish), **Design** (treatment, read as a brief whose headings are its sections; Brief · Concepts · Design · Refine · Handoff). Each skips the film milestones its work does not have (the shoot, the cut, the breakdown, locations, casting). `Other` moves to position 20, still last.
+- The brief: seventeen film-only questions (camera, set, frame, dailies, finishing, music for picture…) gain the new packs in `not_formats`, merged with what was there; kept where the work is the same (a book has a genre, a period and a structure; a record a sound mix and release platforms). Nine new questions, each `ask_when.formats` its pack: `release_type`, `music_genre`, `recording_setup`, `distribution` (Music); `book_form`, `target_words`, `book_path` (Book; `book_path` decides whether the query milestone applies); `design_type`, `design_output` (Design). Options imply the crafts they need.
+- Twenty-five crafts: books (Author, Developmental editor, Copy editor, Proofreader) in Writing; music (Songwriter, Record producer, Recording, Mixing and Mastering engineer, Session musician, Vocalist) in Music; new departments Design & illustration, Games and Content. Other and Outside move to positions 180–193 so every department stays one group in list order.
+
+**Persona test:** `tests/integration/creative-core-packs.test.ts` (the formats readable by anyone with their stages; the owner writes a lyrics script in a Music project, the crew reads it, an outsider sees nothing; a track is kept by owner and crew, invisible to and not addable by an outsider; the questions per pack and the film ones skipped; crafts in one group per department, Outside last).
+
+**Snapshot:** `supabase/schema.fingerprint` updated by hand for the two constraints (no local stack here); the `database` CI job rebuilds and compares it.
+
+**After merge:** apply the file exactly to production, then staging, then dispatch `production-drift.yml`. The code PR (kinds, milestones, finishing path, lyrics reader) merges after the apply, because its script-format picker offers Lyrics.
+
+**Moved in from the code PR (2026-12-19, after #1246):** the new crafts' toolkits (`lib/roles/toolkit.ts`) and written workflows (`lib/roles/workflows.ts`: making a record, design, games, content), because `tests/integration/role-toolkits.test.ts` reads the live catalogue and needs every craft and department to have a suite and a workflow the moment the rows exist. The `/editor` budget raise this PR carried for a while is gone: #1250 raised it to 617 first.

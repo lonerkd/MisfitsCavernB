@@ -1,0 +1,16 @@
+.stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.stat { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); min-width: 92px; }
+.statValue { font-family: var(--mono); font-size: 16px; color: var(--fg); }
+.statLabel { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); margin-top: 2px; }
+.listRow.listRow {
+  width: 100%; height: auto; min-height: 0; display: grid; font-weight: 400; white-space: normal; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center;
+  padding: 6px 6px; border-radius: 8px; border: 1px solid transparent; background: transparent; cursor: pointer; text-align: left;
+  font: inherit; color: var(--fg);
+}
+.listRow.listRow:hover:not(:disabled) { background: rgba(var(--fg-rgb), 0.04); }
+.listRow:focus-visible { outline: 2px solid var(--studio); outline-offset: 1px; }
+.listRow.listRowOn { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 9%, transparent); }
+.listRowTitle { display: block; font-family: var(--mono); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listRowSub { display: block; font-family: var(--mono); font-size: 11px; color: var(--fg-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listRowEnd { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); white-space: nowrap; }
+.sideSheet { position: sticky; top: 16px; }

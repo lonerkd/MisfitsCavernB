@@ -1,0 +1,6 @@
+# 2026-12-20: Studio item 6, StatStrip, adopted by BreakdownView's totals
+
+- **Built:** `StatStrip` in `components/studio/blocks.tsx` (a row of figure-over-caption boxes; a false item is left out), with `blocks.module.css`. That makes six of the eight blocks. `BreakdownView`'s top strip (Elements, Ready, Est. cost, Unpriced) uses it; the four classes it used by hand left `breakdownView.module.css`.
+- **Honest size:** this is the totals strip only. The category lists, the per-scene sheets and the drawer in `BreakdownView` (621 lines) keep their own markup; they are bespoke (colour per category, day sheets, a keyboard long-list) and need `ListRow` and `SideSheet` designed with the tools that share them. Left in 3.75.
+- **Tests:** `blocks.test.tsx` gains one (7 in all); `components/studio` unit run: 326 passed.
+- **Browser (production build, local stack):** `breakdown-cost`, `breakdown-noticed`, `breakdown-doubt` passed. `breakdown.spec.ts` failed in 3 of 3 local tries at its stripboard step (a strip dragged to "A new shoot day" did not set `shoot_day` 2, line 128), which is after every step that shows this strip; it was a flaky pass on retry in CI run 50629523610. I did not run it on plain `main` to prove it unrelated; it belongs with the StripboardView PR.

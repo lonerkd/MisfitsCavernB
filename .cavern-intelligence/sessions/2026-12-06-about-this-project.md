@@ -1,0 +1,3 @@
+# 2026-12-06: About this project (Project OS slice 3, third step)
+
+The project page's brief panel is now titled **About this project** ("What the Path knows"; the answers are "What you told us"), the owner's chosen on-screen name; the link from Crew and Breakdown hints says the same. The brain's open-question need (`brief:<phase>`) now links to the tool where the next question's answer is felt (Crew or Breakdown, from `questionPlaces`) so it lands on the in-place ask; a question with no such place still goes to the project page. Tests: `lib/brain/needs.test.ts`, `e2e/brief.spec.ts` (renamed region), looked at in a browser. Not done: the answers still do not reach the milestone and Guide evaluators, and Cast, Schedule and the Lounge do not ask in place yet.

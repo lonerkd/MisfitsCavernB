@@ -1,0 +1,7 @@
+# Session - 2026-12-07: the script reader follows the bible and the casting shortlist live
+
+The script reader (`useSuitePriors`) reads the character bible (`script_characters`) and the casting shortlist (`casting_candidates`), but neither table was in the `supabase_realtime` publication (the same gap `entities` had, 20261117000100), so a collaborator's new character or candidate reached an open script only on the next focus. Migration `20261207000300` adds both, idempotently; RLS still decides who receives a change. The hook now also listens to them (and to `character_media`, which was already published and also feeds the reader), with the bible filtered by `script_id` because it has no project column.
+
+**Verified:** `tests/integration/bible-casting-realtime.test.ts` (a new character and a new candidate reach a crew member live and never an outsider; three runs, green; the first run after a database reset failed once while the Realtime server was cold and passed on every rerun), `entities-realtime` and `realtime` unchanged and green, `lib/studio` unit tests, typecheck. Applied to production, then staging, from the file as written; checked in `pg_publication_tables`; drift check run after.
+
+**Left:** the newer bible tables (`character_cards`, `character_arcs`, `character_relationships`) and the casting photo, tape and audition tables are not in the publication; nothing subscribes to them yet.

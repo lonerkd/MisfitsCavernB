@@ -1,0 +1,7 @@
+# Session - 2026-12-06: the Guide's ticks belong to the project (BACKLOG 3.57)
+
+A step ticked by hand in the Guide was one person's own (`guide_progress.done`), so the same project read as more or less done depending on who opened it. Now `project_guide_ticks` (migration `20261206000700`) holds one row per (project, step): who ticked it and when. Anyone who can open the project reads the ticks; the owner, confirmed leads and contributors tick and untick (`can_shape_project`); a viewer or an outsider is refused (the Guide says "Could not tick that step"); nobody edits a row. The ticks people already made are copied over once per step, credited to who made them. `guide_progress` keeps the chosen guide and whether it is hidden, per person.
+
+The client (`lib/guides/index.ts`) still exposes the same `GuideProgress` (so the Guide, the Next card and the brain read it unchanged) but loads the ticks from the new table and writes only what changed, so two people ticking different steps do not undo each other. `guide_progress.done` is no longer read or written; dropping the column is left for a later step because it deletes live data.
+
+**Verified:** typecheck, lint, unit tests (`lib/guides/ticks.test.ts`, the guide, brain and island tests), persona test `tests/integration/guide-ticks.test.ts` (owner ticks, crew reads, viewer refused, contributor ticks, outsider and visitor see nothing, no forged credit, no edits, plain keys, cascade, and the carry-over statement run twice over sample ticks) and `e2e/guides.spec.ts` against a local stack.

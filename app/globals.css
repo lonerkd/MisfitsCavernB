@@ -1,0 +1,1353 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════ */
+:root {
+  /* Layers. The dock (9999) and phone tab bar (10000) sit over the page;
+     full-screen dialogs go above them, toasts (99997) and Confirm (99998)
+     above those. Every dialog uses --z-modal so none hides under the dock. */
+  --z-modal: 99990;
+
+  /* Modal scrims: a flat dark veil, theme-independent (a modal darkens the page
+     in every theme). Use instead of a literal rgba(0,0,0,…). */
+  --scrim-rgb: 0, 0, 0;
+  --scrim-flat: rgba(var(--scrim-rgb), 0.8);
+  --scrim-flat-strong: rgba(var(--scrim-rgb), 0.85);
+
+  /* Typefaces — backed by next/font CSS variables (self-hosted) */
+  /* Titles are the interface face at weight 800–900, tight and in sentence case
+     (design-language.md). */
+  --display: var(--ui);
+  /* The interface face: Hanken Grotesk, with tabular figures where digits line up
+     (design-language.md). `--mono` is the role the whole suite already uses for
+     interface text, so it now resolves to this face; real monospace is `--code`. */
+  --ui: var(--font-ui), system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --code: var(--font-mono), 'DM Mono', monospace;
+  --mono: var(--ui);
+  /* Long-form reading (the legal pages) keeps Cormorant; interface paragraphs
+     use the interface face. */
+  --read: var(--font-serif), 'Cormorant Garamond', serif;
+  --serif: var(--ui);
+  /* Screenplay face — the industry-standard 12pt Courier, for script surfaces only */
+  --script: var(--font-script), 'Courier Prime', 'Courier New', monospace;
+  --sans: var(--ui);
+
+  /* Type scale (1.2 ratio, 14px UI base). 11px is the floor for text, for
+     uppercase tracked labels only. Nothing smaller than --text-2xs. */
+  --text-2xs: 11px;
+  --text-xs:  12px;
+  --text-sm:  13px;
+  --text-base: 14px;
+  --text-md:  16px;
+  --text-lg: 20px;
+
+  /* Display steps for titles and heroes (28/36/48/64 at full width, clamped
+     down on a phone). Replaces the rem soup; a title is one of these at
+     weight 800, tight, sentence case (design-language.md rule 2). */
+  --display-4: clamp(24px, 3vw, 28px);
+  --display-3: clamp(28px, 4vw, 36px);
+  --display-2: clamp(36px, 5.5vw, 48px);
+  --display-1: clamp(44px, 7vw, 64px);
+
+  /* Layout — three container widths, nothing in between */
+  --w-form:    480px;
+  --w-reading: 720px;
+  --w-content: 1160px;
+
+  /* Space: the 2px grid the suite actually uses, admitted as the scale
+     (design census, Dec 10 2026: 6 and 10 are first-class gaps, which the
+     old 4px-base scale forbade, so it had zero uses). New spacing is one of
+     these; off-scale declarations are counted by the census and only shrink. */
+  --s-1: 2px;  --s-2: 4px;  --s-3: 6px;  --s-4: 8px;
+  --s-5: 10px; --s-6: 12px; --s-7: 16px; --s-8: 20px;
+  --s-9: 24px; --s-10: 32px; --s-11: 40px; --s-12: 48px;
+
+  /* Imagery */
+  --media-bg: #0e0e0e; /* empty video/still tile: dark in every theme, white overlays sit on it */
+
+  /* Surface hierarchy — deep ink-blue base */
+  --bg:    #040710;
+  --bg-2:  #050a14;
+  --bg-3:  #070d18;
+  --bg-4:  #0a131e;
+  --glass: rgba(4, 7, 13, 0.78);
+
+  /* Foreground — a cool neutral. Cream is not a text colour: it is the paper
+     (--paper) and the title colour (--cream), see design-language.md. */
+  --fg:       #e9ebef;
+  --fg-muted: rgba(233, 235, 239, 0.74);
+  --fg-dim:   rgba(233, 235, 239, 0.58);
+  --fg-subtle: var(--fg-dim);
+  --fg-ghost: rgba(233, 235, 239, 0.12);
+  /* Words over a video frame or poster, which is dark in every theme: light in every theme (set once here, not per theme). */
+  --media-fg:     #ffffff;
+  --media-fg-dim: rgba(255, 255, 255, 0.72);
+
+  /* Interface labels are sentence case; tracked capitals are for a theme that
+     wants them (Terminal). The screenplay's own capitals are format and unaffected. */
+  --caps: none;
+  --caps-track: 0.01em;
+
+  /* Accent — Sinopia */
+  --accent:       #e8431a;
+  --accent-rgb:   232, 67, 26;
+  --accent-dim:   rgba(var(--accent-rgb), 0.18);
+  --accent-glow:  rgba(var(--accent-rgb), 0.10);
+  /* Hover/pressed accent, derived so every theme gets one without a table. */
+  --accent-hover: color-mix(in srgb, var(--accent) 82%, white);
+
+  /* Secondary accent — Caribbean */
+  --secondary:     #336467;
+  --secondary-rgb: 51, 100, 103;
+
+  /* Borders */
+  --border:       rgba(233, 235, 239, 0.08);
+  --border-2:     rgba(233, 235, 239, 0.14);
+  --border-accent: rgba(var(--accent-rgb), 0.32);
+
+  /* The border/tint alpha scale: four steps, replacing the 39 hand-mixed
+     alphas the census counted. Hairline separates rows, line frames a card,
+     strong frames a control or a selected thing, fill is a wash behind
+     content. Derived from the theme's ink rgb (the source surfaces already hand-mix), so they follow the theme
+     without a per-theme table (the accent-tinted --border-2 in Neon/Rainbow
+     stays a deliberate theme voice, not the scale). */
+  --hairline:    rgba(var(--ink-rgb), 0.06);
+  --line:        rgba(var(--ink-rgb), 0.10);
+  --line-strong: rgba(var(--ink-rgb), 0.16);
+  --fill:        rgba(var(--ink-rgb), 0.06);
+  --fill-strong: rgba(var(--ink-rgb), 0.10);
+
+  /* The language (design-language.md). Paper is a surface for the forms people
+     work in; the limit is the one red that means "past a limit"; the strip
+     colours are a paper stripboard's. */
+  --paper:       #ece8d5;
+  --on-paper:    #14161b;
+  --paper-faint: rgba(20, 22, 27, 0.68);
+  --paper-rule:  rgba(20, 22, 27, 0.85);
+  /* ScriptOS preview page (S1 theme truth, Dec 11 2026): the page is its own
+     surface in every theme — print paper by day, a dark page by night — so
+     its ink/dim/note colours are page tokens, never theme --fg tokens (light
+     --fg-dim on a white page was invisible in dark themes, dark --fg-dim on
+     the night page was invisible in paper). */
+  --page-bg: #fdfcf8; --page-ink: #14161b; --page-dim: rgba(20, 22, 27, 0.62);
+  --page-note: #7a5a00; --page-wash: rgba(20, 22, 27, 0.04);
+  --page-night-bg: #111318; --page-night-ink: #e8e6df; --page-night-dim: rgba(232, 230, 223, 0.62);
+  --page-night-note: #eab308; --page-night-wash: rgba(232, 230, 223, 0.05);
+  /* ScriptOS Write ink (owner, Dec 12 2026: "the editor's colours look terrible"). A page's hierarchy in the theme's own ink,
+     not syntax colours: action and dialogue are the script, so they are full ink (action was dimmed to --fg-muted); headings
+     are the strongest ink; a speaker's cue takes the theme's accent mixed into that strongest ink (it was one fixed orange
+     on every theme, clashing with green, blue and pink accents); asides (parentheticals, transitions) step back. Every one
+     reads at 4.5:1 or better on every theme's --bg (lib/themes/script-ink.test.ts). */
+  --script-ink: var(--fg);
+  --script-head: var(--fg-strong);
+  --script-cue: color-mix(in srgb, var(--accent) 55%, var(--fg-strong));
+  --script-aside: var(--fg-muted);
+  --script-note: light-dark(#7a5a00, #eab308);
+  --script-slug-wash: rgba(var(--ink-rgb), 0.045);
+  --script-line: rgba(var(--accent-rgb), 0.07);
+  --script-line-edge: rgba(var(--accent-rgb), 0.55);
+  --script-select: rgba(var(--accent-rgb), 0.28);
+  --limit:       #e8431a;
+  --strip-ext-day:   #f3cf55;
+  --strip-int-day:   #f6f3e6;
+  --strip-int-night: #a9c0f5;
+  --strip-ext-night: #93dcae;
+  /* Paper rules too faint to be --paper-rule, and the sky's own whites: the sky is a drawing in every theme, so its ink is fixed. */
+  --paper-hair: rgba(20, 22, 27, 0.18);
+  --sky-ink: #fff;
+  --sky-ink-dim: rgba(255, 255, 255, 0.88);
+  --sky-stamp: #ff7a4d;
+  --sky-halo: rgba(4, 7, 16, 0.6);
+  --sky-sun: #ffe6ad;
+
+  /* Module accent colors (used sparingly as glows) */
+  --studio-color:    #4f46e5;
+  --lounge-color:    #10b981;
+  --jobs-color:      #8b5cf6;
+
+  /* Status — theme-independent. Green means online, done or success. */
+  --success: var(--ok);
+
+  /* Motion: four durations and two easings. A transition names a duration
+     token and an easing token; a bare `0.2s` with the browser's default
+     ease is how 17 durations and three motion feels happened. */
+  --dur-fast:   120ms;
+  --dur-med:    160ms;
+  --dur:        200ms;
+  --dur-slow:   300ms;
+  --dur-slower: 500ms;
+  --ease-expo:   cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-disc:   cubic-bezier(0.3, 0.9, 0.3, 1);
+
+  /* Blur ladder: glass in four strengths. --frost (theme-optional glass)
+     is the md recipe; surfaces that must read as glass in every theme use
+     a ladder step directly. Never animate the radius — crossfade opacity
+     over a pre-blurred layer. */
+  --blur-sm:     blur(8px) saturate(1.2);
+  --blur-md:     blur(16px) saturate(1.45);
+  --blur-lg:     blur(24px) saturate(1.5);
+  --blur-island: blur(28px) saturate(1.6);
+
+  /* Radii */
+  --r-xs:   4px;
+  --r-sm:   8px;
+  --r-md:   14px;
+  --r-lg:   20px;
+  --r-full: 9999px;
+
+  /* Layers — full-screen dialogs sit above the suite chrome, so the dock never
+     covers their buttons. Bottom to top:
+     dock 9999 / phone tab bar 10000 < modal 99990 < toast 99997
+     < confirm 99998 < cursor 99999 < command palette / diff 100000. */
+  --z-modal: 99990;
+
+  /* Legacy aliases */
+  --radius-sm:   var(--r-xs);
+  --radius-full: var(--r-full);
+
+  /* Elevation: four shadow steps and the accent glow, replacing the 56+
+     hand-written recipes the census counted. 1 rests on the page, 2 is a
+     popover/menu, 3 is a modal, 4 is a full-screen takeover. The shadow
+     colour is black in every theme (a shadow darkens; it does not tint). */
+  --shadow-1: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.60);
+  --shadow-4: 0 40px 100px rgba(0, 0, 0, 0.75);
+  --shadow-glow: 0 0 24px rgba(var(--accent-rgb), 0.25);
+
+  /* Icons (lucide): four sizes and the display size, one stroke. 12 sits in
+     11–12px labels, 14 in 13–14px text and buttons, 16 is a standalone
+     control glyph, 20 a header/empty-state glyph, 28 display. The island's
+     1.5 stroke is its local voice; everywhere else the stroke is 2. */
+  --icon-xs: 12px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --icon-display: 28px;
+  --icon-stroke: 2;
+
+  /* Ambient — updated per page/content */
+  --ambient-r: 215;
+  --ambient-g: 52;
+  --ambient-b: 11;
+
+  /* Theme-aware building blocks. Overlays and hairlines are ink at an alpha
+     (white on dark themes, black on light), so they read on any background. */
+  --fg-rgb: 233, 235, 239;
+  --ink-rgb: 255, 255, 255;
+  --fg-strong: #ffffff;
+  --surface: rgba(10, 14, 26, 0.92);
+  --surface-2: rgba(6, 9, 18, 0.92);
+  --on-accent: #060606;
+  --sunken: rgba(0, 0, 0, 0.25);
+  --jobs-text: #a78bfa;
+  /* Status colours for text: bright on dark themes, deepened on light ones. */
+  --ok: #34d399; --warn: #f5a524; --info: #7cc4ff; --danger: #ff6b6b; --violet: #a5b4fc; --on-violet: #0b0e1a;
+  /* Status rgb triples, so a status tint is rgba(var(--ok-rgb), α) and never
+     a hand-mixed literal that stops following the theme. */
+  --ok-rgb: 52, 211, 153; --warn-rgb: 245, 165, 36; --info-rgb: 124, 196, 255;
+  --danger-rgb: 255, 107, 107; --violet-rgb: 165, 180, 252;
+  --err: var(--danger);
+  /* The opaque surface for a dialog over a scrim, where the translucent
+     --surface would let the page bleed through the words. */
+  --surface-solid: var(--bg-3);
+  color-scheme: dark;
+}
+
+/* ═══════════════════════════════
+   RESET & BASE
+═══════════════════════════════ */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* The status bar / Dynamic Island: the installed app runs under it (viewport-fit=cover, black-translucent), so nothing may start
+     above this line. 0 on a desk. Full-height pages subtract it from their 100dvh. */
+  --mc-safe-top: env(safe-area-inset-top, 0px);
+  /* The rest of the geometry, read never assumed (Apple scale audit, Run C):
+     every generation — Dynamic Island, notch, home indicator, none — differs
+     only in these insets, so chrome derives from them, never device tables. */
+  --mc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mc-safe-left: env(safe-area-inset-left, 0px);
+  --mc-safe-right: env(safe-area-inset-right, 0px);
+  /* One chrome scale. The dock gap is the air under the island (lib/island/
+     scale.ts GAP_BELOW, kept equal by apple-scale.test.ts); the pill gap is
+     the phone tab pill's; the room is what a page leaves at its foot for
+     that chrome — pill 58 + gap 10 + air 8 = 76 portrait, the slimmer
+     landscape island 64. Clearance comes from the inset added to these,
+     never from growing a bar. --mc-touch is Apple's 44 pt target. */
+  --mc-dock-gap: 14px;
+  --mc-pill-gap: 10px;
+  --mc-chrome-room: 76px;
+  --mc-chrome-room-landscape: 64px;
+  --mc-touch: 44px;
+  /* On a phone held sideways the Dynamic Island (and its live activity, e.g. the music one) sits in a rail down the left edge, about
+     49 pt wide. env(safe-area-inset-left) normally covers it; this is the floor for when the installed app reports less. */
+  --mc-rail: 0px;
+}
+@media (display-mode: standalone) and (pointer: coarse) and (max-height: 500px) and (orientation: landscape) { html { --mc-rail: 56px; } }
+
+/* Phones: iOS zooms into any focused field set under 16px and back out on blur — the page lurches up and down with
+   every tap between boxes (owner's report, Nov 26 2026; worst in landscape). 16px is the size Safari never zooms
+   past, so on a phone every form control sits at it, inline styles included. Desktops keep their own sizes. The
+   media query is the suite's phone shape (lib/os/usePhone.ts). */
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+body {
+  padding-top: var(--mc-safe-top);
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--ui);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.custom-cursor-active,
+body.custom-cursor-active * {
+  cursor: none !important;
+}
+
+/* ── Phones ─────────────────────────────────────────────────────────────
+   The desktop dock gives way to the thumb-reach tab bar
+   (components/mobile/MobileTabBar); pages leave room for it and for the
+   home indicator, fields are 16px so iOS doesn't zoom into them, and the
+   page never scrolls sideways. Type has a floor (design-language.md rule 7):
+   11px on a desk as well as a phone. --mc-min-font is that floor as a token;
+   it is 11px unconditionally, so a size is written as the size it renders. */
+:root { --mc-min-font: 11px; }
+@media (max-width: 760px) {
+  .mc-dock:not([data-compact='true']) { display: none !important; }
+  /* A control the phone gets elsewhere (the island's sheet): not repeated on the page. */
+  .mc-desk-only { display: none !important; }
+  html, body { overflow-x: clip; }
+  .main-content-container { padding-bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom)); }
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea { font-size: 16px !important; }
+}
+
+/* The script's selection in the theme's accent (Write's text is drawn by the layer under the textarea).
+   The glyphs must stay transparent in the selection too: without a colour here the browser paints the
+   selected textarea text in its default selection foreground, drawing a second copy of every selected
+   line over the highlight layer's ink (the garbled double text, Dec 12 2026). */
+.mc-script-area::selection { background: var(--script-select); color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
+
+/* Write's two layers — the highlight div under the textarea — must wrap at the same column or their
+   lines drift apart down a long script. Both reserve the scrollbar gutter: the highlight layer
+   scrolls (overflow-y: scroll in WriteView) so its gutter is the same width as the textarea's,
+   and `stable` keeps the textarea's gutter reserved even on a script too short to scroll. */
+.mc-script-area, .mc-script-highlight { scrollbar-gutter: stable; }
+
+/* The Caps-layer target (owner, 2026-12-12): the hovered thing that owns
+   1–9 wears a quiet outline, the selected (pinned) thing a stronger one —
+   you always know what the keys will act on before pressing. Outline, not
+   border: it must never move the layout it marks. */
+[data-mc-zone='hover'] { outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 2px; }
+[data-mc-zone='selected'] { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The zone hold (owner 2026-12-13 phone, 2026-12-19 every pointer): while a
+   hold is building on a zone the thing itself answers — the hover-weight
+   ring and a slight settle — so the finger (or the held mouse button) knows
+   the hold is being heard before it selects (the selected outline above,
+   plus a tick where the device has one). A touch or pen hold ('true') also
+   holds off text selection and the iOS callout / link preview for exactly
+   the press; a mouse hold ('mouse') never does, so dragging to select text
+   still works (it moves, and moving cancels the hold). The transition rides
+   the house duration/ease tokens; under reduced motion the ring still
+   speaks and nothing scales. */
+[data-mc-pressing] {
+  outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 2px;
+  transform: scale(0.985);
+  transition: transform var(--dur) var(--ease-expo);
+  -webkit-touch-callout: none;
+}
+[data-mc-pressing='true'] { -webkit-user-select: none; user-select: none; }
+[data-mc-pressing][data-mc-zone='selected'] { outline: 2px solid var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  [data-mc-pressing] { transform: none; transition: none; }
+}
+
+/* The editor header collapses by width, never scrolls sideways (Dec 12):
+   pill labels yield first, the identity block last. */
+@media (max-width: 1100px) {
+  .mc-editor-header .mc-pill-wide { display: none; }
+}
+@media (max-width: 1000px) {
+  .mc-editor-header .mc-pill-label { display: none; }
+}
+
+/* The script's own scrollbar, on a phone (either way up): the global rule further down gives every
+   scroller a 3px track, and the script's track drew a pale line the height of the page down the right
+   edge, running on past the bars at the foot of the screen (the owner's shots, 2026-11-26). A phone
+   already knows where it is in the script — the island names the scene — so the script scrolls
+   barless here, like the editor header above. The desk keeps its bar. */
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  /* Both layers go barless and gutterless together, or the highlight layer keeps a gutter the
+     textarea no longer has and the two wrap at different columns again. */
+  .mc-script-area, .mc-script-highlight { scrollbar-width: none; scrollbar-gutter: auto; }
+  .mc-script-area::-webkit-scrollbar, .mc-script-highlight::-webkit-scrollbar { display: none; }
+}
+
+/* A small control keeps its look but gets a thumb-sized touch area. */
+@media (pointer: coarse), (max-width: 760px) {
+  .mc-hit { position: relative; }
+  .mc-hit::after { content: ''; position: absolute; inset: -13px -8px; }
+}
+
+/* Anything that only makes sense on a phone (a back button), or only on a desk. */
+.mc-phone-only { display: none !important; }
+@media (max-width: 760px) {
+  .mc-phone-only { display: inline-flex !important; }
+  .mc-hide-phone { display: none !important; }
+}
+
+/* The production board on a phone: one phase a screen, swiped across. A phase with nothing in it
+   is not a page: the swipe walked through full screens of empty drop area and settled on one,
+   instead of on the last project (owner's shots, 2026-12-03). Only the phases that hold projects
+   page, so the last page ends at the last project; the desk keeps every column, where an empty
+   phase is a drop target. The drop area's tall minimum is a desk size too: on a phone a column is
+   exactly its cards, so the list ends at the last card instead of trailing into empty space below
+   it. A swipe at the end of the board stops there instead of dragging against the page behind. */
+@media (max-width: 760px) {
+  .mc-board { scroll-snap-type: x mandatory; padding-left: 16px !important; padding-right: 16px !important; scroll-padding: 0 16px; overscroll-behavior-x: contain; }
+  .mc-board-col { min-width: calc(100vw - 48px) !important; flex-basis: calc(100vw - 48px) !important; scroll-snap-align: start; }
+  .mc-board[data-has-shown] .mc-board-col[data-empty] { display: none; }
+  .mc-board-drop { min-height: 0 !important; }
+}
+
+/* The house edge fade (components/ui/fades), lifted from the Studio tab list:
+   a sideways scroller dissolves on whichever side still hides something —
+   data-more-left / data-more-right are set from lib/studio/scroll-edges — and
+   the fade lifts at the end, so the last column settles solid instead of
+   reading as cut off into empty space. */
+.mc-edge-fade[data-more-right] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.mc-edge-fade[data-more-left] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
+.mc-edge-fade[data-more-left][data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+
+/* A project page on a phone. */
+@media (max-width: 760px) {
+  .mc-project-top { padding: 0 8px 0 4px !important; gap: 8px; }
+  .mc-project-body { padding: 18px 16px calc(var(--taskbar-height, 70px) + 32px) !important; }
+  .mc-touch { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
+}
+
+/* Jobs on a phone: the role filter is a row of chips over the list. */
+.mc-jobs-filter-sep { display: none; }
+@media (max-width: 760px) {
+  .mc-jobs-top { padding: 0 12px !important; }
+  .mc-jobs-top > div { gap: 8px !important; }
+  .mc-jobs-body { flex-direction: column; }
+  .mc-jobs-filter {
+    width: auto !important; height: auto !important; position: static !important; display: flex; gap: 6px;
+    overflow-x: auto; padding: 10px 12px !important; border-right: 0 !important; border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+  }
+  .mc-jobs-filter::-webkit-scrollbar { display: none; }
+  .mc-jobs-filter > button { width: auto !important; flex-shrink: 0; white-space: nowrap; gap: 8px; min-height: 32px; padding: 4px 10px !important; margin: 0 !important; }
+  /* One row: a thin rule marks where the crafts end and the rates begin. */
+  .mc-jobs-filter-sep { display: block; flex-shrink: 0; width: 1px; align-self: stretch; margin: 4px 2px; background: var(--border); }
+}
+
+/* A tap-out scrim behind the Lounge's side panels (search, pinned, thread): phones only — on a desk the
+   panels sit beside the conversation with their own close buttons and no scrim. */
+.mc-lounge-backdrop { display: none; }
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  .mc-lounge-backdrop { display: block; position: fixed; inset: 0; z-index: 199; background: rgba(0,0,0,0.35); }
+}
+
+/* The Lounge's own scrollers never scroll sideways: their rows are built to ellipsize, so a
+   sideways drag on the channel rail or the crew column could only drag the panel into the empty
+   space beside it (owner's shots, 2026-12-03). Their scroll ends stop there too, instead of
+   chaining the gesture to whatever sits behind them. */
+.mc-lounge-rail-scroll, .mc-lounge-crew, .mc-lounge-thread { overflow-x: hidden; overscroll-behavior: contain; }
+.mc-lounge-listtabs { display: none; }
+
+/* Lounge on a phone: one pane at a time — the list (channels, then people)
+   or the conversation, full width, the composer above the tab bar. A phone held sideways (wider than 760 px, under 500 px tall) gets
+   the same panes: the three desk columns left it a message column about 300 px wide and 150 px tall. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 500px) {
+  .mc-lounge-back { display: inline-flex !important; }
+  .mc-lounge { padding-bottom: 0 !important; min-height: 0 !important; height: calc(var(--vvh, 100dvh) - var(--mc-safe-top) - var(--mc-chrome-room) - var(--mc-safe-bottom)) !important; }
+  .mc-lounge-top { padding: 0 12px !important; gap: 8px; }
+  .mc-lounge-online { display: none !important; }
+  .mc-lounge-body { flex: 1 1 auto !important; min-height: 0; height: auto; }
+  .mc-lounge-body[data-pane='list'] { flex-direction: column; overflow-y: auto !important; overflow-x: hidden; overscroll-behavior: contain; }
+  .mc-lounge-body[data-pane='list'] .mc-lounge-chat { display: none !important; }
+  .mc-lounge-body[data-pane='list'] .mc-lounge-channels { width: 100% !important; border-right: 0 !important; flex-shrink: 0; }
+  .mc-lounge-body[data-pane='list'] .mc-lounge-crew { width: 100% !important; border-left: 0 !important; overflow: visible !important; }
+  .mc-lounge-body[data-pane='chat'] .mc-lounge-channels,
+  .mc-lounge-body[data-pane='chat'] .mc-lounge-crew { display: none !important; }
+  .mc-lounge-channels button, .mc-lounge-crew > div[title] { min-height: 44px; font-size: 14px !important; }
+  /* The list pane's two stops: Channels (the rail) or Crew & people, one at a time, so finding a person is not a scroll past every channel. */
+  .mc-lounge-body[data-pane='list'] .mc-lounge-listtabs { display: flex; gap: 6px; padding: 10px 12px 0; flex-shrink: 0; background: var(--bg-2); }
+  .mc-lounge-listtabs button { flex: 1; min-height: 44px; border-radius: 9999px; border: 1px solid rgba(var(--ink-rgb), 0.1); background: transparent; color: var(--fg-muted); font-family: var(--mono); font-size: 12px; cursor: pointer; }
+  .mc-lounge-listtabs button[data-on] { background: var(--accent-dim); color: var(--fg-strong); border-color: var(--accent); }
+  .mc-lounge-body[data-pane='list'][data-tab='channels'] .mc-lounge-crew { display: none !important; }
+  .mc-lounge-body[data-pane='list'][data-tab='crew'] .mc-lounge-channels { display: none !important; }
+  .mc-lounge-body[data-split='true'] .mc-lounge-listtabs { display: none !important; }
+  .mc-lounge-sechead > button { font-size: 12px !important; }
+  /* Held sideways with 700 px or more left after the insets (the page sets data-split), the rail and the conversation share the
+     screen; the crew column steps aside (the rail's People area has the same people) and the back button has nothing to go back to.
+     Less room than that keeps the push: the rail is the home screen and a conversation opens over it. */
+  .mc-lounge-body[data-split='true'] { flex-direction: row !important; overflow: hidden !important; }
+  .mc-lounge-body[data-split='true'][data-pane] .mc-lounge-chat { display: flex !important; }
+  .mc-lounge-body[data-split='true'][data-pane] .mc-lounge-channels { display: flex !important; width: 232px !important; border-right: 1px solid rgba(var(--ink-rgb), 0.04) !important; }
+  .mc-lounge-body[data-split='true'] .mc-lounge-crew { display: none !important; }
+  .mc-lounge-body[data-split='true'] .mc-lounge-back { display: none !important; }
+  .mc-lounge-chathead { padding: 8px 10px !important; gap: 8px; }
+  .mc-lounge-chathead button { min-height: 40px; min-width: 40px; justify-content: center; }
+  .mc-lounge-topic { display: none; }
+  .mc-lounge-back { align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: 8px; background: rgba(var(--ink-rgb), 0.06); color: var(--fg); flex-shrink: 0; }
+  .mc-lounge-thread { padding: 16px 12px !important; }
+  .mc-lounge-composer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) !important; }
+  /* The keyboard is up: the room ends where the keyboard starts, so the composer sits on top of it instead of under it, and the
+     pill's 76 px and the home indicator are not reserved (the keyboard covers both). The room is sized from --vvh — where the
+     visible area actually ends, published by PhoneKeyboard from the visual viewport — not from 100dvh minus the covered amount:
+     in a webview or the installed app the layout viewport itself can resize (or dvh can lag it), and then the covered amount
+     reads as zero while the keyboard is up and the composer stays at the foot of a full-height room, under the keyboard. The
+     welcome banner steps aside and the chat column stops reserving the island's height (the island hides while typing), so the
+     fixed chrome can never add up to more than the shrunken room and push the composer past its foot. */
+  html[data-typing='true'] .mc-lounge { height: calc(var(--vvh, 100dvh) - var(--mc-safe-top)) !important; }
+  html[data-typing='true'] .mc-lounge-composer { padding-bottom: 8px !important; }
+  html[data-typing='true'] .mc-lounge-welcome { display: none !important; }
+  html[data-typing='true'] .mc-lounge-chat { padding-bottom: 0 !important; }
+  html[data-typing='true'] .main-content-container:has(.mc-lounge) { padding-bottom: 0; }
+  /* The thread panel is fixed to the layout viewport, which iOS leaves behind the keyboard: lift it by --kb so its reply field sits on
+     top of the keyboard like the composer, and keep the home indicator clear when the keyboard is down. */
+  .mc-lounge-thread-panel { left: max(env(safe-area-inset-left), var(--mc-rail)) !important; right: env(safe-area-inset-right) !important; width: auto !important; max-width: none; border-left: 0 !important; padding-top: var(--mc-safe-top); }
+  .mc-lounge-thread-reply { padding-bottom: calc(14px + env(safe-area-inset-bottom)) !important; }
+  html[data-typing='true'] .mc-lounge-thread-panel { bottom: var(--kb, 0px) !important; }
+  html[data-typing='true'] .mc-lounge-thread-reply { padding-bottom: 14px !important; }
+  /* The reaction picker wraps inside the screen instead of running off its edge. */
+  .mc-lounge-reactpicker { flex-wrap: wrap; width: max-content; max-width: calc(100vw - 32px); }
+}
+/* ...and sideways the top bar is 44 px and the island's dock (not the tab pill) is what the room leaves space for. */
+@media (pointer: coarse) and (max-height: 500px) {
+  /* Sideways the room ends at the home indicator and the body flexes under the top bar and the welcome banner; the chat
+     column already pads itself by the island's own height (--taskbar-height), and the list pane scrolls under the island,
+     so it gets that room as scroll space at its end. */
+  .mc-lounge { height: calc(var(--vvh, 100dvh) - var(--mc-safe-top) - env(safe-area-inset-bottom)) !important; }
+  /* The room is exactly one screen tall, so the page's own chrome-room foot (every other page's room for the island) would only make the
+     window scroll, and scrolling the latest message into view then took the chat header off the top. */
+  .main-content-container:has(.mc-lounge) { padding-bottom: 0; }
+  .mc-lounge-body[data-pane='list']::after { content: ''; flex: none; height: 72px; }
+  .mc-lounge-body[data-split='true']::after { content: none; }
+  /* Side by side, the rail scrolls on its own and keeps the island's room at its end. */
+  .mc-lounge-body[data-split='true'] .mc-lounge-rail-scroll { padding-bottom: 84px !important; }
+  /* The room above already ends at the home indicator (it takes env(safe-area-inset-bottom) off its height), so the composer adds none. */
+  .mc-lounge-composer { padding-bottom: 8px !important; }
+  /* Typing sideways, the keyboard takes about half of a 393 px screen: the top bar and the chat header would take most of what is left
+     (the message list was down to a line or two), so both step aside until the keyboard goes; the composer and the messages stay. */
+  html[data-typing='true'] .mc-lounge-top, html[data-typing='true'] .mc-lounge-chathead { display: none !important; }
+  html[data-typing='true'] .mc-lounge { height: calc(var(--vvh, 100dvh) - var(--mc-safe-top)) !important; }
+  /* The island makes way for the keyboard, so the chat column no longer leaves its height empty under the composer. */
+  html[data-typing='true'] .mc-lounge-chat { padding-bottom: 0 !important; }
+  /* The chat header's buttons keep their icons and lose their words sideways (their names stay in aria-label), and the header is slimmer. */
+  .mc-lounge-label { display: none; }
+  .mc-lounge-chathead { padding-top: 4px !important; padding-bottom: 4px !important; }
+}
+/* The home page's "continue where you left off" slot: no offer, no empty 20 px band above the hero. */
+.mc-continue-slot:empty { display: none; }
+/* The rail's rows (channels, people, the hub link): a hover and a focus ring on every pointer; 44 pt targets wherever a finger is the pointer. */
+.mc-lounge-row { min-height: 32px; box-sizing: border-box; }
+.mc-lounge-row:not([data-active]):hover { background: rgba(var(--ink-rgb), 0.05) !important; }
+.mc-lounge-row:focus-visible, .mc-lounge-sechead > button:focus-visible, .mc-lounge-add:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+@media (pointer: coarse), (max-width: 760px) {
+  .mc-lounge-row, .mc-lounge-sechead > button { min-height: 44px; }
+  .mc-lounge-add { min-width: 44px; min-height: 44px; }
+  .mc-lounge-iconlink { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+  /* 16 px keeps iOS from zooming the page when the finder is focused. */
+  .mc-lounge-channels input { font-size: 16px !important; }
+}
+/* A touch screen has no hover to reveal a message's actions: show them. */
+@media (hover: none) {
+  .mc-lounge-action { opacity: 1 !important; }
+}
+
+@media (max-width: 860px) {
+  .mc-collapse { grid-template-columns: 1fr !important; gap: 28px !important; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .mc-studio-tabs { justify-content: flex-start !important; overflow-x: auto; padding: 0 12px; scrollbar-width: none; }
+  .mc-studio-tabs::-webkit-scrollbar { display: none; }
+}
+
+.mc-masonry { column-count: 4; column-gap: 16px; }
+/* The structure rail is fixed at the left edge; its labels would run into the script column. */
+@media (max-width: 1100px) { .beat-label { display: none; } }
+
+@media (max-width: 1100px) { .mc-masonry { column-count: 3; } }
+@media (max-width: 760px)  { .mc-masonry { column-count: 2; } }
+@media (max-width: 460px)  { .mc-masonry { column-count: 1; } }
+
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::selection {
+  background: rgba(232, 67, 26, 0.30);
+  color: var(--fg);
+}
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: #1c1c1c; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #282828; }
+
+/* ═══════════════════════════════
+   TYPOGRAPHY
+═══════════════════════════════ */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+h1 { font-size: clamp(3.5rem, 14vw, 11rem); }
+h2 { font-size: clamp(2rem, 6vw, 3.5rem); }
+h3 { font-size: clamp(1.2rem, 3vw, 2rem); }
+
+p {
+  font-family: var(--serif);
+  line-height: 1.82;
+  color: var(--fg-muted);
+}
+
+.mc-page {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+}
+.mc-title {
+  font-family: var(--display);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--fg);
+}
+.mc-text {
+  font-family: var(--mono);
+  color: var(--fg-muted);
+}
+
+
+/* ═══════════════════════════════
+   GRAIN OVERLAY
+═══════════════════════════════ */
+.grain-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  /* The same dials as the GrainOverlay component (Settings › Appearance ›
+     Film grain), published on :root by the component; the fallbacks are the
+     look this class always had. */
+  opacity: var(--mc-grain-opacity, 0.016);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain var(--mc-grain-duration, 0.909s) steps(6) infinite;
+}
+
+/* ═══════════════════════════════
+   LINK BUTTON (the one global button class still in use)
+═══════════════════════════════ */
+
+
+.link-btn {
+  font-size: 11px;
+  font-family: var(--mono);
+  letter-spacing: var(--caps-track);
+  text-transform: var(--caps);
+  color: var(--fg);
+  text-decoration: none;
+  border: 1px solid var(--border-2);
+  padding: 10px 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: border-color var(--dur-slow) var(--ease-expo), color var(--dur-slow) var(--ease-expo), background var(--dur-slow) var(--ease-expo);
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--r-xs);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link-btn:hover { border-color: var(--accent); color: var(--accent); }
+}
+.link-btn:active { transform: scale(0.98); }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The disc switch's states (components/ui/DiscSwitch): hover pre-glow on
+   fine pointers only, a press dip, and the primitives' focus ring. The
+   lamp's own travel lives in the component (arc rotation). */
+.mc-disc { transition: transform var(--dur-fast) var(--ease-expo); }
+.mc-disc:active:not(:disabled) { transform: scale(0.94); }
+.mc-disc:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .mc-disc:hover:not(:disabled) .mc-disc-lamp { filter: brightness(1.18); }
+}
+.mc-disc-lamp { transition: filter var(--dur-med) var(--ease-expo), background var(--dur) var(--ease-expo), box-shadow var(--dur) var(--ease-expo); }
+
+/* Layout adaptability by container, not viewport: a surface that can sit
+   in a rail, a pane or a sheet marks itself .mc-container and its children
+   answer the width they actually have. First adopters: settings rows. */
+.mc-container { container-type: inline-size; }
+@container (max-width: 520px) {
+  .mc-container .mc-row { flex-direction: column; align-items: stretch !important; }
+}
+
+
+/* ═══════════════════════════════
+   UTILITY CLASSES
+═══════════════════════════════ */
+.text-stroke {
+  -webkit-text-stroke: 2px var(--fg);
+  color: transparent;
+}
+
+.text-accent { color: var(--accent); }
+.bg-cavern   { background: var(--bg); }
+.bg-cavern-2 { background: var(--bg-2); }
+.opacity-muted { opacity: 0.5; }
+
+.gradient-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 30%, rgba(0, 0, 0, 0.92));
+  pointer-events: none;
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, var(--fg) 0%, var(--fg-muted) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.container {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+
+/* (There used to be a global `section { padding: 90px 18px }` here, left from the marketing page. It put 90 px above and below every
+   <section> in the app that did not set its own padding: the blank gaps between Settings' sections and on the project page.) */
+
+
+.dot-online {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #00cc66;
+  animation: pulse 2.5s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════
+   PIPELINE CONNECTOR LINE
+═══════════════════════════════ */
+.pipeline-track {
+  position: relative;
+  height: 1px;
+  background: var(--border-2);
+  flex: 1;
+  overflow: hidden;
+}
+
+.pipeline-track::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -60%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: travel 3.5s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════
+   MARQUEE TICKER
+═══════════════════════════════ */
+.marquee-wrap {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%);
+}
+
+.marquee-track {
+  display: flex;
+  white-space: nowrap;
+  animation: marquee 40s linear infinite;
+}
+
+/* ═══════════════════════════════
+   SCREENPLAY PREVIEW
+═══════════════════════════════ */
+.screenplay-preview {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  line-height: 1.8;
+  color: rgba(var(--fg-rgb), 0.75);
+  letter-spacing: var(--caps-track);
+  pointer-events: none;
+  user-select: none;
+}
+
+.screenplay-scene-hdr {
+  color: rgba(var(--fg-rgb), 0.95);
+  font-weight: bold;
+  letter-spacing: var(--caps-track);
+  font-size: 11px;
+}
+
+.screenplay-char {
+  padding-left: 40%;
+  color: rgba(var(--fg-rgb), 0.85);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.screenplay-dialog {
+  padding: 0 20% 0 28%;
+  color: rgba(var(--fg-rgb), 0.7);
+  font-size: 11px;
+}
+
+/* ═══════════════════════════════
+   KEYFRAMES
+═══════════════════════════════ */
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(36px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes grain {
+  0%, 100% { transform: translate(0, 0); }
+  10%  { transform: translate(-5%, -10%); }
+  30%  { transform: translate(7%, -25%); }
+  50%  { transform: translate(-15%, 10%); }
+  70%  { transform: translate(0%, 15%); }
+  90%  { transform: translate(-10%, 10%); }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(var(--ok-rgb), 0.4); }
+  50%       { opacity: 0.8; box-shadow: 0 0 0 5px rgba(var(--ok-rgb), 0); }
+}
+
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to   { background-position: 400px 0; }
+}
+
+@keyframes travel {
+  0%   { left: -60%; }
+  100% { left: 110%; }
+}
+
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(1) translate(0, 0); opacity: 0.07; }
+  33%       { transform: scale(1.15) translate(2%, -3%); opacity: 0.13; }
+  66%       { transform: scale(0.92) translate(-2%, 2%); opacity: 0.05; }
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+
+/* Loading skeleton: a shimmer of the theme's own ink, so it is a pale ghost on Paper and a dim one on Cavern
+   (it was hard-coded near-black, which read as heavy black bars on every light theme). */
+.skeleton {
+  background: linear-gradient(90deg, rgba(var(--ink-rgb), 0.06) 0%, rgba(var(--ink-rgb), 0.13) 50%, rgba(var(--ink-rgb), 0.06) 100%);
+  background-size: 400px 100%;
+  animation: shimmer 1.4s ease infinite;
+  border-radius: var(--r-xs);
+}
+
+/* A named skeleton wait (SkeletonList) appears after 150 ms, so an answer that
+   beats it never flashes a placeholder (the loading system's anti-flash rule). */
+.skeleton-wait { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards, shimmer 1.4s ease infinite; }
+.loading-text { opacity: 0; animation: skeleton-wait-in 200ms ease 150ms forwards; }
+@keyframes skeleton-wait-in { to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .skeleton-wait, .loading-text { animation: none; opacity: 1; } }
+
+/* Progress bar */
+.progress-bar {
+  height: 2px;
+  background: rgba(var(--ink-rgb), 0.12);
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.progress-bar__fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 1s var(--ease-expo);
+  border-radius: 4px;
+}
+
+/* magnetic-btn (legacy) */
+.magnetic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  border-radius: var(--r-full);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: var(--caps-track);
+  text-transform: var(--caps);
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid rgba(233, 235, 239, 0.12);
+  background: radial-gradient(
+    circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(233, 235, 239, 0.04) 0%,
+    transparent 70%
+  );
+  color: var(--fg);
+  transition: border-color 0.3s, background 0.5s;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════
+   THEMES — chosen in Settings › Appearance (lib/themes/themes.ts). Set on <html>
+   (or any element, e.g. a public page that keeps the house look).
+   ═══════════════════════════════ */
+[data-theme="default"] {
+  --bg: #040710; --bg-2: #050a14; --bg-3: #070d18; --bg-4: #0a131e; --glass: rgba(4, 7, 13, 0.78);
+  --fg: #e9ebef; --fg-muted: rgba(233, 235, 239, 0.74); --fg-dim: rgba(233, 235, 239, 0.58); --fg-ghost: rgba(233, 235, 239, 0.12);
+  --accent: #e8431a; --accent-rgb: 232, 67, 26; --accent-dim: rgba(232, 67, 26, 0.18); --accent-glow: rgba(232, 67, 26, 0.10);
+  --secondary: #336467;
+  --border: rgba(233, 235, 239, 0.08); --border-2: rgba(233, 235, 239, 0.14); --border-accent: rgba(232, 67, 26, 0.32);
+  --fg-rgb: 233, 235, 239; --ink-rgb: 255, 255, 255; --fg-strong: #ffffff; --surface: rgba(10, 14, 26, 0.92); --surface-2: rgba(6, 9, 18, 0.92); --on-accent: #060606;
+  color-scheme: dark;
+}
+
+[data-theme="misfit"] {
+  --bg: #040710; --bg-2: #050a14; --bg-3: #070d18; --bg-4: #0a131e; --glass: rgba(4, 7, 13, 0.78);
+  --fg: #e0ddae; --fg-muted: rgba(224, 221, 174, 0.74); --fg-dim: rgba(224, 221, 174, 0.58); --fg-ghost: rgba(224, 221, 174, 0.12);
+  --accent: #f34013; --accent-rgb: 243, 64, 19; --accent-dim: rgba(243, 64, 19, 0.18); --accent-glow: rgba(243, 64, 19, 0.10);
+  --secondary: #336467;
+  --border: rgba(224, 221, 174, 0.08); --border-2: rgba(224, 221, 174, 0.14); --border-accent: rgba(243, 64, 19, 0.32);
+  --fg-rgb: 224, 221, 174; --ink-rgb: 255, 255, 255; --fg-strong: #ffffff; --surface: rgba(10, 19, 30, 0.92); --surface-2: rgba(4, 7, 13, 0.92); --on-accent: #040710;
+  color-scheme: dark;
+}
+
+[data-theme="terminal"] {
+  --display: var(--font-mono), 'DM Mono', monospace; --serif: var(--font-mono), 'DM Mono', monospace;
+  --ui: var(--code); --mono: var(--code); --sans: var(--code);
+  --caps: uppercase; --caps-track: 0.12em;
+  --bg: #030a05; --bg-2: #051008; --bg-3: #07160b; --bg-4: #0a1d0f; --glass: rgba(3, 10, 5, 0.82);
+  --fg: #8dfc9b; --fg-muted: rgba(141, 252, 155, 0.76); --fg-dim: rgba(141, 252, 155, 0.6); --fg-ghost: rgba(141, 252, 155, 0.14);
+  --accent: #3dff6e; --accent-rgb: 61, 255, 110; --accent-dim: rgba(61, 255, 110, 0.18); --accent-glow: rgba(61, 255, 110, 0.1);
+  --secondary: #e6c547;
+  --border: rgba(141, 252, 155, 0.12); --border-2: rgba(141, 252, 155, 0.2); --border-accent: rgba(61, 255, 110, 0.45);
+  --fg-rgb: 141, 252, 155; --ink-rgb: 141, 252, 155; --fg-strong: #c9ffd0; --surface: rgba(5, 16, 8, 0.94); --surface-2: rgba(3, 10, 5, 0.94); --on-accent: #021204; --studio-color: #e6c547; --jobs-color: #a78bfa; --ambient-r: 61; --ambient-g: 255; --ambient-b: 110;
+  color-scheme: dark;
+}
+
+[data-theme="blueprint"] {
+  --bg: #0b2447; --bg-2: #0d2a52; --bg-3: #10305c; --bg-4: #133767; --glass: rgba(11, 36, 71, 0.82);
+  --fg: #dbe8ff; --fg-muted: rgba(219, 232, 255, 0.76); --fg-dim: rgba(219, 232, 255, 0.68); --fg-ghost: rgba(219, 232, 255, 0.14);
+  --accent: #5cc8ff; --accent-rgb: 92, 200, 255; --accent-dim: rgba(92, 200, 255, 0.2); --accent-glow: rgba(92, 200, 255, 0.1);
+  --secondary: #ffd166;
+  --border: rgba(219, 232, 255, 0.14); --border-2: rgba(219, 232, 255, 0.24); --border-accent: rgba(92, 200, 255, 0.5);
+  --fg-rgb: 219, 232, 255; --ink-rgb: 219, 232, 255; --fg-strong: #ffffff; --surface: rgba(16, 48, 92, 0.92); --surface-2: rgba(11, 36, 71, 0.92); --on-accent: #06203d; --studio-color: #ffd166; --jobs-color: #a78bfa; --ambient-r: 92; --ambient-g: 200; --ambient-b: 255;
+  color-scheme: dark;
+}
+[data-theme="blueprint"] body {
+  background-image:
+    linear-gradient(rgba(219, 232, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(219, 232, 255, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+[data-theme="mono"] {
+  --bg: #000000; --bg-2: #0a0a0a; --bg-3: #121212; --bg-4: #1a1a1a; --glass: rgba(0, 0, 0, 0.82);
+  --fg: #f2f2f2; --fg-muted: rgba(242, 242, 242, 0.74); --fg-dim: rgba(242, 242, 242, 0.6); --fg-ghost: rgba(242, 242, 242, 0.14);
+  --accent: #ffffff; --accent-rgb: 255, 255, 255; --accent-dim: rgba(var(--ink-rgb), 0.16); --accent-glow: rgba(var(--ink-rgb), 0.08);
+  --secondary: #9a9a9a;
+  --border: rgba(var(--ink-rgb), 0.1); --border-2: rgba(var(--ink-rgb), 0.2); --border-accent: rgba(255, 255, 255, 0.4);
+  --fg-rgb: 242, 242, 242; --ink-rgb: 255, 255, 255; --fg-strong: #ffffff; --surface: rgba(18, 18, 18, 0.94); --surface-2: rgba(8, 8, 8, 0.94); --on-accent: #000000; --studio-color: #9a9a9a; --lounge-color: #d0d0d0; --jobs-color: #8a8a8a; --jobs-text: #8a8a8a;
+  --ambient-r: 255; --ambient-g: 255; --ambient-b: 255;
+  color-scheme: dark;
+}
+
+[data-theme="paper"] {
+  --bg: #f6f1e7; --bg-2: #efe8da; --bg-3: #e7dfcd; --bg-4: #ddd3bf; --glass: rgba(246, 241, 231, 0.86);
+  --fg: #1f1a14; --fg-muted: rgba(31, 26, 20, 0.76); --fg-dim: rgba(31, 26, 20, 0.70); --fg-ghost: rgba(31, 26, 20, 0.12);
+  --accent: #b3361a; --accent-rgb: 179, 54, 26; --accent-dim: rgba(179, 54, 26, 0.14); --accent-glow: rgba(179, 54, 26, 0.08);
+  --secondary: #2f5d62;
+  --border: rgba(31, 26, 20, 0.1); --border-2: rgba(31, 26, 20, 0.18); --border-accent: rgba(179, 54, 26, 0.4);
+  --fg-rgb: 31, 26, 20; --ink-rgb: 31, 26, 20; --fg-strong: #0d0a07; --surface: rgba(255, 252, 245, 0.92); --surface-2: rgba(246, 241, 231, 0.92); --on-accent: #ffffff; --sunken: rgba(31, 26, 20, 0.045); --studio-color: #3f3a8f; --lounge-color: #0f7a55; --jobs-color: #6b3fa0; --jobs-text: #6b3fa0;
+  --ambient-r: 179; --ambient-g: 54; --ambient-b: 26;
+  --ok: #0b6b40; --warn: #804c00; --info: #1d5fa8; --danger: #b42318; --violet: #4338ca; --on-violet: #ffffff;
+  --ok-rgb: 11, 107, 64; --warn-rgb: 128, 76, 0; --info-rgb: 29, 95, 168; --danger-rgb: 180, 35, 24; --violet-rgb: 67, 56, 202;
+  color-scheme: light;
+}
+
+[data-theme="editorial"] {
+  --display: var(--font-serif), 'Cormorant Garamond', serif;
+  --bg: #ffffff; --bg-2: #f7f7f7; --bg-3: #efefef; --bg-4: #e6e6e6; --glass: rgba(255, 255, 255, 0.88);
+  --fg: #111111; --fg-muted: rgba(17, 17, 17, 0.76); --fg-dim: rgba(17, 17, 17, 0.64); --fg-ghost: rgba(17, 17, 17, 0.1);
+  --accent: #c8102e; --accent-rgb: 200, 16, 46; --accent-dim: rgba(200, 16, 46, 0.1); --accent-glow: rgba(200, 16, 46, 0.06);
+  --secondary: #1a1a1a;
+  --border: rgba(17, 17, 17, 0.1); --border-2: rgba(17, 17, 17, 0.2); --border-accent: rgba(200, 16, 46, 0.45);
+  --fg-rgb: 17, 17, 17; --ink-rgb: 17, 17, 17; --fg-strong: #000000; --surface: rgba(255, 255, 255, 0.96); --surface-2: rgba(247, 247, 247, 0.96); --on-accent: #ffffff; --sunken: rgba(17, 17, 17, 0.045); --studio-color: #1f3fbf; --lounge-color: #0a7a4a; --jobs-color: #6a2fa0; --jobs-text: #6a2fa0;
+  --ambient-r: 200; --ambient-g: 16; --ambient-b: 46;
+  --ok: #0b6b40; --warn: #804c00; --info: #1d5fa8; --danger: #b42318; --violet: #4338ca; --on-violet: #ffffff;
+  --ok-rgb: 11, 107, 64; --warn-rgb: 128, 76, 0; --info-rgb: 29, 95, 168; --danger-rgb: 180, 35, 24; --violet-rgb: 67, 56, 202;
+  color-scheme: light;
+}
+
+[data-theme="glass"] {
+  --bg: #0c1024; --bg-2: #10152e; --bg-3: #141a38; --bg-4: #192042; --glass: rgba(20, 26, 56, 0.55);
+  --fg: #eef0ff; --fg-muted: rgba(238, 240, 255, 0.76); --fg-dim: rgba(238, 240, 255, 0.62); --fg-ghost: rgba(238, 240, 255, 0.14);
+  --accent: #8b9cff; --accent-rgb: 139, 156, 255; --accent-dim: rgba(139, 156, 255, 0.2); --accent-glow: rgba(139, 156, 255, 0.12);
+  --secondary: #6ee7d8;
+  --border: rgba(var(--ink-rgb), 0.12); --border-2: rgba(var(--ink-rgb), 0.2); --border-accent: rgba(139, 156, 255, 0.5);
+  --fg-rgb: 238, 240, 255; --ink-rgb: 255, 255, 255; --fg-strong: #ffffff; --surface: rgba(var(--ink-rgb), 0.06); --surface-2: rgba(var(--ink-rgb), 0.04); --on-accent: #0c1024; --studio-color: #6ee7d8; --jobs-color: #a78bfa; --ambient-r: 139; --ambient-g: 156; --ambient-b: 255;
+  color-scheme: dark;
+}
+[data-theme="glass"] body {
+  background:
+    radial-gradient(60vw 60vw at 10% 0%, rgba(139, 156, 255, 0.22), transparent 60%),
+    radial-gradient(50vw 50vw at 100% 100%, rgba(110, 231, 216, 0.16), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+[data-theme="neon"] {
+  --bg: #0b0114; --bg-2: #120121; --bg-3: #18022a; --bg-4: #200238; --glass: rgba(11, 1, 20, 0.82);
+  --fg: #f3e8ff; --fg-muted: rgba(243, 232, 255, 0.76); --fg-dim: rgba(243, 232, 255, 0.62); --fg-ghost: rgba(243, 232, 255, 0.14);
+  --accent: #ff2bd6; --accent-rgb: 255, 43, 214; --accent-dim: rgba(255, 43, 214, 0.2); --accent-glow: rgba(255, 43, 214, 0.12);
+  --secondary: #00f0ff;
+  --border: rgba(255, 43, 214, 0.16); --border-2: rgba(255, 43, 214, 0.28); --border-accent: rgba(0, 240, 255, 0.5);
+  --fg-rgb: 243, 232, 255; --ink-rgb: 243, 232, 255; --fg-strong: #ffffff; --surface: rgba(24, 2, 42, 0.92); --surface-2: rgba(18, 1, 33, 0.92); --on-accent: #12001f; --studio-color: #00f0ff; --jobs-color: #a78bfa; --ambient-r: 255; --ambient-g: 43; --ambient-b: 214;
+  color-scheme: dark;
+}
+
+[data-theme="slate"] {
+  --bg: #11161d; --bg-2: #151b23; --bg-3: #1a212b; --bg-4: #202834; --glass: rgba(17, 22, 29, 0.84);
+  --fg: #d6dde6; --fg-muted: rgba(214, 221, 230, 0.76); --fg-dim: rgba(214, 221, 230, 0.62); --fg-ghost: rgba(214, 221, 230, 0.12);
+  --accent: #7aa2f7; --accent-rgb: 122, 162, 247; --accent-dim: rgba(122, 162, 247, 0.18); --accent-glow: rgba(122, 162, 247, 0.1);
+  --secondary: #9ece6a;
+  --border: rgba(214, 221, 230, 0.08); --border-2: rgba(214, 221, 230, 0.14); --border-accent: rgba(122, 162, 247, 0.45);
+  --fg-rgb: 214, 221, 230; --ink-rgb: 214, 221, 230; --fg-strong: #f4f7fb; --surface: rgba(26, 33, 43, 0.94); --surface-2: rgba(21, 27, 35, 0.94); --on-accent: #0d1320; --studio-color: #bb9af7; --jobs-color: #a78bfa; --ambient-r: 122; --ambient-g: 162; --ambient-b: 247;
+  color-scheme: dark;
+}
+
+[data-theme="lagoon"] {
+  --bg: #eef6f5; --bg-2: #e3efee; --bg-3: #d7e7e5; --bg-4: #cadfdc; --glass: rgba(238, 246, 245, 0.86);
+  --fg: #0e2a2c; --fg-muted: rgba(14, 42, 44, 0.78); --fg-dim: rgba(14, 42, 44, 0.72); --fg-ghost: rgba(14, 42, 44, 0.12);
+  --accent: #096a68; --accent-rgb: 9, 106, 104; --accent-dim: rgba(9, 106, 104, 0.14); --accent-glow: rgba(9, 106, 104, 0.08);
+  --secondary: #b8532b;
+  --border: rgba(14, 42, 44, 0.1); --border-2: rgba(14, 42, 44, 0.18); --border-accent: rgba(9, 106, 104, 0.45);
+  --fg-rgb: 14, 42, 44; --ink-rgb: 14, 42, 44; --fg-strong: #04181a; --surface: rgba(255, 255, 255, 0.9); --surface-2: rgba(238, 246, 245, 0.92); --on-accent: #ffffff; --sunken: rgba(14, 42, 44, 0.045); --studio-color: #3b4cc0; --lounge-color: #0b7a3a; --jobs-color: #6b3fa0; --jobs-text: #6b3fa0;
+  --ambient-r: 11; --ambient-g: 122; --ambient-b: 120;
+  --ok: #0b6b40; --warn: #804c00; --info: #1d5fa8; --danger: #b42318; --violet: #4338ca; --on-violet: #ffffff;
+  --ok-rgb: 11, 107, 64; --warn-rgb: 128, 76, 0; --info-rgb: 29, 95, 168; --danger-rgb: 180, 35, 24; --violet-rgb: 67, 56, 202;
+  color-scheme: light;
+}
+
+[data-theme="forest"] {
+  --bg: #090c0a; --bg-2: #0f1410; --bg-3: #151d18; --bg-4: #1c2720; --glass: rgba(9, 12, 10, 0.82);
+  --fg: #f4ebd0; --fg-muted: rgba(244, 235, 208, 0.74); --fg-dim: rgba(244, 235, 208, 0.6); --fg-ghost: rgba(244, 235, 208, 0.14);
+  --accent: #5f9e8f; --accent-rgb: 95, 158, 143; --accent-dim: rgba(95, 158, 143, 0.2); --accent-glow: rgba(95, 158, 143, 0.1);
+  --secondary: #d4a373;
+  --border: rgba(244, 235, 208, 0.1); --border-2: rgba(244, 235, 208, 0.18); --border-accent: rgba(95, 158, 143, 0.45);
+  --fg-rgb: 244, 235, 208; --ink-rgb: 244, 235, 208; --fg-strong: #fffaf0; --surface: rgba(21, 29, 24, 0.94); --surface-2: rgba(15, 20, 16, 0.94); --on-accent: #06110e; --studio-color: #d4a373; --jobs-color: #a78bfa; --ambient-r: 95; --ambient-g: 158; --ambient-b: 143;
+  color-scheme: dark;
+}
+
+[data-theme="vampire"] {
+  --bg: #090101; --bg-2: #120303; --bg-3: #1a0505; --bg-4: #230808; --glass: rgba(9, 1, 1, 0.82);
+  --fg: #f5eedc; --fg-muted: rgba(245, 238, 220, 0.74); --fg-dim: rgba(245, 238, 220, 0.6); --fg-ghost: rgba(245, 238, 220, 0.14);
+  --accent: #f04444; --accent-rgb: 240, 68, 68; --accent-dim: rgba(240, 68, 68, 0.18); --accent-glow: rgba(240, 68, 68, 0.1);
+  --secondary: #9d4edd;
+  --border: rgba(245, 238, 220, 0.1); --border-2: rgba(245, 238, 220, 0.18); --border-accent: rgba(240, 68, 68, 0.45);
+  --fg-rgb: 245, 238, 220; --ink-rgb: 245, 238, 220; --fg-strong: #fffaf0; --surface: rgba(26, 5, 5, 0.94); --surface-2: rgba(18, 3, 3, 0.94); --on-accent: #090101; --studio-color: #9d4edd; --jobs-color: #a78bfa; --ambient-r: 209; --ambient-g: 26; --ambient-b: 26;
+  color-scheme: dark;
+}
+
+/* ── Accessibility ─────────────────────────────────────────────────────── */
+.skip-link {
+  position: fixed; top: calc(8px + var(--mc-safe-top)); left: calc(8px + var(--mc-safe-left)); z-index: 100000;
+  padding: 10px 14px; border-radius: 8px;
+  background: var(--accent); color: var(--on-accent);
+  font-family: var(--mono); font-size: 12px; letter-spacing: var(--caps-track); text-decoration: none;
+  transform: translateY(-200%); transition: transform 0.15s;
+}
+.skip-link:focus { transform: translateY(0); outline: 2px solid var(--fg); outline-offset: 2px; }
+.main-content-container:focus { outline: none; }
+/* A visible focus ring for keyboard users everywhere (WCAG 2.4.7 / 2.4.11). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Form fields: several components turn the outline off and rely on a 1px border colour. Keyboard focus always gets the ring. */
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}
+/* The ring is keyboard-only (PhoneKeyboard tracks html[data-input]): a tap, a click, or a sheet
+   auto-focusing its close button on touch open must not wear it (owner shot, Dec 12 — Capture's X).
+   Text fields keep their border/caret as the focus sign; the skip link keeps its ring always. */
+html[data-input='touch'] :focus-visible, html[data-input='mouse'] :focus-visible {
+  outline: none !important;
+}
+html[data-input='touch'] .skip-link:focus, html[data-input='mouse'] .skip-link:focus {
+  outline: 2px solid var(--fg) !important;
+}
+/* Phones: iOS draws a search field's own box at its intrinsic size, ignoring the frame it sits in (owner's
+   screenshot, Nov 26 2026: the field poking out of its pill). With the native appearance off, CSS owns the size. */
+@media (max-width: 820px), (pointer: coarse) and (max-height: 500px) {
+  input[type="search"] { -webkit-appearance: none; appearance: none; }
+}
+/* Visually hidden but read by screen readers. */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ── Legal pages (app/privacy, app/terms) ─────────────────────────────── */
+.mc-legal { min-height: 100dvh; background: var(--bg); color: var(--fg); padding: 32px 16px 80px; }
+.mc-legal-nav { max-width: 680px; margin: 0 auto 40px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.mc-legal-nav a { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); text-decoration: none; }
+.mc-legal-nav a:hover, .mc-legal-nav a:focus-visible { color: var(--accent); }
+.mc-legal article { max-width: 680px; margin: 0 auto; font-family: var(--read); font-size: 17px; line-height: 1.65; color: var(--fg-muted); }
+.mc-legal article li { font-family: inherit; font-size: inherit; letter-spacing: normal; }
+.mc-legal h1 { font-family: var(--display); font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -0.02em; color: var(--fg); margin: 0 0 8px; font-weight: 400; }
+.mc-legal-meta { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); color: var(--fg-dim); margin: 0 0 32px; }
+.mc-legal h2 { font-family: var(--mono); font-size: 12px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg); margin: 36px 0 10px; font-weight: 600; }
+.mc-legal p, .mc-legal ul { margin: 0 0 14px; }
+.mc-legal ul { padding-left: 20px; list-style: disc; }
+.mc-legal li::marker { color: var(--fg-dim); }
+.mc-legal li { margin-bottom: 8px; }
+.mc-legal strong { color: var(--fg); font-weight: 600; }
+.mc-legal article a { color: var(--accent); overflow-wrap: anywhere; }
+
+/* A phone that is typing gives the whole screen to the page: the floating island steps aside (lib/os/usePhone.ts). */
+html[data-typing='true'] [data-taskbar] { display: none !important; }
+html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
+
+/* Touch (the phone): a thumb is about 44 pt. Controls are at least that tall (!important: a screen's own compact height must not
+   win on a phone), fields are 16 px so iOS does not zoom the page into them, and a link's tappable area grows past its text
+   without moving anything. scripts/mobile-audit.mjs measures this. */
+@media (pointer: coarse) {
+  button, select, summary, [role='button'], [role='tab'], [role='menuitem'], input[type='button'], input[type='submit'], input[type='reset'] { min-height: var(--mc-touch) !important; }
+  button, [role='button'], [role='tab'] { min-width: var(--mc-touch) !important; }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea { font-size: max(16px, 1em) !important; }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select { min-height: 44px; }
+  input[type='checkbox'], input[type='radio'] { min-width: 24px; min-height: 24px; }
+  /* A slider's thumb is dragged with a finger: the track gets a 44 px target like every other control (the island size and the film grain sliders were 16 px tall). */
+  input[type='range'] { min-height: 44px; }
+  .skip-link { min-height: 44px; display: inline-flex; align-items: center; }
+  :where(a[href]) { position: relative; }
+  :where(a[href])::after { content: ''; position: absolute; left: -4px; right: -4px; top: -14px; bottom: -14px; }
+}
+
+/* A phone on its side (the viewport covers the notch or Dynamic Island on one side and the home indicator below): page content keeps
+   clear of both, and leaves room for the island at the foot, which on a screen under 500 px tall would otherwise sit on the last
+   lines of every page. (Under 760 px wide the tab pill and its own padding apply; this is the wider-than-760 landscape phone.) */
+@media (pointer: coarse) and (max-height: 500px) {
+  body { padding-left: max(env(safe-area-inset-left), var(--mc-rail)); padding-right: env(safe-area-inset-right); }
+  .main-content-container { padding-bottom: calc(var(--mc-chrome-room) + var(--mc-safe-bottom)); }
+}
+
+/* The editor is exactly one screen tall (100dvh) and leaves its own room for the island, so the page's chrome-room foot (every other page's room for the
+   tab pill and the island) only made the whole window scroll: a chrome-room taller than the screen in both orientations, caught by measuring the document
+   against the window. Same rule as the Lounge's. */
+.main-content-container:has(.mc-editor-center) { padding-bottom: 0; }
+
+/* The keyboard is up (components/phone/PhoneKeyboard.tsx publishes --kb): the page's scroll area leaves room for it, so the last
+   field and its button can be scrolled above the keyboard. ONE padder only: body and the main container
+   both padding by --kb doubled the room and grew the page by the keyboard's height twice over, so the
+   scroll position lurched as the keyboard rose and fell (Dec 12). The container is the scroller's foot. */
+html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb, 0px) + 24px); }
+
+
+/* Rainbow: clear glass over a slowly flowing spectrum. `--mc-hue` turns once every 14 s (a registered property, so it can be
+   animated); the accent and every accent outline follow it, and the page behind the translucent surfaces is a moving wash of
+   the same colours. A reader who asks for less motion gets a still rainbow. */
+@property --mc-hue { syntax: '<number>'; inherits: true; initial-value: 0; }
+@keyframes mc-hue-turn { to { --mc-hue: 360; } }
+[data-theme="rainbow"] {
+  animation: mc-hue-turn 14s linear infinite;
+  --bg: #0a0c14; --bg-2: #0d1019; --bg-3: #10131f; --bg-4: #151927;
+  --fg: #f2f4ff; --fg-muted: rgba(242, 244, 255, 0.78); --fg-dim: rgba(242, 244, 255, 0.64); --fg-ghost: rgba(242, 244, 255, 0.14);
+  --accent: #ff5fa8; --accent-rgb: 255, 95, 168; --accent-dim: rgba(255, 95, 168, 0.2); --accent-glow: rgba(255, 95, 168, 0.14);
+  --secondary: #5ff0c4;
+  --border: rgba(255, 255, 255, 0.12); --border-2: rgba(255, 95, 168, 0.4); --border-accent: rgba(255, 95, 168, 0.7);
+  --fg-rgb: 242, 244, 255; --ink-rgb: 255, 255, 255; --fg-strong: #ffffff; --on-accent: #0a0c14;
+  --surface: rgba(10, 12, 20, 0.34); --surface-2: rgba(10, 12, 20, 0.26); --glass: rgba(10, 12, 20, 0.3);
+  --frost: blur(20px) saturate(1.5); --studio-color: #5ff0c4; --jobs-color: #a78bfa;
+  --ambient-r: 255; --ambient-g: 95; --ambient-b: 168;
+  color-scheme: dark;
+}
+[data-theme="rainbow"] {
+  --accent: hsl(var(--mc-hue) 92% 64%); --accent-dim: hsl(var(--mc-hue) 92% 64% / 0.2); --accent-glow: hsl(var(--mc-hue) 92% 64% / 0.14);
+  --secondary: hsl(calc(var(--mc-hue) + 140) 90% 64%);
+  --border: rgba(255, 255, 255, 0.12); --border-2: hsl(var(--mc-hue) 90% 66% / 0.45); --border-accent: hsl(var(--mc-hue) 92% 66% / 0.75); --studio-color: hsl(calc(var(--mc-hue) + 120) 90% 64%); --jobs-color: hsl(calc(var(--mc-hue) + 240) 90% 68%);
+}
+[data-theme="rainbow"] body {
+  background-image:
+    radial-gradient(60vw 60vw at 8% 0%, hsl(var(--mc-hue) 90% 55% / 0.34), transparent 62%),
+    radial-gradient(55vw 55vw at 100% 30%, hsl(calc(var(--mc-hue) + 120) 90% 55% / 0.28), transparent 62%),
+    radial-gradient(60vw 50vw at 40% 110%, hsl(calc(var(--mc-hue) + 240) 90% 55% / 0.3), transparent 62%);
+  background-attachment: fixed;
+}
+[data-theme="rainbow"] [style*="min-height: 100dvh"][style*="background: var(--bg)"] { background: transparent !important; }
+[data-theme="rainbow"] [style*="background: var(--surface)"],
+[data-theme="rainbow"] [style*="background: var(--surface-2)"],
+[data-theme="rainbow"] [style*="background: var(--glass)"] { backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); }
+@media (prefers-reduced-motion: reduce) { [data-theme="rainbow"] { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { [data-theme="rainbow"] { --surface: var(--bg-3); --surface-2: var(--bg-2); --glass: var(--bg-2); --frost: none; } }
+
+/* ═══════════════════════════════
+   FROSTED MODE (BACKLOG 3.48)
+   The glass mode over whichever theme is on: set by `data-frosted` on <html> (Settings › Appearance; lib/themes).
+   Surfaces become translucent mixes of the theme's own backgrounds and get a blur behind them (`--frost`, read by
+   the surface classes with a `none` fallback). Alphas stay high enough that text keeps its contrast on the
+   backdrop; a device that cannot blur, or that asks for less transparency, gets the opaque surfaces.
+   ═══════════════════════════════ */
+[data-frosted] {
+  --frost: var(--blur-md);
+  /* What lifts the glass: the text colour a little on a dark theme (a lit pane), white a lot on a light one (frosted, not dirty). */
+  --frost-tint: var(--fg);
+  --frost-lift: 8%;
+  --surface: color-mix(in srgb, var(--frost-tint) var(--frost-lift), color-mix(in srgb, var(--bg-3) 62%, transparent));
+  --surface-2: color-mix(in srgb, var(--frost-tint) calc(var(--frost-lift) * 0.75), color-mix(in srgb, var(--bg-2) 54%, transparent));
+  --glass: color-mix(in srgb, var(--frost-tint) calc(var(--frost-lift) * 0.75), color-mix(in srgb, var(--bg-2) 58%, transparent));
+  /* A hairline that catches the light. */
+  --border: rgba(var(--fg-rgb), 0.12);
+  --border-2: rgba(var(--fg-rgb), 0.2);
+}
+/* The light themes (a test keeps this list equal to the light ones in lib/themes). */
+[data-frosted][data-theme="paper"], [data-frosted][data-theme="editorial"], [data-frosted][data-theme="lagoon"] {
+  --frost-tint: #ffffff;
+  --frost-lift: 44%;
+}
+/* Something for the blur to show: washes of the theme's own accent and secondary colours, fixed behind the page. */
+[data-frosted] body {
+  background-image:
+    radial-gradient(70% 55% at 8% -5%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    radial-gradient(55% 45% at 96% 22%, color-mix(in srgb, var(--secondary, var(--accent)) 22%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 112%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(38% 34% at 22% 52%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 72%),
+    radial-gradient(34% 30% at 80% 70%, color-mix(in srgb, var(--secondary, var(--accent)) 11%, transparent), transparent 72%);
+  background-attachment: fixed;
+}
+/* Most pages are a full-height wrapper painted with --bg inline, which would hide the wash: under the mode those (and only those: full height, painted with --bg) let it through. */
+[data-frosted] [style*="min-height: 100dvh"][style*="background: var(--bg)"] { background: transparent !important; }
+/* Surfaces painted inline with the glass or surface token (Settings' cards, most panels in the pages) get the blur too. */
+[data-frosted] [style*="background: var(--surface)"],
+[data-frosted] [style*="background: var(--surface-2)"],
+[data-frosted] [style*="background: var(--glass)"] { backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); }
+/* Inline cards: a rounded box filled with the solid --bg-2 / --bg-3 (Settings' sections, most cards on the pages) become the same lit glass. */
+/* (Only where the blur is there to carry it: not under "reduce transparency", not in a browser without backdrop-filter.) */
+@media (prefers-reduced-transparency: no-preference) {
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    [data-frosted] [style*="background: var(--bg-2)"][style*="border-radius"],
+    [data-frosted] [style*="background: var(--bg-3)"][style*="border-radius"] {
+      background: color-mix(in srgb, var(--frost-tint) calc(var(--frost-lift) * 0.75), color-mix(in srgb, var(--bg-2) 54%, transparent)) !important;
+      backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost);
+    }
+  }
+}
+/* The views that scroll or repaint the most keep the blur off (the stripboard's board, the editor's writing column): a blur over a large moving area costs frames. Mark one with data-frost="off". */
+[data-frosted] [data-frost="off"], [data-frosted] [data-frost="off"] * { --frost: none; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+@media (prefers-reduced-transparency: reduce) {
+  [data-frosted] { --frost: none; --surface: var(--bg-3); --surface-2: var(--bg-2); --glass: var(--bg-2); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  [data-frosted] { --frost: none; --surface: var(--bg-3); --surface-2: var(--bg-2); --glass: var(--bg-2); }
+}
+
+/* The notifications panel (taskbar bell): opaque so the page never shows through the text; under the frosted mode a 96% mix with a strong blur. It scrolls inside itself and stays above the taskbar in landscape. */
+.notif-panel {
+  display: flex; flex-direction: column;
+  background: var(--bg-3, #10141c);
+  border: 1px solid var(--border-2, rgba(var(--ink-rgb), 0.2));
+  box-shadow: var(--shadow-3);
+  max-height: min(380px, calc(100dvh - 150px));
+}
+[data-frosted] .notif-panel {
+  background: color-mix(in srgb, var(--bg-3) 96%, transparent);
+  backdrop-filter: blur(28px) saturate(1.3); -webkit-backdrop-filter: blur(28px) saturate(1.3);
+}
+
+/* Island popovers (the projects list, the sound player): the same panel recipe — solid in the plain
+   themes, a 96% mix with a strong blur under frost — so the page never ghosts through their text.
+   They used to paint var(--surface) inline, which under frost is a low-alpha tint: the hub showed
+   straight through them and the text collided (the owner's shots, Dec 3, 2026). Paint lives here,
+   never inline, so the three popovers cannot drift apart again. */
+.island-popover {
+  background: var(--bg-3, #10141c);
+  border: 1px solid var(--border-2, rgba(var(--ink-rgb), 0.2));
+  box-shadow: var(--shadow-3);
+}
+[data-frosted] .island-popover {
+  background: color-mix(in srgb, var(--bg-3) 96%, transparent);
+}
+
+/* /portfolios craft filter: a select on a phone, capped chips with "More" from 641px up. */
+.craft-filter { margin: -16px 0 24px; }
+.craft-filter-select { display: flex; gap: 8px; }
+.craft-filter-chips { display: none; }
+@media (min-width: 641px) {
+  .craft-filter-select { display: none; }
+  .craft-filter-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
+  .craft-filter-more { flex-basis: 100%; }
+}

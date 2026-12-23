@@ -1,0 +1,3 @@
+# Session - 2026-11-29: a sent call sheet fixes its day's number (BACKLOG 3.18)
+
+Owner decision: shoot days renumber until a call sheet is issued, then the numbers freeze. Read as **per day**: the day whose sheet was sent keeps its number; other days stay free. The database refuses to change `call_sheets.shoot_day` or `shoot_days.day_number` for such a day (migration `20261129000600`, to apply to production then staging after merge). Auto-schedule leaves that day's scenes where they are, packs nothing else onto its number, and says so; the board labels the day. Dragging a scene by hand, restoring a version and changing the date still work. Not done: deleting a sent sheet still frees the number.

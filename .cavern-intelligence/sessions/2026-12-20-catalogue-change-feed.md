@@ -1,0 +1,5 @@
+# 2026-12-20 — Catalogue change feed (3.58 A4, migration)
+
+Admins edit the crafts, formats, channel presets and path rules by writing the tables from their screens, so nothing recorded who changed what. `20261220120000_catalogue_change_feed.sql`: one `internal.log_catalogue_change()` trigger function (SECURITY DEFINER, in `internal`, revoked from everyone, so it is not on the public definer allowlist) on the four tables writes an audit row (`catalogue_change`, the table as resource type, the key as resource id, `{op, changed}`), as the signed-in person; a change with nobody signed in (a migration, the service role) logs nothing, and an update that changes nothing but `updated_at` logs nothing. `CatalogueFeed` lists the last 20 under each catalogue page; the audit page reads the action as "Edited a catalogue (admin)".
+
+Persona test `tests/integration/catalogue-change-feed.test.ts` (admin ✅ rows with the changed fields, service role none, crew cannot read). Browser: `e2e/admin-crafts.spec.ts` now also checks the feed after adding a craft.

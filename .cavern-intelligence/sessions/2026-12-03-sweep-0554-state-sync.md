@@ -1,0 +1,13 @@
+# Sweep 2026-12-03 05:54 CST — STATE sync
+
+**What this run found:** no new merges, no new PRs, no new scheduled runs since the 04:54 run. HEAD still `94192fe` (the #893 squash). Open queue still ZERO.
+
+**✅ Main CI GREEN on `94192fe`** (CI run 47091641442, push, Dec 3 11:00 UTC: checks/database/sbom/history/changes success; Supabase Preview failure = standing; secret scan 47091641597 + SBOM 47091641670 success) — resolves the in-progress item the 04:54 sweep left open.
+
+**STATE.md sync in this PR:** handoff now records HEAD `94192fe`, #893 merged, main CI green on `94192fe`; drift bullet now says no drift run on `94192fe` yet (docs-only, push trigger path-filtered to `supabase/**`). Nothing else changed on main: BACKLOG `4343ea28…` (23,393 bytes), backlog-detail `b8807957…` (195,906 bytes), `.perch/mcp.json` `7a03977e…` — all unchanged. Migrations still 179 files, newest `20261203000100_jobs_rate_type_daily.sql`; production through `20261203000100`, staging recorded through `20261127000800`, unverified.
+
+**🔴 Nightly review still DOWN — third consecutive failure** (runs 46506553504, 46813372779, 47075420176; diagnosis already posted on #868 by the 03:54 run). No new scheduled run since. **Nightly e2e:** the 19th run (47025436810) is still the latest; the 20th is due Dec 3 ~21:09 CST. #731 open, 42 comments, unchanged. #868 open, 2 comments, unchanged.
+
+**Notes for the owning session:** #892 was risk/high and Copilot's "changes recommended" (two moderate issues — the My Jobs rate filter ineffective, location needs returning an undefined place target) stood open at merge; the owner merged it anyway, so the follow-up is his session's, not this sweep's. #892 also removes 3 eslint suppressions (baseline shrinks). #890 was merged with Copilot's two moderate issues still open (mount-to-effect window; stale Caps Lock refs) — same, the owner's call. The `island-projects-keys` first-attempt race fix is now on main; proven only by the next nightly (20th due Dec 3 ~21:09 CST).
+
+Gmail triage: newest mail Dec 3 04:59 CST is Copilot approving #893 (already merged); 04:58 the risk/low comment on #893 and the Claude review `startup_failure` on the sweep branch (62abb43) — not a required check, same pattern; 04:23 the same on `claude/pool-dec03-caps-backlog` (5b2ae1a); 04:17 the same on `claude/pool-dec03-brain-jobs` (fa80b2a); 04:14 Copilot "changes recommended" on #892 (above); no new GitGuardian mail since Nov 25. More issue_comment-triggered Claude review runs on main (47091475307 + 47091252433 success, 47091244543 cancelled) completed with no review recorded on any open PR — same pattern, no action.

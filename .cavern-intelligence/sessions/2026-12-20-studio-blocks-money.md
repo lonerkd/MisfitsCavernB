@@ -1,0 +1,7 @@
+# 2026-12-20: Studio item 6, the shared blocks the record tools repeat, adopted in Money
+
+- **Built:** `components/studio/blocks.tsx`: `Section` (a region named by its heading, optional icon, quiet aside and stable `id`), `RecordList`, `RecordCard` (forwards its ref and li props because a PillZone wraps it) and `InlineAdd` (the add form above a list). Same classes the tools already used, so nothing moves on screen. With `ToolHeader` and `EmptyState` that is five of the eight blocks; `StatStrip`, `ListRow` and `SideSheet` come with the tools that need them.
+- **Adopted:** `MoneyView`'s Spend and Hours sections (the Budget vs spend lead and the cost table keep their own markup for now).
+- **Left of item 6:** `BreakdownView` (621 lines), `StripboardView` (593), `CallSheetsPanel` (526), `OnSetView` (511) are not rebuilt; each is its own PR with its own spec run and look. Honest size: this slice is the foundation plus one tool's two sections, not the rebuild of the five.
+- **Tests:** `blocks.test.tsx` (5), `MoneyView.test.tsx` (6, the PillZone row test caught a missing ref forward, fixed).
+- **Verified (local stack, production build, Chromium):** `money`, `role-scoped-money` (it names `#money-spend`; the first run failed on a generated id, so `Section` takes the id), `budget-lines`, `phone-studio-overflow` (43 tools at 393 px): 5 passed, 0 failed. Looked at the Money page at 1400 px; the Spend section sits below the fold in that shot, so its look is covered by the specs' flow, not by an image.

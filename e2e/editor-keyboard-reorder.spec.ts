@@ -1,0 +1,53 @@
+import { randomUUID } from 'node:crypto';
+import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Reordering scenes without a mouse: Alt + arrow on a scene in the editor's list.
+// Opt-in: E2E_LOCAL_STACK=1.
+const PASSWORD = randomUUID();
+const TAG = Date.now().toString(36);
+const SCRIPT = 'INT. ALPHA - DAY\n\nMAYA\nOne.\n\nINT. BRAVO - DAY\n\nELI\nTwo.\n\nINT. CHARLIE - DAY\n\nMAYA\nThree.\n';
+
+test.describe('Editor keyboard reorder (local Supabase)', () => {
+  test.skip(!stackEnabled, stackSkipReason);
+
+  let admin: SupabaseClient;
+  const me = { id: '', email: `reorder.${TAG}@journey.test` };
+  let projectId = '';
+  let scriptId = '';
+
+  test.beforeAll(async ({ stack }) => {
+    admin = stack.admin;
+    me.id = (await stack.createUser({ email: me.email, password: PASSWORD, username: `reorder${TAG}` })).id;
+    projectId = (await admin.from('projects').insert({ title: `Reorder ${TAG}`, creator_id: me.id }).select('id').single()).data!.id;
+    scriptId = (await admin.from('scripts').insert({ title: 'Three', content: SCRIPT, project_id: projectId, created_by: me.id, last_edited_by: me.id }).select('id').single()).data!.id;
+  });
+  test.afterAll(async () => {
+    if (!admin) return;
+    await admin.from('scripts').delete().eq('created_by', me.id);
+    await admin.from('projects').delete().eq('id', projectId);
+  });
+
+  test('Alt + ↓ moves a scene one place and keeps focus on it', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInAs(page, { email: me.email, password: PASSWORD });
+    await page.goto('/studio');
+    await chooseProject(page, projectId);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
+    const script = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(script).toHaveValue(SCRIPT, { timeout: 30_000 });
+
+    await expect(page.locator('[data-reorder="nav"]')).toHaveCount(3);
+    const first = page.locator('[data-reorder="nav"][data-index="0"]');
+    await first.focus();
+    await page.keyboard.press('Alt+ArrowDown');
+    await expect(script).toHaveValue(/^INT\. BRAVO - DAY[\s\S]*INT\. ALPHA - DAY[\s\S]*INT\. CHARLIE - DAY/);
+    await expect(page.locator('[data-reorder="nav"][data-index="1"]')).toBeFocused();
+
+    await expect(page.locator('[data-reorder="nav"][data-index="0"]')).toContainText('BRAVO');
+    await expect(page.locator('[data-reorder="nav"][data-index="1"]')).toBeFocused();
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect(script).toHaveValue(/^INT\. ALPHA - DAY[\s\S]*INT\. BRAVO - DAY[\s\S]*INT\. CHARLIE - DAY/);
+  });
+});

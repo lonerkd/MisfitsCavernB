@@ -1,0 +1,192 @@
+/**
+ * Several carets and selections at once in the script (wishlist 4.7): type, delete and move in many places together,
+ * select the next copy of a word, add a caret on the line above or below, or select a block (the same columns across
+ * lines). Pure: the editor holds the ranges and feeds keys through `applyKey`; it never reaches the DOM.
+ *
+ * A range is { anchor, head } in text offsets; the head is where its caret is. Ranges never overlap: after every change
+ * they are sorted and touching ones are merged (`normalize`).
+ */
+
+export interface Range { anchor: number; head: number }
+
+const lo = (r: Range) => Math.min(r.anchor, r.head);
+const hi = (r: Range) => Math.max(r.anchor, r.head);
+const caret = (at: number): Range => ({ anchor: at, head: at });
+
+/** Sorted, clamped to the text, with overlapping or touching selections merged (two carets at one spot become one). */
+export function normalize(text: string, ranges: Range[]): Range[] {
+  const n = text.length;
+  const clamped = ranges.map((r) => ({ anchor: Math.max(0, Math.min(n, r.anchor)), head: Math.max(0, Math.min(n, r.head)) }));
+  clamped.sort((a, b) => lo(a) - lo(b) || hi(a) - hi(b));
+  const out: Range[] = [];
+  for (const r of clamped) {
+    const last = out[out.length - 1];
+    if (last && (lo(r) < hi(last) || (lo(r) === hi(last) && (lo(r) === hi(r) || lo(last) === hi(last))) || (lo(r) === lo(last) && hi(r) === hi(last)))) {
+      const start = Math.min(lo(last), lo(r));
+      const end = Math.max(hi(last), hi(r));
+      const forward = last.head >= last.anchor;
+      out[out.length - 1] = forward ? { anchor: start, head: end } : { anchor: end, head: start };
+    } else out.push(r);
+  }
+  return out;
+}
+
+/** Where each line starts. */
+function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1);
+  return starts;
+}
+
+function lineOf(starts: number[], at: number): number {
+  let a = 0;
+  let b = starts.length - 1;
+  while (a < b) {
+    const m = (a + b + 1) >> 1;
+    if (starts[m] <= at) a = m; else b = m - 1;
+  }
+  return a;
+}
+
+const lineEnd = (text: string, starts: number[], line: number) => (line + 1 < starts.length ? starts[line + 1] - 1 : text.length);
+
+/** Replace each range's text with what `edit` returns for it, all at once; each caret lands after its new text. */
+function replaceEach(text: string, ranges: Range[], edit: (r: Range, text: string) => { from: number; to: number; insert: string }): { text: string; ranges: Range[] } {
+  const sorted = normalize(text, ranges);
+  const edits = sorted.map((r) => edit(r, text));
+  let out = '';
+  let cursor = 0;
+  let shift = 0;
+  const next: Range[] = [];
+  for (const e of edits) {
+    const from = Math.max(e.from, cursor);
+    out += text.slice(cursor, from) + e.insert;
+    shift += e.insert.length - (e.to - from);
+    cursor = Math.max(cursor, e.to);
+    next.push(caret(e.to + shift));
+  }
+  out += text.slice(cursor);
+  return { text: out, ranges: normalize(out, next) };
+}
+
+export function insertAt(text: string, ranges: Range[], insert: string) {
+  return replaceEach(text, ranges, (r) => ({ from: lo(r), to: hi(r), insert }));
+}
+
+export function deleteBackward(text: string, ranges: Range[]) {
+  return replaceEach(text, ranges, (r) => (lo(r) !== hi(r) ? { from: lo(r), to: hi(r), insert: '' } : { from: Math.max(0, r.head - 1), to: r.head, insert: '' }));
+}
+
+export function deleteForward(text: string, ranges: Range[]) {
+  return replaceEach(text, ranges, (r, t) => (lo(r) !== hi(r) ? { from: lo(r), to: hi(r), insert: '' } : { from: r.head, to: Math.min(t.length, r.head + 1), insert: '' }));
+}
+
+export type Move = 'left' | 'right' | 'up' | 'down' | 'home' | 'end';
+
+/** Move every caret; with `extend`, each selection grows from its anchor instead. */
+export function move(text: string, ranges: Range[], dir: Move, extend = false): Range[] {
+  const starts = lineStarts(text);
+  return normalize(text, ranges.map((r) => {
+    let head = r.head;
+    // A plain left or right on a selection collapses it to that side, as a text box does.
+    if (!extend && lo(r) !== hi(r) && (dir === 'left' || dir === 'right')) return caret(dir === 'left' ? lo(r) : hi(r));
+    const line = lineOf(starts, head);
+    const col = head - starts[line];
+    if (dir === 'left') head = Math.max(0, head - 1);
+    else if (dir === 'right') head = Math.min(text.length, head + 1);
+    else if (dir === 'home') head = starts[line];
+    else if (dir === 'end') head = lineEnd(text, starts, line);
+    else {
+      const to = dir === 'up' ? line - 1 : line + 1;
+      if (to < 0) head = 0;
+      else if (to >= starts.length) head = text.length;
+      else head = Math.min(starts[to] + col, lineEnd(text, starts, to));
+    }
+    return extend ? { anchor: r.anchor, head } : caret(head);
+  }));
+}
+
+/** A caret on the line above or below the outermost one, at the same column (clamped to that line). */
+export function addCaretVertical(text: string, ranges: Range[], dir: 'up' | 'down'): Range[] {
+  if (!ranges.length) return ranges;
+  const starts = lineStarts(text);
+  const sorted = normalize(text, ranges);
+  const edge = dir === 'down' ? sorted[sorted.length - 1] : sorted[0];
+  const line = lineOf(starts, edge.head);
+  const to = dir === 'down' ? line + 1 : line - 1;
+  if (to < 0 || to >= starts.length) return sorted;
+  const col = edge.head - starts[line];
+  return normalize(text, [...sorted, caret(Math.min(starts[to] + col, lineEnd(text, starts, to)))]);
+}
+
+const WORD = /[\p{L}\p{N}'_-]/u;
+
+/** The word around a position, or null between words. */
+export function wordAt(text: string, at: number): Range | null {
+  let a = at;
+  let b = at;
+  while (a > 0 && WORD.test(text[a - 1])) a--;
+  while (b < text.length && WORD.test(text[b])) b++;
+  return a === b ? null : { anchor: a, head: b };
+}
+
+/**
+ * Select the next copy (Ctrl/⌘ D): a bare caret first selects its word; then each press adds the next place the same
+ * text appears after the last selection, wrapping to the top, skipping what is already selected. Case-sensitive, so a
+ * character's cue (MAYA) and her name in action (Maya) are told apart.
+ */
+export function selectNext(text: string, ranges: Range[]): Range[] {
+  const sorted = normalize(text, ranges);
+  if (!sorted.length) return sorted;
+  const last = ranges[ranges.length - 1];
+  if (lo(last) === hi(last)) {
+    const w = wordAt(text, last.head);
+    if (!w) return sorted;
+    return normalize(text, [...ranges.slice(0, -1), w]);
+  }
+  const needle = text.slice(lo(last), hi(last));
+  const taken = new Set(sorted.map((r) => lo(r)));
+  let from = hi(last);
+  for (let tries = 0; tries < 2; tries++) {
+    let at = text.indexOf(needle, from);
+    while (at !== -1 && taken.has(at)) at = text.indexOf(needle, at + 1);
+    if (at !== -1) return normalize(text, [...sorted, { anchor: at, head: at + needle.length }]);
+    from = 0;
+  }
+  return sorted;
+}
+
+/** A block: the same columns on every line from the anchor's to the head's (each clamped to its line's length). */
+export function blockSelect(text: string, anchor: number, head: number): Range[] {
+  const starts = lineStarts(text);
+  const la = lineOf(starts, anchor);
+  const lh = lineOf(starts, head);
+  const ca = anchor - starts[la];
+  const ch = head - starts[lh];
+  const out: Range[] = [];
+  const step = lh >= la ? 1 : -1;
+  for (let l = la; ; l += step) {
+    const end = lineEnd(text, starts, l);
+    out.push({ anchor: Math.min(starts[l] + ca, end), head: Math.min(starts[l] + ch, end) });
+    if (l === lh) break;
+  }
+  return normalize(text, out);
+}
+
+export interface KeyLike { key: string; shiftKey?: boolean; altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }
+
+/**
+ * One key for every caret. Returns the new text and ranges, or null when the key is not one this handles (the editor
+ * then leaves it to the browser, or ends multi-caret mode first). Escape is the editor's: it drops the extra carets.
+ */
+export function applyKey(text: string, ranges: Range[], e: KeyLike): { text: string; ranges: Range[] } | null {
+  const mod = e.ctrlKey || e.metaKey;
+  if (e.key === 'Backspace' && !mod && !e.altKey) return deleteBackward(text, ranges);
+  if (e.key === 'Delete' && !mod && !e.altKey) return deleteForward(text, ranges);
+  if (e.key === 'Enter' && !mod && !e.altKey) return insertAt(text, ranges, '\n');
+  if (e.key === 'Tab') return null;
+  const dirs: Record<string, Move> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Home: 'home', End: 'end' };
+  if (dirs[e.key] && !mod && !e.altKey) return { text, ranges: move(text, ranges, dirs[e.key], !!e.shiftKey) };
+  if (e.key.length === 1 && !mod && !e.altKey) return insertAt(text, ranges, e.key);
+  return null;
+}

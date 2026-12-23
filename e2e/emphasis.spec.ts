@@ -1,0 +1,72 @@
+import { randomUUID } from 'node:crypto';
+import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Fountain emphasis while writing: *italic*, **bold**, _underline_ show
+// styled in the editor (markers dimmed), every character stays where the
+// textarea puts it (so the caret doesn't drift), and the saved text and the
+// Fountain export keep the markers. Opt-in: E2E_LOCAL_STACK=1.
+const PASSWORD = randomUUID();
+const TAG = Date.now().toString(36);
+
+test.describe('Emphasis in the editor (local Supabase)', () => {
+  test.skip(!stackEnabled, stackSkipReason);
+
+  let admin: SupabaseClient;
+  const me = { id: '', email: `em.${TAG}@journey.test` };
+  let scriptId = '';
+
+  test.beforeAll(async ({ stack }) => {
+    admin = stack.admin;
+    me.id = (await stack.createUser({ email: me.email, password: PASSWORD, username: `em${TAG}` })).id;
+    scriptId = (await admin.from('scripts').insert({ title: `Emphasis ${TAG}`, content: 'INT. HARBOUR - NIGHT\n\n', created_by: me.id, last_edited_by: me.id }).select('id').single()).data!.id;
+  });
+  test.afterAll(async () => {
+    if (!admin) return;
+    await admin.from('scripts').delete().eq('id', scriptId);
+  });
+
+  test('typed emphasis is drawn styled, aligned, and saved with its markers', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInAs(page, { email: me.email, password: PASSWORD });
+
+    await page.goto(`/editor?view=write&script=${scriptId}`);
+    const ta = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(ta).toHaveValue(/HARBOUR/, { timeout: 20_000 });
+    await ta.click();
+    await page.keyboard.press('Control+End');
+    const line = 'She is *very* late, **not** sorry, _never_ again.';
+    await page.keyboard.type(line);
+
+    const overlay = page.locator('[data-emphasis]');
+    await expect(page.locator('[data-emphasis="italic"]')).toHaveText('very');
+    await expect(page.locator('[data-emphasis="bold"]')).toHaveText('not');
+    await expect(page.locator('[data-emphasis="underline"]')).toHaveText('never');
+    expect(await overlay.evaluateAll((els) => els.filter((e) => e.getAttribute('data-emphasis') === 'marker').map((e) => e.textContent).join(''))).toBe('******__');
+    const looks = await page.locator('[data-emphasis="italic"]').evaluate((e) => getComputedStyle(e).fontStyle);
+    expect(looks).toBe('italic');
+    expect(await page.locator('[data-emphasis="bold"]').evaluate((e) => getComputedStyle(e).fontWeight)).toBe('700');
+
+    // Aligned: the styled line is exactly as wide as the same text set plain
+    // in the textarea's font — so each letter sits under its caret position.
+    const widths = await page.locator('[data-emphasis="italic"]').evaluate((span, text) => {
+      const lineEl = span.closest('[data-emphasis-line]')!.parentElement!;
+      const probe = document.createElement('span');
+      const cs = getComputedStyle(document.querySelector('textarea[aria-label="Script"]')!);
+      Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: getComputedStyle(lineEl).fontWeight, letterSpacing: cs.letterSpacing });
+      probe.textContent = text;
+      document.body.appendChild(probe);
+      const plain = probe.getBoundingClientRect().width;
+      probe.remove();
+      // The drawn text of the line (margin-note controls sit outside it).
+      const r = document.createRange();
+      r.selectNodeContents(lineEl.querySelector('[data-emphasis-line]')!);
+      return { styled: r.getBoundingClientRect().width, plain };
+    }, line);
+    expect(Math.abs(widths.styled - widths.plain)).toBeLessThan(1);
+
+    // Saved with its markers (the source is Fountain).
+    await expect.poll(async () => (await admin.from('scripts').select('content').eq('id', scriptId).single()).data?.content, { timeout: 20_000 })
+      .toContain(line);
+  });
+});

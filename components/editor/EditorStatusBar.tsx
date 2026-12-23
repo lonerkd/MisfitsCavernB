@@ -1,0 +1,72 @@
+import React from 'react';
+import { SyncStatusChip } from '@/components/editor/SyncStatusChip';
+import type { useScriptSync } from '@/lib/scriptos/sync';
+import type { useSprint } from '@/components/editor/WritingLoop';
+
+// The editor's status bar: counts, collaborators and sync. The title and
+// draft state moved to the header identity block (Dec 12) — one home each.
+export function EditorStatusBar({ sprint, pageEst, sceneCount, wordCount, collaborators, isSyncing, hidden }: {
+  sprint: Pick<ReturnType<typeof useSprint>, 'active' | 'running' | 'left' | 'words'>;
+  pageEst: number;
+  sceneCount: number;
+  wordCount: number;
+  collaborators: ReturnType<typeof useScriptSync>['collaborators'];
+  isSyncing: boolean;
+  hidden: boolean;
+}) {
+  return (
+    <div data-testid="editor-status" style={{
+      height: 26,
+      overflow: 'hidden',
+      background: 'var(--surface)',
+      backdropFilter: 'var(--blur-md)',
+      borderTop: '1px solid rgba(var(--ink-rgb), 0.04)',
+      display: hidden ? 'none' : 'flex', alignItems: 'center', justifyContent: 'space-between',
+      padding: '0 clamp(12px, 4vw, 20px)',
+      paddingBottom: 'env(safe-area-inset-bottom)', boxSizing: 'content-box',
+      fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
+      color: 'var(--fg-dim)',
+      zIndex: 50, flexShrink: 0,
+    }}>
+      {/* Counts and sync only: the title and draft state live in the header identity block (Dec 12). */}
+      <div style={{ display: 'flex', gap: 'clamp(8px, 3vw, 20px)', alignItems: 'center', minWidth: 0, flex: 1, whiteSpace: 'nowrap' }}>
+        {(sprint.active || sprint.running) && (
+          <span style={{ color: 'var(--violet)', letterSpacing: 'var(--caps-track)' }}>
+            ◉ {Math.floor(sprint.left / 60).toString().padStart(2, '0')}:{(sprint.left % 60).toString().padStart(2, '0')} · {sprint.words}w
+          </span>
+        )}
+      </div>
+
+      <div style={{ display: 'flex', gap: 'clamp(8px, 3vw, 20px)', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap', marginLeft: 12 }}>
+        <span>{pageEst} pg</span>
+        <span className="mc-hide-phone">{sceneCount} sc</span>
+        <span>{wordCount.toLocaleString()} wds</span>
+        {collaborators.length > 0 && (
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }} title={collaborators.map(c => `${c.username}${c.line ? ` · line ${c.line}` : ''}`).join('\n')}>
+            <span style={{ display: 'flex' }}>
+              {collaborators.slice(0, 4).map((c, i) => (
+                <span key={c.userId} style={{ width: 16, height: 16, borderRadius: '50%', background: c.color, color: 'var(--on-accent)', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid var(--bg)', marginLeft: i === 0 ? 0 : -5, textTransform: 'var(--caps)' }}>
+                  {c.username.charAt(0)}
+                </span>
+              ))}
+            </span>
+            <span style={{ color: 'var(--fg-muted)', fontSize: 11 }}>{collaborators.length} editing</span>
+          </span>
+        )}
+        <SyncStatusChip />
+        <span style={{
+          display: 'flex', alignItems: 'center', gap: 4,
+          color: isSyncing ? 'var(--violet)' : 'var(--ok)',
+        }}>
+          <span style={{
+            width: 5, height: 5, borderRadius: '50%',
+            background: isSyncing ? 'var(--violet)' : 'var(--ok)',
+            animation: isSyncing ? 'pulse 1.5s ease-in-out infinite' : 'none',
+            display: 'inline-block',
+          }} />
+          {isSyncing ? 'Syncing' : 'Synced'}
+        </span>
+      </div>
+    </div>
+  );
+}

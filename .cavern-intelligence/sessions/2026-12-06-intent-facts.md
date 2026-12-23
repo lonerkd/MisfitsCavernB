@@ -1,0 +1,5 @@
+# 2026-12-06: intent facts (Project OS slice 3, first step)
+
+The rule language can now read the brief: `answered` (a question has an answer), `chose` (a choice or multi-choice answer includes one of these option ids) and `atleast` (a number answer is at least a value), each by question key. `evaluate(c, signals, answers)` takes the answers as an optional third argument (left out, every question reads as unanswered, so every existing rule is unchanged); `answersOf` names the questions a condition reads and `explainAnswers` what they said, for "why this?". The checker refuses malformed keys and, when given the catalogue, unknown ones. The Admin › Path condition editor shows these as JSON for now (its pickers cover the fact operators). Design: https://claude.ai/artifact/3iSAn2L9s9Em8krCWxRYth. Not done: nothing passes answers to the milestone and Guide evaluators yet (step 2), and no shipped rule reads one.
+
+Also: the backlog had two items numbered 3.63; the alignment leftovers are now 3.64 (older session notes still call them 3.63).

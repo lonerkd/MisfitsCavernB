@@ -1,0 +1,85 @@
+/* Split screen: a bar, two panes and a divider, filling the viewport. */
+
+.page { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); z-index: 1; }
+
+/* Slim bar, clearance from the inset: 48 px of bar under the Dynamic Island/notch, side insets in landscape. */
+.bar { flex-shrink: 0; min-height: calc(48px + var(--mc-safe-top)); box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: var(--mc-safe-top) max(14px, var(--mc-safe-right)) 0 max(14px, var(--mc-safe-left)); border-bottom: 1px solid rgba(var(--fg-rgb), 0.08); background: var(--surface);
+  backdrop-filter: var(--frost, none);
+  -webkit-backdrop-filter: var(--frost, none);
+}
+.brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
+.tools { display: flex; gap: 4px; flex-wrap: wrap; }
+.tool {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid transparent; background: none; color: var(--fg-muted); font-family: var(--mono); font-size: 11px;
+}
+.tool:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.05); }
+.tool:focus-visible, .pick:focus-visible, .icon:focus-visible, .menuItem:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool:disabled { opacity: 0.4; cursor: default; }
+.toolOn { color: var(--fg); border-color: rgba(52, 199, 123, 0.4); background: rgba(52, 199, 123, 0.08); }
+@media (max-width: 560px) { .tool span { display: none; } .brand { font-size: 0; gap: 0; } }
+
+.panes { flex: 1; min-height: 0; display: grid; }
+.row { grid-template-rows: 1fr; }
+.column { grid-template-columns: 1fr; }
+.dragging { user-select: none; }
+.dragging .frame { pointer-events: none; }
+
+.page .pane { padding: 0; } /* undo the marketing `section { padding }` in globals.css */
+.pane { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); transition: box-shadow var(--dur-slow); }
+.pulse { box-shadow: inset 0 0 0 2px rgba(52, 199, 123, 0.55); }
+.frame { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: var(--bg); }
+
+.divider { position: relative; display: flex; align-items: center; justify-content: center; background: rgba(var(--fg-rgb), 0.04); cursor: col-resize; touch-action: none; }
+.column .divider { cursor: row-resize; }
+.divider:hover, .divider:focus-visible, .dragging .divider { background: rgba(var(--accent-rgb), 0.25); outline: none; }
+.grip { width: 3px; height: 36px; border-radius: 4px; background: rgba(var(--fg-rgb), 0.3); }
+.column .grip { width: 36px; height: 3px; }
+
+.paneBar { flex-shrink: 0; min-height: 36px; display: flex; align-items: center; gap: 6px; padding: 0 max(8px, var(--mc-safe-right)) 0 max(8px, var(--mc-safe-left)); border-bottom: 1px solid rgba(var(--fg-rgb), 0.06); background: var(--surface);
+  backdrop-filter: var(--frost, none);
+  -webkit-backdrop-filter: var(--frost, none);
+}
+.pickWrap { position: relative; }
+.pick { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 8px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
+.where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
+.icon { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: none; color: var(--fg-muted); cursor: pointer; }
+.icon:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.06); }
+
+.menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: min(360px, 86vw); padding: 10px; display: flex; flex-direction: column; gap: 10px; border-radius: 14px; border: 1px solid rgba(var(--fg-rgb), 0.14); background: var(--surface); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  backdrop-filter: var(--frost, none);
+  -webkit-backdrop-filter: var(--frost, none);
+}
+.menuGroup { display: flex; flex-direction: column; gap: 5px; }
+.menuHead { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); }
+.menuItems { display: flex; flex-wrap: wrap; gap: 5px; }
+.menuItem { min-height: 28px; padding: 0 10px; border-radius: 99px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
+.menuItem:hover { border-color: rgba(var(--fg-rgb), 0.3); }
+.menuItemOn { border-color: rgba(var(--accent-rgb), 0.6); background: rgba(var(--accent-rgb), 0.14); }
+
+/* ── The phone form ──────────────────────────────────────────────────────
+   One pane at a time at full width and height; the other stays mounted
+   (its state and the linked relay survive) but off screen. The island and
+   the thumb switcher sit in flow under the pane, so nothing overlays the
+   pane's own controls. The page ends where the visible area ends (--vvh,
+   published by PhoneKeyboard), so the keyboard rise lifts the switcher
+   with it instead of burying it, and while typing the frame's top bar and
+   island step aside — the pane keeps every pixel the keyboard leaves. */
+.phone { height: var(--vvh, 100dvh); }
+.phone .bar { min-height: calc(44px + var(--mc-safe-top)); }
+.phone .brand { font-size: 11px; gap: 8px; }
+.phone .panes { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.phone .paneHidden { display: none; }
+.phone .paneBar { min-height: var(--mc-touch); }
+.phone .pick { min-height: 36px; }
+.phone .icon { width: var(--mc-touch); height: var(--mc-touch); }
+.phone .menu { width: min(360px, calc(100vw - 16px - var(--mc-safe-left) - var(--mc-safe-right))); max-height: calc(var(--vvh, 100dvh) - 140px); overflow-y: auto; }
+.phone .menuItem { min-height: 36px; }
+.phoneFoot { flex-shrink: 0; display: flex; flex-direction: column; }
+.phone.typing .bar, .phone.typing .phoneFoot > *:first-child { display: none; }
+/* Landscape: height is the scarce axis — the top bar slims to the safe inset
+   plus one row, and the pane keeps the rest. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .phone .bar { min-height: calc(40px + var(--mc-safe-top)); }
+  .phone .paneBar { min-height: 40px; }
+}

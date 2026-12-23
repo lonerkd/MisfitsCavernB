@@ -1,0 +1,186 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { Pencil, Plus, Users } from 'lucide-react';
+import { SearchField } from '@/components/ui/SearchField';
+import { useToast } from '@/components/ui/Toast';
+import { studio, useCharacterMedia, useSignedUrls, mediaSrc, characterMediaKey, type Media } from '@/lib/studio';
+import { useStudio } from './StudioContext';
+import { StageHint } from '@/components/progress/StageHint';
+import { useRecordFind } from './toolFind';
+import { useScriptCharacters, type ScriptCharacter } from './production/useScriptCharacters';
+import { weightsByName } from '@/lib/characters/weight';
+import { MediaThumbVisual } from './media/MediaThumb';
+import { MediaPicker } from './media/MediaPicker';
+import { MediaDetail } from './media/MediaDetail';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { cx } from './ui';
+import { CharacterCardDetail, useCharacterDepth } from '@/components/characters/CharacterCardDetail';
+import { useCanShape } from '@/lib/brief';
+import { CharacterCompare } from '@/components/characters/CharacterCompare';
+import { checkCharacters, warningsFor } from '@/lib/scriptos/character-checks';
+import s from './studio.module.css';
+import { SkeletonList } from '@/components/ui/Skeleton';
+
+const CharacterInsights = dynamic(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { ssr: false, loading: () => <p className={s.hint}>Loading what the script says…</p> });
+
+type Draft = { full_name: string; age: string; arc: string; description: string };
+
+/** Character bible for the selected script, with a look-board per character. */
+export function CharacterBible() {
+  const { project, userId, scriptId, scriptFormat, media, mediaById, isOwner, scenes, sceneLines } = useStudio();
+  // Cards, arcs and relationships take can_shape_project in the database: others read them without controls that would be refused.
+  const canShape = useCanShape(project.id, isOwner);
+  const { toast } = useToast();
+  const { chars, status, ensureRow, save, reading } = useScriptCharacters(scriptId, userId, scriptFormat);
+  // Character weight (D-4): each card opens with what the script proves
+  // about its character — speaking scenes, lines, and their span.
+  const weightByName = useMemo(
+    () => weightsByName(scenes.rows.map((row) => ({ sceneNumber: row.scene_number, lines: sceneLines.get(row.id) ?? [] }))),
+    [scenes.rows, sceneLines],
+  );
+  const looks = useCharacterMedia(project.id);
+  const depth = useCharacterDepth(project.id);
+  const checks = useMemo(() => checkCharacters(reading.lines, reading.scenes, { rejectedNames: reading.rejectedNames }), [reading]);
+  const { shown: shownChars } = useRecordFind(useMemo(() => chars.map((c) => ({ name: c.name, full_name: c.row?.full_name ?? '', age: c.row?.age ?? '', arc: c.row?.arc ?? '', description: c.row?.description ?? '' })), [chars]));
+  const shownNames = new Set(shownChars.map((c) => c.name));
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [pickFor, setPickFor] = useState<ScriptCharacter | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  // A long cast (77 on the owner's series) is jumped to, not scrolled through:
+  // one filter over name, full name, age, arc and description. It narrows the
+  // cards only — compare/insights below still read the whole cast.
+  const [jump, setJump] = useState('');
+  const jumpQ = jump.trim().toLowerCase();
+  const visible = chars.filter((c) => shownNames.has(c.name) && (!jumpQ || [c.name, c.row?.full_name, c.row?.age, c.row?.arc, c.row?.description].some((v) => v?.toLowerCase().includes(jumpQ))));
+
+  const looksByChar = useMemo(() => {
+    const m = new Map<string, Media[]>();
+    for (const l of looks.rows) {
+      const item = mediaById.get(l.media_id);
+      if (item) m.set(l.character_id, [...(m.get(l.character_id) ?? []), item]);
+    }
+    return m;
+  }, [looks.rows, mediaById]);
+  const signed = useSignedUrls(looks.rows.map((l) => mediaById.get(l.media_id)?.storage_path));
+
+  const startEdit = (c: ScriptCharacter) => {
+    setEditing(c.name);
+    setDraft({ full_name: c.row?.full_name ?? '', age: c.row?.age ?? '', arc: c.row?.arc ?? '', description: c.row?.description ?? '' });
+  };
+
+  const commit = async (c: ScriptCharacter) => {
+    if (!draft) return;
+    try {
+      await save(c, { full_name: draft.full_name || null, age: draft.age || null, arc: draft.arc || null, description: draft.description || null });
+      toast('Character saved', 'success');
+      setEditing(null);
+      setDraft(null);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not save', 'error');
+    }
+  };
+
+  const unlink = async (characterId: string, mediaId: string) => {
+    const origin = undoOrigin();
+    const was = looks.rows.find((l) => l.character_id === characterId && l.media_id === mediaId);
+    try {
+      await studio.unlinkCharacterMedia(characterId, mediaId);
+      looks.removeLocal(characterMediaKey({ character_id: characterId, media_id: mediaId }));
+      pushUndo('Took a look off a character', async () => {
+        await studio.linkCharacterMedia(project.id, userId, characterId, mediaId, was?.position);
+        await looks.reload();
+      }, origin, undefined, async () => {
+        await studio.unlinkCharacterMedia(characterId, mediaId);
+        looks.removeLocal(characterMediaKey({ character_id: characterId, media_id: mediaId }));
+      });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not unlink', 'error');
+    }
+  };
+
+  return (
+    <div className={s.panel}>
+      <div className={s.panelTitle}><Users size={14} /> Character bible · {chars.length} <span className={s.dim} style={{ letterSpacing: 'var(--caps-track)', textTransform: 'none' }}>from the screenplay</span></div>
+      {status === 'ready' && chars.length > 8 && (
+        <div className={s.row} style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+          <SearchField value={jump} onChange={setJump} label="Find a character" placeholder="Jump to a character…" style={{ flex: '1 1 220px', maxWidth: 360 }} />
+          <span className={s.hint} role="status">{visible.length} of {chars.length}</span>
+        </div>
+      )}
+      {status === 'ready' && chars.length > 0 && visible.length === 0 && <p className={s.hint}>No character matches “{jump.trim()}”.</p>}
+      {status === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
+      {status === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
+      {status === 'ready' && chars.length === 0 && <><p className={s.hint}>Characters appear here once they speak in the screenplay.</p><StageHint surface="characters" /></>}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 }}>
+        {visible.map((c) => {
+          const isEditing = editing === c.name && draft;
+          const charLooks = c.row ? looksByChar.get(c.row.id) ?? [] : [];
+          return (
+            <div key={c.name} style={{ background: 'var(--sunken)', border: `1px solid ${c.color}33`, borderLeft: `3px solid ${c.color}`, borderRadius: 8, padding: 14 }}>
+              <div className={s.row} style={{ justifyContent: 'space-between' }}>
+                <span style={{ fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em', color: c.color }}>{c.name}</span>
+                {!isEditing && <button type="button" className={s.iconBtn} onClick={() => startEdit(c)} aria-label={`Edit ${c.name}`}><Pencil size={12} /></button>}
+              </div>
+              {isEditing && draft ? (
+                <div className={s.stack} style={{ gap: 6, marginTop: 8 }}>
+                  {(['full_name', 'age', 'arc'] as const).map((k) => (
+                    <input key={k} className={s.input} style={{ padding: '6px 8px', fontSize: 11 }} aria-label={k.replace('_', ' ')} placeholder={{ full_name: 'Full name', age: 'Age', arc: 'Arc' }[k]} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} />
+                  ))}
+                  <textarea className={s.textarea} style={{ fontSize: 11 }} aria-label="Description" placeholder="Description" rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+                  <div className={s.row}>
+                    <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void commit(c)}>Save</button>
+                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => { setEditing(null); setDraft(null); }}>Cancel</button>
+                  </div>
+                </div>
+              ) : (
+                <div className={s.mono} style={{ marginTop: 6, fontSize: 11, color: 'var(--fg-muted)', lineHeight: 1.7 }}>
+                  {c.row?.full_name && <div><span className={s.dim}>Name:</span> {c.row.full_name}</div>}
+                  {c.row?.age && <div><span className={s.dim}>Age:</span> {c.row.age}</div>}
+                  {c.row?.arc && <div><span className={s.dim}>Arc:</span> {c.row.arc}</div>}
+                  {c.row?.description && <div style={{ marginTop: 4, color: 'var(--fg)' }}>{c.row.description}</div>}
+                  {!c.row?.full_name && !c.row?.age && !c.row?.arc && !c.row?.description && <div className={s.dim}>No bio yet.</div>}
+                </div>
+              )}
+              {warningsFor(checks, c.name).length > 0 && <div data-testid="card-warnings" style={{ marginTop: 6, fontSize: 11, color: 'var(--warn)' }}>{warningsFor(checks, c.name).map((w) => <div key={w.id}>{w.message}</div>)}</div>}
+              <div className={s.refs} style={{ marginTop: 10 }}>
+                {charLooks.map((m) => (
+                  <div key={m.id} className={s.ref} style={{ width: 64 }}>
+                    <button type="button" className={s.refOpen} onClick={() => setOpenId(m.id)} aria-label={`Open ${m.title || 'look'}`}>
+                      <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
+                    </button>
+                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id)} aria-label={`Unlink ${m.title || 'look'}`}><span aria-hidden>×</span></button>
+                  </div>
+                ))}
+                <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>
+              </div>
+              <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} weight={weightByName.get(c.name.toUpperCase()) ?? null} />
+            </div>
+          );
+        })}
+      </div>
+
+      {status === 'ready' && chars.length > 1 && <CharacterCompare chars={chars} reading={reading} depth={depth} />}
+      {status === 'ready' && chars.length > 0 && <CharacterInsights chars={chars} reading={reading} depth={depth} />}
+
+      {pickFor && (
+        <MediaPicker
+          title={`Looks for ${pickFor.name}`}
+          projectId={project.id}
+          userId={userId}
+          media={media}
+          excludeIds={new Set(pickFor.row ? (looksByChar.get(pickFor.row.id) ?? []).map((m) => m.id) : [])}
+          onPick={async (ids) => {
+            const row = await ensureRow(pickFor);
+            for (const id of ids) await studio.linkCharacterMedia(project.id, userId, row.id, id);
+            await looks.reload();
+          }}
+          onClose={() => setPickFor(null)}
+        />
+      )}
+      {openId && <MediaDetail mediaId={openId} onClose={() => setOpenId(null)} />}
+    </div>
+  );
+}

@@ -1,0 +1,93 @@
+import { randomUUID } from 'node:crypto';
+import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+import { chooseProject } from './support/project';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+// Role model, step 6 in a real browser against a local stack: the owner previews the project as a specific role (a craft at an
+// access level) and every screen that follows a person's capabilities shows what that role sees: its own suite of tools first,
+// the screens it may and may not open, and what its job still lacks. Opt-in: E2E_LOCAL_STACK=1.
+const PASSWORD = randomUUID();
+const TAG = Date.now().toString(36);
+
+test.describe('View as a role (local Supabase)', () => {
+  test.skip(!stackEnabled, stackSkipReason);
+
+  let admin: SupabaseClient;
+  const owner = { id: '', email: `viewasr.${TAG}@journey.test` };
+  let projectId = '';
+
+  test.beforeAll(async ({ stack }) => {
+    admin = stack.admin;
+    owner.id = (await stack.createUser({ email: owner.email, password: PASSWORD, username: `viewasr${TAG}` })).id;
+    projectId = (await admin.from('projects').insert({ title: `Preview ${TAG}`, creator_id: owner.id, status: 'pre-production' }).select('id').single()).data!.id;
+    await admin.from('budget_items').insert({ project_id: projectId, category: `Camera ${TAG}`, amount: 1000 });
+  });
+
+  test.afterAll(async () => {
+    if (!admin) return;
+    await admin.from('budget_items').delete().eq('project_id', projectId);
+    await admin.from('projects').delete().eq('id', projectId);
+  });
+
+  test('preview as an accountant, a casting director and a gaffer', async ({ page }) => {
+    test.setTimeout(150_000);
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+
+    // Choose the role on the project page, where the switch lives.
+    await page.goto(`/projects/${projectId}`);
+    const group = page.getByRole('group', { name: 'View this project as' });
+    await group.waitFor({ timeout: 30_000 });
+    await group.getByRole('button', { name: 'Crew', exact: true }).click(); // Me · Crew · Outsider are pressed buttons (ViewAs.tsx)
+    const pickRole = async (search: string, name: string) => {
+      await group.getByRole('button', { name: /^Preview as craft/ }).click();
+      await page.getByPlaceholder(/Search — e\.g\./).fill(search);
+      await page.getByRole('button', { name, exact: true }).click();
+    };
+    const openMoney = async () => {
+      await page.goto('/studio?tab=production&view=money');
+      await chooseProject(page, projectId);
+    };
+
+    // An accountant: runs the budget, so the whole budget screen, and a suite of money tools first.
+    await pickRole('production accountant', 'Production accountant');
+    await expect(page.getByRole('status').filter({ hasText: 'Previewing as Production accountant' })).toContainText('run the budget');
+    await openMoney();
+    await expect(page.locator('#money-spend')).toBeVisible({ timeout: 30_000 });
+    const mine = page.getByRole('tablist', { name: 'Your tools' });
+    await expect(mine.getByRole('tab')).toHaveText(['Money', 'Purchase orders', 'Paperwork', 'Insurance claims']);
+    await expect(page.getByRole('note', { name: /still lacks/ })).toContainText('No invoices, and nothing reads or writes Movie Magic Budgeting files');
+
+    // The suite is a lens, not a wall: every other tool is still there.
+    await page.getByRole('button', { name: /^All tools/ }).click();
+    await expect(page.getByRole('tab', { name: /Schedule/ }).first()).toBeVisible();
+
+    // A casting director: no budget, so the screen says so and offers the ask; their own suite has casting, not money.
+    await page.goto(`/projects/${projectId}`);
+    await group.getByRole('button', { name: /^Preview as craft/ }).waitFor();
+    await pickRole('casting director', 'Casting director');
+    await openMoney();
+    await expect(page.getByText('The budget is held by the people who run the money')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(`Camera ${TAG}`)).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'Your tools' }).getByRole('tab', { name: 'Money' })).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'Your tools' }).getByRole('tab', { name: 'Crew' })).toBeVisible();
+
+    // A gaffer: sees the budget to read (their own spend), runs none of it; their suite is gear, schedule, safety, shots.
+    await page.goto(`/projects/${projectId}`);
+    await group.getByRole('button', { name: /^Preview as craft/ }).waitFor();
+    await pickRole('gaffer', 'Gaffer');
+    await openMoney();
+    await expect(page.getByText(`Camera ${TAG}`).first()).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('#money-spend')).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'Your tools' }).getByRole('tab')).toContainText(['Gear', 'Schedule', 'Safety', 'Shot list', 'Location scouts']);
+
+    // Back to me, from the project page where the switch lives: the real view has no preview
+    // banner and no role row (the owner has no craft on their own project).
+    await page.goto(`/projects/${projectId}`);
+    await page.getByRole('button', { name: 'Back to me' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Previewing as' })).toHaveCount(0);
+    await expect(page.getByRole('tablist', { name: 'Your tools' })).toHaveCount(0);
+    // Money lives in the Studio: back there as myself, the spend section is mine again.
+    await openMoney();
+    await expect(page.locator('#money-spend')).toBeVisible({ timeout: 30_000 });
+  });
+});
