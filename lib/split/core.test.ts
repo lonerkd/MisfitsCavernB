@@ -188,12 +188,19 @@ describe('surfaceOf — edge cases', () => {
     expect(surfaceOf('/studio?tab=library')?.id).toBe('library');
     expect(surfaceOf('/soundtrack?tab=scenes')).toBeNull(); // the old route redirects; it is no surface
   });
-  it('prefers the most specific surface; a bare production tab is Production, an old story link the Story tab', () => {
+  it('prefers the most specific surface; a bare production tab is Prep, an old story link the Story tab', () => {
     expect(surfaceOf('/studio?tab=production&view=onset')?.id).toBe('onset');
     expect(surfaceOf('/studio?tab=production&view=story')?.id).toBe('story');
     expect(surfaceOf('/studio?tab=production&view=world')?.id).toBe('story');
     expect(surfaceOf('/studio?tab=production&view=')?.id).toBe('production');
     expect(surfaceOf('/studio?tab=production&view=nope')?.id).toBe('production');
+  });
+  it('names the Studio panes as the rail does, and an unlisted tool by its own section', () => {
+    const names = ['overview', 'story', 'production', 'share'].map((tab) => surfaceOf(`/studio?tab=${tab}`)?.label);
+    expect(names).toEqual(['Home', 'Write', 'Prep', 'Release']);
+    const label = (q: string) => surfaceOf(`/studio?tab=production&${q}`)?.label;
+    expect([label('view=money'), label('view=camera'), label('view=director'), label('section=print'), label('view=nope')])
+      .toEqual(['Office', 'Shoot', 'Write', 'Office', 'Prep']);
   });
   it('returns a listed surface or null', () => {
     for (const href of ['/jobs', '/jobs/9', '/lounge', '/soundtrack?x', '/projects', '/nope']) {

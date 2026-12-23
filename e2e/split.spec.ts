@@ -221,7 +221,7 @@ test.describe('Split screen (local Supabase)', () => {
     await page.getByRole('region', { name: /^Second pane/ }).getByRole('button', { name: /Script|Editor/ }).click();
     const picker = page.getByRole('dialog', { name: 'Show in this pane' });
     await expect(picker.getByRole('button', { name: 'This project' })).toBeVisible();
-    for (const tab of ['Overview', 'Story', 'Library', 'Production', 'Post', 'Share']) {
+    for (const tab of ['Home', 'Write', 'Library', 'Prep', 'Post', 'Release']) {
       await expect(picker.getByRole('button', { name: tab, exact: true })).toBeVisible();
     }
   });
