@@ -435,7 +435,7 @@ export default function ProjectHubPage() {
         )}
 
         {isRealProject && <div id="production" />}
-        {isRealProject && <ProductionManager projectId={id} projectTitle={project.title} accent={project.color} rawAccent={project.accent} isOwner={ownerView} visibility={project.visibility} />}
+        {isRealProject && <ProductionManager projectId={id} projectTitle={project.title} accent={project.color} rawAccent={project.accent} isOwner={ownerView} visibility={project.visibility} canPitch={progressState.progress?.phased !== false || (progressState.signals?.pitch_boards ?? 0) > 0} />}
       </div>
 
       <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }`}</style>

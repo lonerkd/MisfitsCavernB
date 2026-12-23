@@ -35,15 +35,16 @@ export type LibrarySection = 'references' | 'find' | 'boards' | 'sound' | 'pitch
  * stills and openly-licensed images, a section since 2026-12-12: it used to be
  * a pop-up), mood boards, sound, pitch and promos. A notes project keeps
  * references, find, boards and sound (the
- * notes project is storage + Spotify by design); pitch needs phases, and
+ * notes project is storage + Spotify by design); pitch needs phases, or a
+ * pitch board already made (its links must not land on References), and
  * promos also needs the distribution module (the old tab's rule, moved).
  * Sound carries no phase lock, like the page it folded in from.
  */
 export function librarySections(
   progress: Pick<ProjectProgress, 'phased'> | null,
-  opts: { distribution?: boolean } = {},
+  opts: { distribution?: boolean; pitchBoard?: boolean } = {},
 ): LibrarySection[] {
-  if (progress && progress.phased === false) return ['references', 'find', 'boards', 'sound'];
+  if (progress && progress.phased === false) return ['references', 'find', 'boards', 'sound', ...(opts.pitchBoard ? ['pitch' as const] : [])];
   const distribution = opts.distribution ?? true;
   return distribution
     ? ['references', 'find', 'boards', 'sound', 'pitch', 'promos']
