@@ -7,6 +7,7 @@
 // (creative core B): the layers it takes, the tools it shows and what it calls its sections and tools.
 
 import { CatalogueFeed } from '@/components/admin/CatalogueFeed';
+import { FormatStagesEditor } from '@/components/admin/FormatStagesEditor';
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLoad } from '@/lib/hooks/useLoad';
@@ -29,7 +30,7 @@ import { Select } from '@/components/ui/Select';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
-const EMPTY: FormatInput = { name: '', blurb: '', icon: 'film', script_format: 'screenplay', skip_phases: [], approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true, layers: [...PACK_LAYERS], tools: [], words: { sections: {}, tools: {} } };
+const EMPTY: FormatInput = { name: '', blurb: '', icon: 'film', script_format: 'screenplay', skip_phases: [], approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true, layers: [...PACK_LAYERS], tools: [], words: { sections: {}, tools: {} }, stages: [] };
 const LAYER_TEXT: Record<PackLayer, string> = {
   core: 'Core (every project: Home, the Library, money, paperwork, the finishing path, sharing)',
   story: 'Story (characters, scenes, the world)',
@@ -42,6 +43,7 @@ const toInput = (f: ProjectFormat): FormatInput => ({
   skip_phases: f.rules.skip_phases as FormatInput['skip_phases'], approval_gates: (f.rules.approval_gates ?? []) as FormatInput['approval_gates'],
   phase_labels: f.rules.phase_labels, skip_milestones: f.rules.skip_milestones, phased: f.rules.phased !== false,
   ...(f.kinds.length ? { kinds: f.kinds } : {}),
+  stages: f.rules.stages ?? [],
   layers: (f.shape ?? FULL_SHAPE).layers, tools: (f.shape ?? FULL_SHAPE).tools, words: (f.shape ?? FULL_SHAPE).words,
 });
 
@@ -169,6 +171,7 @@ export default function AdminFormatsPage() {
             ))}
           </div>
         </fieldset>
+        <FormatStagesEditor stages={draft.stages ?? []} formatName={draft.name} skipPhases={draft.skip_phases} skipMilestones={draft.skip_milestones ?? []} onChange={(stages) => setDraft((d) => ({ ...d, stages }))} />
         <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>The Studio layers this pack takes (a project can add a film pack as a companion to get the set tools){pickedTools.length > 0 ? '. Tools are chosen one by one below, so the layers do not decide them' : ''}</legend>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13 }}>
@@ -222,7 +225,7 @@ export default function AdminFormatsPage() {
             <li key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14 }}>
               <FormatIcon icon={f.icon} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 14 }}>{f.name} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {f.script_format}{f.rules.phased === false ? ' · no phases' : ''}{f.rules.skip_phases.length ? ` · skips ${f.rules.skip_phases.join(', ')}` : ''}{f.rules.skip_milestones.length ? ` · ${f.rules.skip_milestones.length} milestone${f.rules.skip_milestones.length === 1 ? '' : 's'} off` : ''}{f.rules.approval_gates?.length ? ` · client approves ${f.rules.approval_gates.join(', ')}` : ''}{f.shape && f.shape.layers.length < PACK_LAYERS.length ? ` · ${f.shape.layers.join(' + ')}` : ''}{f.shape?.tools.length ? ` · ${f.shape.tools.length} tools` : ''}</span></div>
+                <div style={{ fontSize: 14 }}>{f.name} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {f.script_format}{f.rules.phased === false ? ' · no phases' : ''}{f.rules.skip_phases.length ? ` · skips ${f.rules.skip_phases.join(', ')}` : ''}{f.rules.skip_milestones.length ? ` · ${f.rules.skip_milestones.length} milestone${f.rules.skip_milestones.length === 1 ? '' : 's'} off` : ''}{f.rules.stages?.length ? ` · ${f.rules.stages.length} stage${f.rules.stages.length === 1 ? '' : 's'}` : ''}{f.rules.approval_gates?.length ? ` · client approves ${f.rules.approval_gates.join(', ')}` : ''}{f.shape && f.shape.layers.length < PACK_LAYERS.length ? ` · ${f.shape.layers.join(' + ')}` : ''}{f.shape?.tools.length ? ` · ${f.shape.tools.length} tools` : ''}</span></div>
                 {f.blurb && <div style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{f.blurb}</div>}
               </div>
               <Button type="button" aria-label={`Edit ${f.name}`} onClick={() => startEdit(f)} variant="ghost" size="sm" style={{ display: 'inline-flex' }}><Pencil size={14} aria-hidden /></Button>

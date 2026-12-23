@@ -51,3 +51,34 @@ describe('the pack editor\'s fields', () => {
     expect(checkFormat({ ...base, phased: false })).toMatchObject({ ok: true, value: { phased: false } });
   });
 });
+
+describe('stages', () => {
+  const stage = { id: '', label: ' Rough  Cut ', phase: 'production' as const, milestones: ['wrap-all', 'wrap-all'] };
+  const withStages = (stages: FormatInput['stages'], patch: Partial<FormatInput> = {}) => checkFormat({ ...base, skip_phases: [], ...patch, stages });
+
+  it('tidies them and gives a new one an id that is not taken', () => {
+    const r = withStages([{ ...stage, id: 'rough-cut', label: 'Old' }, stage]);
+    expect(r).toMatchObject({ ok: true, value: { stages: [{ id: 'rough-cut', label: 'Old' }, { id: 'rough-cut-2', label: 'Rough Cut', phase: 'production', milestones: ['wrap-all'] }] } });
+  });
+  it('leaves the column alone when left out, and clears it when empty', () => {
+    const left = checkFormat(base);
+    expect(left.ok && 'stages' in left.value).toBe(false);
+    expect(withStages([])).toMatchObject({ ok: true, value: { stages: [] } });
+  });
+  it('matches the database’s limits', () => {
+    expect(withStages(Array.from({ length: 13 }, () => stage))).toMatchObject({ ok: false, error: 'A format can have at most 12 stages.' });
+    const many = Array.from({ length: 40 }, (_, i) => `added-own-milestone-${i}`);
+    expect(withStages(Array.from({ length: 12 }, () => ({ ...stage, milestones: many })))).toMatchObject({ ok: false, error: expect.stringContaining('too large') });
+  });
+  it('refuses what the app would drop or never show', () => {
+    expect(withStages([{ ...stage, label: ' ' }])).toMatchObject({ ok: false, error: 'Give stage 1 a name.' });
+    expect(withStages([{ ...stage, label: 'x'.repeat(31) }])).toMatchObject({ ok: false });
+    expect(withStages([{ ...stage, phase: 'nowhere' as never }])).toMatchObject({ ok: false });
+    expect(withStages([{ ...stage, milestones: [] }])).toMatchObject({ ok: false, error: expect.stringContaining('at least one milestone') });
+    expect(withStages([stage], { skip_phases: ['production'] })).toMatchObject({ ok: false, error: expect.stringContaining('which this format skips') });
+    expect(withStages([{ ...stage, milestones: ['anim-keys'] }])).toMatchObject({ ok: false, error: expect.stringContaining('would never show') });
+    expect(withStages([stage], { skip_milestones: ['wrap-all'] })).toMatchObject({ ok: false });
+    expect(withStages([{ ...stage, milestones: ['anim-keys'] }], { name: 'Anime' })).toMatchObject({ ok: true });
+    expect(withStages([{ ...stage, milestones: ['added-own'] }])).toMatchObject({ ok: true });
+  });
+});
