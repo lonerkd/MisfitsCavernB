@@ -46,6 +46,10 @@ describe('auditLogsToCsv', () => {
     expect(auditLogsToCsv([log({ username: 'x;=1+1' })])).toContain('"x;\'=1+1"');
   });
 
+  it('defuses a leading minus followed by a line break', () => {
+    for (const br of ['\n', '\r\n']) expect(auditLogsToCsv([log({ username: `-${br}cmd` })])).toContain(`"'-${br}cmd"`);
+  });
+
   it('names a deleted account and a missing resource', () => {
     const row = auditLogsToCsv([log({ username: undefined, resource_id: undefined })]).split('\r\n')[1];
     expect(row).toContain('"Deleted account"');

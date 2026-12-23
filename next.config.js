@@ -48,9 +48,9 @@ const SUPABASE_HOST = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host
   : 'fxsryglwpwcqkfjljbrm.supabase.co';
 const REPORT_ONLY_CSP = [
-  "script-src 'self' 'unsafe-inline'",
-  `connect-src 'self' https://${SUPABASE_HOST} wss://${SUPABASE_HOST} https://api.spotify.com https://accounts.spotify.com https://*.googleapis.com`,
-  "frame-src 'self' https://open.spotify.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://drive.google.com",
+  "script-src 'self' 'unsafe-inline' https://sdk.scdn.co",
+  `connect-src 'self' https://${SUPABASE_HOST} wss://${SUPABASE_HOST} https://api.spotify.com https://accounts.spotify.com https://*.googleapis.com https://api.open-meteo.com https://api.pwnedpasswords.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co`,
+  "frame-src 'self' https://sdk.scdn.co https://open.spotify.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://drive.google.com",
   "worker-src 'self' blob:",
   'report-uri /api/csp-report',
 ].join('; ');
