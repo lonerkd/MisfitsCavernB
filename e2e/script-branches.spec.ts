@@ -27,6 +27,8 @@ test.describe('Script branches in the editor (local Supabase)', () => {
 
     // Branch it: a new script row, linked to its source, opens in the editor.
     await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    // Pressed before the branch list has been read, the app only says "try again in a moment" and makes nothing.
+    await expect(page.getByText('No branches.')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Branch this script' }).click();
     await expect.poll(async () => (await stack.admin.from('scripts').select('id').eq('branch_of', script)).data?.length ?? 0, { timeout: 30_000 }).toBe(1);
     const branch = (await stack.admin.from('scripts').select('id, title, branch_base').eq('branch_of', script).single()).data!;

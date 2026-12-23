@@ -25,10 +25,17 @@ export const SUITES = {
   },
 };
 
-/** The failing specs, from Playwright's per-test result folders. */
+/**
+ * The specs that failed every attempt, from Playwright's per-test result folders (CI retries once, and keeps a folder
+ * per failed attempt). A first-attempt folder with no `-retry1` beside it passed on retry: it is flaky, not failing,
+ * and is listed only when nothing failed outright.
+ */
 export function failingSpecs(dir = 'test-results') {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).filter((f) => !f.startsWith('.')).sort().slice(0, 20);
+  const folders = readdirSync(dir).filter((f) => !f.startsWith('.')).sort();
+  const hard = folders.filter((f) => /-retry\d+$/.test(f)).map((f) => f.replace(/-retry\d+$/, ''));
+  const names = hard.length ? [...new Set(hard)] : folders;
+  return names.length > 20 ? [...names.slice(0, 20), `+${names.length - 20} more`] : names;
 }
 
 export const signature = (suite, shard, specs) =>
@@ -55,7 +62,8 @@ function failure(suite, shard, runUrl) {
     console.log(gh(['issue', 'create', '--label', label, '--title', title, '--body', `${intro}\n\n${line}`]).trim());
     return;
   }
-  const recent = json(['issue', 'view', String(n), '--json', 'comments']).comments.slice(-5).map((c) => c.body);
+  const view = json(['issue', 'view', String(n), '--json', 'body,comments']);
+  const recent = [view.body, ...view.comments.slice(-5).map((c) => c.body)];
   if (!shouldComment(recent, sig)) {
     console.log(`same failure signature already on #${n}; not commenting again`);
     return;

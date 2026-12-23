@@ -113,7 +113,8 @@ test.describe('Character insights (local Supabase)', () => {
     await stack.insert('scripts', { title: 'Ferry', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
     await signInAs(page, riley);
     await page.goto('/studio?tab=story&section=characters');
-    await page.waitForTimeout(4000);
+    // The outsider's Studio, loaded: it has no production of theirs to open.
+    await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('character-insights')).toHaveCount(0);
     await expect(page.getByText('DOCK WORKER')).toHaveCount(0);
   });

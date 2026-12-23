@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import dynamic from 'next/dynamic';
 import { Activity as ActivityIcon, DollarSign } from 'lucide-react';
-import Avatar from '@/components/ui/Avatar';
-import { supabase } from '@/lib/supabase/client';
-import { getProjectActivities, collapseActivity, type ActivityRun } from '@/lib/supabase/activity';
+import { ActivityList, useProjectActivity } from './RecentActivity';
 import { PhasePanel } from '@/components/progress/PhasePanel';
 import { NextPress } from '@/components/progress/NextPress';
 import { useGuidance } from '@/lib/guides/useGuidance';
@@ -26,21 +24,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
   const { project, media, scenes, links, scripts, isOwner, userId } = useStudio();
   const progressState = useProgressContext();
   const guidance = useGuidance(project.id, project.settings?.guidanceOff === true);
-  const [activity, setActivity] = useState<ActivityRun[]>([]);
-
-  useEffect(() => {
-    let alive = true;
-    const load = () => getProjectActivities(project.id, 40).then((a) => { if (alive) setActivity(collapseActivity(a).slice(0, 8)); });
-    void load();
-    // RLS already limits events to what this user may see; reload on ours.
-    const channel = supabase
-      .channel(`activity:${project.id}:${Math.random().toString(36).slice(2)}`, { config: { private: true } })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_feed' }, (p) => {
-        if ((p.new as { metadata?: { project_id?: string } })?.metadata?.project_id === project.id) void load();
-      })
-      .subscribe();
-    return () => { alive = false; void supabase.removeChannel(channel); };
-  }, [project.id]);
+  const activity = useProjectActivity(project.id);
 
   const budget = (project.budget_items ?? []).reduce((sum, b) => sum + Number(b.amount || 0) + Number(b.fringe_amount || 0), 0);
   const linkedScenes = new Set(links.rows.map((l) => l.scene_id)).size;
@@ -72,19 +56,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
         <ThingsPanel />
         <div className={s.panel}>
           <div className={s.panelTitle}><ActivityIcon size={14} /> Recent activity</div>
-          {activity.length ? (
-            <div className={s.stack} style={{ gap: 12 }}>
-              {activity.map((a) => (
-                <div key={a.id} className={s.row} style={{ alignItems: 'flex-start' }}>
-                  <Avatar src={a.profiles?.avatar_url} name={a.profiles?.username || '?'} size={24} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12 }}><strong>{a.profiles?.username || 'Someone'}</strong> <span className={s.muted}>{a.action}</span>{a.count > 1 && <span className={s.muted}> ×{a.count}</span>}</div>
-                    <div className={s.hint}>{new Date(a.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : <p className={s.hint}>Nothing yet. Notes, documents and shares show up here for the whole team.</p>}
+          <ActivityList activity={activity} emptyText="Nothing yet. Notes, documents and shares show up here for the whole team." />
         </div>
         {progressState && (
           <PhasePanel projectId={project.id} state={progressState} isOwner={isOwner} accent={project.accent_color} onNavigate={onNavigate} />
@@ -139,21 +111,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
 
         <div className={s.panel}>
           <div className={s.panelTitle}><ActivityIcon size={14} /> Recent activity</div>
-          {activity.length ? (
-            <div className={s.stack} style={{ gap: 12 }}>
-              {activity.map((a) => (
-                <div key={a.id} className={s.row} style={{ alignItems: 'flex-start' }}>
-                  <Avatar src={a.profiles?.avatar_url} name={a.profiles?.username || '?'} size={24} />
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: 12 }}><strong>{a.profiles?.username || 'Someone'}</strong> <span className={s.muted}>{a.action}</span>{a.count > 1 && <span className={s.muted}> ×{a.count}</span>}</div>
-                    <div className={s.hint}>{new Date(a.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className={s.hint}>Nothing yet. Beats, casting, schedule changes and shares show up here for the whole team.</p>
-          )}
+          <ActivityList activity={activity} emptyText="Nothing yet. Beats, casting, schedule changes and shares show up here for the whole team." />
         </div>
       </div>
 

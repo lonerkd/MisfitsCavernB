@@ -41,7 +41,7 @@ describe('every switch is the disc', () => {
         if (e.isDirectory()) walk(rel);
         else if (e.name.endsWith('.tsx') && !e.name.includes('.test.')) {
           const src = readFileSync(join(process.cwd(), rel), 'utf8');
-          if (/<input[^>]*type="checkbox"/.test(src)) found.push(relative(process.cwd(), join(process.cwd(), rel)));
+          if (/<input[^>]*type="checkbox"/.test(src)) found.push(relative(process.cwd(), join(process.cwd(), rel)).replace(/\\/g, '/'));
         }
       }
     };
