@@ -3,7 +3,7 @@
 // /admin/path — the Path's rules (public.path_rules): what proves each milestone, what each Guide step says, and how the
 // brain words each need. They ship with the app (lib/os/rules); an admin changes one here and every project reads the
 // change on its next page load, no deploy. A saved row holds only what differs from the shipped rule; putting the shipped
-// rule back deletes the row. A rule can be switched off. What a rule can read (the project's facts) is fixed in code.
+// rule back deletes the row. A rule can be switched off.. What a rule can read (the project's facts) is fixed in code.
 
 import { CatalogueFeed } from '@/components/admin/CatalogueFeed';
 import React, { useMemo, useState } from 'react';
@@ -17,7 +17,8 @@ import { TOOLKITS } from '@/lib/roles/toolkit';
 import { loadCapabilityCatalog } from '@/lib/roles/capabilities';
 import { PathRuleRow } from '@/components/admin/PathRuleRow';
 import { AddedMilestoneForm, AddedMilestoneRow, addedId } from '@/components/admin/AddedMilestone';
-import { addedMilestone, addedStep, isAddedMilestoneId, isAddedStepId } from '@/lib/os/rules/check';
+import { AddedNeedForm, AddedNeedRow } from '@/components/admin/AddedNeed';
+import { addedMilestone, addedNeed, addedStep, isAddedMilestoneId, isAddedNeedId, isAddedStepId } from '@/lib/os/rules/check';
 import { AddedStepForm, AddedStepRow, type StepChoices } from '@/components/admin/AddedStep';
 import { WORKFLOWS } from '@/lib/guides/workflows';
 import { resetRuleEdit, saveRuleEdit } from '@/lib/supabase/admin-path';
@@ -64,6 +65,21 @@ export default function AdminPathPage() {
     if (error) { toast(`Could not add it: ${error}`, 'error'); return; }
     toast('Added. Every guide reads it from the next page load.', 'success');
     setAddingStep(null);
+    loaded.reload();
+  };
+  // Whole new needs (`need:added-…`), read the same way.
+  const addedNeeds = useMemo(() => (loaded.data ?? []).filter((e) => e.key.startsWith('need:') && isAddedNeedId(e.key.slice(5)))
+    .sort((a, b) => a.key.localeCompare(b.key))
+    .map((e) => ({ edit: e, need: addedNeed(e.key.slice(5), e.patch) })), [loaded.data]);
+  const [addingNeed, setAddingNeed] = useState(false);
+  const addNeed = async (patch: Record<string, unknown>) => {
+    const id = addedId(String(patch.label), addedNeeds.map((a) => a.edit.key.slice(5)));
+    setBusy(true);
+    const error = await saveRuleEdit(`need:${id}`, patch, false);
+    setBusy(false);
+    if (error) { toast(`Could not add it: ${error}`, 'error'); return; }
+    toast('Added. Every project reads it from the next page load.', 'success');
+    setAddingNeed(false);
     loaded.reload();
   };
   const [adding, setAdding] = useState<Phase | null>(null);
@@ -155,12 +171,27 @@ export default function AdminPathPage() {
           </section>
         ))
       ) : (
+        <>
         <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
           {NEED_RULES.map((r) => (
             <PathRuleRow key={`${r.reader}:${edit('need', r.reader)?.updated_at ?? 'shipped'}`} kind="need" id={r.reader} name={`${edit('need', r.reader)?.patch.label as string ?? r.label} · ${r.reader}`} shipped={{ label: r.label, capability: r.capability }}
               edit={edit('need', r.reader)} crafts={CRAFTS} capabilities={capabilities} onChanged={loaded.reload} />
           ))}
+          {addedNeeds.map((a) => a.need.ok ? (
+            <AddedNeedRow key={`${a.edit.key}:${a.edit.updated_at}`} need={a.need.value} edit={a.edit} capabilities={capabilities} onChanged={loaded.reload} />
+          ) : (
+            <li key={a.edit.key} role="alert" style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: '10px 12px', display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 13, color: 'var(--danger)' }}>An added need that cannot be read, so projects ignore it: {a.need.error}</span>
+              <Button type="button" variant="ghost" onClick={() => void dropUnreadable(a.edit.key)}>Delete</Button>
+            </li>
+          ))}
         </ul>
+        {addingNeed ? (
+          <AddedNeedForm capabilities={capabilities} busy={busy} onSave={(patch) => void addNeed(patch)} onCancel={() => setAddingNeed(false)} />
+        ) : (
+          <Button type="button" variant="quiet" size="sm" style={{ marginTop: 8 }} onClick={() => setAddingNeed(true)}>+ Add a need</Button>
+        )}
+        </>
       )}
       <CatalogueFeed table="path_rules" label="Path" />
     </>
