@@ -46,7 +46,7 @@ async function fetchProjectPage(projectId: string) {
   return getProductionData(projectId);
 }
 
-export function ProductionManager({ projectId, projectTitle, accent, rawAccent, isOwner, visibility }: { projectId: string; projectTitle: string; accent: string; rawAccent?: string | null; isOwner: boolean; visibility?: string | null }) {
+export function ProductionManager({ projectId, projectTitle, accent, rawAccent, isOwner, visibility, canPitch = true }: { projectId: string; projectTitle: string; accent: string; rawAccent?: string | null; isOwner: boolean; visibility?: string | null; /** False for a notes project with no pitch board: Studio has no Pitch section to link to. */ canPitch?: boolean }) {
   const { toast } = useToast();
   const confirmDialog = useConfirm();
   // Tints mix from the accent as the owner chose it, never from `accent`
@@ -423,15 +423,15 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {portfolio.length === 0 ? (
             <>
               <Empty>No pitch board yet</Empty>
-              <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(var(--violet-rgb), 0.12)', border: '1px solid rgba(var(--violet-rgb), 0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
+              {canPitch && <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ marginTop: 4, width: '100%', boxSizing: 'border-box', display: 'block', textAlign: 'center', textDecoration: 'none', background: 'rgba(var(--violet-rgb), 0.12)', border: '1px solid rgba(var(--violet-rgb), 0.3)', color: 'var(--violet)', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
                 ✦ BUILD PITCH BOARD
-              </Link>
+              </Link>}
             </>
           ) : (
             portfolio.map(p => (
               <Row key={p.id}>
                 <span style={{ flex: 1, fontSize: 11 }}>{p.title}</span>
-                <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>
+                {canPitch && <Link href={`/studio?project=${projectId}&tab=library&section=pitch`} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: accent, textDecoration: 'none' }}>EDIT BOARD</Link>}
                 <Link href={`/p/${p.share_token}`} aria-label="view" style={{ color: 'var(--fg-dim)', display: 'flex' }}><ExternalLink size={12} /></Link>
               </Row>
             ))

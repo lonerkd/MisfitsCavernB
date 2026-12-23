@@ -59,3 +59,16 @@ describe('PathMap', () => {
     expect(container.textContent).not.toMatch(/streak|late|overdue|behind schedule|days? (ago|left)/i);
   });
 });
+
+// The browser sweep (e2e/themes.spec.ts) reads each icon's width attribute; an unsized lucide icon reports 24.
+describe('PathMap icons', () => {
+  it('sizes every icon on the 12/14 steps, in every stage', () => {
+    const { container } = render(<PathMap projectId="p1" progress={computeProgress(signals({ logline: true }))} />);
+    for (const stage of ['Development', 'Pre-Production', 'Production']) {
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${stage}:`) }));
+      const widths = [...container.querySelectorAll('svg.lucide')].map((s) => s.getAttribute('width'));
+      expect(widths.length).toBeGreaterThan(0);
+      expect(widths.filter((w) => w !== '12' && w !== '14')).toEqual([]);
+    }
+  });
+});
