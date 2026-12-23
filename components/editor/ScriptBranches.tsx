@@ -7,8 +7,8 @@ import { DUR } from '@/lib/ui/motion';
 // merge — a branch's changes into its script, or the script's changes into the branch. The merge is always into the
 // script on screen, as one undo step, and nothing is taken silently:
 // every change the other side made is listed to take or leave, and where both sides rewrote the same lines the writer
-// picks. "Undo merge" in the panel takes the text and the merge's record back together (a bare Ctrl/⌘ Z restores the text
-// only, and the branch would then count those changes as merged). The merge itself is `lib/scriptos/merge.ts`; the rows
+// picks. "Undo merge" in the panel takes the text and the merge's record back together, and the record follows a bare
+// Ctrl/⌘ Z and redo too, so a change that left the screen is offered again. The merge itself is `lib/scriptos/merge.ts`; the rows
 // are `lib/scriptos/branches.ts`.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -39,7 +39,7 @@ interface Props {
 }
 
 /** What a merge changed, so the panel can take it back: the text before it and the branch's base before it. */
-export interface LastMerge { scriptId: string; branchId: string; title: string; before: string; merged: string; baseBefore: string }
+export interface LastMerge { scriptId: string; branchId: string; title: string; before: string; merged: string; baseBefore: string; theirs: string }
 
 function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast, openId }: {
   other: BranchRef; direction: 'in' | 'from-source'; mine: string; openId: string;
@@ -94,7 +94,7 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
       // The common ground first: if recording it fails, nothing has changed on screen and the merge can be tried again.
       await markMerged(state.branchId, state.theirs);
       onApply(merged);
-      onMerged({ scriptId: openId, branchId: state.branchId, title: other.title, before: mineAtOpen.current, merged, baseBefore: state.base });
+      onMerged({ scriptId: openId, branchId: state.branchId, title: other.title, before: mineAtOpen.current, merged, baseBefore: state.base, theirs: state.theirs });
       toast(`Merged ${n} change${n === 1 ? '' : 's'} from “${other.title}”. Undo merge, under Branches, takes it back.`, 'success');
       onClose();
     } catch (e) {
@@ -205,6 +205,25 @@ export function ScriptBranches({ script, content, onApply, onOpen, toast }: Prop
   };
 
   const items = useMemo(() => family?.branches ?? [], [family]);
+  // The record follows the words: back to the text before the merge (Ctrl/⌘ Z) and the branch's changes are not merged
+  // after all; forward to the merged text again (redo) and they are.
+  // Nothing is read as an undo until the merged text has been on screen: it may arrive a render after the merge.
+  const recorded = useRef<{ merge: LastMerge; base: string } | null>(null);
+  useEffect(() => {
+    if (!lastMerge || lastMerge.scriptId !== scriptId || lastMerge.before === lastMerge.merged) return;
+    if (recorded.current?.merge !== lastMerge) {
+      if (content === lastMerge.merged) recorded.current = { merge: lastMerge, base: lastMerge.theirs };
+      return;
+    }
+    const base = content === lastMerge.before ? lastMerge.baseBefore : content === lastMerge.merged ? lastMerge.theirs : null;
+    const known = recorded.current.base;
+    if (base === null || base === known) return;
+    recorded.current = { merge: lastMerge, base };
+    markMerged(lastMerge.branchId, base).catch((e: Error) => {
+      recorded.current = { merge: lastMerge, base: known };
+      toast(`Could not update what was merged from “${lastMerge.title}”: ${e.message}`, 'error');
+    });
+  }, [content, lastMerge, scriptId, toast]);
   // Undo merge is offered while the words on screen are still exactly what the merge left (any edit since, and taking
   // the text back would also take that edit: then the revisions or Ctrl/⌘ Z are the way back).
   const undoable = lastMerge && script && lastMerge.scriptId === script.id && lastMerge.merged === content ? lastMerge : null;
@@ -229,7 +248,7 @@ export function ScriptBranches({ script, content, onApply, onOpen, toast }: Prop
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <GitBranch size={14} aria-hidden style={{ color: 'var(--fg-muted)' }} />
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)', flex: 1 }}>Branches</span>
-        <button style={{ ...BTN, color: 'var(--fg-strong)' }} onClick={branch} disabled={busy}>{busy ? 'Branching…' : 'Branch this script'}</button>
+        <button style={{ ...BTN, color: 'var(--fg-strong)' }} onClick={branch} disabled={busy || (!family && !failed)}>{busy ? 'Branching…' : 'Branch this script'}</button>
       </div>
       {undoable && (
         <button style={{ ...BTN, alignSelf: 'flex-start', color: 'var(--fg-strong)' }} onClick={undoMerge}>Undo merge of “{undoable.title}”</button>

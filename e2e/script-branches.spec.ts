@@ -70,6 +70,16 @@ test.describe('Script branches in the editor (local Supabase)', () => {
     await expect.poll(async () => (await stack.admin.from('scripts').select('content').eq('id', script).single()).data?.content, { timeout: 30_000 }).toBe(MERGED);
     await expect.poll(async () => (await stack.admin.from('scripts').select('branch_base').eq('id', branch.id).single()).data?.branch_base).toBe(BRANCHED);
 
+    // A keyboard undo takes the words back, and the merge's record with them; redo restores both.
+    const recorded = async () => (await stack.admin.from('scripts').select('branch_base').eq('id', branch.id).single()).data?.branch_base;
+    await editor.focus();
+    await page.keyboard.press('Control+z');
+    await expect(editor).toHaveValue(MINE);
+    await expect.poll(recorded).toBe(BASE);
+    await page.keyboard.press('Control+Shift+z');
+    await expect(editor).toHaveValue(MERGED);
+    await expect.poll(recorded).toBe(BRANCHED);
+
     // The branch brings in the original's pier change: one change to take, no clash.
     await branches.getByRole('button', { name: 'Open', exact: true }).click();
     await expect(editor).toHaveValue(BRANCHED, { timeout: 30_000 });
