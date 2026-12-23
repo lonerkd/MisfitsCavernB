@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getProjectOverview, getProjectRow, type MilestoneRow } from '@/lib/supabase/project-hub';
+import { readSignals } from '@/lib/supabase/progress';
 import { mapStatusToPhase, awaitOSUser, useProject } from '@/lib/os';
 import { readable } from '@/lib/util/color';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -73,7 +74,7 @@ export function useProjectHubData(id: string, toast: ToastFn) {
     let active = true;
     (async () => {
       let o: Awaited<ReturnType<typeof getProjectOverview>>;
-      try { o = await getProjectOverview(id); }
+      try { o = await getProjectOverview(id, readSignals(id, { fresh: true })); }
       catch (e) {
         console.error('Failed to load the project overview:', e);
         if (active) reportError('Could not load this project’s numbers.');
