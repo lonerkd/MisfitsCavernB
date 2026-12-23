@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     // GET on a webhook URL returns the webhook's own metadata (name, channel
     // id) if it's live, or a 401/404 if it's been deleted/revoked — cheaper
     // and less noisy in the target channel than posting a real test message.
-    const res = await fetch(parsed.data.webhookUrl, { method: 'GET' });
+    const res = await fetch(parsed.data.webhookUrl, { method: 'GET', redirect: 'error' });
     if (!res.ok) {
       return NextResponse.json({ ok: false, error: 'Discord rejected that webhook (it may have been deleted or the URL is wrong).' });
     }
