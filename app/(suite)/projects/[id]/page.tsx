@@ -48,6 +48,7 @@ import dynamic from 'next/dynamic';
 import { PanelLoading } from '@/components/ui/Loading';
 import { CavernSkeleton, ProjectHubSkeleton } from '@/components/projects/hub/ProjectHubSkeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
+import { whyNow } from '@/lib/guides/engine';
 
 // The island controls are deck furniture, not first paint (the Studio page
 // loads its brain controls the same way).
@@ -184,7 +185,9 @@ export default function ProjectHubPage() {
             <NextPress projectId={id} signals={progressState.signals} progress={progressState.progress}
               accent={project.accent || 'var(--accent)'}
               guide={me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next
-                ? { label: guideView.view.next.title, hint: guideView.view.next.text.do, place: guideView.view.next.place }
+                ? { label: guideView.view.next.title, hint: guideView.view.next.text.do, place: guideView.view.next.place,
+                    // Why this step now, then the tip at the depth the person chose (BACKLOG 3.57, support).
+                    detail: [whyNow(guideView.view), guideView.view.next.text.tip].filter(Boolean).join(' ') }
                 : null}
               brain={(() => { const need = firstNeedAhead(brain.next.items, project.phase); return need ? { label: need.detail, place: need.place } : null; })()} />
           </div>
