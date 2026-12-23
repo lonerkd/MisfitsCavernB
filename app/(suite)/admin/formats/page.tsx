@@ -205,7 +205,7 @@ export default function AdminFormatsPage() {
         <label style={{ ...label, width: '100%' }}>What this pack calls a tool (one per line, e.g. Schedule = Recording sessions)
           <Textarea value={toolWordsInput} rows={2} maxLength={4000} onChange={(e) => setToolWordsInput(e.target.value)} aria-label="Tool names" placeholder="Schedule = Recording sessions" />
         </label>
-        <label style={{ ...label, width: '100%' }}>Kinds of thing a project in this pack keeps (one per line, e.g. Episode: Number (number), Status (Idea | Booked | Aired), Air date (date), Notes (longtext))
+        <label style={{ ...label, width: '100%' }}>Kinds of thing a project in this pack keeps (one per line, e.g. Episode [production]: Number (number), Status (Idea | Booked | Aired), Air date (date), Notes (longtext); the square brackets say which departments answer it)
           <textarea value={kindsInput ?? ''} rows={3} maxLength={4000} onChange={(e) => setKindsInput(e.target.value)} aria-label="Kinds" placeholder="Level: Par time (number), Boss (check), Notes (longtext)" style={{ ...field, fontFamily: 'inherit' }} />
         </label>
         <Button type="submit" disabled={busy}>{editing ? null : <Plus size={14} aria-hidden />} {busy ? 'Saving…' : editing ? 'Save changes' : 'Add format'}</Button>

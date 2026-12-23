@@ -36,3 +36,12 @@ describe('unit gaps by role', () => {
     expect(unitGaps('Podcast', {}, formats, items, null)).toEqual(base);
   });
 });
+
+describe('departments a format names', () => {
+  it('override the built-in table', () => {
+    const items = [{ id: 'g', kind: 'guest', label: 'Dana', fields: {} }];
+    const formats = [{ name: 'Podcast', kinds: [{ kind: 'guest', label: 'Guest', plural: 'Guests', departments: ['sound' as const], fields: [{ key: 'about', label: 'Who', type: 'text' as const }] }] }] as never;
+    expect(unitGaps('Podcast', {}, formats, items, 'sound')).toHaveLength(1);
+    expect(unitGaps('Podcast', {}, formats, items, 'production')).toEqual([]);
+  });
+});
