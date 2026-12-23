@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expandSnippet, fillMacros, normalizeTrigger, snippetAt } from './snippets';
+import { expandSnippet, fillMacros, normalizeTrigger, snippetAt, triggerSuggestions } from './snippets';
 
 const STASH = [{ trigger: 'cold', text: 'EXT. HARBOUR - NIGHT' }, { trigger: null, text: 'unnamed' }, { trigger: 'maya', text: 'MAYA\nNot again.' }];
 
@@ -55,5 +55,25 @@ describe('snippet macros', () => {
     const stash = [{ trigger: 'par', text: '({cursor})' }, { trigger: 'ts', text: 'Noted {date}.' }];
     expect(expandSnippet('MAYA\n;par', 9, stash, { now })).toEqual({ next: 'MAYA\n()', caret: 6, trigger: 'par' });
     expect(expandSnippet(';ts', 3, stash, { now })?.next).toBe('Noted 2026-12-06.');
+  });
+});
+
+describe('triggerSuggestions', () => {
+  const stash = [{ trigger: 'fade', text: 'FADE OUT.' }, { trigger: 'fin', text: 'THE END' }, { trigger: null, text: 'untitled' }];
+
+  it('lists every trigger after a bare ; at a word start, over the ; and nothing else', () => {
+    expect(triggerSuggestions('Go ;', 4, stash)).toEqual({ items: [';fade', ';fin'], start: 3, end: 4 });
+  });
+
+  it('narrows as the word is typed, whatever its case', () => {
+    expect(triggerSuggestions(';FI', 3, stash)).toEqual({ items: [';fin'], start: 0, end: 3 });
+    expect(triggerSuggestions('a\n;fa', 5, stash)?.items).toEqual([';fade']);
+  });
+
+  it('stays quiet for a ; inside prose, for no match, and with no triggers', () => {
+    expect(triggerSuggestions('a;', 2, stash)).toBeNull();
+    expect(triggerSuggestions(';zz', 3, stash)).toBeNull();
+    expect(triggerSuggestions(';', 1, [{ trigger: null, text: 'x' }])).toBeNull();
+    expect(triggerSuggestions('; ', 2, stash)).toBeNull();
   });
 });

@@ -72,3 +72,17 @@ export function expandSnippet(content: string, caret: number, snippets: readonly
   const next = content.slice(0, hit.start) + filled.text + content.slice(caret);
   return { next, caret: hit.start + (filled.cursor ?? filled.text.length), trigger: hit.snippet.trigger! };
 }
+
+/**
+ * The list under the caret once `;` is typed: every trigger that starts with what follows it, as `;word`. `start..end` is
+ * the `;word` being typed, so accepting one replaces exactly that. Same word-start rule as `snippetAt`.
+ */
+export function triggerSuggestions(content: string, caret: number, snippets: readonly Snippet[]): { items: string[]; start: number; end: number } | null {
+  const m = /(^|\s);([a-z0-9_-]{0,24})$/i.exec(content.slice(Math.max(0, caret - 27), caret));
+  if (!m) return null;
+  const start = caret - m[2].length - 1;
+  if (start > 0 && !/\s/.test(content[start - 1])) return null;
+  const typed = m[2].toLowerCase();
+  const items = snippets.flatMap((s) => (s.trigger?.startsWith(typed) ? [`;${s.trigger}`] : [])).sort();
+  return items.length ? { items, start, end: caret } : null;
+}
