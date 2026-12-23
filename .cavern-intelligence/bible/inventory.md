@@ -67,22 +67,22 @@
 | `/today` | signed in | `app/(suite)/today/page.tsx` (12) | 1 files · components: — · lib: — | community-page, home-routing, island-onset-clock, phone-core-surfaces |
 | `/welcome` | signed in | `app/(suite)/welcome/page.tsx` (297) | 133 files · components: brand, brief, crafts, formats, guides, island, progress, ui · lib: audio, auth, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, onboarding, os, pocket, projects, push, pwa, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, onboarding |
 | `/api/calendar/[token]` (api) | public | `app/api/calendar/[token]/route.ts` (21) | 2 files · components: — · lib: calendar | **none** |
-| `/api/csp-report` (api) | open (page checks) | `app/api/csp-report/route.ts` (22) | 3 files · components: — · lib: security, util | **none** |
-| `/api/discord/notify` (api) | public | `app/api/discord/notify/route.ts` (91) | 5 files · components: — · lib: supabase, util, validation | **none** |
+| `/api/csp-report` (api) | open (page checks) | `app/api/csp-report/route.ts` (38) | 3 files · components: — · lib: security, util | **none** |
+| `/api/discord/notify` (api) | public | `app/api/discord/notify/route.ts` (92) | 5 files · components: — · lib: supabase, util, validation | **none** |
 | `/api/discord/test` (api) | public | `app/api/discord/test/route.ts` (65) | 3 files · components: — · lib: util, validation | **none** |
 | `/api/google/callback` (api) | open (page checks) | `app/api/google/callback/route.ts` (45) | 7 files · components: — · lib: google, supabase | **none** |
 | `/api/google/connect` (api) | open (page checks) | `app/api/google/connect/route.ts` (47) | 9 files · components: — · lib: google, supabase, util, validation | google-settings |
-| `/api/google/contacts` (api) | open (page checks) | `app/api/google/contacts/route.ts` (18) | 9 files · components: — · lib: google, supabase | **none** |
+| `/api/google/contacts` (api) | open (page checks) | `app/api/google/contacts/route.ts` (18) | 10 files · components: — · lib: google, supabase, util | **none** |
 | `/api/google/disconnect` (api) | open (page checks) | `app/api/google/disconnect/route.ts` (18) | 7 files · components: — · lib: google, supabase | **none** |
-| `/api/google/gmail` (api) | open (page checks) | `app/api/google/gmail/route.ts` (17) | 9 files · components: — · lib: google, supabase | **none** |
-| `/api/google/meet` (api) | open (page checks) | `app/api/google/meet/route.ts` (14) | 8 files · components: — · lib: google, supabase | **none** |
+| `/api/google/gmail` (api) | open (page checks) | `app/api/google/gmail/route.ts` (17) | 10 files · components: — · lib: google, supabase, util | **none** |
+| `/api/google/meet` (api) | open (page checks) | `app/api/google/meet/route.ts` (14) | 9 files · components: — · lib: google, supabase, util | **none** |
 | `/api/google/status` (api) | open (page checks) | `app/api/google/status/route.ts` (23) | 7 files · components: — · lib: google, supabase | google-settings |
 | `/api/links` (api) | open (page checks) | `app/api/links/route.ts` (76) | 6 files · components: — · lib: integrations, studio, util | **none** |
 | `/api/music/search` (api) | open (page checks) | `app/api/music/search/route.ts` (41) | 4 files · components: — · lib: music, util, validation | **none** |
 | `/api/places/about` (api) | open (page checks) | `app/api/places/about/route.ts` (33) | 9 files · components: — · lib: google, places, supabase, util | **none** |
 | `/api/places/nearest` (api) | open (page checks) | `app/api/places/nearest/route.ts` (42) | 10 files · components: — · lib: google, places, supabase, util | **none** |
-| `/api/places` (api) | open (page checks) | `app/api/places/route.ts` (30) | 8 files · components: — · lib: google, places, supabase | **none** |
-| `/api/push/dispatch` (api) | open (page checks) | `app/api/push/dispatch/route.ts` (56) | 8 files · components: — · lib: notifications, push, pwa, validation | push |
+| `/api/places` (api) | open (page checks) | `app/api/places/route.ts` (35) | 9 files · components: — · lib: google, places, supabase, util | **none** |
+| `/api/push/dispatch` (api) | open (page checks) | `app/api/push/dispatch/route.ts` (60) | 10 files · components: — · lib: integrations, notifications, push, pwa, validation | push |
 | `/api/references/films` (api) | open (page checks) | `app/api/references/films/route.ts` (41) | 4 files · components: — · lib: references, util, validation | **none** |
 | `/api/references/open` (api) | open (page checks) | `app/api/references/open/route.ts` (31) | 4 files · components: — · lib: references, util, validation | **none** |
 | `/api/references/search` (api) | open (page checks) | `app/api/references/search/route.ts` (85) | 5 files · components: — · lib: references, util, validation | **none** |
@@ -419,7 +419,8 @@
 
 ### `/api/discord/notify`
 
-- **Tables:** `channels`, `discord_integrations`, `profiles`
+- **Tables:** `discord_integrations`, `profiles`
+- **Functions:** `can_post_channel`
 
 ### `/api/discord/test`
 
@@ -539,7 +540,7 @@
 | `change_reviews` | `/editor` |
 | `channel_members` | `/lounge`, `/projects/[id]`, `/projects`, `/studio`, `/welcome` |
 | `channel_presets` | `/admin/brief-questions`, `/admin/channel-presets`, `/call/[id]`, `/editor`, `/lounge`, `/`, `/projects/[id]`, `/projects`, `/studio`, `/welcome` |
-| `channels` | `/lounge`, `/`, `/projects/[id]`, `/projects`, `/studio`, `/welcome`, `/api/discord/notify` |
+| `channels` | `/lounge`, `/`, `/projects/[id]`, `/projects`, `/studio`, `/welcome` |
 | `character_arcs` | `/editor`, `/studio` |
 | `character_cards` | `/studio` |
 | `character_castings` | `/b/[token]`, `/shared/[token]`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
