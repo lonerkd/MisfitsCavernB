@@ -14,6 +14,12 @@ export async function canPostChannel(asUser: Db, channelId: string): Promise<boo
   return !error && data === true;
 }
 
+/** Suspended accounts are refused their inserts by a trigger, not by can_post_channel. A failed read counts as suspended. Service-role client. */
+export async function isSuspended(admin: Db, userId: string): Promise<boolean> {
+  const { data, error } = await admin.from('profiles').select('suspended_at').eq('id', userId).maybeSingle();
+  return !!error || !data || data.suspended_at !== null;
+}
+
 /** The channel's Discord webhook URL, or null (none set, or the read failed). Service-role client. */
 export async function getChannelWebhookUrl(admin: Db, channelId: string): Promise<string | null> {
   const { data, error } = await admin.from('discord_integrations').select('webhook_url').eq('channel_id', channelId).maybeSingle();

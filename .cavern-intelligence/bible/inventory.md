@@ -82,7 +82,7 @@
 | `/api/places/about` (api) | open (page checks) | `app/api/places/about/route.ts` (33) | 9 files · components: — · lib: google, places, supabase, util | **none** |
 | `/api/places/nearest` (api) | open (page checks) | `app/api/places/nearest/route.ts` (42) | 10 files · components: — · lib: google, places, supabase, util | **none** |
 | `/api/places` (api) | open (page checks) | `app/api/places/route.ts` (35) | 9 files · components: — · lib: google, places, supabase, util | **none** |
-| `/api/push/dispatch` (api) | open (page checks) | `app/api/push/dispatch/route.ts` (60) | 10 files · components: — · lib: integrations, notifications, push, pwa, validation | push |
+| `/api/push/dispatch` (api) | open (page checks) | `app/api/push/dispatch/route.ts` (58) | 10 files · components: — · lib: integrations, notifications, push, pwa, validation | push |
 | `/api/references/films` (api) | open (page checks) | `app/api/references/films/route.ts` (41) | 4 files · components: — · lib: references, util, validation | **none** |
 | `/api/references/open` (api) | open (page checks) | `app/api/references/open/route.ts` (31) | 4 files · components: — · lib: references, util, validation | **none** |
 | `/api/references/search` (api) | open (page checks) | `app/api/references/search/route.ts` (85) | 5 files · components: — · lib: references, util, validation | **none** |

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createFakeSupabase, type FakeResults } from '@/tests/unit-support/fakeSupabase';
 import type { Database } from './database.types';
-import { canPostChannel, getChannelWebhookUrl, getUsername } from './discord';
+import { canPostChannel, getChannelWebhookUrl, getUsername, isSuspended } from './discord';
 
 const fake = (r: FakeResults) => {
   const f = createFakeSupabase(r);
@@ -18,6 +18,14 @@ describe('canPostChannel', () => {
     expect(yes.rpc).toHaveBeenCalledWith('can_post_channel', { cid: 'c1' });
     expect(await canPostChannel(db(false) as never, 'c1')).toBe(false);
     expect(await canPostChannel(db(true, { message: 'x' }) as never, 'c1')).toBe(false);
+  });
+});
+
+describe('isSuspended', () => {
+  it('refuses a suspended account, and fails closed', async () => {
+    expect(await isSuspended(fake({ profiles: { data: { suspended_at: null } } }).db, 'u1')).toBe(false);
+    expect(await isSuspended(fake({ profiles: { data: { suspended_at: '2026-12-01T00:00:00Z' } } }).db, 'u1')).toBe(true);
+    expect(await isSuspended(fake({ profiles: { data: null, error: boom } }).db, 'u1')).toBe(true);
   });
 });
 
