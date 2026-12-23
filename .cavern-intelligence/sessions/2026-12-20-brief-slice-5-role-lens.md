@@ -1,9 +1,0 @@
-# 2026-12-20: role lens on the brief (Slice 5, part d); per-unit questions decided, not built
-
-**What:** `ask_when.roles` (crafts a question is asked of). `isAsked` / `visibleQuestions` / `briefRollup` take an optional `lens` (the viewer's craft); a question that names crafts is hidden from a viewer whose craft is not among them, and a viewer with no lens (the owner, or no craft) sees every question. The Path panel passes `lens={isOwner ? null : role}` to the brief; Admin › Brief gains "Only for crafts" (checked against the craft catalogue). No migration (`ask_when` is jsonb). The other `visibleQuestions` callers (the brain's needs, the welcome page, the implications) keep no lens on purpose: they describe the project, not one viewer.
-
-**Per-unit questions: decided against a migration.** `project_brief.question` is a foreign key to `brief_questions(key)`, so a `key@unit` row is refused; relaxing it is a constraint change to a table every project reads, and the answers it would hold (per episode, per track) are already what `project_items.fields` stores for the format's own kinds (episode, cut). The right build is a per-kind question stored on the kind's declared fields (`project_formats.kinds`), which needs its own UI in the Things panel: a separate slice, left in the backlog, not forced into the brief.
-
-**Checked, not rebuilt:** the brain's paperwork, budget, brief and guide inputs are read in `fetchBrainInput` (`lib/brain/assemble.ts`). Migrations through `20261220130000` are in the history of both projects (checked with SQL on 2026-12-20). The "Why this?" on the island and the breakdown offers on the hub stay unbuilt (no second-action slot on a pill jump; the hub's assembly holds no script text).
-
-Verified: `tsc`, lint, unit tests (`core`, `rules`, `BriefPanel.rollup`: a Gaffer does not see a Colorist question, a Colorist and the owner do).

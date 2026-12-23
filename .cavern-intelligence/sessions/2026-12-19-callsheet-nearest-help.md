@@ -1,8 +1,0 @@
-# 2026-12-19 — Nearest hospital and police on the call sheet
-
-- **What:** BACKLOG 3.77 slice 2's second half (and competitor-parity's "automatic hospital lookup", without a paid key). When a shoot day's location has a pin, the call sheet's Emergency section offers "Find the nearest hospital and police". It shows the nearest hospital (one tagged with an emergency department wins over a closer one that doesn't say, unless it is more than twice as far; one tagged "no emergency" is skipped) and the nearest police station, with address, phone and distance. "Use this hospital" fills the hospital name, address and phone; "Use this station" fills Police with the station's name and phone. Each field goes through the sheet's normal save, so each can be undone. Nothing is filled without a pick, and the offer says to call and confirm before the day.
-- **Data:** OpenStreetMap through the public Overpass API (keyless, free), within 25 km; `lib/places/nearest.ts`, `app/api/places/nearest` (signed in, 10 a minute per caller, a week's cache per spot of about 100 m), identifying User-Agent.
-- **Tests:** `lib/places/nearest.test.ts`, `components/studio/production/NearestHelp.test.tsx`.
-- **Not verified:** a real answer from Overpass (this container's network blocks it) and a look on a real screen.
-
-Also in this PR: CodeQL flagged `lib/places/about.ts` (from #1256) for double unescaping: `&amp;` was decoded first, so `&amp;quot;` became a quote. It now decodes `&amp;` last, with a test. The text was only ever shown as React text, so nothing could run, but the credit line now reads as Commons wrote it.
