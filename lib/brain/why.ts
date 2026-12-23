@@ -40,7 +40,7 @@ function list(words: string[]): string {
 
 export function whyNeed(need: ProjectNeed, viewer: { isOwner: boolean }, capabilityLabel?: string | null): NeedWhy {
   const rule = need.rule ? needRule(need.rule) : undefined;
-  const read = list((rule?.reads ?? []).map((i) => INPUT_WORDS[i]));
+  const read = need.read ?? list((rule?.reads ?? []).map((i) => INPUT_WORDS[i]));
   const rank =
     need.unblocks > 0
       ? `It holds up ${need.unblocks} scene${need.unblocks === 1 ? '' : 's'}, more than anything else that is open.`
