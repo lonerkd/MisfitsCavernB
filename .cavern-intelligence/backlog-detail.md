@@ -340,7 +340,7 @@ The whole suite was walked live on misfitscavern.com (signed out, and signed in 
 `guardedSend` (`lib/push/endpoint.ts`) sets an idle timeout only; a push service that trickles its answer can hold the dispatch function until the platform stops it, and `web-push` buffers the whole reply. **Done when:** a send is abandoned after a fixed total time, with a test.
 
 ### 3.87 Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
-Slice 1 is built (`lib/intake/keys.ts`: `ik1:url:` / `ik1:note:` keys, no schema; `sessions/2026-12-23-intake-keys.md`). **Next slice (no migration):** a pure batch dedupe over `intakeKey` (a list of raw inputs, plus keys already known, to new items and repeats, first occurrence's raw kept, empties dropped), with tests. **Later:** the stored table (unique per user and project on the key; solo migration with a persona test) and the UI. **Undecided:** whether any URL forms should merge (default port, trailing slash, host casing, tracking parameters); none do now, and a change needs `ik2`.
+Built: the keys (`lib/intake/keys.ts`) and the batch dedupe (`lib/intake/dedupe.ts`), no schema, not yet called by the app. **Next slice:** write the stored table (unique per user and project on the key; its own migration with a persona test, applied by hand after merge). **Later:** the UI. **Undecided:** whether any URL forms should merge (default port, trailing slash, host casing, tracking parameters); none do now, and a change needs `ik2`.
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
