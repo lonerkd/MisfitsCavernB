@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**59 pages · 24 API routes · 134 tables · 99 database functions · 214 e2e specs**
+**59 pages · 24 API routes · 134 tables · 101 database functions · 215 e2e specs**
 
 ## Routes
 
@@ -12,12 +12,12 @@
 | `/p/[token]` | open (page checks) | `app/(public)/p/[token]/page.tsx` (49) | 87 files · components: brand, ui · lib: auth, brief, formats, guides, hooks, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, portfolio-page, share-pages, split |
 | `/portfolios` | open (page checks) | `app/(public)/portfolios/page.tsx` (132) | 10 files · components: ui · lib: portfolio, supabase | phone-core-surfaces, portfolio-page |
 | `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (149) | 3 files · components: legal · lib: legal | legal |
-| `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (57) | 19 files · components: ui · lib: ad, offline, review, scriptos, studio, supabase | review-audiences |
-| `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (177) | 17 files · components: — · lib: formats, scriptos, supabase | **none** |
+| `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (63) | 86 files · components: brand, ui · lib: ad, auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, review, scriptos, studio, supabase, types, ui, util, validation, writing | review-audiences |
+| `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (179) | 78 files · components: brand, ui · lib: auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | **none** |
 | `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (217) | 95 files · components: brand, landing, ui · lib: auth, brief, credits, film, formats, guides, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, keyboard-audit, portfolio-page |
 | `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 8 files · components: — · lib: offline, supabase | **none** |
 | `/terms` | open (page checks) | `app/(public)/terms/page.tsx` (116) | 3 files · components: legal · lib: legal | legal |
-| `/u/[handle]` | open (page checks) | `app/(public)/u/[handle]/page.tsx` (135) | 19 files · components: brand, portfolio, ui · lib: credits, portfolio, print, supabase, ui, util | portfolio-page, task-mention-person |
+| `/u/[handle]` | open (page checks) | `app/(public)/u/[handle]/page.tsx` (136) | 89 files · components: brand, portfolio, ui · lib: auth, brief, credits, formats, guides, moderation, notifications, offline, os, portfolio, print, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | portfolio-page, report-links, task-mention-person |
 | `/admin/analytics` | admin | `app/(suite)/admin/analytics/page.tsx` (140) | 11 files · components: ui · lib: hooks, offline, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep |
 | `/admin/audit-logs` | admin | `app/(suite)/admin/audit-logs/page.tsx` (286) | 16 files · components: ui · lib: audit, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-audit-search-support-context, admin-sweep, suspend-user |
 | `/admin/brief-questions` | admin | `app/(suite)/admin/brief-questions/page.tsx` (157) | 80 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | admin-actions, admin-sweep |
@@ -31,7 +31,7 @@
 | `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (180) | 20 files · components: hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-sweep |
 | `/admin` | admin | `app/(suite)/admin/page.tsx` (100) | 24 files · components: island, ui · lib: hooks, hub, island, moderation, offline, os, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
 | `/admin/path` | admin | `app/(suite)/admin/path/page.tsx` (200) | 90 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, pwa, roles, scriptos, studio, supabase, types, ui, util, validation, writing | admin-path, admin-sweep |
-| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (203) | 73 files · components: brand, ui · lib: auth, brief, formats, guides, hooks, moderation, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, reports |
+| `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (208) | 73 files · components: brand, ui · lib: auth, brief, formats, guides, hooks, moderation, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, report-links, reports |
 | `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (92) | 17 files · components: admin, hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-audit-search-support-context, admin-support-analytics, admin-sweep |
 | `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (177) | 69 files · components: brand, ui · lib: auth, brief, formats, guides, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
 | `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (137) | 73 files · components: brand, ui · lib: auth, brief, formats, guides, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | auth-validation |
@@ -97,14 +97,14 @@
 ### `/b/[token]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `credit_requests`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_items`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `reports`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_portfolio_page`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_portfolio_page`, `get_review_link_id`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project_id`, `get_shared_script_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Storage:** `project-media`
 - **Realtime:** `project`, `projects:list`
 
 ### `/p/[token]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `jobs`, `media`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_items`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_shared_board_id`, `get_shared_portfolio`, `list_public_portfolios`, `project_context`, `project_progress`, `project_state`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_portfolio_page`, `get_recent_work`, `get_review_link_id`, `get_shared_board_id`, `get_shared_portfolio`, `get_shared_script_id`, `list_public_portfolios`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/portfolios`
@@ -118,19 +118,21 @@
 
 ### `/review/[token]`
 
-- **Tables:** `crafts`, `item_versions`, `review_comments`, `review_links`
-- **Functions:** `add_review_comment`, `decide_review`, `get_portfolio_page`, `get_review`, `get_shared_portfolio`, `list_public_portfolios`, `restore_draft_version`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `credit_requests`, `item_versions`, `mood_boards`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_items`, `projects`, `push_subscriptions`, `reports`, `review_comments`, `review_links`, `timeline_items`
+- **Functions:** `add_review_comment`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `decide_review`, `get_my_account`, `get_portfolio_page`, `get_review`, `get_review_link_id`, `get_shared_board_id`, `get_shared_portfolio`, `get_shared_project_id`, `get_shared_script_id`, `list_public_portfolios`, `project_context`, `project_progress`, `project_state`, `restore_draft_version`
 - **Storage:** `project-media`
+- **Realtime:** `project`, `projects:list`
 
 ### `/s/[token]`
 
-- **Tables:** `crafts`
-- **Functions:** `get_portfolio_page`, `get_shared_portfolio`, `get_shared_script`, `list_public_portfolios`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `credit_requests`, `mood_boards`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_items`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_portfolio_page`, `get_review_link_id`, `get_shared_board_id`, `get_shared_portfolio`, `get_shared_project_id`, `get_shared_script`, `get_shared_script_id`, `list_public_portfolios`, `project_context`, `project_progress`, `project_state`
+- **Realtime:** `project`, `projects:list`
 
 ### `/shared/[token]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `character_castings`, `character_media`, `characters`, `crafts`, `credit_requests`, `expenses`, `media`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_items`, `project_locations`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `reports`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`
-- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_portfolio_page`, `get_press_kit`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project`, `get_shared_project_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
+- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_portfolio_page`, `get_press_kit`, `get_review_link_id`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project`, `get_shared_project_id`, `get_shared_script_id`, `issue_call_sheet`, `list_public_portfolios`, `move_shoot_day`, `project_context`, `project_progress`, `project_state`, `reading_memory_for_user`, `set_paper_edit`, `sync_script_scenes`
 - **Realtime:** `project`, `projects:list`
 
 ### `/sign/[token]`
@@ -144,8 +146,9 @@
 
 ### `/u/[handle]`
 
-- **Tables:** `crafts`
-- **Functions:** `get_portfolio_page`, `get_shared_portfolio`, `list_public_portfolios`
+- **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `credit_requests`, `mood_boards`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_items`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_portfolio_page`, `get_review_link_id`, `get_shared_board_id`, `get_shared_portfolio`, `get_shared_project_id`, `get_shared_script_id`, `list_public_portfolios`, `project_context`, `project_progress`, `project_state`
+- **Realtime:** `project`, `projects:list`
 
 ### `/admin/analytics`
 
@@ -202,8 +205,8 @@
 
 ### `/admin`
 
-- **Tables:** `hub_posts`, `hub_reads`, `mood_boards`, `reports`, `support_case_messages`, `support_cases`
-- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_platform_stats`, `get_shared_board_id`
+- **Tables:** `hub_posts`, `hub_reads`, `mood_boards`, `profiles`, `reports`, `support_case_messages`, `support_cases`
+- **Functions:** `admin_close_job`, `admin_list_users`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_platform_stats`, `get_review_link_id`, `get_shared_board_id`, `get_shared_script_id`
 
 ### `/admin/path`
 
@@ -214,7 +217,7 @@
 ### `/admin/reports`
 
 - **Tables:** `audit_logs`, `budget_items`, `campaigns`, `mood_boards`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_items`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_shared_board_id`, `project_context`, `project_progress`, `project_state`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_review_link_id`, `get_shared_board_id`, `get_shared_script_id`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `project`, `projects:list`
 
 ### `/admin/support`
@@ -286,7 +289,7 @@
 ### `/crew/[id]`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `jobs`, `media`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_items`, `projects`, `push_subscriptions`, `reports`, `scenes`, `scripts`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_person_credits`, `get_portfolio_page`, `get_recent_work`, `get_shared_board_id`, `get_shared_portfolio`, `project_context`, `project_progress`, `project_state`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_my_portfolio_page`, `get_person_credits`, `get_portfolio_page`, `get_recent_work`, `get_review_link_id`, `get_shared_board_id`, `get_shared_portfolio`, `get_shared_script_id`, `project_context`, `project_progress`, `project_state`
 - **Realtime:** `lounge-presence`, `project`, `projects:list`
 
 ### `/crew`
@@ -332,13 +335,13 @@
 ### `/jobs`
 
 - **Tables:** `activity_feed`, `audit_logs`, `budget_items`, `campaigns`, `crafts`, `job_applications`, `jobs`, `mood_boards`, `notifications`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_items`, `projects`, `push_subscriptions`, `reports`, `timeline_items`
-- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_shared_board_id`, `project_context`, `project_progress`, `project_state`, `respond_to_application`
+- **Functions:** `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `get_my_account`, `get_review_link_id`, `get_shared_board_id`, `get_shared_script_id`, `project_context`, `project_progress`, `project_state`, `respond_to_application`
 - **Realtime:** `project`, `projects:list`
 
 ### `/lounge`
 
 - **Tables:** `activity_feed`, `audit_logs`, `breakdown_categories`, `breakdown_elements`, `brief_questions`, `budget_items`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `casting_candidates`, `channel_members`, `channel_presets`, `channels`, `character_castings`, `character_media`, `characters`, `discord_integrations`, `expenses`, `hub_posts`, `hub_reads`, `jobs`, `media`, `messages`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notifications`, `portfolio_blocks`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `production_records`, `profiles`, `project_beats`, `project_brief`, `project_crew`, `project_documents`, `project_formats`, `project_items`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `reports`, `scene_characters`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `script_annotations`, `script_characters`, `scripts`, `set_log`, `shoot_days`, `shots`, `signing_requests`, `timeline_items`, `timesheets`, `transcript_lines`, `vendors`, `worlds`
-- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `advance_phase`, `can_manage_channel`, `can_post_channel`, `edit_message`, `get_my_account`, `get_my_ui_prefs`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `has_discord_webhook`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_crew_invitations`, `my_record_kinds`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `respond_to_crew_invitation`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sync_script_scenes`, `toggle_message_reaction`
+- **Functions:** `ack_call_sheet`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `advance_phase`, `can_manage_channel`, `can_post_channel`, `edit_message`, `get_my_account`, `get_my_ui_prefs`, `get_review_link_id`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `get_shared_script_id`, `has_discord_webhook`, `issue_call_sheet`, `lounge_unread`, `mark_lounge_read`, `move_shoot_day`, `my_crew_invitations`, `my_record_kinds`, `patch_project_settings`, `pin_message`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `respond_to_crew_invitation`, `search_lounge`, `set_my_ui_prefs`, `set_paper_edit`, `sync_script_scenes`, `toggle_message_reaction`
 - **Realtime:** `chan`, `dm`, `lounge-presence`, `lounge-unread`, `prod-records`, `project`, `projects:list`, `thread`, `typing`, `voice`
 
 ### `/m/[id]`
@@ -409,7 +412,7 @@
 ### `/studio`
 
 - **Tables:** `activity_feed`, `ad_references`, `audit_logs`, `brain_decisions`, `brand_rules`, `breakdown_categories`, `breakdown_dismissals`, `breakdown_elements`, `brief_questions`, `budget_fringes`, `budget_item_fringes`, `budget_items`, `budget_templates`, `call_sheet_acks`, `call_sheet_calls`, `call_sheets`, `campaigns`, `capabilities`, `casting_audition_days`, `casting_audition_slots`, `casting_auditions`, `casting_candidate_photos`, `casting_candidate_tapes`, `casting_candidates`, `casting_history`, `casting_notes`, `casting_tape_requests`, `casting_tape_submissions`, `change_acknowledgements`, `channel_members`, `channel_presets`, `channels`, `character_arcs`, `character_cards`, `character_castings`, `character_media`, `character_relationships`, `characters`, `craft_capabilities`, `crafts`, `credit_requests`, `crew_capability_overrides`, `deliverables`, `discord_integrations`, `entities`, `expenses`, `guide_progress`, `item_versions`, `job_applications`, `jobs`, `links`, `media`, `mood_board_groups`, `mood_board_items`, `mood_board_pins`, `mood_board_shares`, `mood_boards`, `notes`, `notifications`, `portfolio_blocks`, `portfolio_laurels`, `portfolio_media`, `portfolio_projects`, `post_cuts`, `post_items`, `post_notes`, `post_paths`, `production_records`, `profiles`, `project_audio_references`, `project_beats`, `project_brief`, `project_crew`, `project_crew_crafts`, `project_documents`, `project_formats`, `project_guide_ticks`, `project_items`, `project_locations`, `project_tasks`, `projects`, `push_subscriptions`, `reading_corrections`, `reading_line_overrides`, `reports`, `review_comments`, `review_links`, `scene_characters`, `scene_elements`, `scene_media`, `scene_state_elements`, `scene_states`, `scenes`, `schedule_versions`, `script_annotations`, `script_characters`, `script_metadata`, `script_revisions`, `scripts`, `set_log`, `sfx_assets`, `shoot_days`, `shots`, `signing_requests`, `spotify_connections`, `story_interviews`, `tax_profiles`, `timeline_items`, `timesheets`, `transcript_lines`, `unavailability`, `vendors`, `worlds`
-- **Functions:** `accept_casting_tape`, `ack_call_sheet`, `add_review_comment`, `admin_case_study_projects`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `advance_phase`, `append_to_script`, `breakdown_memory`, `can_manage_channel`, `can_post_channel`, `decide_review`, `decline_signing`, `get_casting_tape_request`, `get_my_account`, `get_my_portfolio_page`, `get_my_ui_prefs`, `get_portfolio_page`, `get_recent_work`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project_id`, `has_discord_webhook`, `hub_case_study_project`, `issue_call_sheet`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `my_latest_script_preview`, `my_record_kinds`, `patch_project_settings`, `project_availability`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `report_client_error`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `restore_draft_version`, `set_arc_positions`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `submit_casting_tape`, `sync_script_scenes`, `tag_scene_element`, `void_signing`
+- **Functions:** `accept_casting_tape`, `ack_call_sheet`, `add_review_comment`, `admin_case_study_projects`, `admin_close_job`, `admin_reported_item`, `admin_reported_message`, `admin_set_suspended`, `advance_phase`, `append_to_script`, `breakdown_memory`, `can_manage_channel`, `can_post_channel`, `decide_review`, `decline_signing`, `get_casting_tape_request`, `get_my_account`, `get_my_portfolio_page`, `get_my_ui_prefs`, `get_portfolio_page`, `get_recent_work`, `get_review_link_id`, `get_shared_board`, `get_shared_board_id`, `get_shared_lookbook`, `get_shared_portfolio`, `get_shared_project_id`, `get_shared_script_id`, `has_discord_webhook`, `hub_case_study_project`, `issue_call_sheet`, `move_shoot_day`, `my_capabilities`, `my_crew_invitations`, `my_latest_script_preview`, `my_record_kinds`, `patch_project_settings`, `project_availability`, `project_context`, `project_progress`, `project_state`, `projects_progress`, `reading_memory_for_user`, `report_client_error`, `request_capability`, `respond_to_application`, `respond_to_crew_invitation`, `restore_draft_version`, `set_arc_positions`, `set_my_ui_prefs`, `set_paper_edit`, `sign_document`, `submit_casting_tape`, `sync_script_scenes`, `tag_scene_element`, `void_signing`
 - **Realtime:** `activity`, `live`, `lounge-presence`, `notes`, `presence:project`, `prod-records`, `project`, `projects:list`, `script`
 
 ### `/today`
@@ -520,9 +523,9 @@
 
 | Table | Used by |
 |---|---|
-| `activity_feed` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/admin/path`, `/auth/callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `activity_feed` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/budget-templates`, `/admin/path`, `/auth/callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `ad_references` | `/editor`, `/studio` |
-| `audit_logs` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/channel-presets`, `/admin/crafts`, `/admin/formats`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `audit_logs` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/channel-presets`, `/admin/crafts`, `/admin/formats`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `brain_decisions` | `/`, `/projects/[id]`, `/studio` |
 | `brand_rules` | `/editor`, `/studio` |
 | `breakdown_categories` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
@@ -532,13 +535,13 @@
 | `budget_alerts` | **no route** (server-side, triggers or functions only) |
 | `budget_fringes` | `/studio` |
 | `budget_item_fringes` | `/studio` |
-| `budget_items` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `budget_items` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `budget_templates` | `/admin/budget-templates`, `/studio` |
 | `calendar_feeds` | `/settings` |
 | `call_sheet_acks` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `call_sheet_calls` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `call_sheets` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
-| `campaigns` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `campaigns` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `capabilities` | `/admin/path`, `/`, `/projects/[id]`, `/studio` |
 | `casting_audition_days` | `/cast/[token]`, `/cast`, `/editor`, `/`, `/projects/[id]`, `/studio` |
 | `casting_audition_slots` | `/cast/[token]`, `/cast`, `/editor`, `/`, `/projects/[id]`, `/studio` |
@@ -565,7 +568,7 @@
 | `context_notices` | **no route** (server-side, triggers or functions only) |
 | `craft_capabilities` | `/admin/path`, `/`, `/projects/[id]`, `/studio` |
 | `crafts` | `/b/[token]`, `/p/[token]`, `/portfolios`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/sign/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/channel-presets`, `/admin/crafts`, `/admin/departments`, `/admin/formats`, `/admin/path`, `/crew`, `/jobs`, `/m/[id]`, `/`, `/profile`, `/projects/[id]`, `/studio`, `/welcome` |
-| `credit_requests` | `/b/[token]`, `/shared/[token]`, `/studio` |
+| `credit_requests` | `/b/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/studio` |
 | `crew_capability_overrides` | `/admin/path`, `/`, `/projects/[id]`, `/studio` |
 | `deliverables` | `/editor`, `/studio` |
 | `discord_integrations` | `/lounge`, `/projects/[id]`, `/projects`, `/studio`, `/welcome`, `/api/discord/notify` |
@@ -589,9 +592,9 @@
 | `mood_board_items` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `mood_board_pins` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `mood_board_shares` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
-| `mood_boards` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/admin`, `/admin/reports`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/editor`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `mood_boards` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/budget-templates`, `/admin`, `/admin/reports`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/editor`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `notes` | `/editor`, `/studio` |
-| `notifications` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome`, `/api/push/dispatch` |
+| `notifications` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome`, `/api/push/dispatch` |
 | `path_rules` | `/admin/path` |
 | `phase_gates` | **no route** (server-side, triggers or functions only) |
 | `portfolio_blocks` | `/p/[token]`, `/crew/[id]`, `/editor`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/projects/[id]`, `/projects`, `/split`, `/studio`, `/welcome` |
@@ -604,24 +607,24 @@
 | `post_paths` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `production_record_departments` | `/admin/departments` |
 | `production_records` | `/admin/departments`, `/editor`, `/lounge`, `/`, `/projects/[id]`, `/projects`, `/split`, `/studio`, `/welcome` |
-| `profiles` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome`, `/api/discord/notify`, `/api/push/dispatch` |
+| `profiles` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/audit-logs`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin`, `/admin/path`, `/admin/reports`, `/admin/support`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome`, `/api/discord/notify`, `/api/push/dispatch` |
 | `project_audio_references` | `/editor`, `/settings`, `/studio` |
-| `project_beats` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
-| `project_brief` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
-| `project_crew` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `project_beats` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `project_brief` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `project_crew` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `project_crew_crafts` | `/admin/path`, `/`, `/projects/[id]`, `/studio` |
 | `project_documents` | `/b/[token]`, `/shared/[token]`, `/sign/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `project_formats` | `/admin/brief-questions`, `/admin/formats`, `/call/[id]`, `/editor`, `/lounge`, `/`, `/portfolio/manage`, `/projects/[id]`, `/projects`, `/split`, `/studio`, `/welcome` |
 | `project_guide_ticks` | `/`, `/projects/[id]`, `/studio` |
-| `project_items` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `project_items` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `project_locations` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `project_tasks` | `/editor`, `/lounge`, `/`, `/projects/[id]`, `/projects`, `/split`, `/studio`, `/welcome` |
-| `projects` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/hub`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
-| `push_subscriptions` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome`, `/api/push/dispatch` |
+| `projects` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/hub`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `push_subscriptions` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome`, `/api/push/dispatch` |
 | `reading_corrections` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `reading_line_overrides` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `reading_memory` | **no route** (server-side, triggers or functions only) |
-| `reports` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin`, `/admin/reports`, `/crew/[id]`, `/jobs`, `/lounge`, `/studio` |
+| `reports` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin`, `/admin/reports`, `/crew/[id]`, `/jobs`, `/lounge`, `/studio` |
 | `review_comments` | `/review/[token]`, `/projects/[id]`, `/studio` |
 | `review_links` | `/review/[token]`, `/projects/[id]`, `/studio` |
 | `scene_characters` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
@@ -647,7 +650,7 @@
 | `support_case_messages` | `/admin`, `/admin/support`, `/hub/help/[id]`, `/hub/help` |
 | `support_cases` | `/admin`, `/admin/support`, `/hub/help/[id]`, `/hub/help` |
 | `tax_profiles` | `/studio` |
-| `timeline_items` | `/b/[token]`, `/p/[token]`, `/shared/[token]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
+| `timeline_items` | `/b/[token]`, `/p/[token]`, `/review/[token]`, `/s/[token]`, `/shared/[token]`, `/u/[handle]`, `/admin/brief-questions`, `/admin/budget-templates`, `/admin/path`, `/admin/reports`, `/admin/users`, `/auth/callback`, `/auth`, `/auth/spotify-callback`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/crew/[id]`, `/crew`, `/editor`, `/hub/[id]`, `/hub/help/[id]`, `/hub/help`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/portfolio/manage`, `/portfolio`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `timesheets` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `transcript_lines` | `/b/[token]`, `/shared/[token]`, `/admin/budget-templates`, `/call/[id]`, `/call`, `/cast/[token]`, `/cast`, `/editor`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
 | `unavailability` | `/profile`, `/studio` |
@@ -704,6 +707,7 @@
 | `get_published_media` | called from a route |
 | `get_recent_work` | called from a route |
 | `get_review` | called from a route |
+| `get_review_link_id` | called from a route |
 | `get_shared_board` | called from a route |
 | `get_shared_board_id` | called from a route |
 | `get_shared_lookbook` | called from a route |
@@ -711,6 +715,7 @@
 | `get_shared_project` | called from a route |
 | `get_shared_project_id` | called from a route |
 | `get_shared_script` | called from a route |
+| `get_shared_script_id` | called from a route |
 | `get_signing` | called from a route |
 | `handle_new_user` | internal (policies, triggers, other functions) |
 | `has_discord_webhook` | called from a route |
@@ -922,6 +927,7 @@
 | `reading-corrections.spec.ts` | `/editor`, `/studio` |
 | `real-data.spec.ts` | `/`, `/studio` |
 | `records-links.spec.ts` | `/studio` |
+| `report-links.spec.ts` | `/admin/reports`, `/u/*` |
 | `report-logs-edit.spec.ts` | `/studio` |
 | `reports.spec.ts` | `/admin/reports`, `/jobs`, `/jobs/*` |
 | `review-audiences.spec.ts` | `/review/*` |
