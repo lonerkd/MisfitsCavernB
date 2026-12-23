@@ -6,8 +6,8 @@ import type { PrintBlock, PrintDoc } from './kit';
  *  such as "=HYPERLINK(...)" is shown as text and never executed when the file is opened. */
 export function csvCell(v: unknown): string {
   let s = v === null || v === undefined ? '' : String(v);
-  if (/^[=+@]/.test(s) || /^-(?![\d.,]+$)/.test(s)) s = `'${s}`;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  if (/^[=+@\t\r]/.test(s) || /^-(?![\d.,]+$)/.test(s)) s = `'${s}`;
+  return /[",;\t\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 function tablesOf(blocks: PrintBlock[]): Extract<PrintBlock, { type: 'table' }>[] {
