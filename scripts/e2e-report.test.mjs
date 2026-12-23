@@ -1,4 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SUITES, failingSpecs, shouldComment, signature } from './e2e-report.mjs';
 
@@ -32,5 +34,25 @@ describe('e2e-report signatures and dedupe', () => {
 
   it('failingSpecs is empty when there is no results folder', () => {
     expect(failingSpecs('test-results-that-do-not-exist')).toEqual([]);
+  });
+});
+
+describe('failingSpecs reads attempts, not folders', () => {
+  const listed = (folders) => {
+    const dir = mkdtempSync(join(tmpdir(), 'e2e-report-'));
+    for (const f of folders) mkdirSync(join(dir, f));
+    try { return failingSpecs(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+
+  it('names what failed both attempts, not what passed on retry', () => {
+    expect(listed(['flaky-chromium', 'hard-chromium', 'hard-chromium-retry1'])).toEqual(['hard-chromium']);
+  });
+
+  it('still names the folders when nothing has a retry', () => {
+    expect(listed(['a-chromium'])).toEqual(['a-chromium']);
+  });
+
+  it('says how many it left out', () => {
+    expect(listed(Array.from({ length: 23 }, (_, i) => `s${String(i).padStart(2, '0')}`)).at(-1)).toBe('+3 more');
   });
 });
