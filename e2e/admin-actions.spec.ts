@@ -92,7 +92,7 @@ test.describe.serial('Admin actions (local Supabase)', () => {
     await signIn(page, boss);
     await page.goto('/admin');
     await expect(page.getByRole('heading', { name: /admin panel/i })).toBeVisible({ timeout: 30_000 });
-    for (const path of ['/admin/users', '/admin/analytics', '/admin/audit-logs', '/admin/errors', '/admin/hub', '/admin/reports', '/admin/support', '/admin/crafts', '/admin/formats', '/admin/brief-questions', '/admin/channel-presets']) {
+    for (const path of ['/admin/users', '/admin/analytics', '/admin/audit-logs', '/admin/errors', '/admin/hub', '/admin/reports', '/admin/support', '/admin/crafts', '/admin/departments', '/admin/budget-templates', '/admin/formats', '/admin/brief-questions', '/admin/channel-presets']) {
       await expect(page.locator(`a[href="${path}"]`).first(), path).toBeVisible();
     }
   });

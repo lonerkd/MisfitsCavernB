@@ -31,6 +31,8 @@ const SCREENS: Array<{ path: string; heading: RegExp }> = [
   { path: '/admin/reports', heading: /^reports$/i },
   { path: '/admin/support', heading: /^support$/i },
   { path: '/admin/crafts', heading: /^crafts$/i },
+  { path: '/admin/departments', heading: /who writes what/i },
+  { path: '/admin/budget-templates', heading: /budget templates/i },
   { path: '/admin/formats', heading: /project formats/i },
   { path: '/admin/brief-questions', heading: /brief questions/i },
   { path: '/admin/channel-presets', heading: /channel suggestions/i },
