@@ -52,6 +52,7 @@ export interface EditorRightPanelsProps {
   getSceneType: (scene: ScriptLine) => { isInt: boolean; isExt: boolean; isDay: boolean; isNight: boolean };
   sceneTypeColor: (scene: ScriptLine) => string;
   sceneWordCounts: number[];
+  sceneLabels?: string[];
   /** Per scene, by index in scenesList: the timing module's runtime in seconds — the one time estimate, as everywhere else. */
   sceneRuntimes: number[];
   sceneCharMap: string[][];
@@ -144,7 +145,7 @@ function SectionHeader({
 
 export function EditorRightPanels({
   rightPanel, setRightPanel, activeView, currentSceneIdx, scenesList,
-  getSceneType, sceneTypeColor, sceneWordCounts, sceneRuntimes, sceneCharMap, insertElement,
+  getSceneType, sceneTypeColor, sceneWordCounts, sceneLabels, sceneRuntimes, sceneCharMap, insertElement,
   writingPanel,
   typewriterMode, setTypewriterMode, nightModePreview,
   setNightModePreview, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
@@ -203,7 +204,7 @@ export function EditorRightPanels({
                           padding: '12px 12px',
                         }}>
                           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: readable(color), marginBottom: 8 }}>
-                            Now Writing · Scene {currentSceneIdx + 1}
+                            Now Writing · Scene {sceneLabels?.[currentSceneIdx] ?? currentSceneIdx + 1}
                           </div>
                           <div style={{
                             fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--fg)',

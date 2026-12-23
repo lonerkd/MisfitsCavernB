@@ -45,5 +45,13 @@ test.describe('Locked scene numbers (local Supabase)', () => {
     // The heading shows without its marker.
     await expect(page.getByText('#2#')).toHaveCount(0);
     if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOTS}/scene-numbers-preview.png` }); }
+
+    // The writing view calls the scenes what the pages do: the rail, and Go to.
+    await page.getByRole('tab', { name: 'Write', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Scene 1A\b/ })).toBeVisible();
+    await page.keyboard.press('Control+g');
+    await page.keyboard.type('1a');
+    await expect(page.getByText(/Scene 1A of 3/)).toBeVisible();
+    await page.keyboard.press('Enter');
   });
 });

@@ -40,9 +40,10 @@ export function FindReplaceBar({
 
 // ── Go to: a scene, a page or a character ─────────────────────────────────
 export function GoToSceneModal({
-  sceneCount, headings = [], pages = [], perScene = [], currentScene = -1, value, onChange, onJump, onClose,
+  sceneCount, headings = [], labels, pages = [], perScene = [], currentScene = -1, value, onChange, onJump, onClose,
 }: {
   sceneCount: number;
+  labels?: string[];
   headings?: string[];
   pages?: { page: number; scene: number }[];
   perScene?: string[][];
@@ -52,10 +53,10 @@ export function GoToSceneModal({
   onJump: (target: GoToTarget) => void;
   onClose: () => void;
 }) {
-  const resolved = resolveGoTo(value, { sceneCount, headings, pages, perScene, currentScene });
+  const resolved = resolveGoTo(value, { sceneCount, headings, labels, pages, perScene, currentScene });
   const typed = value.trim() !== '';
   const ok = 'target' in resolved;
-  const detail = ok ? describeTarget(resolved.target, sceneCount, pages.length) : '';
+  const detail = ok ? describeTarget(resolved.target, sceneCount, pages.length, labels) : '';
   return (
     <motion.div initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={{ position: 'fixed', top: 'calc(72px + var(--mc-safe-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 1000, background: 'var(--surface)', backdropFilter: 'var(--blur-lg)', border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: '16px 20px', width: 320, boxShadow: '0 20px 60px rgba(var(--scrim-rgb), 0.6)' }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-strong)', marginBottom: 8 }}>Go to</div>
@@ -75,8 +76,8 @@ export function GoToSceneModal({
 }
 
 /** The second line: where the target sits in the script. */
-function describeTarget(target: GoToTarget, sceneCount: number, pageCount: number): string {
-  if (target.kind === 'scene') return `Scene ${target.scene} of ${sceneCount}`;
+function describeTarget(target: GoToTarget, sceneCount: number, pageCount: number, labels?: string[]): string {
+  if (target.kind === 'scene') return `Scene ${labels?.[target.scene - 1] ?? target.scene} of ${sceneCount}`;
   if (target.kind === 'page') return `Page ${target.page} of ${Math.max(1, pageCount)}`;
   return `${target.name} · their scene ${target.index} of ${target.total} · Enter again for the next`;
 }

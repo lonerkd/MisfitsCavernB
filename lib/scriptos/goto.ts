@@ -22,6 +22,8 @@ export interface GoToContext {
   headings: string[];
   /** The pages that exist, each with the 1-based scene it opens on (0 before the first heading). */
   pages: { page: number; scene: number }[];
+  /** The number each scene carries (12A on a locked script), in order; 1, 2, 3 when not given. */
+  labels?: string[];
   /** Who speaks in each scene, in order. */
   perScene: string[][];
   /** The scene the caret is in, 0-based; -1 before the first heading. */
@@ -62,6 +64,14 @@ export function resolveGoTo(input: string, ctx: GoToContext): GoToResolution {
   const text = input.trim();
   if (!text) return { problem: `${ctx.sceneCount} scenes · a number, p12, or a name` };
 
+  // A locked script's numbers come first: they are what the call sheet and the pages say.
+  const locked = ctx.labels?.some((label, i) => label !== String(i + 1));
+  if (locked) {
+    const at = ctx.labels!.findIndex((label) => label.toUpperCase() === text.toUpperCase());
+    if (at >= 0) return { target: { kind: 'scene', scene: at + 1 }, label: ctx.headings[at] || `Scene ${ctx.labels![at]}` };
+    if (/^\d+$/.test(text)) return { problem: `No scene ${text}` };
+  }
+
   if (/^\d+$/.test(text)) {
     const scene = sceneNumberFromInput(text, ctx.sceneCount);
     if (scene == null) return { problem: `No scene ${text} · 1 - ${ctx.sceneCount}` };
@@ -73,7 +83,7 @@ export function resolveGoTo(input: string, ctx: GoToContext): GoToResolution {
     const page = Number(asPage[1]);
     const row = ctx.pages.find((p) => p.page === page);
     if (!row) return { problem: `No page ${page} · 1 - ${Math.max(1, ctx.pages.length)}` };
-    const where = row.scene > 0 ? `Scene ${row.scene}` : 'before the first scene';
+    const where = row.scene > 0 ? `Scene ${ctx.labels?.[row.scene - 1] ?? row.scene}` : 'before the first scene';
     const heading = row.scene > 0 ? ctx.headings[row.scene - 1] : '';
     return { target: { kind: 'page', page }, label: heading ? `${where} · ${heading}` : where };
   }
@@ -91,6 +101,6 @@ export function resolveGoTo(input: string, ctx: GoToContext): GoToResolution {
   const at = after === -1 ? 0 : after;
   return {
     target: { kind: 'character', name: found.name, scene: found.scenes[at], index: at + 1, total: found.scenes.length },
-    label: `Scene ${found.scenes[at] + 1} · ${found.name}`,
+    label: `Scene ${ctx.labels?.[found.scenes[at]] ?? found.scenes[at] + 1} · ${found.name}`,
   };
 }
