@@ -29,10 +29,10 @@ const view = (v: ProductionView): MapPlace => ({ id: v, label: PRODUCTION_VIEW_L
 export const MAP_COLUMNS: readonly MapColumn[] = [
   {
     id: 'project', label: 'Project', places: [
-      { id: 'overview', label: 'Overview', place: studio('overview') },
+      { id: 'overview', label: 'Home', place: studio('overview'), aliases: 'overview' },
       { id: 'hub', label: 'Hub', place: { kind: 'hub' }, aliases: 'project page home' },
       { id: 'lounge', label: 'Lounge', place: { kind: 'path', path: '/lounge' }, aliases: 'chat messages people' },
-      { id: 'share', label: 'Share', place: studio('share'), aliases: 'links invite' },
+      { id: 'share', label: 'Share links', place: studio('share'), aliases: 'release invite' },
     ],
   },
   {

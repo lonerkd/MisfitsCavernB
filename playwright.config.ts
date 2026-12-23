@@ -44,6 +44,7 @@ export default defineConfig({
         command: 'npm run build && npm run start',
         url: baseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
+        // A cold production build alone can pass two minutes on a shared runner (smoke run 50957880835, 2026-12-22).
+        timeout: 300_000,
       },
 });

@@ -11,6 +11,8 @@ import { CREDIT_SECTIONS, type Row, creditRollText, creditSections, proposeCredi
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import type { Fields } from '@/lib/os/kinds';
 import { useStudio } from '../StudioContext';
+import EmptyState from '@/components/ui/EmptyState';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { ToolHeader } from '../ToolHeader';
 import { useKindItems } from './useKindItems';
 import s from '../studio.module.css';
@@ -33,7 +35,8 @@ export function TitlesView() {
     return () => { on = false; };
   }, [project.id, project.creator_id]);
 
-  if (status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load the credits. <button type="button" onClick={() => void reload()}>Try again</button></p></div>;
+  if (status === 'loading') return <div className={s.stack}><SkeletonList label="Loading the credits" rows={3} height={56} /></div>;
+  if (status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load the credits. <Button type="button" variant="quiet" size="sm" onClick={() => void reload()}>Try again</Button></p></div>;
 
   const text = (v: unknown) => (typeof v === 'string' ? v : '');
   const offered = proposeCredits(team, rows);
@@ -59,7 +62,7 @@ export function TitlesView() {
         <Select id="credit-section" size="sm" value={section} onChange={(e) => setSection(e.target.value)}>{CREDIT_SECTIONS.map((c) => <option key={c}>{c}</option>)}</Select>
         <Button type="submit" variant="primary" size="sm" disabled={!name.trim() || busy}><Plus size={12} /> Add credit</Button>
       </form>
-      {status === 'ready' && rows.length === 0 && <p className={s.hint}>No credits yet. Add the cast and the crew, in the order they should roll.</p>}
+      {status === 'ready' && rows.length === 0 && <EmptyState icon={null} title="No credits yet" subtitle="Add the cast and the crew, in the order they should roll." />}
       {creditSections(rows as unknown as Row[]).map(({ section: sec, credits: group }) => (
         <section key={sec} aria-label={sec}>
           <h4 className={s.label} style={{ margin: '0 0 6px' }}>{sec}</h4>

@@ -84,6 +84,8 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/admin/brief-questions` | admin | Brief | the brief's questions and options |
 | `/admin/channel-presets` | admin | Lounge | channel presets |
 | `/admin/crafts` | admin | Crafts | the craft catalogue |
+| `/admin/departments` | admin | Departments | which departments write which production record |
+| `/admin/budget-templates` | admin | Budgets | the starting budgets |
 | `/admin/formats` | admin | Formats | project formats |
 | `/admin/audit-logs` | admin | Admin | `lib/supabase/audit.ts` |
 | `/admin/errors` | admin | Admin | errors people hit, grouped (`client_errors`, reported by `lib/errors/report.ts`) |
