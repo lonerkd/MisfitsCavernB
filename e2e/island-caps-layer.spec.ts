@@ -174,8 +174,11 @@ test.describe('The Caps layer (local Supabase)', () => {
     await page.goto('/community');
     await expect(page.locator('html[data-keys-bound]')).toBeAttached({ timeout: 30_000 });
     await capsKey(page, 'CapsLock');
-    await capsKey(page, '?');
-    await expect(page.getByText(/secondary door/i).first()).toBeVisible({ timeout: 15_000 });
+    // The sheet is loaded lazily (ClientShell): a key pressed before its chunk arrives has nobody to hear it, so ask again.
+    await expect(async () => {
+      await capsKey(page, '?');
+      await expect(page.getByText(/secondary door/i).first()).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
     await page.keyboard.press('Escape');
     await capsKey(page, 'S');
     await expect(page.getByText(/waiting to send|nothing to undo/i).first()).toBeVisible({ timeout: 15_000 });
