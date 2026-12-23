@@ -216,7 +216,7 @@ export default function EditorPage() {
   // The cast people have chosen is what the reader knows about this project (read before the parse).
   const canTagMusic = useCanShape(activeProject?.id, !!sessionUser?.id && activeProject?.creator_id === sessionUser.id);
   const _canShareScript = useCanShareScript(currentScript, activeProject?.id === currentScript?.project_id ? activeProject?.creator_id : null);
-  const { castings, projectCrew, castCharacter: handleCastCharacter } = useScriptCasting(activeProject?.id);
+  const { castings, projectCrew, crewKnown, crewFailed, reloadCrew, castCharacter: handleCastCharacter } = useScriptCasting(activeProject?.id);
   const corrections = useReadingCorrections(currentScript?.project_id ?? null);
   const locations = useProjectLocations(activeProject?.id ?? null);
   const lineOverrides = useLineOverrides(currentScript?.id ?? null);
@@ -1384,7 +1384,7 @@ export default function EditorPage() {
       <CharacterBibleModal
         open={showCharBible} onClose={() => setShowCharBible(false)}
         chars={chars} charProfiles={charProfiles} setCharProfiles={setCharProfiles} charStats={charStats}
-        castings={castings} projectCrew={projectCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
+        castings={castings} projectCrew={projectCrew} crewKnown={crewKnown} crewFailed={crewFailed} onRetryCrew={reloadCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
         currentScript={currentScript} corrections={corrections} onRefreshWriterMemory={refreshWriterMemory}
         lines={lines} scenes={parsedScenes} onJumpToLine={jumpToLine} initialSelected={bibleAt}
       />

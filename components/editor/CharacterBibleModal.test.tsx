@@ -132,3 +132,13 @@ describe('CharacterBibleModal cast chips, first line, save state (3.70)', () => 
     expect(await screen.findByText(/Couldn.t save/)).toBeTruthy();
   });
 });
+
+describe('CharacterBibleModal with an unread crew', () => {
+  it('shows the error with Retry, not "No crew on this project yet"', () => {
+    const onRetryCrew = vi.fn();
+    modal('proj-1', { crewKnown: false, crewFailed: true, onRetryCrew, initialSelected: 'MAYA' });
+    expect(screen.queryByText(/No crew on this project yet/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetryCrew).toHaveBeenCalled();
+  });
+});

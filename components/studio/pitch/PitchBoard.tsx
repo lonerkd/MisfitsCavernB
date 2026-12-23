@@ -10,7 +10,8 @@ import { PanelLoading } from '@/components/ui/Loading';
 import { FadeClamp } from '@/components/ui/fades';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { getProjectCrew } from '@/lib/supabase/crew-management';
+import { useProjectCrew } from '../production/useProjectCrew';
+import { ErrorBar } from '../ui';
 import { logActivity } from '@/lib/supabase/activity';
 import { hasLiveLink, visibilityOf, type PortfolioVisibility } from '@/lib/portfolio/visibility';
 import {
@@ -98,7 +99,9 @@ export function PitchBoard() {
   const [unpublishedUploads, setUnpublishedUploads] = useState(0);
   const [scenes, setScenes] = useState<Scene[]>([]);
   const [budget, setBudget] = useState<{ category: string; amount: number }[]>([]);
-  const [crew, setCrew] = useState<CrewRow[]>([]);
+  // Read apart from the rest of the material, so a failed read neither empties the board's pickers nor looks like no crew.
+  const team = useProjectCrew(state === 'ready' ? projectId : null);
+  const crew: CrewRow[] = team.rows.map((m) => ({ user_id: m.user_id, username: m.username ?? null, role: m.role, avatar_url: m.avatar_url ?? null }));
   const [scriptScenes, setScriptScenes] = useState<ScriptScene[]>([]);
 
   const [customTitle, setCustomTitle] = useState('');
@@ -146,7 +149,7 @@ export function PitchBoard() {
     let alive = true;
     (async () => {
       try {
-        const [material, team] = await Promise.all([getPitchMaterial(projectId), getProjectCrew(projectId)]);
+        const material = await getPitchMaterial(projectId);
         if (!alive) return;
         // A published board needs addresses that keep working: linked images
         // as they are, uploads through /m/<id>, which serves only shared ones.
@@ -157,7 +160,6 @@ export function PitchBoard() {
         setUnpublishedUploads(material.images.filter((m) => m.storage_path && !m.shared).length);
         setScenes(material.scenes);
         setBudget(material.budget);
-        setCrew((team || []).map((m) => ({ user_id: m.user_id, username: m.username ?? null, role: m.role, avatar_url: m.avatar_url ?? null })));
         const content = material.scriptContent;
         if (content && content.trim()) {
           // The parser is heavy and only feeds the Script list: load it when
@@ -391,7 +393,9 @@ export function PitchBoard() {
 
           {kind === 'crew' && (
             <div className={s.list}>
-              {crew.length === 0 && <p className={s.empty}>No crew on this project yet.</p>}
+              {team.failed && <ErrorBar message="Could not read the project’s crew." onRetry={team.reload} />}
+              {!team.failed && !team.known && <p className={s.empty}>Loading the crew…</p>}
+              {team.known && crew.length === 0 && <p className={s.empty}>No crew on this project yet.</p>}
               {crew.map((m) => piece(m.user_id, fromCrew(m), <Users size={12} aria-hidden />, `${m.username || 'Crew'} · ${m.role}`))}
             </div>
           )}

@@ -16,6 +16,7 @@ import { deleteRelationship, listRelationships, saveRelationship, type NamedRela
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { awaitOSUser } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
+import { ErrorBar } from '@/components/studio/ui';
 import { NotCharacterButton, RejectedNames } from '@/components/editor/ReadingCorrections';
 import type { useScriptCasting } from '@/components/editor/useScriptCasting';
 import type { useReadingCorrections } from '@/lib/studio';
@@ -26,7 +27,7 @@ const CharacterWarnings = dynamic(() => import('@/components/editor/CharacterWar
 // The Character Bible modal (restructure phase 7 — moved out of the editor
 // page unchanged). Always mounted, like the page's block was, so the
 // selection and the relationship map survive closing and reopening it.
-export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, nameToId, onCastCharacter, currentScript, corrections, onRefreshWriterMemory, lines, scenes, onJumpToLine, initialSelected = null }: {
+export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, crewKnown = true, crewFailed = false, onRetryCrew, nameToId, onCastCharacter, currentScript, corrections, onRefreshWriterMemory, lines, scenes, onJumpToLine, initialSelected = null }: {
   open: boolean;
   onClose: () => void;
   chars: string[];
@@ -35,6 +36,10 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
   charStats: CharacterStats[];
   castings: ReturnType<typeof useScriptCasting>['castings'];
   projectCrew: ReturnType<typeof useScriptCasting>['projectCrew'];
+  /** False until the crew has been read, so an unread crew is not shown as none. */
+  crewKnown?: boolean;
+  crewFailed?: boolean;
+  onRetryCrew?: () => void;
   nameToId: Map<string, string>;
   onCastCharacter: (characterId: string, characterName: string, crewUserId: string) => void;
   currentScript: StoredScript | null;
@@ -193,7 +198,8 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
                                 <option key={m.user_id} value={m.user_id}>{m.username || m.user_id}</option>
                               ))}
                             </select>
-                            {projectCrew.length === 0 && (
+                            {crewFailed && <div style={{ marginTop: 4 }}><ErrorBar message="Could not read the project’s crew." onRetry={onRetryCrew} /></div>}
+                            {crewKnown && !crewFailed && projectCrew.length === 0 && (
                               <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, fontStyle: 'italic' }}>No crew on this project yet — hire from the Jobs board or add crew in Studio.</div>
                             )}
                           </div>
