@@ -279,6 +279,9 @@ export default function PortfolioPage() {
   const [uid, setUid] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [releasesLoading, setReleasesLoading] = useState(true);
+  const [releasesFailed, setReleasesFailed] = useState(false);
+  const [ownerFailed, setOwnerFailed] = useState(false);
 
   const searchParams = useSearchParams();
   const [view, setView] = useState<'showcase' | 'distribution'>(searchParams.get('tab') === 'distribution' ? 'distribution' : 'showcase');
@@ -302,8 +305,11 @@ export default function PortfolioPage() {
         });
         setFestivals(fests);
         setCampaigns((campRes.data || []).map((c: any) => ({ id: c.id, title: c.title, platform: c.platform, budget: c.budget, projectTitle: titleById.get(c.project_id) || 'Untitled' })));
-      } catch (err: any) {
-        setLoadError(err?.message || 'Could not load festivals and campaigns');
+      } catch (err) {
+        console.error('Could not load festivals and campaigns:', err);
+        setReleasesFailed(true);
+      } finally {
+        setReleasesLoading(false);
       }
     })();
   }, []);
@@ -315,7 +321,7 @@ export default function PortfolioPage() {
         if (!user) { setLoading(false); return; }
         setUid(user.id);
 
-        const [data, profile] = await Promise.all([getPortfolioProjects(user.id), getPortfolioOwner(user.id).catch(() => null)]);
+        const [data, profile] = await Promise.all([getPortfolioProjects(user.id), getPortfolioOwner(user.id).catch(() => { setOwnerFailed(true); return null; })]);
         setOwner(profile);
         // The order the person chose in Manage (pins first, then their order): the first piece leads the page.
         // A project that reached the portfolio twice (a pitch board and a credit, say) shows once.
@@ -393,7 +399,8 @@ export default function PortfolioPage() {
              {header.line && <p style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)', marginBottom: 12 }}>{header.line}</p>}
              {header.bio && <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--fg-muted)', maxWidth: 'var(--w-form)', lineHeight: 1.6 }}>{header.bio}</p>}
              {uid && <PortfolioLinks userId={uid} />}
-             {header.sparse && !loading && (
+             {ownerFailed && <p role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--danger)', marginTop: 12 }}>Could not load your name and bio. Reload to try again.</p>}
+             {header.sparse && !loading && !ownerFailed && (
                <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 12 }}>
                  Say what you do and where, in your <Link href="/profile" style={{ color: 'var(--accent)' }}>profile</Link>, and it shows here.
                </p>
@@ -437,6 +444,11 @@ export default function PortfolioPage() {
               Where the finished work is going — festival submissions and promotional campaigns across every production.
             </p>
           </AnimatedSection>
+          {releasesLoading ? (
+            <SkeletonList label="Loading festivals and campaigns" rows={2} height={96} gap={12} />
+          ) : releasesFailed ? (
+            <p role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--danger)' }}>Could not load your festivals and campaigns. Reload to try again.</p>
+          ) : (<>
           {festivals.length === 0 ? (
             <div style={{ padding: '48px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No festival submissions tracked yet — add them from a project&rsquo;s Distribution panel.</div>
           ) : (
@@ -474,6 +486,7 @@ export default function PortfolioPage() {
               ))}
             </div>
           )}
+          </>)}
         </section>
       )}
 

@@ -8,7 +8,7 @@ let current = 'off';
 const set = vi.fn(async (_id: string, v: string) => { current = v; });
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/lib/supabase/portfolio', () => ({
-  getMyPortfolioPage: async () => current,
+  getMyPortfolioPage: async () => { if (current === 'broken') throw new Error('down'); return current; },
   getPortfolioOwner: async () => ({ username: 'Maya Ruiz' }),
   setMyPortfolioPage: (...a: [string, string]) => set(...a),
 }));
@@ -30,6 +30,16 @@ describe('PagePublishSetting', () => {
     await waitFor(() => expect(set).toHaveBeenCalledWith('u1', 'public'));
     expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Public:/), 'success');
     expect((await screen.findByText(/\/u\/Maya%20Ruiz$/)).getAttribute('href')).toMatch(/\/u\/Maya%20Ruiz$/);
+  });
+
+  it('a failed read says so and offers a retry, never “off”', async () => {
+    current = 'broken';
+    render(<PagePublishSetting userId="u1" />);
+    const retry = await screen.findByRole('button', { name: /try again/i });
+    expect(screen.queryByText(/nobody can open your name/i)).toBeNull();
+    current = 'public';
+    fireEvent.click(retry);
+    expect(((await screen.findByLabelText('Your page')) as HTMLSelectElement).value).toBe('public');
   });
 
   it('a refused change says so and keeps the old setting', async () => {
