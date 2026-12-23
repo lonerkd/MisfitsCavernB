@@ -76,6 +76,8 @@ test.describe('Admin › Path (local Supabase)', () => {
   test('a person who is not an admin does not get the screen', async ({ page }) => {
     await signInAs(page, { email: plain.email, password: PASSWORD });
     await page.goto('/admin/path');
+    // The proxy sends a non-admin home: wait for that, so the absence below is read on a loaded page.
+    await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).toBe('/');
     await expect(page.getByRole('heading', { name: 'The Path’s rules' })).toHaveCount(0);
   });
 });

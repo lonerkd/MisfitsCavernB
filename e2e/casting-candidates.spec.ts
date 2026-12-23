@@ -85,7 +85,8 @@ test.describe('Casting candidates (local Supabase)', () => {
     await stack.insert('casting_candidates', { project_id: project.id, character_name: 'MAYA', name: 'Secret Candidate', created_by: sam.id });
     await signInAs(page, riley);
     await page.goto(`/studio?project=${project.id}&tab=production&view=cast`);
-    await page.waitForTimeout(4000);
+    // The outsider's Studio, loaded: it has no production of theirs to open.
+    await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('Secret Candidate')).toHaveCount(0);
   });
 });
