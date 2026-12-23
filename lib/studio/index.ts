@@ -153,12 +153,15 @@ export function useTimesheets(projectId: string | null) {
   });
 }
 
+/** A scene no tool works on: cut from a locked script (omitted) or deleted from the script (removed). */
+export const goneScene = (s: { omitted?: boolean | null; removed_at?: string | null }) => !!s.removed_at || !!s.omitted;
+
 /** Every active scene of the project, across its scripts (the role tools link to these). */
 export function useProjectScenes(projectId: string | null) {
   return useLiveRows<SceneRow>({
     scope: projectId, table: 'scenes', filter: `project_id=eq.${projectId}`,
     load: () => studio.listProjectScenes(projectId!), keyOf: (x) => String(x.id),
-    exclude: (s) => s.omitted, // a scene cut from a locked script is not shot: the tools leave it out
+    exclude: goneScene, // not shot: the tools leave it out, on a live change too
     sort: (a, b) => a.scene_number - b.scene_number,
   });
 }
@@ -432,7 +435,7 @@ export function useScriptScenes(scriptId: string | null) {
     filter: `script_id=eq.${scriptId}`,
     load: () => studio.listScenes(scriptId!),
     keyOf: (s) => String(s.id),
-    exclude: (s) => !!s.removed_at || s.omitted,
+    exclude: goneScene,
     sort: (a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0),
   });
 }
