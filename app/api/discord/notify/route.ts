@@ -75,10 +75,12 @@ export async function POST(req: NextRequest) {
     const discordRes = await fetch(storedUrl.data, {
       method: 'POST',
       redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: senderName.slice(0, 80),
         content: content.slice(0, 2000),
+        allowed_mentions: { parse: [] },
       }),
     });
 

@@ -16,6 +16,28 @@ describe('csv from a printed document', () => {
     expect(csvCell(42)).toBe('42');
   });
 
+  it('quotes a semicolon (a list separator in some locales) and neutralises a leading tab or CR', () => {
+    expect(csvCell('x;=HYPERLINK(1)')).toBe('"x;\'=HYPERLINK(1)"');
+    expect(csvCell('\t=1+1')).toBe('"\'\t\'=1+1"');
+    expect(csvCell('\r=1+1')).toBe('"\'\r\'=1+1"');
+    for (const sep of [';', '\n', '\r', '\t']) expect(csvCell(`${sep}=1+1;y`), JSON.stringify(sep)).toContain(`${sep}'=1+1`);
+  });
+
+  it('neutralises a formula after an embedded separator, for a reader that splits on it', () => {
+    expect(docToCsv({ kind: 'k', title: 't', blocks: [{ type: 'table', columns: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], rows: [{ a: 'Camera', b: 'x;=1+1;y' }] }] } as never).split('\r\n')[1]).toBe('Camera,"x;\'=1+1;y"');
+    for (const sep of [';', '\t', '\r', '\n']) expect(csvCell(`x${sep}=1`)).toContain(`${sep}'=1`);
+    expect(csvCell('x;"=1')).toContain(";'");
+    expect(csvCell('a; -5')).toBe('"a; -5"');
+    expect(csvCell('a;-5')).toBe('"a;-5"');
+  });
+
+  it('defuses a second column that starts with a separator', () => {
+    for (const sep of [';', '\n', '\r', '\t']) {
+      const row = docToCsv({ kind: 'k', title: 't', blocks: [{ type: 'table', columns: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], rows: [{ a: 'Camera', b: `${sep}=1+1;y` }] }] } as never).slice('A,B\r\n'.length);
+      expect(row, JSON.stringify(sep)).toContain(`${sep}'=1+1`);
+    }
+  });
+
   it('writes each table with its header, its rows and its totals, tables apart by a blank line, CRLF', () => {
     const csv = docToCsv(doc([
       { type: 'section', title: 'A', blocks: [{ type: 'table', columns: [{ key: 'a', label: 'Line' }, { key: 'n', label: 'Amount' }], rows: [{ a: 'Camera, kit', n: 10 }, { a: 'Food', n: 5 }], totals: { a: 'Total', n: 15 } }] },

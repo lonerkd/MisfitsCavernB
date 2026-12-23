@@ -103,6 +103,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.84** Code scanning: what a local CodeQL run still reports — S (2026-12-20)
 - **3.83** The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
 - **3.85** The push delivery browser test cannot deliver — S (2026-12-22)
+- **3.86** A push send has no overall deadline — S (2026-12-22)
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 

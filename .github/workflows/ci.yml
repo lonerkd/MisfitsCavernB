@@ -69,10 +69,6 @@ jobs:
       # (Settings -> Actions -> Variables), so read them from vars.*, not secrets.*.
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      # Real secret (server-only). The notify route builds its admin client
-      # lazily inside the request handler, not at module scope, so `next
-      # build` doesn't require this — set here for parity with runtime.
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

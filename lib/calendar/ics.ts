@@ -15,7 +15,7 @@ export interface FeedRow {
 }
 
 /** Text values: backslash, semicolon, comma and newlines are escaped. */
-export const escapeText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+export const escapeText = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n?|\n/g, '\\n');
 
 /** Lines longer than 75 octets are folded: CRLF and a space. Splits on characters, never inside a multi-byte one. */
 export function fold(line: string): string {
