@@ -15,6 +15,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import s from './page.module.css';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const load = async () => {
   const [rows, crafts] = await Promise.all([listRecordDepartments(), loadCrafts(true)]);
@@ -27,6 +28,7 @@ export default function AdminDepartmentsPage() {
   const loaded = useLoad('admin-record-departments', load);
   const map = useMemo(() => byKind(loaded.data?.rows ?? []), [loaded.data]);
   const [busy, setBusy] = useState(false);
+  const waiting = useLoadingHold(!loaded.data && !loaded.error);
 
   const change = async (run: () => Promise<string | null>, done: string) => {
     setBusy(true);
@@ -48,7 +50,7 @@ export default function AdminDepartmentsPage() {
 
       {loaded.error ? (
         <p role="alert" className={s.error}>Could not load the map. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
-      ) : !loaded.data ? (
+      ) : waiting || !loaded.data ? (
         <SkeletonList label="Loading departments" rows={6} height={48} />
       ) : (
         <ul className={s.list}>

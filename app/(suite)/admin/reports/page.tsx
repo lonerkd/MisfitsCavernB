@@ -17,8 +17,9 @@ import { useCurrentUser } from '@/lib/os';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
-import { SkeletonList } from '@/components/ui/Skeleton';
+import { LoadingText, SkeletonList } from '@/components/ui/Skeleton';
 import { Input } from '@/components/ui/Input';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const TABS: { id: ReportStatus; label: string }[] = [{ id: 'open', label: 'Open' }, { id: 'resolved', label: 'Resolved' }, { id: 'dismissed', label: 'Dismissed' }];
 const MUTED = { margin: 0, color: 'var(--fg-muted)', fontSize: 13 } as const;
@@ -27,7 +28,7 @@ const MUTED = { margin: 0, color: 'var(--fg-muted)', fontSize: 13 } as const;
 function ReportedMessage({ reportId, hidden }: { reportId: string; hidden: boolean }) {
   const msg = useLoad(`message:${reportId}:${hidden}`, () => readReportedMessage(reportId));
   if (msg.error) return <p role="alert" style={MUTED}>The message is gone, or you cannot read it.</p>;
-  if (!msg.data) return msg.loading ? <p style={MUTED}>Loading the message…</p> : null;
+  if (!msg.data) return msg.loading ? <LoadingText label="Loading the message" style={MUTED} /> : null;
   return (
     <blockquote style={{ margin: 0, padding: '8px 12px', borderLeft: '3px solid rgba(var(--ink-rgb), 0.25)', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{msg.data.content}</span>
@@ -44,7 +45,7 @@ const isLink = (kind: ReportRow['kind']) => kind === 'board' || kind === 'projec
 function ReportedItem({ reportId, kind, hidden }: { reportId: string; kind: ReportRow['kind']; hidden: boolean }) {
   const item = useLoad(`item:${reportId}:${String(hidden)}`, () => readReportedItem(reportId));
   if (item.error) return <p role="alert" style={MUTED}>Could not read it; it may be gone.</p>;
-  if (!item.data) return item.loading ? <p style={MUTED}>Loading it…</p> : null;
+  if (!item.data) return item.loading ? <LoadingText label="Loading it" style={MUTED} /> : null;
   const { title, detail, share_token, external_url } = item.data;
   const link = { color: 'var(--accent)' };
   const shared = share_token ? sharedHref(kind, share_token) : null;
@@ -178,6 +179,7 @@ export default function AdminReportsPage() {
   const { user } = useCurrentUser();
   const [tab, setTab] = useState<ReportStatus>('open');
   const reports = useLoad(`reports:${tab}`, () => listReports(tab));
+  const waiting = useLoadingHold(reports.loading && !reports.data);
   const rows = reports.data ?? [];
 
   return (
@@ -193,7 +195,7 @@ export default function AdminReportsPage() {
 
       {reports.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the reports. <Button type="button" onClick={reports.reload} variant="ghost" size="sm">Try again</Button></p>
-      ) : reports.loading && !reports.data ? (
+      ) : waiting ? (
         <SkeletonList label="Loading reports" rows={3} height={72} />
       ) : rows.length === 0 ? (
         <p style={{ color: 'var(--fg-muted)' }}>{tab === 'open' ? 'Nothing waiting. When someone flags a message, a job, a profile, a portfolio piece, a media item or something behind a share link it shows here.' : `Nothing ${tab} yet.`}</p>

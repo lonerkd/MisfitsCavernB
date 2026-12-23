@@ -11,12 +11,14 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Textarea } from '@/components/ui/Textarea';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const stamp = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export function SupportThread({ kase, viewer, onChange }: { kase: SupportCase; viewer: 'person' | 'admin'; onChange: () => void }) {
   const { toast } = useToast();
   const messages = useLoad(`support-messages:${kase.id}`, () => listMessages(kase.id));
+  const waiting = useLoadingHold(messages.loading && !messages.data);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -39,9 +41,9 @@ export function SupportThread({ kase, viewer, onChange }: { kase: SupportCase; v
           Could not load the conversation. <Button type="button" onClick={messages.reload} variant="ghost" size="sm">Try again</Button>
         </p>
       )}
-      {messages.loading && !messages.data && <SkeletonList label="Loading the conversation" rows={2} height={64} />}
+      {waiting && <SkeletonList label="Loading the conversation" rows={2} height={64} />}
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 }}>
-        {(messages.data ?? []).map((m) => (
+        {(waiting ? [] : messages.data ?? []).map((m) => (
           <li key={m.id} style={{ padding: 12, borderRadius: 14, border: '1px solid var(--line)', background: m.from_admin ? 'rgba(var(--accent-rgb), 0.06)' : 'var(--glass)' }}>
             <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginBottom: 4 }}>{who(m.from_admin)} · {stamp(m.created_at)}</div>
             <div style={{ whiteSpace: 'pre-wrap', color: 'var(--fg-strong)' }}>{m.body}</div>

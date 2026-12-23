@@ -13,6 +13,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import type { Tables } from '@/lib/supabase/database.types';
 import { redactStack } from '@/lib/errors/redactStack';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type Row = Tables<'client_errors'>;
 type Range = 1 | 7 | 30;
@@ -35,7 +36,8 @@ export default function AdminErrorsPage() {
     const since = new Date(Date.now() - range * 86_400_000).toISOString();
     return listClientErrors(since);
   });
-  const rows = data ?? null;
+  const waiting = useLoadingHold(!data && !loadError);
+  const rows = waiting ? null : data ?? null;
   const error = loadError ? (loadError as { message?: string }).message ?? 'Could not load errors' : null;
 
   const groups = useMemo(() => {

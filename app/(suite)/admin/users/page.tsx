@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 interface UserRow {
   id: string;
@@ -27,6 +28,7 @@ export default function AdminUsersPage() {
   const confirm = useConfirm();
   const [users, setUsers] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const waiting = useLoadingHold(loading);
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export default function AdminUsersPage() {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
+            {waiting ? (
               <tr>
                 <td colSpan={5} style={{ padding: 16 }}>
                   <SkeletonList label="Loading users" rows={5} height={40} />

@@ -4,6 +4,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { getPlatformUsage } from '@/lib/supabase/usage';
 import { FREE_PLAN, formatBytes, gauge } from '@/lib/admin/plan-limits';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const COLOR = { ok: 'var(--accent)', warn: 'var(--warn)', over: 'var(--danger)' } as const;
 
@@ -23,10 +24,11 @@ function Meter({ label, used, limit, show }: { label: string; used: number; limi
 
 export default function AdminHealthPage() {
   const { data, loading, error } = useLoad('admin-health', getPlatformUsage);
+  const waiting = useLoadingHold(loading);
   return (
     <>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 24px', maxWidth: '60ch' }}>What the database can say about its own size, set against the Supabase free plan, so trimming or moving to Pro is decided on figures.</p>
-      {loading ? <SkeletonList label="Loading usage" rows={3} height={64} /> : error || !data ? (
+      {waiting ? <SkeletonList label="Loading usage" rows={3} height={64} /> : error || !data ? (
         <div role="alert" style={{ color: 'var(--danger)' }}>Could not load usage.</div>
       ) : (
         <>

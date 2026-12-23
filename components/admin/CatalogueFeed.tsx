@@ -4,13 +4,15 @@
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { describeCatalogueChange, listCatalogueChanges } from '@/lib/supabase/audit';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 export function CatalogueFeed({ table, label }: { table: 'crafts' | 'project_formats' | 'channel_presets' | 'path_rules'; label: string }) {
   const loaded = useLoad(`catalogue-feed:${table}`, () => listCatalogueChanges(table));
+  const waiting = useLoadingHold(loaded.loading);
   return (
     <section aria-label={`${label} changes`} style={{ marginTop: 32 }}>
       <h2 style={{ fontSize: 14, margin: '0 0 8px', color: 'var(--fg-muted)' }}>Recent changes</h2>
-      {loaded.loading ? <SkeletonList label="Loading the change feed" rows={3} height={20} />
+      {waiting ? <SkeletonList label="Loading the change feed" rows={3} height={20} />
         : loaded.error ? <p role="alert" style={{ fontSize: 12, color: 'var(--danger)' }}>Could not load the change feed.</p>
         : !loaded.data?.length ? <p style={{ fontSize: 12, color: 'var(--fg-muted)' }}>No edits recorded yet.</p>
         : (
