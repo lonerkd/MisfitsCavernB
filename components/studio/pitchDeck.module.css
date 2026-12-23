@@ -1,0 +1,39 @@
+/* The live pitch deck in Library § Pitch: a second-level tool under the section's header (backlog 3.75).
+   Theme tokens only; type at 11, 13, 16, 20 and the display face. */
+.slides { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 16px; }
+.slide {
+  position: relative; overflow: hidden; aspect-ratio: 4 / 3; padding: 24px;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+  background: var(--bg-2); border: 1px solid var(--hairline); border-radius: var(--r-md);
+}
+.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.3; }
+.body { position: relative; }
+.label { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--accent); }
+.title { font-family: var(--display); font-size: 20px; letter-spacing: -0.02em; line-height: 1.2; color: var(--fg); margin: 8px 0; }
+.text { font-family: var(--serif); font-size: 13px; line-height: 1.6; color: var(--fg-muted); max-width: var(--w-reading); margin: 0 auto; }
+.note { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: var(--w-reading); margin: 0 auto; }
+.chip {
+  font-family: var(--mono); font-size: 11px; padding: 4px 8px; border-radius: var(--r-full); color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.beats { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 11px; color: var(--fg); }
+
+/* The presentation: the same slide, full screen, in the theme's own colours so its controls read on every theme. */
+.present { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--bg); display: flex; align-items: center; justify-content: center; }
+.stage {
+  position: relative; overflow: hidden; width: 80vw; max-width: var(--w-content); aspect-ratio: 16 / 9; padding: 48px;
+  display: flex; flex-direction: column; justify-content: center; text-align: center;
+  background: var(--bg-2); border: 1px solid var(--hairline); border-radius: var(--r-md);
+}
+.stage .title { font-size: clamp(20px, 6vw, 64px); margin: 16px 0; }
+.stage .text { font-size: 20px; }
+.stage .chip, .stage .beats, .stage .note { font-size: 13px; }
+.exit { position: fixed; top: calc(16px + var(--mc-safe-top)); right: max(16px, var(--mc-safe-right)); }
+.controls { position: fixed; bottom: calc(16px + var(--mc-safe-bottom)); left: 0; right: 0; display: flex; gap: 16px; align-items: center; justify-content: center; }
+.count { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); color: var(--fg-muted); min-width: 48px; text-align: center; }
+
+@media (max-width: 640px) {
+  .stage { width: calc(100vw - 24px); aspect-ratio: auto; max-height: 70dvh; min-height: 50dvh; padding: 16px; overflow: auto; }
+  .stage .text { font-size: 16px; }
+}

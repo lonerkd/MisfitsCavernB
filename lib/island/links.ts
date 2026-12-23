@@ -35,4 +35,3 @@ export const ADMIN_LINKS: readonly IslandLink[] = [
 ];
 
 /** The link to one project's page. */
-export const projectLink = (id: string): IslandLink => link('go-project', 'Project', `/projects/${id}`);
