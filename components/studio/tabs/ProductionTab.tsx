@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { AlertTriangle, AudioWaveform, Music2, BookOpen, Calendar, CalendarDays, Camera, Car, ChefHat, ChevronRight, ClipboardList, Clapperboard, ClipboardCheck, Cloud, DollarSign, Eye, FileCheck, FileCheck2, FileText, HardDrive, Images, Lock, Send, ShieldAlert, UsersRound, MapPin, MessageCircle, Mic, Palette, Receipt, Shield, Shirt, Sparkles, Star, Tags, Users, Wrench } from 'lucide-react';
 import { recentServerSnapshot, recentSnapshot, recordRecent, subscribeRecent } from '@/lib/studio/recent-tools';
@@ -13,10 +13,10 @@ import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, isStoryView, PROD
 import { LockedTool, useProgressContext } from '@/components/progress/LockedTool';
 import { ToolIntro } from '@/components/progress/ToolIntro';
 import { ToolGuidance } from '@/components/guides/ToolGuidance';
-import { getProjectCrew } from '@/lib/supabase/crew-management';
+import { useProjectCrew } from '../production/useProjectCrew';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import { useStudio } from '../StudioContext';
-import { SectionHeader } from '../ui';
+import { ErrorBar, SectionHeader } from '../ui';
 import { StaleCopyBanner } from '../StaleCopyBanner';
 import { ToolHeader, ToolActionsContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
@@ -118,6 +118,9 @@ export const VIEWS: Array<{ id: View; label: string; icon: React.ReactNode; grou
   { id: 'comms', label: PRODUCTION_VIEW_LABELS.comms, icon: <MessageCircle size={12} />, group: PRODUCTION_VIEW_GROUP.comms },
 ];
 
+/** The views that show the project's people, so they say when the crew could not be read. */
+const CREW_VIEWS: ReadonlySet<View> = new Set<View>(['breakdown', 'money', 'paperwork', 'permit', 'cast', 'schedule', 'crew']);
+
 const VIEW_IDS: string[] = VIEWS.map((v) => v.id);
 
 /** The views whose layout has no header of its own: the Production tab gives them one (the rest open with their own ToolHeader). */
@@ -155,7 +158,6 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
   const lock = lockOf(view);
   // Wrap reports are written in the daily Production reports now (owner, 2026-12-05): an old link or the chip opens those.
   useEffect(() => { if (view === 'wrap') onView('reports'); }, [view, onView]);
-  const [crew, setCrew] = useState<CrewRow[]>([]);
   const [find, setFind] = useState('');
   const q = find.trim().toLowerCase();
   // A search keeps the open view's chip in sight, so the list never hides where you are.
@@ -179,10 +181,10 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
   }, [view, updateToolPresence]);
   const recentViews = recent.map((id) => VIEWS.find((v) => v.id === id)).filter((v): v is (typeof VIEWS)[number] => !!v && v.id !== view && shown(v));
 
-  const loadCrew = useCallback(() => getProjectCrew(project.id).then((rows) => setCrew(rows as unknown as CrewRow[])), [project.id]);
-  // The OS store's crew changes live (Realtime); refetch the joined rows then.
+  // The OS store's crew changes live (Realtime); re-read the joined rows then.
   const crewSignature = (project.crew ?? []).map((c) => `${c.id}:${c.role}`).join(',');
-  useEffect(() => { void loadCrew(); }, [loadCrew, crewSignature]);
+  const crewRead = useProjectCrew(project.id, crewSignature);
+  const crew = crewRead.rows as unknown as CrewRow[];
 
   return (
     <section aria-labelledby="production-title">
@@ -198,6 +200,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
         const v = VIEWS.find((x) => x.id === view)!;
         return <div style={{ marginBottom: 14 }}><ToolHeader icon={React.cloneElement(v.icon as React.ReactElement<{ size?: number }>, { size: 16 })} eyebrow={v.group} title={nameOf(v.id, v.label)} purpose={TAB_HEADED[view]} /></div>;
       })()}
+      {!lock && crewRead.failed && CREW_VIEWS.has(view) && <div style={{ marginBottom: 12 }}><ErrorBar message="Could not read the project’s crew. Names and people below may be missing." onRetry={crewRead.reload} /></div>}
       {!lock && view === 'breakdown' && <BreakdownView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew' }))} onNavigate={(v) => onView(v as View)} />}
       {!lock && view === 'readiness' && <ReadinessView onNavigate={onNavigate ?? ((p) => { if (p.kind === 'studio' && p.tab === 'production' && p.view) { onView(p.view); return true; } return false; })} />}
       {!lock && view === 'locations' && <LocationsView />}
@@ -233,7 +236,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       {!lock && view === 'transport' && <TransportView />}
       {!lock && view === 'reports' && <ProductionReportView />}
       {!lock && view === 'schedule' && <ScheduleView crew={crew.map((c) => ({ ...c, username: c.profiles?.username ?? undefined }))} />}
-      {!lock && view === 'crew' && <CrewView crew={crew} onChanged={() => void loadCrew()} />}
+      {!lock && view === 'crew' && <CrewView crew={crew} pending={crewRead.known ? undefined : crewRead.failed ? 'failed' : 'loading'} onChanged={crewRead.reload} />}
       </ToolActionsContext.Provider>
       </ToolFindProvider>
       </ToolHereContext.Provider>

@@ -11,7 +11,7 @@ vi.mock('./activity', () => ({ logActivity }));
 vi.mock('./audit', () => ({ logAuditAction }));
 vi.mock('./notifications', () => ({ notify }));
 
-import { assignCrewMember, getMyInvitations, respondToInvitation, setCrewCraft, updateCrewMemberRole } from './crew-management';
+import { assignCrewMember, getMyInvitations, getProjectCrew, respondToInvitation, setCrewCraft, updateCrewMemberRole } from './crew-management';
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -30,6 +30,18 @@ describe('crew activity', () => {
     await updateCrewMemberRole('project-1', 'user-2', 'viewer', 'user-1');
 
     expect(logActivity).toHaveBeenCalledWith("changed a crew member's role to viewer", 'project', 'project-1');
+  });
+});
+
+describe('getProjectCrew', () => {
+  it('throws a failed read instead of answering with no crew', async () => {
+    useFake({ project_crew: { data: null, error: { message: 'connection refused' } } });
+    await expect(getProjectCrew('project-1')).rejects.toMatchObject({ message: 'connection refused' });
+  });
+
+  it('answers an empty list for a project with no crew', async () => {
+    useFake({ project_crew: { data: [], error: null } });
+    await expect(getProjectCrew('project-1')).resolves.toEqual([]);
   });
 });
 

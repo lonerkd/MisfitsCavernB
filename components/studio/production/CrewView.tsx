@@ -3,6 +3,7 @@
 import { Button } from '@/components/ui/Button';
 import React, { useEffect, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
+import { PanelLoading } from '@/components/ui/Loading';
 import Link from 'next/link';
 import { Briefcase, UserPlus, Users } from 'lucide-react';
 import { useOnlinePresence } from '@/lib/hooks/usePresence';
@@ -28,7 +29,7 @@ import { BriefHints } from '@/components/brief/BriefHints';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
-export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () => void }) {
+export function CrewView({ crew, pending, onChanged }: { crew: CrewRow[]; /** Set while the crew has not been read: no counts and no empty state then. */ pending?: 'loading' | 'failed'; onChanged: () => void }) {
   const { project, userId, isOwner } = useStudio();
   const online = useOnlinePresence(userId);
   const { toast } = useToast();
@@ -72,8 +73,8 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
       <div style={{ maxWidth: 760 }}>
         <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={['roles', 'night']} place="crew" isOwner={isOwner} style={{ marginBottom: 16 }} />
         <ToolHeader icon={<Users size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.crew} title="Crew" purpose="Who is on the project, their craft and when they are away. Casting a character is in Cast."
-          stats={[{ label: crew.length === 1 ? 'person' : 'people', value: crew.length }]}
-          next={crew.length === 0 ? { text: isOwner ? 'Recruit your first person, or post a role to Jobs.' : 'The project owner recruits crew.' } : null}
+          stats={pending ? undefined : [{ label: crew.length === 1 ? 'person' : 'people', value: crew.length }]}
+          next={!pending && crew.length === 0 ? { text: isOwner ? 'Recruit your first person, or post a role to Jobs.' : 'The project owner recruits crew.' } : null}
           actions={<>{crew.length > 0 && <PrintButton label="the crew list" build={() => crewDoc({
               project: project.title, accent: project.accent_color, logo: project.logo_url,
               crew: crew.map((m) => ({ name: m.profiles?.username || 'Unknown', role: m.craft || (m.role === 'lead' ? 'Lead' : 'Crew'), status: m.status ?? null, away: canShape ? awayText(m.user_id) : null })),
@@ -93,7 +94,9 @@ export function CrewView({ crew, onChanged }: { crew: CrewRow[]; onChanged: () =
             <Button variant="quiet" size="sm" onClick={() => setRightsTick((t) => t + 1)}>Try again</Button>
           </p>
         )}
-        {crew.length ? (
+        {pending === 'loading' ? (
+          <PanelLoading label="Loading the crew" minHeight={160} />
+        ) : pending ? null : crew.length ? (
           <div className={s.stack} style={{ gap: 10 }}>
             {crew.map((m, i) => (
               <CrewMemberCard
