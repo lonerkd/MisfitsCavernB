@@ -9,6 +9,7 @@ import { X, Keyboard } from 'lucide-react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { isMac, matchChord } from '@/lib/os/chords';
 import { shortcuts, matchesShortcut } from '@/lib/os/shortcuts';
+import { IconButton } from '@/components/ui/IconButton';
 
 // The list is shared with the command palette's shortcut search (lib/os/shortcuts.ts); the chords come from the table the handlers use.
 const grouped = (list: ReturnType<typeof shortcuts>) => {
@@ -74,7 +75,7 @@ export default function ShortcutsOverlay() {
                 <Keyboard size={16} />
                 <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.3rem', letterSpacing: '-0.02em', margin: 0, color: 'var(--fg)' }}>KEYBOARD SHORTCUTS</h2>
               </div>
-              <button aria-label="Close" onClick={() => { setOpen(false); setFilter(''); }} style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer' }}><X size={16} /></button>
+              <IconButton label="Close" size="sm" onClick={() => { setOpen(false); setFilter(''); }}><X size={16} /></IconButton>
             </div>
 
             <input
