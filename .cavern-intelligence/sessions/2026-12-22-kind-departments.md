@@ -4,4 +4,4 @@ The departments that see a kind's unit gaps were one table in code (`KIND_DEPART
 
 **Left:** the per-field split inside a kind.
 
-**Verified:** new tests red before the change, then `lib/os`, `lib/brain`, `lib/formats`, studio tabs and admin tests (713 passed), typecheck, eslint on the touched files.
+**Verified:** new tests red before the change, then `lib/os`, `lib/brain`, `lib/formats`, studio tabs and admin tests (713 passed), typecheck, eslint on the touched files. In Chromium against the local stack, a format saved on Admin › Formats with `Guest [production, sound]: Who` stored both departments.
