@@ -70,7 +70,7 @@
 | `/welcome` | signed in | `app/(suite)/welcome/page.tsx` (297) | 134 files · components: brand, brief, crafts, formats, guides, island, progress, ui · lib: audio, auth, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, onboarding, os, pocket, projects, push, pwa, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, onboarding |
 | `/api/calendar/[token]` (api) | public | `app/api/calendar/[token]/route.ts` (21) | 2 files · components: — · lib: calendar | **none** |
 | `/api/csp-report` (api) | open (page checks) | `app/api/csp-report/route.ts` (38) | 3 files · components: — · lib: security, util | **none** |
-| `/api/discord/notify` (api) | public | `app/api/discord/notify/route.ts` (92) | 5 files · components: — · lib: supabase, util, validation | **none** |
+| `/api/discord/notify` (api) | public | `app/api/discord/notify/route.ts` (94) | 5 files · components: — · lib: supabase, util, validation | **none** |
 | `/api/discord/test` (api) | public | `app/api/discord/test/route.ts` (65) | 3 files · components: — · lib: util, validation | **none** |
 | `/api/google/callback` (api) | open (page checks) | `app/api/google/callback/route.ts` (45) | 7 files · components: — · lib: google, supabase | **none** |
 | `/api/google/connect` (api) | open (page checks) | `app/api/google/connect/route.ts` (47) | 9 files · components: — · lib: google, supabase, util, validation | google-settings |
