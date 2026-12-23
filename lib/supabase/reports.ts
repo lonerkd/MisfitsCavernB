@@ -1,15 +1,15 @@
 // Moderation reports (public.reports): anyone signed in reports a message, a job,
-// a profile, a portfolio piece, a media item, a shared mood board or a shared project. An admin reads the queue and
+// a profile, a portfolio piece, a media item, or a shared mood board, project, script or review link. An admin reads the queue and
 // settles each one. A report only records what someone said; it hides nothing
 // by itself.
 
 import { supabase } from './client';
 import { isSuspendedError, SUSPENDED_NOTICE, type ModerationAction } from '@/lib/moderation/moderation';
 
-export type ReportKind = 'message' | 'job' | 'profile' | 'portfolio' | 'media' | 'board' | 'project';
+export type ReportKind = 'message' | 'job' | 'profile' | 'portfolio' | 'media' | 'board' | 'project' | 'script' | 'review';
 
 /** What each kind is called on screen. */
-export const KIND_NOUN: Record<ReportKind, string> = { message: 'message', job: 'job', profile: 'profile', portfolio: 'portfolio piece', media: 'media item', board: 'shared mood board', project: 'shared project' };
+export const KIND_NOUN: Record<ReportKind, string> = { message: 'message', job: 'job', profile: 'profile', portfolio: 'portfolio piece', media: 'media item', board: 'shared mood board', project: 'shared project', script: 'shared script', review: 'review link' };
 
 export type ReportStatus = 'open' | 'resolved' | 'dismissed';
 export const REASON_MAX = 500;
@@ -55,6 +55,28 @@ export async function canReadBoard(boardId: string): Promise<boolean> {
   const { data, error } = await supabase.from('mood_boards').select('id').eq('id', boardId).maybeSingle();
   if (error) throw error;
   return !!data;
+}
+
+/** The script behind a live share link, for a signed-in visitor who is not on its project (null otherwise). Throws on failure. */
+export async function sharedScriptId(token: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_shared_script_id', { p_token: token });
+  if (error) throw error;
+  return data ?? null;
+}
+
+/** The live review link behind a token, for a signed-in visitor who is not on its project (null otherwise). Throws on failure. */
+export async function reviewLinkId(token: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_review_link_id', { p_token: token });
+  if (error) throw error;
+  return data ?? null;
+}
+
+/** The person behind a username, matched as their page matches it (any case, an exact one first). Throws on failure. */
+export async function personId(username: string): Promise<string | null> {
+  const name = username.trim();
+  const { data, error } = await supabase.from('profiles').select('id, username').ilike('username', name.replace(/[\\%_]/g, '\\$&')).limit(5);
+  if (error) throw error;
+  return (data.find((p) => p.username === name) ?? data[0])?.id ?? null;
 }
 
 /** Report something. Returns what to tell the person, or null on success; a repeat report is thanked, not refused. */
@@ -135,10 +157,12 @@ export function sharedHref(kind: ReportKind, token: string): string | null {
   if (kind === 'portfolio') return `/p/${token}`;
   if (kind === 'board') return `/b/${token}`;
   if (kind === 'project') return `/shared/${token}`;
+  if (kind === 'script') return `/s/${token}`;
+  if (kind === 'review') return `/review/${token}`;
   return null;
 }
 
-/** What an admin reads of a reported portfolio piece, media item, shared board or shared project (admins only). Throws a readable message. */
+/** What an admin reads of a reported portfolio piece, media item, or shared board, project, script or review link (admins only). Throws a readable message. */
 export async function readReportedItem(reportId: string): Promise<ReportedItem | null> {
   const { data, error } = await supabase.rpc('admin_reported_item', { p_report: reportId });
   if (error) throw new Error(error.message);
