@@ -32,6 +32,8 @@ export const ADMIN_TABS: AdminTab[] = [
   { href: '/admin/health', label: 'Health', title: 'Platform health' },
   { href: '/admin/audit-logs', label: 'Audit log', title: 'Audit logs' },
   { href: '/admin/crafts', label: 'Crafts', title: 'Crafts' },
+  { href: '/admin/departments', label: 'Departments', title: 'Who writes what' },
+  { href: '/admin/budget-templates', label: 'Budgets', title: 'Budget templates' },
   { href: '/admin/formats', label: 'Formats', title: 'Project formats' },
   { href: '/admin/brief-questions', label: 'Brief questions', title: 'Brief questions' },
   { href: '/admin/channel-presets', label: 'Channels', title: 'Channel suggestions' },
