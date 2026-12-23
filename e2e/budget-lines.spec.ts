@@ -32,6 +32,17 @@ test.describe('Budget lines in Studio › Money (local Supabase)', () => {
       await expect(page.getByRole('cell', { name: 'Catering' })).toBeVisible({ timeout: 15_000 });
       expect((await admin.from('budget_items').select('category, amount').eq('project_id', projectId)).data).toEqual([{ category: 'Catering', amount: 450 }]);
 
+      // A failed "already posted" read offers no posting (it could put the line on the board twice) until Retry reads it.
+      const postedRead = /\/rest\/v1\/jobs\?.*budget_item_id/;
+      await page.route(postedRead, (route) => route.abort());
+      await page.reload();
+      const unread = page.getByRole('alert').filter({ hasText: 'already on the Jobs board' });
+      await expect(unread).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('button', { name: 'Post Catering as a job' })).toBeDisabled();
+      await page.unroute(postedRead);
+      await unread.getByRole('button', { name: 'Retry' }).click();
+      await expect(unread).toHaveCount(0);
+
       await page.getByRole('button', { name: 'Post Catering as a job' }).click();
       await expect(page.getByRole('button', { name: 'Catering is already on the Jobs board' })).toBeDisabled({ timeout: 15_000 });
       const jobs = (await admin.from('jobs').select('title, budget_item_id').eq('project_id', projectId)).data!;

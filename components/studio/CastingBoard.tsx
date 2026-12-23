@@ -182,14 +182,24 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   const [sheetNotes, setSheetNotes] = useState<Array<CastingNote & { character_name: string }>>([]);
   const [sheetCands, setSheetCands] = useState<Awaited<ReturnType<typeof listAllCandidates>>>([]);
   const [sheetTick, setSheetTick] = useState(0);
+  // The project each of the sheet's two reads last succeeded for: a sheet built from a failed read would look complete and not be.
+  const [sheetNotesFor, setSheetNotesFor] = useState<string | null>(null);
+  const [sheetCandsFor, setSheetCandsFor] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    void listAllCastingNotes(projectId).then((n) => { if (active) setSheetNotes(n); }, () => { if (active) setSheetNotes([]); });
-    void listAllCandidates(projectId).then((c) => { if (active) setSheetCands(c); }, () => { if (active) setSheetCands([]); });
+    void listAllCastingNotes(projectId).then(
+      (n) => { if (active) { setSheetNotes(n); setSheetNotesFor(projectId); mark('every role’s notes', false); } },
+      () => { if (active) { setSheetNotesFor(null); mark('every role’s notes', true); } },
+    );
+    void listAllCandidates(projectId).then(
+      (c) => { if (active) { setSheetCands(c); setSheetCandsFor(projectId); mark('every role’s shortlist', false); } },
+      () => { if (active) { setSheetCandsFor(null); mark('every role’s shortlist', true); } },
+    );
     return () => { active = false; };
-  }, [projectId, castings, notes, sheetTick]);
+  }, [projectId, castings, notes, sheetTick, attempt, mark]);
   const sheetDoc = () => {
     if (!known) throw new Error('Who is cast has not been read yet. A sheet printed now would show roles as uncast.');
+    if (sheetNotesFor !== projectId || sheetCandsFor !== projectId) throw new Error('The sheet’s notes and shortlists have not been read yet, so it would print incomplete.');
     return castingSheetDoc({
     project: project.title, accent: project.accent_color, logo: project.logo_url,
     generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
