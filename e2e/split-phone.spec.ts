@@ -104,6 +104,7 @@ test.describe('Split screen on a phone (local Supabase)', () => {
       expect(barBox!.y).toBeGreaterThanOrEqual(islandBox!.y + islandBox!.height - 1);
       expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(PORTRAIT.height + 1);
       // Thumb targets: every switcher control is at least 44 px tall.
+      expect(await bar.getByRole('button').count()).toBeGreaterThan(0);
       for (const btn of await bar.getByRole('button').all()) {
         expect((await btn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
