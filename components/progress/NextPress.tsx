@@ -25,7 +25,7 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
   accent?: string | null;
   onNavigate?: (place: Place) => boolean;
   /** The guide's current step, when a guide is set up (arbitration input). */
-  guide?: { label: string; hint: string; place: Place } | null;
+  guide?: { label: string; hint: string; place: Place; detail?: string } | null;
   /** The brain's top need: also-open only, never the headline. */
   brain?: { label: string; place: Place } | null;
 }) {

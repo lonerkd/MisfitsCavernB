@@ -68,6 +68,9 @@ test.describe('Guides (local Supabase)', () => {
     await guide.getByRole('radio', { name: /^Walk me through it/ }).click();
     await guide.getByRole('button', { name: 'Show my guide' }).click();
 
+    // The Next press headlines the guide's step, and says why it is next.
+    await expect(page.getByRole('link', { name: /^Next press ·/ })).toContainText(/(First of \d+ steps|The last step) left in /);
+
     // The short-film guide: the logline is written, so the brief comes first.
     await expect(guide.getByText('Your guide · Short film')).toBeVisible();
     // Inside the Path panel the guide has no title of its own (one Path panel, 2026-12-12): the next step leads This week.

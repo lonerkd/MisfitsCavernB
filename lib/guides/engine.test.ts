@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EMPTY_SIGNALS, type ProjectSignals } from '@/lib/os/progress';
-import { computeGuide, describeWeeks, paceHours, type GuideInput } from './engine';
+import { computeGuide, describeWeeks, paceHours, whyNow, type GuideInput } from './engine';
 import { depthOf, toGuideProfile, type GuideProfile } from './profile';
 import { STEPS, departmentOf } from './steps';
 import { WORKFLOWS, WORKFLOW_BY_ID, pickWorkflow } from './workflows';
@@ -231,5 +231,35 @@ describe('steps that prove themselves (one path, slice 1)', () => {
     const access = (o: Partial<ProjectSignals>) => step(guide({ wf: 'documentary', signals: sig(o) }), 'access').done;
     expect(access({ documents_done: 2, documents_open: 1 })).toBe(false);
     expect(access({ documents_done: 2, documents_open: 0 })).toBe(true);
+  });
+});
+
+describe('why this step, now', () => {
+  const label = (v: ReturnType<typeof computeGuide>, i: number) => v.phases[i].label;
+  const all = (v: ReturnType<typeof computeGuide>) => v.phases.flatMap((p) => p.steps);
+
+  it('counts what is left in the current phase', () => {
+    const v = guide();
+    const open = v.phases[v.currentIndex].total - v.phases[v.currentIndex].done;
+    expect(whyNow(v)).toBe(`First of ${open} steps left in ${label(v, v.currentIndex)}.`);
+  });
+
+  it('says when an earlier phase was left open', () => {
+    const v = guide({ signals: sig({ status: 'production' }) });
+    const behind = all(v).find((s) => s.phaseIndex < v.currentIndex)!;
+    expect(whyNow({ ...v, next: behind })).toBe(`Left open from ${label(v, behind.phaseIndex)}, before ${label(v, v.currentIndex)}.`);
+  });
+
+  it('says when the next phase starts', () => {
+    const v = guide();
+    const later = all(v).find((s) => s.phaseIndex > v.currentIndex)!;
+    expect(whyNow({ ...v, next: later })).toBe(`Nothing is open up to ${label(v, v.currentIndex)}, so ${label(v, later.phaseIndex)} starts here.`);
+  });
+
+  it('names the last step of a phase, and says nothing when all is done', () => {
+    const v = guide();
+    const phase = v.phases[v.currentIndex];
+    expect(whyNow({ ...v, phases: v.phases.map((p) => (p === phase ? { ...p, done: p.total - 1 } : p)) })).toBe(`The last step left in ${phase.label}.`);
+    expect(whyNow({ ...v, next: null })).toBeNull();
   });
 });
