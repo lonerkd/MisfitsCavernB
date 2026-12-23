@@ -64,7 +64,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
       <>
         <h4 className={s.title}>The characters</h4>
         {characters.length > 0
-          ? <div className={s.chips}>{characters.map((c) => <span key={c} className={s.chip}>{c}</span>)}</div>
+          ? <p className={s.cast}>{characters.join(' · ')}</p>
           : <span className={s.note}>Develop the Character Bible to populate the cast.</span>}
       </>
     ) },
@@ -102,8 +102,8 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
         purpose="Built from your logline, the Library, the Character Bible and story beats. Change them and this changes."
         actions={
           <>
-            <Button variant="quiet" size="sm" leftIcon={<Printer size={12} aria-hidden />} onClick={printDeck}>Export PDF</Button>
-            <Button size="sm" leftIcon={<Play size={12} aria-hidden />} onClick={() => { setIdx(0); setPresent(true); }}>Present</Button>
+            <Button variant="quiet" size="sm" leftIcon={<Printer aria-hidden />} onClick={printDeck}>Export PDF</Button>
+            <Button size="sm" leftIcon={<Play aria-hidden />} onClick={() => { setIdx(0); setPresent(true); }}>Present</Button>
           </>
         }
       />
@@ -115,11 +115,11 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
       {present && typeof document !== 'undefined' && createPortal(
         <Presentation onClose={() => setPresent(false)} onStep={(d) => setIdx((i) => Math.min(last, Math.max(0, i + d)))}>
           <div className={s.stage}>{slide(idx)}</div>
-          <Button variant="icon" size="sm" className={s.exit} aria-label="Exit presentation" onClick={() => setPresent(false)}><X size={16} aria-hidden /></Button>
+          <Button variant="icon" size="sm" className={s.exit} aria-label="Exit presentation" onClick={() => setPresent(false)}><X aria-hidden /></Button>
           <div className={s.controls}>
-            <Button variant="icon" size="sm" aria-label="Previous slide" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><ChevronLeft size={20} aria-hidden /></Button>
+            <Button variant="icon" size="sm" aria-label="Previous slide" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><ChevronLeft aria-hidden /></Button>
             <span className={s.count} role="status">{idx + 1} / {slides.length}</span>
-            <Button variant="icon" size="sm" aria-label="Next slide" disabled={idx === last} onClick={() => setIdx(idx + 1)}><ChevronRight size={20} aria-hidden /></Button>
+            <Button variant="icon" size="sm" aria-label="Next slide" disabled={idx === last} onClick={() => setIdx(idx + 1)}><ChevronRight aria-hidden /></Button>
           </div>
         </Presentation>,
         document.body)}
