@@ -11,6 +11,7 @@ import { ChevronLeft, ChevronRight, ExternalLink, Pause, Play, X } from 'lucide-
 import { AUTO_SECONDS, stepSlide, type Slide } from '@/lib/studio/board-slides';
 import c from './slideshow.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
+import { IconButton } from '@/components/ui/IconButton';
 
 interface Props { name: string; slides: Slide[]; startIndex?: number; onClose: () => void }
 
@@ -89,7 +90,7 @@ export default function BoardSlideshow({ name, slides, startIndex = 0, onClose }
       <header className={c.top}>
         <p className={c.name}>{name}</p>
         <p className={c.count} aria-hidden>{index + 1} of {count}</p>
-        <button type="button" className={c.iconBtn} onClick={onClose} aria-label="Close slideshow"><X size={18} aria-hidden /></button>
+        <IconButton label="Close slideshow" size="lg" tone="outline" round onClick={onClose}><X size={18} aria-hidden /></IconButton>
       </header>
 
       <div className={c.stage}>
@@ -121,7 +122,7 @@ export default function BoardSlideshow({ name, slides, startIndex = 0, onClose }
       </div>
 
       <div className={c.bar} role="group" aria-label="Slideshow controls">
-        <button type="button" className={c.iconBtn} onClick={() => go(-1)} disabled={index === 0} aria-label="Previous"><ChevronLeft size={20} aria-hidden /></button>
+        <IconButton label="Previous" size="lg" tone="outline" round onClick={() => go(-1)} disabled={index === 0}><ChevronLeft size={20} aria-hidden /></IconButton>
         <button type="button" className={c.pill} onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
           {playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />} {playing ? 'Pause' : 'Play'}
         </button>
@@ -131,7 +132,7 @@ export default function BoardSlideshow({ name, slides, startIndex = 0, onClose }
             {AUTO_SECONDS.map((n) => <option key={n} value={n}>{n} s</option>)}
           </select>
         </label>
-        <button type="button" className={c.iconBtn} onClick={() => go(1)} disabled={index >= count - 1} aria-label="Next"><ChevronRight size={20} aria-hidden /></button>
+        <IconButton label="Next" size="lg" tone="outline" round onClick={() => go(1)} disabled={index >= count - 1}><ChevronRight size={20} aria-hidden /></IconButton>
       </div>
       <div className={c.progress} aria-hidden><span style={{ width: `${((index + 1) / count) * 100}%` }} /></div>
     </div>,

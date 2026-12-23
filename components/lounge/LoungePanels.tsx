@@ -14,6 +14,7 @@ import { getPinnedMessages, searchLounge, type LoungeHit } from '@/lib/supabase/
 import { useOverlayLayer } from '@/lib/os/overlayStack';
 import { FadeClamp } from '@/components/ui/fades';
 import { LoadingText } from '@/components/ui/Skeleton';
+import { IconButton } from '@/components/ui/IconButton';
 
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
@@ -22,7 +23,6 @@ const panelStyle: React.CSSProperties = {
 };
 const headStyle: React.CSSProperties = { padding: '12px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
 const titleStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)', display: 'inline-flex', alignItems: 'center', gap: 6 };
-const closeStyle: React.CSSProperties = { background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: -12 };
 /** The panel shell: a tap-out scrim (phones — .mc-lounge-backdrop in globals.css; the panel used to start at
  *  the very top of the screen with its header under the clock and no way out but its small close button), the
  *  slide-in, and a place on the overlay stack so the bars' back chevron closes the panel before it navigates
@@ -92,7 +92,7 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
     <SidePanel label="Search the Lounge" onClose={onClose}>
       <div style={headStyle}>
         <span style={titleStyle}><Search size={12} aria-hidden /> Search</span>
-        <button type="button" onClick={onClose} aria-label="Close search" style={closeStyle}><X size={16} /></button>
+        <IconButton label="Close search" size="lg" style={{ marginRight: -12 }} onClick={onClose}><X size={16} /></IconButton>
       </div>
       <div style={{ padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 10, borderBottom: '1px solid var(--hairline)' }}>
         <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Words from a message…" aria-label="Search messages"
@@ -154,7 +154,7 @@ export function PinnedPanel({ channel, refreshKey, canUnpin, onUnpin, onClose, o
     <SidePanel label={`Pinned in #${channel.name}`} onClose={onClose}>
       <div style={headStyle}>
         <span style={titleStyle}><Pin size={12} aria-hidden /> Pinned in #{channel.name}</span>
-        <button type="button" onClick={onClose} aria-label="Close pinned messages" style={closeStyle}><X size={16} /></button>
+        <IconButton label="Close pinned messages" size="lg" style={{ marginRight: -12 }} onClick={onClose}><X size={16} /></IconButton>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {rows === null && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}><LoadingText label="Loading pins" /></p>}

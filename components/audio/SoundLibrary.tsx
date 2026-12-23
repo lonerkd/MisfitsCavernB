@@ -12,6 +12,7 @@ import { undoableDelete } from '@/lib/os/undo-rows';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { TrackTagger } from '@/components/audio/TrackTagger';
 import { allTags, buildLibrary, filterLibrary, NO_FILTER, type LibraryFilter, type LibraryItem } from '@/lib/audio/library';
+import { IconButton } from '@/components/ui/IconButton';
 import {
   AUDIO_ROLES, audioRefUrl, deleteAudioRef, listAudioRefs, listProjectSfx, listSceneChoices, tagAudioRef, uploadSfx,
   type AudioReference, type AudioRole, type SfxAsset,
@@ -153,10 +154,9 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
             <li key={i.key} className="p-4 rounded-xl border border-[rgba(var(--ink-rgb),0.06)] text-[var(--fg)]" style={{ background: 'var(--surface)' }}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-4 overflow-hidden">
-                  <button type="button" aria-label={`Play ${i.title}`} onClick={() => play(i)}
-                    className="w-11 h-11 shrink-0 rounded-full bg-[rgba(var(--ink-rgb),0.05)] flex items-center justify-center text-[var(--fg)] hover:bg-[rgba(var(--ink-rgb),0.1)] transition-colors">
+                  <IconButton label={`Play ${i.title}`} size="lg" tone="filled" round onClick={() => play(i)}>
                     <Play size={16} />
-                  </button>
+                  </IconButton>
                   <div className="min-w-0">
                     <h4 className="mc-title text-sm text-[var(--fg-strong)]"><ScrollingTitle text={i.title || 'Untitled'} /></h4>
                     <p className="mc-text text-xs text-[var(--fg-dim)] truncate flex items-center gap-1">
@@ -167,12 +167,10 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   {canTag && i.refId && (
-                    <button type="button" aria-label={`Tag ${i.title}`} onClick={() => setTagging(tagging === i.key ? null : i.key)}
-                      className="w-11 h-11 rounded flex items-center justify-center hover:bg-[rgba(var(--ink-rgb),0.1)] text-[var(--fg-dim)] hover:text-[var(--fg-strong)]"><Tag size={16} /></button>
+                    <IconButton label={`Tag ${i.title}`} size="lg" onClick={() => setTagging(tagging === i.key ? null : i.key)}><Tag size={16} /></IconButton>
                   )}
                   {i.refId && (
-                    <button type="button" aria-label={`Remove ${i.title}`} onClick={() => void remove(i)}
-                      className="w-11 h-11 rounded flex items-center justify-center hover:bg-[rgba(var(--ink-rgb),0.1)] text-[var(--fg-dim)] hover:text-[var(--fg-strong)]"><Trash size={16} /></button>
+                    <IconButton label={`Remove ${i.title}`} size="lg" onClick={() => void remove(i)}><Trash size={16} /></IconButton>
                   )}
                 </div>
               </div>
