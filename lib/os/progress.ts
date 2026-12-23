@@ -112,7 +112,7 @@ export interface ProjectSignals {
    */
   item_tally: ItemTally;
   /** Needs this project switched off (`settings.path`, lib/os/project-path.ts). */
-  skip_needs?: string[];
+  skip_needs: string[];
   /** Card offloads logged on set, and how many still wait for a checksum (read from the project's records, not the progress count). */
   offloads: number;
   offloads_pending: number;
@@ -126,7 +126,7 @@ export const EMPTY_SIGNALS: ProjectSignals = {
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, scenes_read: 0, documents: 0, documents_done: 0, documents_open: 0, beats: 0, media: 0, media_shared: 0,
   crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
   cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {}, packs: [],
-  campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, campaigns_live: 0, campaigns_dated: 0, deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null, festivals_submitted: 0, portfolio: 0, items: 0, item_tally: {}, offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
+  campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, campaigns_live: 0, campaigns_dated: 0, deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null, festivals_submitted: 0, portfolio: 0, items: 0, item_tally: {}, skip_needs: [], offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
 };
 
 /** Where a milestone or tool is worked on. `hub` is the project page. */
