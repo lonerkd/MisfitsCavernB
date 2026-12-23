@@ -26,6 +26,7 @@ import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 export function EntityCardHost() {
   const { project, userId, scenes, castOf, cardId, closeCard, recordsByScene } = useStudio();
@@ -83,6 +84,8 @@ export function EntityCardHost() {
     [current, picking, entities.rows, links.rows, query],
   );
 
+  const waiting = useLoadingHold(entities.status === 'loading' && !card);
+
   if (!open) return null;
 
   const doAttach = async (otherId: string) => {
@@ -133,11 +136,11 @@ export function EntityCardHost() {
         <Button type="button" aria-label="Close card" onClick={closeCard} variant="ghost" size="sm" style={{ marginLeft: 'auto', display: 'inline-flex' }}><X size={16} aria-hidden /></Button>
       </div>
 
-      {loading && !card && <SkeletonList label="Loading this card" rows={3} height={28} radius="xs" />}
+      {waiting && <SkeletonList label="Loading this card" rows={3} height={28} radius="xs" />}
       {failed && <p role="alert" style={{ color: 'var(--danger)' }}>Could not load this card. <Button type="button" onClick={() => void entities.reload()} variant="ghost" size="sm">Try again</Button></p>}
-      {!loading && !failed && !card && <p style={{ color: 'var(--fg-muted)' }}>This isn’t here any more.</p>}
+      {!waiting && !loading && !failed && !card && <p style={{ color: 'var(--fg-muted)' }}>This isn’t here any more.</p>}
 
-      {card && (
+      {!waiting && card && (
         <>
           <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.4rem', margin: '4px 0 12px', color: 'var(--fg-strong)' }}>{card.title}</h2>
           {card.facts.length > 0 && (

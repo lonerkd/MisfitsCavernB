@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import type { Phase } from '@/lib/os/phases';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type Tab = 'milestone' | 'step' | 'need';
 const TABS: { id: Tab; label: string; blurb: string }[] = [
@@ -37,6 +38,7 @@ const CRAFTS = Object.keys(TOOLKITS).filter((c) => !['Client', 'Investor', 'Dist
 
 export default function AdminPathPage() {
   const loaded = useLoad('path-rules', loadRuleEdits);
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
   const caps = useLoad('path-capabilities', loadCapabilityCatalog);
   const capabilities = useMemo(() => (caps.data?.defs ?? []).map((d) => d.key), [caps.data]);
   const [tab, setTab] = useState<Tab>('milestone');
@@ -118,7 +120,7 @@ export default function AdminPathPage() {
 
       {loaded.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the rules. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
-      ) : loaded.loading && !loaded.data ? (
+      ) : waiting ? (
         <SkeletonList label="Loading the path rules" rows={5} height={44} />
       ) : tab === 'milestone' ? (
         PHASES.map((p) => (
