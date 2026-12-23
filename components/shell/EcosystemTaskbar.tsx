@@ -1177,7 +1177,9 @@ export default function EcosystemTaskbar() {
             )}
           </motion.div>
 
-          {mode === 'caps' && statePrefs.hints && (
+          {/* On `keys`, not the caps shape: a pointer on the deck makes it 'open', and dropping this row then would
+              move the deck out from under that pointer. */}
+          {keys && statePrefs.hints && (
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.hints}>
               {holdState === 'peek' && <span role="status"><b>Let go of {holdLabel}</b>, then press a key</span>}
               {holdState === 'latched' && !capsLayer && <span role="status"><Key>{holdLabel}</Key> or <Key>Esc</Key> to stop</span>}

@@ -1,6 +1,9 @@
 // Split screen, pure: the messages panes exchange, the layout in the URL, and
 // the surfaces a pane can show. No DOM, so it's testable anywhere.
 
+import { PRODUCTION_VIEW_GROUP, type ProductionView } from '@/lib/os/progress';
+import { sectionOfView, STUDIO_SECTION_LABELS } from '@/lib/os/studio-sections';
+
 export const SPLIT_KEY = 'mcSplit';
 
 export type SplitMessage =
@@ -108,24 +111,24 @@ export function layoutToSearch(l: SplitLayout): string {
 /** Surfaces a pane can switch to. */
 export interface Surface { id: string; label: string; group: 'Write' | 'Studio' | 'Project' | 'Suite'; href: string }
 
-// The Studio entries follow the six tabs in order (Overview · Story · Library ·
-// Production · Post · Share), with the scene tools people pair beside the script
-// named inside their tab — every tab is reachable from a pane's own bar.
+// The Studio entries follow the six tabs in order and carry the rail's section
+// names (Home, Write, Library, Prep, Post, Release), with the scene tools people
+// pair beside the script named individually. Ids are the tab ids.
 export const SURFACES: Surface[] = [
   { id: 'script', label: 'Script', group: 'Write', href: '/editor' },
-  { id: 'overview', label: 'Overview', group: 'Studio', href: '/studio?tab=overview' },
-  { id: 'story', label: 'Story', group: 'Studio', href: '/studio?tab=story' },
+  { id: 'overview', label: 'Home', group: 'Studio', href: '/studio?tab=overview' },
+  { id: 'story', label: 'Write', group: 'Studio', href: '/studio?tab=story' },
   { id: 'characters', label: 'Characters', group: 'Studio', href: '/studio?tab=story&section=characters' },
   { id: 'scenes', label: 'Scenes', group: 'Studio', href: '/studio?tab=story&section=scenes' },
   { id: 'breakdown', label: 'Breakdown', group: 'Studio', href: '/studio?tab=production&view=breakdown' },
   { id: 'library', label: 'Library', group: 'Studio', href: '/studio?tab=library' },
   { id: 'soundtrack', label: 'Sound', group: 'Studio', href: '/studio?tab=library&section=sound' },
-  { id: 'production', label: 'Production', group: 'Studio', href: '/studio?tab=production' },
+  { id: 'production', label: 'Prep', group: 'Studio', href: '/studio?tab=production' },
   { id: 'readiness', label: 'Readiness', group: 'Studio', href: '/studio?tab=production&view=readiness' },
   { id: 'schedule', label: 'Schedule', group: 'Studio', href: '/studio?tab=production&view=schedule' },
   { id: 'onset', label: 'On set', group: 'Studio', href: '/studio?tab=production&view=onset' },
   { id: 'post', label: 'Post', group: 'Studio', href: '/studio?tab=post' },
-  { id: 'share', label: 'Share', group: 'Studio', href: '/studio?tab=share' },
+  { id: 'share', label: 'Release', group: 'Studio', href: '/studio?tab=share' },
   { id: 'projects', label: 'Projects', group: 'Project', href: '/projects' },
   { id: 'lounge', label: 'Lounge', group: 'Suite', href: '/lounge' },
   { id: 'jobs', label: 'Jobs', group: 'Suite', href: '/jobs' },
@@ -170,9 +173,13 @@ export function surfaceOf(href: string): Surface | null {
     if (!ok && s.id === 'scenes' && q.get('tab') === 'scenes') { ok = true; score += 3; }
     // The breakdown was a Story section Dec 10–12; a pane kept from then still names it.
     if (!ok && s.id === 'breakdown' && q.get('tab') === 'story' && q.get('section') === 'breakdown') { ok = true; score += 3; }
-    // A bare Production tab is the Production surface (it opens on Readiness,
-    // but the tab — and the pane bar — name it Production).
     if (ok && score > bestScore) { best = s; bestScore = score; }
+  }
+  // The Production tab holds several sections: an unlisted tool is named by its own (Money is Office, not Prep).
+  if (best?.id === 'production') {
+    const view = q.get('view') ?? '';
+    const section = q.get('section') === 'print' ? 'office' : Object.prototype.hasOwnProperty.call(PRODUCTION_VIEW_GROUP, view) ? sectionOfView(view as ProductionView) : null;
+    if (section) return { ...best, label: STUDIO_SECTION_LABELS[section] };
   }
   return best;
 }
