@@ -7,6 +7,7 @@ import { supabase } from './client';
 import { describeFailure } from '@/lib/studio/api';
 import type { Json, Tables } from './database.types';
 import type { ProjectSettings } from '@/lib/types/settings';
+import type { ProjectSignals } from '@/lib/os/progress';
 
 export interface TaskRow { id: string; title: string; completed: boolean; assigned_to: string | null; due_date: string | null }
 export interface BudgetRow { id: string; category: string; amount: number; actual_cost?: number | null; fringe_amount?: number | null }
@@ -73,35 +74,40 @@ function festivalStatuses(list: Json | null | undefined): string[] {
   });
 }
 
-/** The counts and lists the project page's overview shows, in one round. */
-export async function getProjectOverview(projectId: string): Promise<ProjectOverview> {
-  const [sc, cr, tk, bd, tl, scn, cn, pf, pr, cp] = await Promise.all([
+/**
+ * The counts and lists the project page's overview shows, in one round. Scenes, tasks and media are counted by the one
+ * state read the phase panel and the brain use (lib/os/facts), so the hub never disagrees with them.
+ */
+export async function getProjectOverview(
+  projectId: string,
+  read: Promise<Pick<ProjectSignals, 'scenes' | 'tasks' | 'tasks_done' | 'media'> | null>,
+): Promise<ProjectOverview> {
+  const [sc, cr, signals, bd, tl, scn, pf, pr, cp] = await Promise.all([
     supabase.from('scripts').select('id').eq('project_id', projectId),
     supabase.from('project_crew').select('id, user_id, role, craft, status, profiles!project_crew_user_id_fkey(username)').eq('project_id', projectId),
-    supabase.from('project_tasks').select('completed').eq('project_id', projectId),
+    read,
     supabase.from('budget_items').select('amount, fringe_amount').eq('project_id', projectId),
     supabase.from('timeline_items').select('id, title, end_date, status').eq('project_id', projectId),
     supabase.from('scenes').select('est_duration').eq('project_id', projectId).is('removed_at', null).eq('omitted', false),
-    supabase.from('media').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
     supabase.from('portfolio_projects').select('id, title').eq('source_project_id', projectId),
     supabase.from('projects').select('festival_submissions').eq('id', projectId).maybeSingle(),
     supabase.from('campaigns').select('id', { count: 'exact', head: true }).eq('project_id', projectId),
   ]);
-  check(sc, cr, tk, bd, tl, scn, cn, pf, pr, cp);
-  const tasks = tk.data ?? [];
+  check(sc, cr, bd, tl, scn, pf, pr, cp);
+  if (!signals) throw new Error('Could not read the project');
   const scenes = scn.data ?? [];
   const festivals = festivalStatuses(pr.data?.festival_submissions);
   return {
     scripts: sc.data?.length ?? 0,
     // Each scene's length is "n/8".
     eighths: scenes.reduce((n, row) => n + (Number(String(row.est_duration || '').match(/(\d+)\s*\/\s*8/)?.[1]) || 0), 0),
-    scenes: scenes.length,
+    scenes: signals.scenes,
     crew: (cr.data ?? []).map((c) => ({ id: c.user_id, name: c.profiles?.username || 'Crew', role: c.craft || (c.role === 'lead' ? 'Lead' : 'Crew') })),
-    tasks: tasks.length,
-    tasksDone: tasks.filter((t) => t.completed).length,
+    tasks: signals.tasks,
+    tasksDone: signals.tasks_done,
     budget: (bd.data ?? []).reduce((n, x) => n + Number(x.amount || 0) + Number(x.fringe_amount || 0), 0),
     milestones: tl.data ?? [],
-    concepts: cn.count ?? 0,
+    concepts: signals.media,
     portfolio: pf.data ?? [],
     festivalsSubmitted: festivals.filter((s) => s === 'submitted' || s === 'accepted').length,
     festivalsAccepted: festivals.filter((s) => s === 'accepted').length,

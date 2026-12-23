@@ -6,4 +6,4 @@
 
 **Not done:** the hub's island (`HubIslandControls`) does not carry it yet; the breakdown offers on the hub still need script text there (not built).
 
-Verified: `tsc`, eslint on the touched files, unit tests (`whyLine`; `BrainIslandControls` controls carry `why`; the island-actions guard now expects `brain.flatMap` and the Why button; `components/studio` and `lib/brain` pass). Not looked at in a browser: the toast on a real island pill.
+Verified: `tsc`, eslint on the touched files, unit tests (`whyLine`; `BrainIslandControls` controls carry `why`; the island-actions guard now expects `brain.flatMap` and the Why button; `components/studio` and `lib/brain` pass). Looked at in Chromium (production build, local stack, an Anime project with one episode lacking answers): the island pill shows two "Why this?" buttons, and pressing one shows "Read from the brief. Development: 0 of 13 answered — next: Genre Nothing else open holds up more of the schedule. Anyone who can shape the project can act on it."
