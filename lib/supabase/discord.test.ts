@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createFakeSupabase, type FakeResults } from '@/tests/unit-support/fakeSupabase';
 import type { Database } from './database.types';
-import { canSeeChannel, getChannelWebhookUrl, getUsername } from './discord';
+import { canPostChannel, getChannelWebhookUrl, getUsername, isSuspended } from './discord';
 
 const fake = (r: FakeResults) => {
   const f = createFakeSupabase(r);
@@ -10,17 +10,22 @@ const fake = (r: FakeResults) => {
 };
 const boom = { message: 'nope' };
 
-describe('canSeeChannel', () => {
-  it('is true when the user can read the row', async () => {
-    const { db, f } = fake({ channels: { data: { id: 'c1' } } });
-    expect(await canSeeChannel(db, 'c1')).toBe(true);
-    expect(f.argsOf('channels', 'eq')).toEqual([['id', 'c1']]);
+describe('canPostChannel', () => {
+  it('asks the database whether this person may post, not only see', async () => {
+    const db = (data: unknown, error: unknown = null) => ({ rpc: vi.fn(async () => ({ data, error })) });
+    const yes = db(true);
+    expect(await canPostChannel(yes as never, 'c1')).toBe(true);
+    expect(yes.rpc).toHaveBeenCalledWith('can_post_channel', { cid: 'c1' });
+    expect(await canPostChannel(db(false) as never, 'c1')).toBe(false);
+    expect(await canPostChannel(db(true, { message: 'x' }) as never, 'c1')).toBe(false);
   });
-  it('is false when RLS hides it', async () => {
-    expect(await canSeeChannel(fake({ channels: { data: null } }).db, 'c1')).toBe(false);
-  });
-  it('is false on an error, even with data', async () => {
-    expect(await canSeeChannel(fake({ channels: { data: { id: 'c1' }, error: boom } }).db, 'c1')).toBe(false);
+});
+
+describe('isSuspended', () => {
+  it('refuses a suspended account, and fails closed', async () => {
+    expect(await isSuspended(fake({ profiles: { data: { suspended_at: null } } }).db, 'u1')).toBe(false);
+    expect(await isSuspended(fake({ profiles: { data: { suspended_at: '2026-12-01T00:00:00Z' } } }).db, 'u1')).toBe(true);
+    expect(await isSuspended(fake({ profiles: { data: null, error: boom } }).db, 'u1')).toBe(true);
   });
 });
 

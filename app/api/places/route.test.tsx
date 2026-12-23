@@ -31,4 +31,10 @@ describe('GET /api/places', () => {
     process.env.GEOAPIFY_API_KEY = 'test-key';
     expect((await GET(req('x'))).status).toBe(400);
   });
+
+  it('answers 429 once one person has searched too often in a minute', async () => {
+    userId.value = 'u-burst';
+    for (let i = 0; i < 30; i++) expect((await GET(req('Toronto'))).status).toBe(503);
+    expect((await GET(req('Toronto'))).status).toBe(429);
+  });
 });

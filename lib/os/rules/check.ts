@@ -123,7 +123,14 @@ export function checkCondition(x: unknown, known: { questions?: readonly string[
 
 export type RuleKind = 'milestone' | 'need' | 'step';
 export interface MilestonePatch { label?: string; hint?: string; crafts?: string[]; done?: Condition; applies?: Condition | null; stage?: Phase; place?: Place }
-export interface NeedPatch { label?: string; capability?: string | null }
+export interface NeedPatch {
+  label?: string; capability?: string | null;
+  /** Only a need an admin added (`need:added-…`) takes these; a shipped one is found by its reader in code. */
+  area?: NeedArea; detail?: string; place?: Place; done?: Condition; applies?: Condition;
+}
+/** The areas an added need can sit in (lib/brain/needs `NeedDomain`, without the Guide's, which its steps fill). */
+export const NEED_AREAS = ['scenes', 'casting', 'paperwork', 'budget', 'brief', 'staffing'] as const;
+export type NeedArea = (typeof NEED_AREAS)[number];
 export interface StepTextPatch { do?: string; tip?: string; why?: string; how?: string[]; watch?: string }
 export interface StepPatch {
   title?: string; hours?: number; text?: StepTextPatch;
@@ -168,7 +175,7 @@ export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: reado
     return { ok: true, value: out };
   }
   if (kind === 'need') {
-    const bad = only(raw, ['label', 'capability']);
+    const bad = only(raw, ['label', 'capability', 'area', 'detail', 'place', 'done', 'applies']);
     if (bad) return fail(`Unknown field “${bad}”.`);
     const out: NeedPatch = {};
     if (raw.label !== undefined) { const e = text(raw.label, 'The label', 1, 60); if (e) return fail(e); out.label = (raw.label as string).trim(); }
@@ -177,6 +184,11 @@ export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: reado
       if (typeof raw.capability === 'string' && known.capabilities && !known.capabilities.includes(raw.capability)) return fail(`Not a capability in the role model: ${raw.capability}.`);
       out.capability = raw.capability as string | null;
     }
+    if (raw.area !== undefined) { if (!(NEED_AREAS as readonly unknown[]).includes(raw.area)) return fail('Pick the area it belongs to.'); out.area = raw.area as NeedArea; }
+    if (raw.detail !== undefined) { const e = text(raw.detail, 'What is missing', 1, 200); if (e) return fail(e); out.detail = (raw.detail as string).trim(); }
+    if (raw.place !== undefined) { const r = checkPlace(raw.place); if (!r.ok) return r; out.place = r.value; }
+    if (raw.done !== undefined) { const r = checkCondition(raw.done); if (!r.ok) return r; out.done = r.value; }
+    if (raw.applies !== undefined) { const r = checkCondition(raw.applies); if (!r.ok) return r; out.applies = r.value; }
     return { ok: true, value: out };
   }
   const bad = only(raw, ['title', 'hours', 'text', 'phase', 'place', 'milestone', 'workflows', 'depts']);
@@ -258,6 +270,28 @@ export function checkPlace(x: unknown): Checked<Place> {
 export const isAddedMilestoneId = (id: string): boolean => /^added-[a-z0-9][a-z0-9-]{0,50}$/.test(id);
 /** Added steps are named the same way as added milestones. */
 export const isAddedStepId = isAddedMilestoneId;
+
+/** Added needs are named the same way again, so one can never take a reader's place. */
+export const isAddedNeedId = isAddedMilestoneId;
+
+export interface AddedNeed { id: string; area: NeedArea; label: string; detail: string; place: Place; done: Condition; applies?: Condition; capability: string | null }
+
+/**
+ * A whole new need an admin added (a `need:added-…` row). The brain shows it while its "done when" is not met: it needs an
+ * area, a name, what is missing, where to fix it and that condition. It reads the project's facts, like a milestone.
+ */
+export function addedNeed(id: string, raw: unknown, known: { capabilities?: readonly string[] } = {}): Checked<AddedNeed> {
+  if (!isAddedNeedId(id)) return fail('An added need is named added- and a few words.');
+  const r = checkPatch('need', raw, known);
+  if (!r.ok) return r;
+  const p = r.value as NeedPatch;
+  if (!p.area) return fail('Pick the area it belongs to.');
+  if (!p.label) return fail('Give it a label.');
+  if (!p.detail) return fail('Say what is missing.');
+  if (!p.place) return fail('Pick where it is fixed.');
+  if (!p.done) return fail('Say when it counts as done.');
+  return { ok: true, value: { id, area: p.area, label: p.label, detail: p.detail, place: p.place, done: p.done, capability: p.capability ?? null, ...(p.applies ? { applies: p.applies } : {}) } };
+}
 
 /** The departments a step can be kept to (the Guide's `Dept`). */
 export const STEP_DEPTS: readonly Dept[] = ['direction', 'production', 'writing', 'camera', 'sound', 'art', 'performer', 'post', 'other'];

@@ -67,4 +67,15 @@ describe('useScriptCasting', () => {
     await act(async () => { await none.result.current.castCharacter('c2', 'LEO', 'u2'); });
     expect(casting.setCasting).not.toHaveBeenCalled();
   });
+
+  it('says when the crew could not be read, and reads it again on retry', async () => {
+    crew.getProjectCrew.mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() => useScriptCasting('p1'));
+    await waitFor(() => expect(result.current.crewFailed).toBe(true));
+    expect(result.current.crewKnown).toBe(false);
+    expect(toast).toHaveBeenCalledWith('Could not read the project’s crew.', 'error');
+    act(() => { result.current.reloadCrew(); });
+    await waitFor(() => expect(result.current.projectCrew).toHaveLength(1));
+    expect(result.current.crewFailed).toBe(false);
+  });
 });
