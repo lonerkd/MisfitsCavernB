@@ -105,7 +105,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.85** The push delivery browser test cannot deliver — S (2026-12-22)
 - **3.86** A push send has no overall deadline — S (2026-12-22)
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
-- **3.88** The pre-push hook's tests can write into the real repository — S (2026-12-23)
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
