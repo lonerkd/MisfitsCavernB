@@ -338,6 +338,9 @@ The whole suite was walked live on misfitscavern.com (signed out, and signed in 
 ### 3.86 A push send has no overall deadline — S (2026-12-22)
 `guardedSend` (`lib/push/endpoint.ts`) sets an idle timeout only; a push service that trickles its answer can hold the dispatch function until the platform stops it, and `web-push` buffers the whole reply. **Done when:** a send is abandoned after a fixed total time, with a test.
 
+### 3.87 Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
+Slice 1 is built (`lib/intake/keys.ts`: `ik1:url:` / `ik1:note:` keys, no schema; `sessions/2026-12-23-intake-keys.md`). **Next slice (no migration):** a pure batch dedupe over `intakeKey` (a list of raw inputs, plus keys already known, to new items and repeats, first occurrence's raw kept, empties dropped), with tests. **Later:** the stored table (unique per user and project on the key; solo migration with a persona test) and the UI. **Undecided:** whether any URL forms should merge (default port, trailing slash, host casing, tracking parameters); none do now, and a change needs `ik2`.
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 **Order (2026-10-10, owner: most impressive and impactful first):** island live activities (4.1) → money (4.6) → comparing versions (4.12) → industry interchange (4.9/4.10) → characters (4.8) → mood boards (4.5) → editor navigation (4.7) → casting (4.15) → offline (4.13) → world building (4.11); blocked on an outside service or decision: AI voices (4.14), translation (4.3), Discord (4.2), learning (4.4). Slices, schema and "done when" for each are in the ranking file; a slice moves into §3 when it starts.
