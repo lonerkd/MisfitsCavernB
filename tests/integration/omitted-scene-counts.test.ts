@@ -47,10 +47,15 @@ describe('omitted scenes in the counts', () => {
       { id: ids.c, heading: 'EXT. ROOF - NIGHT', location: 'ROOF', time_of_day: 'NIGHT', scene_label: '3' },
     ]);
     expect(synced.error).toBeNull();
-    expect(await context(cast.sam.client)).toMatchObject({ scenes: 2, exteriors: 1, night_exteriors: 1, locations: 1 });
+    const media = await cast.sam.client.from('media')
+      .insert({ project_id: projectId, created_by: cast.sam.id, title: 'Roof ref', external_url: 'https://example.com/roof.jpg', kind: 'image' }).select('id').single();
+    expect(media.error).toBeNull();
+    const linked = await cast.sam.client.from('scene_media').insert({ scene_id: ids.c, media_id: media.data!.id, project_id: projectId });
+    expect(linked.error).toBeNull();
+    expect(await context(cast.sam.client)).toMatchObject({ scenes: 2, exteriors: 1, night_exteriors: 1, locations: 1, scenes_with_refs: 1 });
     const cut = await sync([ids.a, ids.c], [{ id: ids.a, heading: 'INT. A - DAY', scene_label: '1' }]);
     expect(cut.error).toBeNull();
-    const after = { scenes: 1, exteriors: 0, night_exteriors: 0, locations: 0 };
+    const after = { scenes: 1, exteriors: 0, night_exteriors: 0, locations: 0, scenes_with_refs: 0 };
     expect(await context(cast.sam.client)).toMatchObject(after);
     expect(await context(cast.jordan.client)).toMatchObject(after);
     const rows = await cast.sam.client.from('scenes').select('omitted').eq('id', ids.c).single();
