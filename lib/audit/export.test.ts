@@ -42,6 +42,10 @@ describe('auditLogsToCsv', () => {
     expect(row).toContain(`"'-1"`);
   });
 
+  it('defuses a formula after an embedded separator', () => {
+    expect(auditLogsToCsv([log({ username: 'x;=1+1' })])).toContain('"x;\'=1+1"');
+  });
+
   it('names a deleted account and a missing resource', () => {
     const row = auditLogsToCsv([log({ username: undefined, resource_id: undefined })]).split('\r\n')[1];
     expect(row).toContain('"Deleted account"');

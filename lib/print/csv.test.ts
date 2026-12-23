@@ -22,6 +22,14 @@ describe('csv from a printed document', () => {
     expect(csvCell('\r=1+1')).toBe('"\'\r=1+1"');
   });
 
+  it('neutralises a formula after an embedded separator, for a reader that splits on it', () => {
+    expect(docToCsv({ kind: 'k', title: 't', blocks: [{ type: 'table', columns: [{ key: 'a', label: 'A' }, { key: 'b', label: 'B' }], rows: [{ a: 'Camera', b: 'x;=1+1;y' }] }] } as never).split('\r\n')[1]).toBe('Camera,"x;\'=1+1;y"');
+    for (const sep of [';', '\t', '\r', '\n']) expect(csvCell(`x${sep}=1`)).toContain(`${sep}'=1`);
+    expect(csvCell('x;"=1')).toContain(";'");
+    expect(csvCell('a; -5')).toBe('"a; -5"');
+    expect(csvCell('a;-5')).toBe('"a;-5"');
+  });
+
   it('writes each table with its header, its rows and its totals, tables apart by a blank line, CRLF', () => {
     const csv = docToCsv(doc([
       { type: 'section', title: 'A', blocks: [{ type: 'table', columns: [{ key: 'a', label: 'Line' }, { key: 'n', label: 'Amount' }], rows: [{ a: 'Camera, kit', n: 10 }, { a: 'Food', n: 5 }], totals: { a: 'Total', n: 15 } }] },

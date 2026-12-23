@@ -2,11 +2,18 @@
 // because the table's columns and rows are already the data. Pure: the download itself is in `download.ts`.
 import type { PrintBlock, PrintDoc } from './kit';
 
+/**
+ * A reader that splits on `;` or a tab (some locales) starts a new cell inside our quoted one, so a formula there is
+ * defused too.
+ */
+export const defuseInner = (s: string) => s.replace(/([;\t\r\n])(?="*(?:[=+@]|-(?![\d.,]+(?:[;\t\r\n]|$))))/g, "$1'");
+
 /** One cell, quoted when it must be. A cell that a spreadsheet would run as a formula (= + - @) gets a leading apostrophe, so a typed value
  *  such as "=HYPERLINK(...)" is shown as text and never executed when the file is opened. */
 export function csvCell(v: unknown): string {
   let s = v === null || v === undefined ? '' : String(v);
   if (/^[=+@\t\r]/.test(s) || /^-(?![\d.,]+$)/.test(s)) s = `'${s}`;
+  s = defuseInner(s);
   return /[",;\t\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
