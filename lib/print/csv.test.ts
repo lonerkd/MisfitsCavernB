@@ -17,7 +17,7 @@ describe('csv from a printed document', () => {
   });
 
   it('quotes a semicolon (a list separator in some locales) and neutralises a leading tab or CR', () => {
-    expect(csvCell('x;=HYPERLINK(1)')).toBe('"x;=HYPERLINK(1)"');
+    expect(csvCell('x;=HYPERLINK(1)')).toBe('"x;\'=HYPERLINK(1)"');
     expect(csvCell('\t=1+1')).toBe('"\'\t=1+1"');
     expect(csvCell('\r=1+1')).toBe('"\'\r=1+1"');
   });
