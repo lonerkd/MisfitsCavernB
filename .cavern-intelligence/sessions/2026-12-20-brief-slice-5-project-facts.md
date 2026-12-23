@@ -1,7 +1,0 @@
-# 2026-12-20: a question can depend on the project's numbers (Slice 5, project properties)
-
-**What:** `ask_when.facts` (`{characters: {min: 4}, budget: {max: 0}}`) asks a question only while each named project number is in range. The numbers are `ProjectContext` fields (`FACT_KEYS` in `lib/brief/core.ts`: scenes, exteriors, night exteriors, locations, scenes with references, shoot days, characters, cast, crew, viewers, budget). `isAsked` / `visibleQuestions` / `briefRollup` take the context as a last optional argument; the brief panel passes `brief.context`. Admin › Brief gains one line per condition (`characters >= 4`, `budget <= 0`, `shoot_days = 3`), checked against the key list. No migration (`ask_when` is jsonb). Callers that describe the project rather than one view (the brain's needs, the welcome page) pass no context, so a condition never hides a question from them.
-
-**Not built (left in `backlog-detail.md`, Slice 5):** per-unit questions (per episode, per track): the design is a per-kind question on the kind's declared fields in `project_items.fields` with its own Things-panel UI, not a brief row; and the facts engine measuring in the format's own unit (pages, cuts, minutes, words): the runtime and shoot-days moves still speak in script pages.
-
-Verified: `tsc`, lint, unit tests (`core`, `rules`, `BriefQuestionRow`, `BriefPanel.rollup`). In a browser on a local-stack build: on a project with no characters, a question with `characters >= 4` is absent from the brief rollup and one with `characters <= 0` is present.
