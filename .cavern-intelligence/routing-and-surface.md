@@ -218,7 +218,32 @@ embeds), no `X-Powered-By`, and a `Content-Security-Policy` of `base-uri 'self';
 object-src 'none'; form-action 'self'`. Every page except the public share pages
 (`/p`, `/s`, `/shared`) and media permalinks (`/m`) adds `frame-ancestors 'self'`
 and `X-Frame-Options: SAMEORIGIN`: only the split screen may frame the app;
-nobody else can (clickjacking). A script policy is BACKLOG 3.81.
+nobody else can (clickjacking).
+
+**The script policy is report-only** (`Content-Security-Policy-Report-Only`,
+`reportOnlyCsp` in `next.config.js`): it blocks nothing. It lists only what the
+browser itself loads; add a host together with its row here.
+
+| Host | Directive | Loaded by |
+|---|---|---|
+| this site | all | pages, `/api/*`, `sw.js`, the script-reading and PDF workers, the split panes, Vercel Analytics and Speed Insights (`/_vercel/…`) |
+| the Supabase project (`https` and `wss`; `http` and `ws` locally) | connect | `lib/supabase/client.ts`, uploads, Realtime |
+| `sdk.scdn.co` | script, frame | Spotify Web Playback SDK (`lib/os/SpotifyContext.tsx`) |
+| `api.spotify.com`, `accounts.spotify.com` | connect | `lib/spotify/*` |
+| `*.spotify.com` (`https`, `wss`), `*.scdn.co` | connect | the SDK's own traffic |
+| `open.spotify.com` | frame | Spotify embeds (`lib/spotify/refs.ts`) |
+| `www.youtube-nocookie.com`, `player.vimeo.com`, `drive.google.com` | frame | `videoEmbed` (`lib/studio/media-kind.ts`) |
+| `api.open-meteo.com` | connect | the weather view |
+| `api.pwnedpasswords.com` | connect | the leaked-password check (`lib/account/password-strength.ts`) |
+
+Images, media, styles and fonts are not restricted. `eval` is not allowed; zod runs `jitless` (`lib/validation`) so its probe for it is not reported. **Where reports go:** the
+browser posts to `/api/csp-report` (`report-uri`; no session, 8 KB cap, 30 a
+minute per address), which writes one `{"csp_report":…}` line (directive,
+blocked and document address, no query or fragment) to the server's output:
+Vercel › Logs, search `csp_report`. Hobby keeps those for one hour. To see them
+while developing, read the `next start` output. Known report sources that are
+not missing hosts: the finishing step's "Check the file" on a file linked from
+another site, and Vercel's toolbar on previews. Enforcing is BACKLOG 3.81.
 
 `app/robots.ts` (`lib/security/robots.ts`) welcomes every crawler, search
 engines and AI assistants included, to the public pages and the sitemap

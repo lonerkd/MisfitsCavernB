@@ -14,6 +14,7 @@ import { SupportThread } from '@/components/hub/SupportThread';
 import { useToast } from '@/components/ui/Toast';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const pill = (on: boolean): React.CSSProperties => ({
   padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
@@ -40,7 +41,8 @@ export default function AdminSupportPage() {
     loaded.reload();
   };
 
-  const state = loaded.error ? 'error' : loaded.loading && !loaded.data ? 'loading' : 'ready';
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
+  const state = loaded.error ? 'error' : waiting ? 'loading' : 'ready';
 
   return (
     <>
