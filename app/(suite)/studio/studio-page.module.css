@@ -156,8 +156,8 @@
 .crumbs { margin: 0 0 16px; }
 .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--fg-dim); }
 .crumbs li + li::before { content: '›'; margin-right: 4px; opacity: 0.6; }
-/* The section step is a link in a button's clothes (a real address since #1370). */
-.crumbs li:not(.crumbProject) > a { all: unset; cursor: pointer; color: var(--fg-muted); }
+/* The section step is a link in a button's clothes (it carries a real address). */
+.crumbs li:not(.crumbProject) > a { all: unset; position: relative; cursor: pointer; color: var(--fg-muted); }
 .crumbs li:not(.crumbProject) > a:hover, .crumbs li:not(.crumbProject) > a:focus-visible { color: var(--fg); text-decoration: underline; }
 /* A thumb's height on touch: the global touch rule reaches buttons, not links. */
 @media (pointer: coarse) {
