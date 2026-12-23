@@ -69,6 +69,16 @@ describe('fetchProjectsSignals', () => {
     expect((f.calls[0].args[0] as { p_projects: string[] }).p_projects).toHaveLength(200);
   });
 
+  it('shapes each listed project by its own settings, as its page does', async () => {
+    useFake({ projects: { data: [{ id: 'a', settings: { path: { skip_milestones: ['logline'], skip_needs: ['brief.open'] }, stages: { skip_phases: ['post-production'] } } }, { id: 'b', settings: null }] } },
+      { projects_progress: { data: { a: { scripts: 1 }, b: { scripts: 1 } } } });
+    const out = await fetchProjectsSignals(['a', 'b']);
+    expect(out.a.format?.skip_milestones).toContain('logline');
+    expect(out.a.format?.skip_phases).toContain('post-production');
+    expect(out.a.skip_needs).toEqual(['brief.open']);
+    expect(out.b.format?.skip_milestones ?? []).not.toContain('logline');
+  });
+
   it('throws on an error', async () => {
     useFake({}, { projects_progress: { error: boom } });
     await expect(fetchProjectsSignals(['a'])).rejects.toThrow('rls says no');
