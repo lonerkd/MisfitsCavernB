@@ -56,6 +56,8 @@ export interface ProjectNeed {
 }
 
 export interface ProjectNeedsInput extends ReadinessInput {
+  /** Needs this project switched off (`settings.path`): reader names and added need ids. */
+  skip?: readonly string[];
   /** The brief: the question catalogue, the project's answers, its format. */
   brief?: { questions: BriefQuestion[]; answers: Answers; format: string | null };
   /** The computed guide for this viewer (lib/guides/engine), when one applies. */
@@ -398,6 +400,6 @@ export function projectNeeds(scenes: ReadinessScene[], input: ProjectNeedsInput)
     ...guideNeeds(input),
     ...staffingNeeds(input),
     ...addedRuleNeeds(input),
-  ].filter((n) => !(n.rule && needRule(n.rule)?.off));
+  ].filter((n) => !(n.rule && (needRule(n.rule)?.off || input.skip?.includes(n.rule))) && !(n.id.startsWith('added:') && input.skip?.includes(n.id.slice(6))));
   return { needs, days, blockedScenes: blockedIds.size, clear: needs.length === 0 };
 }
