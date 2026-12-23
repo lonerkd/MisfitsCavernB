@@ -5,6 +5,7 @@ import { composeRules, toPacks } from '@/lib/os/packs';
 import { PHASE_STATUS, type FormatStage, type Phase } from '@/lib/os/phases';
 import { tallyItems, toSignals, type ItemTally, type ProjectSignals } from '@/lib/os/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
+import { NO_PROJECT_PATH, toProjectPath, withProjectPath, type ProjectPath } from '@/lib/os/project-path';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
 import { guideDayFacts, type GuideAck, type GuideSheet } from '@/lib/guides/shoot-day-facts';
@@ -39,7 +40,7 @@ export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<
     const rules = composeRules(signals.format, companions);
     // The stages a format adds come from the formats list, as the approval gates do: project_progress() does not carry them.
     const withStages = rules && stages.length ? { ...rules, stages } : rules;
-    return { ...signals, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), format: withStageOverrides(withStages, own.stages) };
+    return { ...signals, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers, packs: toPacks(own.packs, signals.project_type), skip_needs: own.path.skip_needs, format: withProjectPath(withStageOverrides(withStages, own.stages), own.path) };
   }, !!opts.fresh);
 }
 
@@ -90,12 +91,12 @@ function sellingFacts(settings: unknown, festivalSubmissions: unknown): SellingF
   };
 }
 
-function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; packs: string[]; work: WorkFacts; selling: SellingFacts }> {
+function readOwnPath(projectId: string, opts: ReadOptions): Promise<{ stages: StageOverrides; path: ProjectPath; packs: string[]; work: WorkFacts; selling: SellingFacts }> {
   return sharedFactRead(`${projectId}|stages`, async () => {
     const [{ data, error }, work] = await Promise.all([supabase.from('projects').select('settings, festival_submissions').eq('id', projectId).maybeSingle(), readWorkFacts(projectId)]);
-    if (error) return { stages: NO_STAGE_OVERRIDES, packs: [], work, selling: NO_SELLING };
-    const s = data?.settings as { stages?: unknown; packs?: unknown; mediaOffloads?: unknown } | null;
-    return { stages: toStageOverrides(s?.stages), packs: toPacks(s?.packs), work, selling: sellingFacts(data?.settings, data?.festival_submissions) };
+    if (error) return { stages: NO_STAGE_OVERRIDES, path: NO_PROJECT_PATH, packs: [], work, selling: NO_SELLING };
+    const s = data?.settings as { stages?: unknown; packs?: unknown; mediaOffloads?: unknown; path?: unknown } | null;
+    return { stages: toStageOverrides(s?.stages), path: toProjectPath(s?.path), packs: toPacks(s?.packs), work, selling: sellingFacts(data?.settings, data?.festival_submissions) };
   }, !!opts.fresh);
 }
 

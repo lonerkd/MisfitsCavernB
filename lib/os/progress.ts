@@ -111,6 +111,8 @@ export interface ProjectSignals {
    * What a pack's milestones read ("every track mastered", lib/os/rules/condition `items`). Folded in by readSignals for a pack that has them.
    */
   item_tally: ItemTally;
+  /** Needs this project switched off (`settings.path`, lib/os/project-path.ts). */
+  skip_needs?: string[];
   /** Card offloads logged on set, and how many still wait for a checksum (read from the project's records, not the progress count). */
   offloads: number;
   offloads_pending: number;
