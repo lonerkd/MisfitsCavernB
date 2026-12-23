@@ -63,6 +63,20 @@ describe('BudgetLines (the one budget, in Studio › Money)', () => {
     await waitFor(() => expect(api.createJob).toHaveBeenCalledWith('p1', 'u1', 'Camera', 'Producer', '', 1000, 'b1'));
   });
 
+  it('offers no posting while what is already posted is unknown, and Retry reads it', async () => {
+    api.getBudgetItemIdsWithJobs.mockRejectedValueOnce(new Error('offline'));
+    render(<BudgetLines projectId="p1" userId="u1" lines={[line('b1', 'Camera', 1000), line('b2', 'Sound', 500)]} onChange={() => {}} />);
+    await screen.findByText(/Could not read which lines are already on the Jobs board/);
+    const post = screen.getByRole('button', { name: 'Post Sound as a job' });
+    expect(post).toHaveProperty('disabled', true);
+    fireEvent.click(post);
+    expect(api.createJob).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Sound is already on the Jobs board' })).toHaveProperty('disabled', true));
+    expect(screen.getByRole('button', { name: 'Post Camera as a job' })).toHaveProperty('disabled', false);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('offers the templates on an empty budget, with their totals, and starts from the one chosen', async () => {
     const onChange = vi.fn();
     render(<BudgetLines projectId="p1" userId="u1" lines={[]} onChange={onChange} />);

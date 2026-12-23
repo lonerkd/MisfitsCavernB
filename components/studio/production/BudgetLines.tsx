@@ -19,6 +19,7 @@ import { addFringe, addPerDiem, deleteFringe, listFringeLinks, listFringes, setL
 import { templateTotal, type BudgetTemplate } from '@/lib/studio/budget-templates';
 import { applyBudgetTemplate, listBudgetTemplates, setBudgetAboveTheLine } from '@/lib/supabase/budget-templates';
 import s from '../studio.module.css';
+import { ErrorBar } from '../ui';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -44,7 +45,12 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   const [lineCurrency, setLineCurrency] = useState('');
   const [lineFx, setLineFx] = useState('');
   const [busy, setBusy] = useState(false);
-  const [posted, setPosted] = useState<Set<string>>(new Set());
+  // Which lines are already on the Jobs board, and for which project that was read. Until then (and after a failed read)
+  // it is unknown, not none: posting a line that only looks unposted would put it on the board twice.
+  const [postedRead, setPosted] = useState<{ project: string; ids: Set<string> } | null>(null);
+  const [postedFailed, setPostedFailed] = useState(false);
+  const [postedAttempt, setPostedAttempt] = useState(0);
+  const posted = postedRead?.project === projectId ? postedRead.ids : null;
   const [posting, setPosting] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [templates, setTemplates] = useState<BudgetTemplate[] | null>(null);
@@ -79,7 +85,14 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
     return () => { live = false; };
   }, [empty]);
 
-  useEffect(() => { getBudgetItemIdsWithJobs(projectId).then(setPosted).catch(() => setPosted(new Set())); }, [projectId]);
+  useEffect(() => {
+    let live = true;
+    getBudgetItemIdsWithJobs(projectId).then(
+      (ids) => { if (live) { setPosted({ project: projectId, ids }); setPostedFailed(false); } },
+      () => { if (live) { setPosted(null); setPostedFailed(true); } },
+    );
+    return () => { live = false; };
+  }, [projectId, postedAttempt]);
 
   const changed = () => { announceProgressChange(projectId); onChange(); };
 
@@ -164,13 +177,13 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   };
 
   const postJob = async (line: BudgetItem) => {
-    if (!userId || posted.has(line.id)) return;
+    if (!userId || !posted || posted.has(line.id)) return;
     setPosting(line.id);
     try {
       // The job's craft: the one this line is about (a job needs one from the crafts list).
       const craft = suggestCraft(line.category, await loadCrafts());
       await createJob(projectId, userId, line.category.replace(/^Breakdown · /, ''), craft, '', Number(line.amount) || undefined, line.id);
-      setPosted((prev) => new Set(prev).add(line.id));
+      setPosted((prev) => (prev?.project === projectId ? { project: projectId, ids: new Set(prev.ids).add(line.id) } : prev));
       toast(`Posted "${line.category}" to the Jobs board`, 'success');
     } catch (err) {
       toast((err as { message?: string })?.message || 'Could not post this as a job', 'error');
@@ -211,10 +224,11 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
           </div>
         </div>
       )}
+      {postedFailed && lines.length > 0 && <ErrorBar message="Could not read which lines are already on the Jobs board, so none can be posted." onRetry={() => setPostedAttempt((n) => n + 1)} />}
       {lines.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {lines.map((line) => {
-            const isPosted = posted.has(line.id);
+            const isPosted = posted?.has(line.id) ?? false;
             return (
               <li key={line.id} className={s.panel} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', flexWrap: 'wrap' }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -232,8 +246,8 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
                 </span>
                 <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-muted)' }}
                   title={Number(line.fringe_amount) ? `${money(Number(line.amount) || 0)} + ${money(Number(line.fringe_amount))} fringe` : undefined}>{money(line.currency && line.currency.toUpperCase() !== projectCurrency.toUpperCase() ? plannedInProject(line, projectCurrency) : lineCost(line))}</span>
-                <Button type="button" variant="icon" size="sm" disabled={isPosted || posting === line.id} onClick={() => void postJob(line)}
-                  aria-label={isPosted ? `${line.category} is already on the Jobs board` : `Post ${line.category} as a job`} title={isPosted ? 'Already posted to Jobs' : 'Post this line as an open Jobs listing'}>
+                <Button type="button" variant="icon" size="sm" disabled={!posted || isPosted || posting === line.id} onClick={() => void postJob(line)}
+                  aria-label={isPosted ? `${line.category} is already on the Jobs board` : `Post ${line.category} as a job`} title={!posted ? 'Not yet known whether this is on the Jobs board' : isPosted ? 'Already posted to Jobs' : 'Post this line as an open Jobs listing'}>
                   <Briefcase size={14} aria-hidden />
                 </Button>
                 <Button type="button" variant="icon" size="sm" onClick={() => void remove(line)} aria-label={`Delete ${line.category}`} title="Delete this line">

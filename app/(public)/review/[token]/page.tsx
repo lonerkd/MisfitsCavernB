@@ -12,6 +12,7 @@ import { publicClient } from '@/lib/supabase/public';
 import type { GuestReview } from '@/lib/review/versions';
 import { readVersionData } from '@/lib/review/compare';
 import { ReviewClient } from './ReviewClient';
+import ReportSharedLink from '@/components/ui/ReportSharedLink';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,5 +53,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ token: 
       </div>
     );
   }
-  return <ReviewClient token={token} review={loaded.review} urls={loaded.urls} />;
+  return (
+    <>
+      <ReviewClient token={token} review={loaded.review} urls={loaded.urls} />
+      <footer style={{ textAlign: 'center', paddingBottom: 24 }}><ReportSharedLink kind="review" token={token} /></footer>
+    </>
+  );
 }
