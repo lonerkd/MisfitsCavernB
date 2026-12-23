@@ -120,7 +120,7 @@ export const AUDIT_PRESETS: readonly { id: string; label: string; actions: reado
 
 /** One CSV cell: quoted, quotes doubled, and a leading = + - @ defused so a spreadsheet won't run it. */
 function cell(value: string): string {
-  const safe = defuseInner(/^([=+@\t\r]|-.)/.test(value) ? `'${value}` : value);
+  const safe = defuseInner(/^([=+@\t\r]|-[\s\S])/.test(value) ? `'${value}` : value);
   return `"${safe.replace(/"/g, '""')}"`;
 }
 

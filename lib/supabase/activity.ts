@@ -63,7 +63,7 @@ export function collapseActivity(list: Activity[]): ActivityRun[] {
   return out;
 }
 
-/** Recent activity in one project. */
+/** Recent activity in one project. Throws when the read fails, so it never passes for a quiet project. */
 export async function getProjectActivities(projectId: string, limit = 10) {
   const { data, error } = await supabase
     .from('activity_feed')
@@ -72,9 +72,6 @@ export async function getProjectActivities(projectId: string, limit = 10) {
     .order('created_at', { ascending: false })
     .limit(limit);
 
-  if (error) {
-    console.error('Error fetching activities:', error);
-    return [];
-  }
+  if (error) throw error;
   return data as Activity[];
 }

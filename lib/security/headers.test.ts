@@ -10,6 +10,16 @@ const headerOf = (rule: Rule, key: string) => rule.headers.find((h) => h.key ===
 describe('security headers', () => {
   it('sends no X-Powered-By', () => expect(config.poweredByHeader).toBe(false));
 
+  it('the report-only script policy names every host the browser itself calls', async () => {
+    const [app] = await config.headers();
+    const policy = headerOf(app, 'Content-Security-Policy-Report-Only') ?? '';
+    const directive = (name: string) => policy.split('; ').find((d) => d.startsWith(`${name} `))?.split(' ') ?? [];
+    // Spotify's Web Playback SDK (lib/os/SpotifyContext), the weather view and the leaked-password check.
+    expect(directive('script-src')).toContain('https://sdk.scdn.co');
+    expect(directive('frame-src')).toContain('https://sdk.scdn.co');
+    for (const host of ['https://api.open-meteo.com', 'https://api.pwnedpasswords.com', 'wss://*.spotify.com']) expect(directive('connect-src')).toContain(host);
+  });
+
   it('every page carries the baseline; only the share pages may be framed by others', async () => {
     const [app, share] = await config.headers();
     for (const rule of [app, share]) {

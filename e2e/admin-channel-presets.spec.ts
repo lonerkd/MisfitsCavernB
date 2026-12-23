@@ -71,6 +71,8 @@ test.describe.serial('Admin channel suggestions (local Supabase)', () => {
     test.setTimeout(120_000);
     const member = await signIn(browser, users.member.email);
     await member.page.goto('/admin/channel-presets');
+    // The proxy sends a non-admin home: wait for that, so the absence below is read on a loaded page.
+    await expect.poll(() => new URL(member.page.url()).pathname, { timeout: 30_000 }).toBe('/');
     await expect(member.page.getByRole('form', { name: 'Add a suggestion' })).toHaveCount(0);
     await member.ctx.close();
 
