@@ -256,17 +256,20 @@ is changed *only* by applying those files — never by ad-hoc SQL.
    failing before the migration where it fixes a bug. `npm run test:integration`.
 6. **PR:** CI's `database` job rebuilds from scratch and fails on schema drift,
    stale types, or any persona test.
-7. **After merge:** apply the same migration file to production, then run the
-   *Production schema drift* workflow — it must be green. From a session, MCP
-   `apply_migration` (name: the file's part after the timestamp); if it times
-   out, check production before retrying — a timed-out call may not have run.
-   By hand: paste the file into the dashboard's SQL editor. Pasting from
-   Windows stores function bodies with CRLF line endings; the fingerprint
-   drops carriage returns, so that isn't drift.
-8. **Then staging:** apply the same file to the staging project
+7. **After merge (automatic since 2026-12-14):** `apply-migrations.yml` runs
+   `supabase db push` with the merged files, first on staging
    (`cavern-staging`, what Vercel previews use —
-   `adr/0006-staging-environment.md`) the same way. Staging is disposable:
-   if it drifts, recreate it from `supabase/migrations/`.
+   `adr/0006-staging-environment.md`), then on production, then calls the
+   *Production schema drift* workflow, which must be green. Each file is
+   applied exactly as written and recorded under its own version. Do not apply
+   a merged migration by hand any more: a hand-apply records no version, so
+   the next `db push` would run the file again. If the workflow fails, read its
+   log, fix forward with a new migration, and re-run it (`workflow_dispatch`).
+   Both databases' history was repaired on 2026-12-14 to list exactly the
+   files in `supabase/migrations/` (the rows before that are kept in
+   `supabase_migrations.schema_migrations_before_20261214`).
+8. **Staging** is disposable: if it drifts, recreate it from
+   `supabase/migrations/`.
 
 `20261031000700` adds definer trigger functions `internal.ad_deliverable_for_script()` and `internal.ad_deliverables_for_project()` (create deliverables when an ad script is added or a project changes into an ad format), `internal.ad_deliverable_title()` (keeps its entity label in step with the script), and `internal.ad_entity_sync()` (the only writer of deliverable, ad-reference and brand-rule entities). They are trigger-only and revoked from `PUBLIC`, `anon` and `authenticated`; the ad reference guard and updated-at trigger are invoker functions.
 **No Destructive Operations:** Never drop columns, alter tables, truncate data, or modify existing `SECURITY DEFINER` function parameters on production databases without explicit user consent and testing the rollback paths.

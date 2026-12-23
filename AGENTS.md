@@ -69,9 +69,9 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    SELECT policy per table; new `SECURITY DEFINER` functions go on the
    allowlist in `database-and-security.md` §2.D. A leak to an outsider is P0.
 5. **Migrations are the schema.** `supabase/migrations/` only; never edit a
-   merged one; snapshot, types and a persona test in the same PR; applied to
-   production by hand after merge, then the drift check
-   (`database-and-security.md` §3).
+   merged one; snapshot, types and a persona test in the same PR; on merge
+   `apply-migrations.yml` applies it to staging, then production, then runs
+   the drift check (`database-and-security.md` §3).
 6. **Git: branch first, then main.** A change is tried on a branch, never on
    `main`: work on a branch (agents: `claude/*`), open a PR, and once the checks
    are green, squash-merge it. A `claude/*` branch gets no Vercel preview
