@@ -13,6 +13,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import type { Tables } from '@/lib/supabase/database.types';
 import { redactStack } from '@/lib/errors/redactStack';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { IconButton } from '@/components/ui/IconButton';
 
 type Row = Tables<'client_errors'>;
 type Range = 1 | 7 | 30;
@@ -109,10 +110,9 @@ export default function AdminErrorsPage() {
                   </details>
                 )}
               </div>
-              <button type="button" onClick={() => void clear(g)} aria-label={`Clear: ${g.message.slice(0, 60)}`} title="Clear once fixed"
-                style={{ width: 36, height: 36, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'transparent', color: 'var(--fg-muted)', display: 'grid', placeItems: 'center', cursor: 'pointer', flexShrink: 0 }}>
+              <IconButton label={`Clear: ${g.message.slice(0, 60)}`} title="Clear once fixed" size="md" tone="outline" onClick={() => void clear(g)}>
                 <Trash2 size={14} aria-hidden />
-              </button>
+              </IconButton>
             </div>
           </li>
         ))}

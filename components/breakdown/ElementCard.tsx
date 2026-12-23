@@ -11,6 +11,7 @@ import { CategoryChips, catStyle } from './CategoryChips';
 import b from './breakdown.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { IconButton } from '@/components/ui/IconButton';
 
 export const STATUS_LABEL: Record<ElementStatus, string> = { needed: 'Needed', sourcing: 'Sourcing', ready: 'Ready' };
 export const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
@@ -82,7 +83,7 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
         <input id="bd-el-name" className={b.input} value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
           onBlur={() => { const v = name.trim(); if (v && v !== element.name) void save({ name: v }); else setName(element.name); }}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
-        <button type="button" className={b.iconBtn} aria-label="Close element" onClick={onClose}><X size={14} aria-hidden /></button>
+        <IconButton label="Close element" size="sm" onClick={onClose}><X size={14} aria-hidden /></IconButton>
       </div>
 
       <div>

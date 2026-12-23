@@ -24,6 +24,7 @@ import { parseScript, type ParseContext } from '@/lib/scriptos/parser';
 import { loadReadingContext } from '@/lib/studio/reading-context';
 import { moodQuery, sceneMood } from '@/lib/spotify/moods';
 import { scriptBrief } from '@/lib/references/script-brief';
+import { IconButton } from '@/components/ui/IconButton';
 import {
   audioRefUrl, deleteAudioRef, listAudioRefs, listProjectScripts, loadScriptForTimeline, moveAudioRefScene, tagAudioRef,
   type AudioReference, type AudioRole,
@@ -347,14 +348,14 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                       <li key={b.trackId} className="rounded-xl border border-[rgba(var(--ink-rgb),0.06)] p-3">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <button type="button" aria-label={`Play ${b.title}`} onClick={() => play(b)} className="w-11 h-11 shrink-0 rounded-full bg-[rgba(var(--ink-rgb),0.05)] flex items-center justify-center"><Play size={16} /></button>
+                            <IconButton label={`Play ${b.title}`} size="lg" tone="filled" round onClick={() => play(b)}><Play size={16} /></IconButton>
                             <div className="min-w-0"><h4 className="mc-title text-sm truncate">{b.title}</h4>
                               <p className="mc-text text-xs text-[var(--fg-dim)] truncate">{[ref?.role, ...b.tags].filter(Boolean).join(' · ')}</p></div>
                           </div>
                           {canTag && (
                             <div className="flex gap-1 shrink-0">
                               <Button variant="outline" onClick={() => setTagging(tagging === b.trackId ? null : b.trackId)}>Tag</Button>
-                              <button type="button" aria-label={`Remove ${b.title}`} onClick={() => void remove(b)} className="w-11 h-11 rounded flex items-center justify-center text-[var(--fg-dim)] hover:text-[var(--fg-strong)]"><Trash size={16} /></button>
+                              <IconButton label={`Remove ${b.title}`} size="lg" onClick={() => void remove(b)}><Trash size={16} /></IconButton>
                             </div>
                           )}
                         </div>
