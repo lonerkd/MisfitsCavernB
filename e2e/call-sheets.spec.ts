@@ -91,7 +91,10 @@ test.describe('Call sheets reach the crew (local Supabase)', () => {
 
     // The crew member: their call first, then "Got it".
     const jordan = await signIn(browser, crew);
+    // The project's logo heads the crew's page (an address nothing serves: what is checked is that the page asks to show it).
+    expect((await admin.from('projects').update({ logo_url: 'https://logo.invalid/mark.png' }).eq('id', projectId)).error).toBeNull();
     await jordan.goto(`/call/${sheet.id}`);
+    await expect(jordan.locator('img[src="https://logo.invalid/mark.png"]')).toBeAttached();
     await expect(jordan.getByRole('heading', { name: 'Day 1' })).toBeVisible({ timeout: 20_000 });
     const mine = jordan.getByRole('region', { name: 'Your call' });
     await expect(mine).toContainText('07:15');

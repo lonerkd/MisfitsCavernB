@@ -49,7 +49,7 @@ export interface MyCall {
 export interface CallSheetView {
   sheet: CallSheet;
   calls: CallSheetCall[];
-  project: { id: string; title: string; creator_id: string } | null;
+  project: { id: string; title: string; creator_id: string; logo_url?: string | null } | null;
   scenes: CallSheetScene[];
   people: Map<string, CallSheetPerson>;
   castAs: string[];
@@ -645,7 +645,7 @@ export function createStudioApi(db: Client) {
     if (error) fail(error, 'Could not load the call sheet');
     if (!sheet) return null;
     const [p, cl, sc, crew, cast, ack, places] = await Promise.all([
-      db.from('projects').select('id, title, creator_id').eq('id', sheet.project_id).maybeSingle(),
+      db.from('projects').select('id, title, creator_id, logo_url').eq('id', sheet.project_id).maybeSingle(),
       db.from('call_sheet_calls').select('*').eq('call_sheet_id', sheet.id),
       db.from('scenes').select('id, scene_number, scene_label, ordinal, script_id, heading, title, location, location_id, est_duration, scene_characters(characters(name))')
         .eq('project_id', sheet.project_id).eq('shoot_day', sheet.shoot_day).is('removed_at', null).eq('omitted', false).order('scene_number'),
