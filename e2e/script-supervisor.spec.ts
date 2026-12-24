@@ -72,6 +72,10 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await page.getByLabel('From line', { exact: true }).fill(from);
     await page.getByLabel('To line', { exact: true }).fill(to);
     if (opts.circle) await page.getByRole('switch', { name: 'Circle', exact: true }).click();
+    // Every typed field still holds what was typed: a render landing mid-keystroke once wrote the old value back (3.37).
+    await expect(page.getByPlaceholder('1A')).toHaveValue(take);
+    await expect(page.getByLabel('From line', { exact: true })).toHaveValue(from);
+    await expect(page.getByLabel('To line', { exact: true })).toHaveValue(to);
     await page.getByRole('button', { name: 'Log', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Takes' }).getByText(take, { exact: true })).toBeVisible({ timeout: 20_000 });
   };
@@ -119,6 +123,7 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await expect(page.getByLabel(/Continuity photo/).locator('option', { hasText: 'Slate photo' })).toHaveCount(1, { timeout: 30_000 });
     await page.getByLabel(/Continuity photo/).selectOption({ label: 'Slate photo' });
     await page.getByLabel('Duration (seconds)').fill('42');
+    await expect(page.getByLabel('Duration (seconds)')).toHaveValue('42');
     await log(page, 'T4', '1', '2', { circle: false });
     // The take's duration shows on its row as m:ss.
     await expect(page.getByRole('list', { name: 'Takes' }).getByText('0:42', { exact: true })).toBeVisible({ timeout: 15_000 });

@@ -57,7 +57,8 @@ describe('a new place puts the island away', () => {
 
 describe('the typing dot', () => {
   it('hears input and composition, holds through a pause, lets go on blur', () => {
-    expect(taskbar).toContain("window.addEventListener('input', onInput, true);");
+    // Never in the capture phase: a state change there is flushed before React reads the field, and typed text was lost.
+    expect(taskbar).toContain("window.addEventListener('input', onInput);");
     expect(taskbar).toContain("window.addEventListener('compositionstart', onInput, true);");
     expect(taskbar).toContain("window.addEventListener('focusout', onFocusOut, true);");
     expect(taskbar).toContain('dotIdleMs({ dotIdle: statePrefs.dotIdle })'); // the hold is a dial now; 6s is the house default

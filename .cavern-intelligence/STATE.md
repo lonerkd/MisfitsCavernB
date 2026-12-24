@@ -6,6 +6,8 @@
 
 ## Resume here (handoff, 2026-12-24)
 
+00000. **Security lane checkpoint, 2026-12-24 (main `40a1f185`, #1510).** Fork pull requests: the workflow files pass on reading; four settings are the owner's to check (BACKLOG §1, "Fork pull request settings"). The signed-out write surface is pinned (`lib/ci/write-surface.test.ts`). **Queued, not started:** "3.65 align uneven table grants (migration unapplied)", for the 11:40 reset.
+
 0000. **Handoff, 2026-12-24 (main `fa87ffd`, #1415).** Merged on 2026-12-23/24 and noted in `sessions/`: the loading hold (#1412), report-only script policy checks (#1418, #1421), intake's first slices and its table (#1410, #1417, #1420), Next press reasons (#1416). Also merged: the editor's Next card (#1423), portfolio read failures (#1415), frosted dialogs (#1428), more icon buttons (#1424). Open when this was written: #1407 (held for the owner), draft #1216 (owner), and the parallel lanes' newer pull requests. **Migrations:** none waiting (item 2). **Open issues:** #1374 (`e2e-red`) and #1405 (nightly review) come before the backlog.
 
 1. **Standing notes** (older handoffs: [STATE-history.md](STATE-history.md)).

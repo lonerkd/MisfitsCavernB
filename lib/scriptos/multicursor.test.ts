@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptEach, addCaretVertical, applyKey, blockSelect, deleteBackward, insertAt, move, normalize, selectNext, wordAt, type Range } from './multicursor';
+import { mapThroughChange, acceptEach, addCaretVertical, applyKey, blockSelect, deleteBackward, insertAt, move, normalize, selectNext, wordAt, type Range } from './multicursor';
 
 const c = (at: number): Range => ({ anchor: at, head: at });
 const s = (a: number, b: number): Range => ({ anchor: a, head: b });
@@ -116,5 +116,42 @@ describe('accepting a suggestion at every caret', () => {
     const out = acceptEach(text, [caretAt(2), caretAt(5)], 'MAYA', offerAt);
     expect(out.text).toBe(text);
     expect(out.ranges).toEqual([caretAt(2), caretAt(5)]);
+  });
+});
+
+describe('carets through a change made by someone else', () => {
+  const at = (n: number): Range => ({ anchor: n, head: n });
+
+  it('keeps carets before the change and moves the ones after it by its size', () => {
+    // "ab\ncd\nef" with carets after each line's first letter; a co-writer adds "XYZ" at the very top.
+    expect(mapThroughChange('ab\ncd\nef', 'XYZab\ncd\nef', [at(1), at(4), at(7)])).toEqual([at(4), at(7), at(10)]);
+    // ...and the same words added at the end change nothing for any of them.
+    expect(mapThroughChange('ab\ncd\nef', 'ab\ncd\nefXYZ', [at(1), at(4), at(7)])).toEqual([at(1), at(4), at(7)]);
+  });
+
+  it('moves only the carets after an insertion in the middle', () => {
+    expect(mapThroughChange('ab\ncd\nef', 'ab\nQQcd\nef', [at(1), at(4), at(7)])).toEqual([at(1), at(6), at(9)]);
+  });
+
+  it('a caret exactly where words are inserted stays before them', () => {
+    expect(mapThroughChange('ab\ncd', 'ab\nQQcd', [at(3), at(5)])).toEqual([at(3), at(7)]);
+  });
+
+  it('collapses a caret inside deleted words to the cut, and merges carets that now meet', () => {
+    // "ab\ncd\nef": the whole middle line "cd\n" goes; the caret inside it lands at the cut, beside the caret that was there.
+    const out = mapThroughChange('ab\ncd\nef', 'ab\nef', [at(4), at(3), at(7)]);
+    expect(out).toEqual([at(3), at(4)]);
+  });
+
+  it('lands a caret inside replaced words at the end of the replacement', () => {
+    expect(mapThroughChange('one two three', 'one 2 three', [at(1), at(6), at(12)])).toEqual([at(1), at(5), at(10)]);
+  });
+
+  it('carries a selection through by its two ends', () => {
+    expect(mapThroughChange('ab\ncd\nef', 'XYab\ncd\nef', [s(3, 5), at(8)])).toEqual([s(5, 7), at(10)]);
+  });
+
+  it('changes nothing when the text is the same', () => {
+    expect(mapThroughChange('ab', 'ab', [at(2), at(0)])).toEqual([at(0), at(2)]);
   });
 });

@@ -81,6 +81,26 @@ export function deleteForward(text: string, ranges: Range[]) {
   return replaceEach(text, ranges, (r, t) => (lo(r) !== hi(r) ? { from: lo(r), to: hi(r), insert: '' } : { from: r.head, to: Math.min(t.length, r.head + 1), insert: '' }));
 }
 
+/**
+ * Carry the ranges through a change that did not come from them (a co-writer's words arriving). The change is read as
+ * one replacement: what the two texts share at the start and at the end stays, the middle is replaced. A position
+ * before the change stays; one after it moves by the change's size; one inside the replaced middle lands at the end of
+ * what replaced it (a deletion collapses it to the cut); one exactly at the start stays before an insertion there.
+ * Ranges that meet afterwards merge, as everywhere (`normalize`), so the result is the same whatever order they came in.
+ */
+export function mapThroughChange(oldText: string, newText: string, ranges: Range[]): Range[] {
+  if (oldText === newText) return normalize(newText, ranges);
+  const max = Math.min(oldText.length, newText.length);
+  let start = 0;
+  while (start < max && oldText[start] === newText[start]) start++;
+  let tail = 0;
+  while (tail < max - start && oldText[oldText.length - 1 - tail] === newText[newText.length - 1 - tail]) tail++;
+  const oldEnd = oldText.length - tail;
+  const newEnd = newText.length - tail;
+  const map = (at: number) => (at <= start ? at : at >= oldEnd ? at + (newEnd - oldEnd) : newEnd);
+  return normalize(newText, ranges.map((r) => ({ anchor: map(r.anchor), head: map(r.head) })));
+}
+
 /** What the editor would offer at a caret: the items, and the span an accepted one replaces. */
 export interface Offer { items: string[]; start: number; end: number }
 

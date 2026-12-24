@@ -13,6 +13,8 @@ function Box({ initial, onAfter }: { initial: string; onAfter?: (text: string | 
   return (
     <>
       <textarea aria-label="Script" ref={ref} value={content} onChange={(e) => setContent(e.target.value)} onKeyDown={(e) => { multi.onKeyDown(e); }} />
+      <button onClick={() => setContent((c) => `XYZ${c}`)}>cowrite top</button>
+      <button onClick={() => setContent((c) => c.replace('MAY\nMAY\n', 'MAY'))}>cowrite delete</button>
       <output aria-label="carets">{multi.active ? multi.ranges.length : 1}</output>
     </>
   );
@@ -43,5 +45,33 @@ describe('useMultiCursor', () => {
     expect(seen.at(-1)).toEqual(['MAY\nMAY', 7]);
     fireEvent.keyDown(ta, { key: 'ArrowLeft' });
     expect(seen.at(-1)).toEqual([null, 6]);
+  });
+
+  it('keeps the extra carets, moved to the right letters, when a co-writer\'s words arrive', () => {
+    render(<Box initial={'MA\nMA\nMA'} />);
+    const ta = screen.getByRole('textbox', { name: 'Script' }) as HTMLTextAreaElement;
+    ta.focus();
+    ta.setSelectionRange(2, 2);
+    fireEvent.keyDown(ta, { key: 'ArrowDown', ctrlKey: true, altKey: true });
+    fireEvent.keyDown(ta, { key: 'ArrowDown', ctrlKey: true, altKey: true });
+    expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('3');
+    fireEvent.click(screen.getByText('cowrite top'));
+    expect(ta.value).toBe('XYZMA\nMA\nMA');
+    expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('3');
+    // The next key types at each caret, still after its own "MA".
+    fireEvent.keyDown(ta, { key: 'Y' });
+    expect(ta.value).toBe('XYZMAY\nMAY\nMAY');
+  });
+
+  it('merges carets that a co-writer\'s deletion brought together', () => {
+    render(<Box initial={'MAY\nMAY\nxx'} />);
+    const ta = screen.getByRole('textbox', { name: 'Script' }) as HTMLTextAreaElement;
+    ta.focus();
+    ta.setSelectionRange(3, 3);
+    fireEvent.keyDown(ta, { key: 'ArrowDown', ctrlKey: true, altKey: true });
+    expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('2');
+    fireEvent.click(screen.getByText('cowrite delete'));
+    // One caret is left: back to the box's own.
+    expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('1');
   });
 });
