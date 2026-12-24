@@ -6,10 +6,10 @@ import { useMultiCursor } from './useMultiCursor';
 
 afterEach(cleanup);
 
-function Box({ initial }: { initial: string }) {
+function Box({ initial, onAfter }: { initial: string; onAfter?: (text: string | null, caret: number) => void }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [content, setContent] = useState(initial);
-  const multi = useMultiCursor({ textareaRef: ref, content, setContent });
+  const multi = useMultiCursor({ textareaRef: ref, content, setContent, afterEdit: onAfter });
   return (
     <>
       <textarea aria-label="Script" ref={ref} value={content} onChange={(e) => setContent(e.target.value)} onKeyDown={(e) => { multi.onKeyDown(e); }} />
@@ -29,5 +29,19 @@ describe('useMultiCursor', () => {
     expect([ta.selectionStart, ta.selectionEnd]).toEqual([0, 4]);
     fireEvent.keyDown(ta, { key: 'd', ctrlKey: true });
     expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('2');
+  });
+
+  it('tells the editor the new text and the box\'s own caret after a typed key, and null after a move', () => {
+    const seen: Array<[string | null, number]> = [];
+    render(<Box initial={'MA\nMA'} onAfter={(t, c) => seen.push([t, c])} />);
+    const ta = screen.getByRole('textbox', { name: 'Script' }) as HTMLTextAreaElement;
+    ta.focus();
+    ta.setSelectionRange(2, 2);
+    fireEvent.keyDown(ta, { key: 'ArrowDown', ctrlKey: true, altKey: true });
+    expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('2');
+    fireEvent.keyDown(ta, { key: 'Y' });
+    expect(seen.at(-1)).toEqual(['MAY\nMAY', 7]);
+    fireEvent.keyDown(ta, { key: 'ArrowLeft' });
+    expect(seen.at(-1)).toEqual([null, 6]);
   });
 });
