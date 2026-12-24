@@ -169,4 +169,38 @@ describe('BriefQuestionRow', () => {
     await waitFor(() => expect(p.onSave).toHaveBeenCalled());
     expect(p.onSave.mock.calls[0][0].options).toEqual([]);
   });
+
+  // The database refuses this once a project has answered; the page shows that refusal.
+  it('switches a choice question between one and several answers', async () => {
+    const p = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));
+    fireEvent.change(screen.getByLabelText('Answer is'), { target: { value: 'many' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    await waitFor(() => expect(p.onSave).toHaveBeenCalled());
+    expect(p.onSave.mock.calls[0][0].kind).toBe('many');
+  });
+
+  it('sends no kind unless it was changed, and offers none for a number', async () => {
+    const p = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    await waitFor(() => expect(p.onSave).toHaveBeenCalled());
+    expect(p.onSave.mock.calls[0][0]).not.toHaveProperty('kind');
+    cleanup();
+    const n: BriefQuestion = { ...goal, key: 'days', label: 'Shoot days?', kind: 'number', options: [], min_value: 1, max_value: 90, unit: 'days' };
+    setup({ q: n, all: [n] });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Shoot days?' }));
+    expect(screen.queryByLabelText('Answer is')).toBeNull();
+  });
+
+  // The guide reads `structure` as one string, and the look and score read only a first pick.
+  it('offers no kind change for a question the suite reads as one answer', () => {
+    for (const key of ['structure', 'aspect', 'music']) {
+      const locked: BriefQuestion = { ...goal, key };
+      setup({ q: locked, all: [locked] });
+      fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));
+      expect(screen.queryByLabelText('Answer is'), key).toBeNull();
+      cleanup();
+    }
+  });
 });
