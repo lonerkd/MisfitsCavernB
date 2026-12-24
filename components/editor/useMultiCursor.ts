@@ -21,6 +21,12 @@ interface Opts {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   content: string;
   setContent: (text: string) => void;
+  /**
+   * After a key, cut, or paste handled here: the new text and where the box's own caret is (the last range's head), or
+   * null text when nothing was typed (a move). The editor offers its suggestions from this, as it does after a change in
+   * the box itself, which a multi-caret key never makes.
+   */
+  afterEdit?: (text: string | null, caret: number) => void;
 }
 
 export interface MultiCursor {
@@ -35,12 +41,14 @@ export interface MultiCursor {
   onCut: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   onPaste: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   clear: () => void;
+  /** Put this text and these ranges on screen as one edit (a suggestion accepted at every caret). */
+  apply: (text: string, ranges: Range[]) => void;
 }
 
 const own = (ta: HTMLTextAreaElement): Range =>
   ta.selectionDirection === 'backward' ? { anchor: ta.selectionEnd, head: ta.selectionStart } : { anchor: ta.selectionStart, head: ta.selectionEnd };
 
-export function useMultiCursor({ textareaRef, content, setContent }: Opts): MultiCursor {
+export function useMultiCursor({ textareaRef, content, setContent, afterEdit }: Opts): MultiCursor {
   const [state, setState] = useState<{ ranges: Range[]; text: string }>({ ranges: [], text: '' });
   // Only valid for the text they were made on.
   const ranges = useMemo(() => (state.ranges.length > 1 && state.text === content ? state.ranges : []), [state, content]);
@@ -72,7 +80,9 @@ export function useMultiCursor({ textareaRef, content, setContent }: Opts): Mult
   const edit = useCallback((text: string, next: Range[]) => {
     if (text !== content) setContent(text);
     show(text, next);
-  }, [content, setContent, show]);
+    const last = normalize(text, next).pop();
+    afterEdit?.(text !== content ? text : null, last ? last.head : 0);
+  }, [afterEdit, content, setContent, show]);
 
   const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
     const ta = e.currentTarget;
@@ -155,5 +165,5 @@ export function useMultiCursor({ textareaRef, content, setContent }: Opts): Mult
     edit(out.text, out.ranges);
   };
 
-  return { ranges, active, onKeyDown, onMouseDown, onMouseUp, onCopy, onCut, onPaste, clear };
+  return { ranges, active, onKeyDown, onMouseDown, onMouseUp, onCopy, onCut, onPaste, clear, apply: edit };
 }
