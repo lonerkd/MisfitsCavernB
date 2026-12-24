@@ -10,6 +10,12 @@ describe('meal plan from the call sheet', () => {
     expect(firstMealBy('soon')).toBeNull();
     expect(firstMealBy('25:00')).toBeNull();
   });
+  it('follows the project\'s own first-meal rule, not the six-hour default', () => {
+    expect(firstMealBy('07:00', 5)).toBe('12:00');
+    expect(firstMealBy('07:00', 5.5)).toBe('12:30');
+    const sheets = [{ id: 'a', shoot_day: 1, general_call: '07:00' }];
+    expect(mealSuggestion(1, sheets, [{ call_sheet_id: 'a', crew_user_id: 'u1' }], 5)?.mealTime).toBe('12:00');
+  });
   it('counts each person once across their calls, on that day only', () => {
     const sheets = [{ id: 'a', shoot_day: 1, general_call: '07:00' }, { id: 'b', shoot_day: 2, general_call: '09:00' }];
     const calls = [

@@ -8,6 +8,7 @@ import { useProject } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { useCallSheetCalls, useCallSheets, useShootDays } from '@/lib/studio';
 import { mealSuggestion } from '@/lib/studio/meal-plan';
+import { effectiveRules, hoursText } from '@/lib/industry/rules';
 import { useStudio } from '../StudioContext';
 import { patchProjectSettings, readProjectSettings } from '@/lib/supabase/progress';
 import { ToolHeader } from '../ToolHeader';
@@ -46,6 +47,7 @@ export function CateringView() {
 
   const settings = (project.settings ?? {}) as ProjectSettings;
   const catering = settings.catering ?? {};
+  const { mealAfterHours } = effectiveRules(settings.industry_rules);
 
   const datedDays = useMemo(() => shootDays.rows.filter((d) => d.shoot_date).sort((a, b) => (a.shoot_date ?? '').localeCompare(b.shoot_date ?? '')), [shootDays.rows]);
 
@@ -107,7 +109,7 @@ export function CateringView() {
           const key = String(day.day_number);
           const plan = catering[key];
           const isEditing = editing === key;
-          const fromSheet = mealSuggestion(day.day_number, sheets.rows, calls.rows);
+          const fromSheet = mealSuggestion(day.day_number, sheets.rows, calls.rows, mealAfterHours);
           const differs = !!fromSheet && !!plan && plan.headcount !== fromSheet.headcount;
           return (
             <li key={day.id} className={s.panel} style={{ padding: 12 }}>
@@ -136,7 +138,7 @@ export function CateringView() {
 
               {fromSheet && !isEditing && (!plan || differs) && (
                 <div className={s.row} role="note" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6, fontSize: 12, color: differs ? 'var(--warn)' : 'var(--fg-dim)' }}>
-                  <span>{differs ? 'The call sheet has ' + fromSheet.headcount + ' called; this plan says ' + plan!.headcount + '.' : 'The call sheet has ' + fromSheet.headcount + ' called' + (fromSheet.mealTime ? ', first meal by ' + fromSheet.mealTime + ' (six hours after the ' + fromSheet.generalCall + ' call).' : '.')}</span>
+                  <span>{differs ? 'The call sheet has ' + fromSheet.headcount + ' called; this plan says ' + plan!.headcount + '.' : 'The call sheet has ' + fromSheet.headcount + ' called' + (fromSheet.mealTime ? ', first meal by ' + fromSheet.mealTime + ' (' + hoursText(mealAfterHours) + ' after the ' + fromSheet.generalCall?.replace(/(\d:\d\d):\d\d$/, '$1') + ' call).' : '.')}</span>
                   <Button type="button" variant="quiet" size="sm" onClick={() => void save(key, { headcount: fromSheet.headcount, mealTime: plan?.mealTime || fromSheet.mealTime, dietary: plan?.dietary ?? '', vendor: plan?.vendor ?? '', notes: plan?.notes ?? '', status: plan?.status ?? 'planned' })}>{plan ? 'Update headcount' : 'Use these'}</Button>
                 </div>
               )}
