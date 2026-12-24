@@ -252,8 +252,8 @@ is changed *only* by applying those files — never by ad-hoc SQL.
    (rebuilds from all migrations).
 3. **Snapshot it:** `npm run db:drift -- --update` rewrites
    `supabase/schema.fingerprint`; the diff shows reviewers exactly which
-   The fingerprint also records **table and column privileges** for `anon` and `authenticated` (`grant table …`, `grant column …`; `MAINTAIN` is left out because only Postgres 17 has it), so a grant that drifts, or differs between two tables that should match, shows in a diff and in the production drift check.
    columns / policies / functions / grants changed.
+   The fingerprint also records **table and column privileges** for `anon`, `authenticated` and `PUBLIC`, on `public` tables and `storage.objects` (`grant table …`, `grant column …`; `MAINTAIN` is left out because only Postgres 17 has it), so a grant that drifts, or differs between two tables that should match, shows in a diff and in the production drift check.
 4. **Type it:** `npm run db:types` regenerates `lib/supabase/database.types.ts`.
    Never cast around a missing column — regenerate.
 5. **Prove it:** add or extend a test in `tests/integration/` that exercises the
