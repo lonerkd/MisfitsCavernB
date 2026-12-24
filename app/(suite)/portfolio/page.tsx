@@ -371,7 +371,8 @@ export default function PortfolioPage() {
       module: 'portfolio',
       title: header.name,
       accent: 'var(--warn)',
-      fields: [
+      // A failed read is not a count of zero.
+      fields: loadError ? [] : [
         { label: 'Works', value: `${videosList.length}`, color: 'var(--warn)' },
       ],
     }
@@ -498,7 +499,7 @@ export default function PortfolioPage() {
       {view === 'showcase' && (<>
       <section style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '48px 20px 48px' }}>
         <AnimatedSection>
-          <SectionLabel text={`The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
+          <SectionLabel text={loadError ? 'The Work' : `The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
         </AnimatedSection>
 
         {loading && videosList.length === 0 ? (

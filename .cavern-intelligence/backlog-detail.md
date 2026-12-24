@@ -82,8 +82,7 @@ goes to the public directory.
 preview and share card; a laurel year that cannot be kept is refused; "link copied" waits for the clipboard; a delete
 that removes no row is an error; the literal colours in `portfolio/page.tsx` are tokens.
 
-**Next** (no migration): after a failed pieces read `/portfolio` still says "0 Projects" beside the error; the craft
-filter on `/portfolios` vanishes when its read fails. Done when each says so and has a test.
+**Built 2026-12-24:** a failed read shows no piece count on `/portfolio`, and `/portfolios` says when its craft filter could not load.
 
 Seen 2026-12-23, not portfolio-only (S): on a 390 px screen, the first tap on "Add project" at the bottom of
 `/portfolio/manage`, while the title field has focus, sends nothing; the second works. Likely the island returning over
