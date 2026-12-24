@@ -117,9 +117,9 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
           <div className={s.stage}>{slide(idx)}</div>
           <Button variant="icon" size="sm" className={s.exit} aria-label="Exit presentation" onClick={() => setPresent(false)}><X aria-hidden /></Button>
           <div className={s.controls}>
-            <Button variant="icon" size="sm" aria-label="Previous slide" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><ChevronLeft aria-hidden /></Button>
+            <Button variant="icon" size="sm" aria-label="Previous slide" aria-disabled={idx === 0} onClick={() => setIdx(Math.max(0, idx - 1))}><ChevronLeft aria-hidden /></Button>
             <span className={s.count} role="status">{idx + 1} / {slides.length}</span>
-            <Button variant="icon" size="sm" aria-label="Next slide" disabled={idx === last} onClick={() => setIdx(idx + 1)}><ChevronRight aria-hidden /></Button>
+            <Button variant="icon" size="sm" aria-label="Next slide" aria-disabled={idx === last} onClick={() => setIdx(Math.min(last, idx + 1))}><ChevronRight aria-hidden /></Button>
           </div>
         </Presentation>,
         document.body)}
@@ -139,13 +139,14 @@ function Presentation({ children, onClose, onStep }: { children: React.ReactNode
     focusDialogOnOpen(el);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopPropagation(); handlers.current.onClose(); return; }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); handlers.current.onStep(e.key === 'ArrowRight' ? 1 : -1); return; }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.altKey && !e.ctrlKey && !e.metaKey) { e.preventDefault(); handlers.current.onStep(e.key === 'ArrowRight' ? 1 : -1); return; }
       if (e.key !== 'Tab') return;
-      const list = Array.from(el?.querySelectorAll<HTMLButtonElement>('button:not([disabled])') ?? []);
+      const list = Array.from(el?.querySelectorAll<HTMLButtonElement>('button') ?? []);
       if (!list.length) return;
       const first = list[0];
       const end = list[list.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) { e.preventDefault(); end.focus(); }
+      if (!el?.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? end : first).focus(); }
+      else if (e.shiftKey && (document.activeElement === first || document.activeElement === el)) { e.preventDefault(); end.focus(); }
       else if (!e.shiftKey && document.activeElement === end) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener('keydown', onKey, true);

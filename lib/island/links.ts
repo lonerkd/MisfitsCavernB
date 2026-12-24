@@ -33,5 +33,3 @@ export const ADMIN_LINKS: readonly IslandLink[] = [
   link('go-admin-audit', 'Audit log', '/admin/audit-logs'),
   link('go-admin-crafts', 'Crafts', '/admin/crafts'),
 ];
-
-/** The link to one project's page. */

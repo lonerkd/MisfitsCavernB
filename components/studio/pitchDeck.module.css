@@ -34,3 +34,5 @@
   .stage { width: calc(100vw - 24px); aspect-ratio: auto; max-height: 70dvh; min-height: 50dvh; padding: 16px; overflow: auto; }
   .stage .text { font-size: 16px; }
 }
+/* Not `disabled`: a focused button that turns disabled drops focus out of the dialog. */
+.controls [aria-disabled='true'] { opacity: 0.4; cursor: default; }

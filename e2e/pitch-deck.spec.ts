@@ -35,8 +35,17 @@ test.describe('Pitch deck (local Supabase)', () => {
     await expect(dialog.getByRole('status')).toHaveText('3 / 4');
     await expect(dialog.getByRole('button', { name: 'Exit presentation' })).toBeInViewport();
     await page.screenshot({ path: 'test-results/pitch-deck-present.png' });
+    // Paging to the end with the Next button keeps the keyboard inside the dialog.
+    await dialog.getByRole('button', { name: 'Next slide' }).focus();
+    for (let i = 0; i < 2; i++) await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('status')).toHaveText('4 / 4');
+    for (let i = 0; i < 4; i++) {
+      await page.keyboard.press('Tab');
+      expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    }
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Present' })).toBeFocused();
 
     await page.setViewportSize({ width: 393, height: 852 });
     await page.getByRole('button', { name: 'Present' }).click();
