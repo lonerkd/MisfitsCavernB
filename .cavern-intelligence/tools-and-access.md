@@ -305,7 +305,7 @@ checked by a program is. Both run for **every** pull request whoever wrote it
   `lib/ci/pr-gate.test.ts`). Checks: a merged migration is never edited; a new
   `SECURITY DEFINER` function is on the §2.D allowlist in the same PR; a new
   table has RLS in its migration; tests move with source; new components bring
-  new tests in proportion; a session note exists; the change is small enough to
+  new tests in proportion; a session note exists (every PR but `docs` titles and dependency bumps, as `check-sessions` asks of `main`); the change is small enough to
   review; every `var(--token)` used is defined; the lint baseline (`eslint-suppressions.json`) only shrinks; **the description does not say the change was not run, tested or looked at** (`not-run-claims`: a real device, a real account or a person may be named as the one thing not checked) and **a change of 40+ source lines has a `Verified: <what you ran, what you saw>` line** (`verified`) (eleven checks in all). A `chore(deps)` title exempts only a PR a dependency bot opened. A changed test counts only if it adds an assertion or case. The allowlist lookup reads only the §2.D table. The CI copy of the script is read
   from the **base** branch, so a PR cannot weaken the gate that judges it.
   Waivers are visible lines in the PR description: `No tests needed: <20+

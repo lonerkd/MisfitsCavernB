@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCave, MIN_CLEARANCE, seedOf } from './cave';
 import {
+  CARVE_INSET, journeyCarvings,
   describeSync, hexToRgb, journeyFromScenes, journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, MIN_SECTION_X, moodZone,
   needsResync, originFor, RESYNC_DISTANCE, sectionAt, songFraction, type Journey,
 } from './journey';
@@ -197,5 +198,15 @@ describe('the honest label', () => {
     const noLength = describeSync({ ...base, durationKnown: false, fraction: null });
     expect(noLength.levels).toEqual([1]);
     expect(noLength.text).toContain('length is not known');
+  });
+});
+
+describe('the headings carved in the rock', () => {
+  it('cuts each heading just inside where its section begins, and skips a blank one', () => {
+    const journey = { key: 'k', sections: [
+      { number: 1, heading: ' INT. CAVE - NIGHT ', mood: 'Dread', color: [1, 2, 3], zone: 'crawl', from: 0, to: 0.5 },
+      { number: 2, heading: '  ', mood: 'Quiet', color: [1, 2, 3], zone: 'tunnel', from: 0.5, to: 1 },
+    ] } as Parameters<typeof journeyCarvings>[0];
+    expect(journeyCarvings(journey, 40, 10)).toEqual([{ x: 10 + CARVE_INSET, text: 'INT. CAVE - NIGHT' }]);
   });
 });

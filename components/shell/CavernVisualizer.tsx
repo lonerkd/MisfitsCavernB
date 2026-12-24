@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { AudioLines, Disc, Maximize2, Minimize2, Pause, PictureInPicture2, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { blendCaves, hash, makeCave, seedOf, type Cave, type ZoneSegment } from '@/lib/cavern/cave';
-import { journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, needsResync, originFor, songFraction, type Journey, type JourneyStatus } from '@/lib/cavern/journey';
+import { journeyCarvings, journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, needsResync, originFor, songFraction, type Journey, type JourneyStatus } from '@/lib/cavern/journey';
 import { useJourney } from '@/lib/cavern/useJourney';
 import { asLight, dominantColour, WARM, type Rgb } from '@/lib/cavern/palette';
 import { guideInput, heightOf, isAuto, newRunner, NO_INPUT, stepRunner, type Input, type Runner } from '@/lib/cavern/runner';
@@ -224,6 +224,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size();
+    const font = getComputedStyle(c).fontFamily || 'sans-serif';
     // The window changes size when the cave goes to the corner and back, not only when the browser is resized.
     const watcher = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
     if (watcher) watcher.observe(c); else window.addEventListener('resize', size);
@@ -301,7 +302,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
         }
       }
       const r = W.runner!;
-      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: listen.current.lv.level, bass: listen.current.lv.bass, pulse: listen.current.pulse, burst: W.burst });
+      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: listen.current.lv.level, bass: listen.current.lv.bass, pulse: listen.current.pulse, burst: W.burst, font, carvings: jkey ? journeyCarvings(F.journey!, length, W.origin) : undefined });
       const tally = `${Math.round(r.x * 3).toLocaleString()} m in`;
       if (now - shown > 500) {
         shown = now;
@@ -349,6 +350,11 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
                 {scripts.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
               </select>
             </label>
+          )}
+          {journey && (
+            <ol className="sr-only" aria-label="Scenes along the cave">
+              {journey.sections.map((s) => <li key={s.number}>{s.heading}</li>)}
+            </ol>
           )}
           <div className={`${v.corner} ${fade}`}>
             {canFullscreen && <IconButton label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</IconButton>}
