@@ -210,18 +210,6 @@ The owner asked for a review of everything built 3–7 November for poor executi
 ### 3.40 Governance that cannot go stale — M (owner request, 2026-11-07)
 **Built:** the `gate` workflow and the lint ratchet; the head-SHA-bound `claude-review` status (`tools-and-access.md` §9); it has run once (a low-risk PR: "not required") and must still be seen on a high-risk PR before it is made required. **Left:** (a) an autonomous Claude reviewer workflow that posts the marker (built on `claude-code-action` like `nightly-review.yml`, with the same token; untestable from a session) and the gate's per-file `git` spawns (S); (b) a PR-level browser job (accessibility, editor, Studio specs) when UI paths change; (c) **Done 2026-11-15:** `scripts/check-state-freshness.mjs` in the `checks` job fails when the STATE.md handoff date lags the newest session note by more than 3 days (unit-tested in `scripts/check-state-freshness.test.mjs`; the older 14-day advice in `check-bookkeeping.mjs` was removed 2026-11-16 so the check has one home); (d) **Done 2026-11-07 (owner applied it):** the `main-2` ruleset requires `conventional`, `checks`, `database` and `gate` (strict), requires a pull request (0 approvals, squash only), and has **no bypass**: nobody, the owner included, pushes to or skips checks on `main`. Left: make `claude-review` a required check once it has run green on a real PR (it first runs on the next PR; until then a misbehaving required check could block every merge, with no bypass to get round it). Done when a PR that skips tests, docs, review or a contrast check cannot merge, whoever opened it.
 
-### 3.1 Dev-toolchain advisories — watch, S when upstream moves
-~~`dompurify` ≤ 3.4.16 through `jspdf`~~ (fixed 2026-11-08: the lockfile's `dompurify` is 3.4.17, inside jspdf's `^3.3.1` range; `npm audit --omit=dev` reports 0). Production dependencies: **0** vulnerabilities (`npm audit --omit=dev`,
-2026-10-06, after `source-map-js` 1.2.2; 2026-10-03's fix bumped `dompurify`,
-`fflate`, `brace-expansion`, `postcss-selector-parser` and the Next ESLint
-config). Left: 7 high, all `braces` (every version flagged) reached only
-through dev tools — `tailwindcss` → `chokidar`, and `eslint-config-next` →
-`fast-glob` — and 2 moderate, `postcss-selector-parser` under Tailwind 3's
-`postcss-nested`. Nothing ships to the browser or server; the only offered
-fix is `--force` (Tailwind 4, breaking). On Windows, check a lockfile bump
-changed only the package's own lines: npm there strips the `libc` fields. Re-run `npm audit` when Tailwind or `eslint-config-next`
-release; take the plain fix then. Done when `npm audit` reports 0.
-
 ### 3.33 Conflict-free co-writing (ADR 0008) — M/L (accepted by the owner, 2026-10-14)
 **What**: a Yjs `Y.Text` for the script, synced over the existing `script_${id}` Supabase Realtime channel as the transport (no new WebSocket server); `scripts.content` stays the persisted truth; presence and cursors stay as they are. This is rung E3 of 3.18(d). **Where**: `lib/scriptos/sync.ts` (the provider lives beside it), the write surface in `components/editor/WriteView.tsx`, a scoped Yjs undo manager (local author only), then delete the conflict heuristic and its UI. **Done when**: two simultaneous sessions editing the same paragraph keep both edits word-level (an integration test with two simulated authors plus an e2e two-browser spec), offline capture reconciles through the CRDT on reconnect, and the conflict prompt is gone from the editor. Read `adr/0008-conflict-free-co-writing.md` first; it is the design.
 
