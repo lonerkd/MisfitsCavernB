@@ -29,6 +29,17 @@ async function expectWatcherHears(page: Page, seen: string[]): Promise<void> {
   await expect.poll(() => seen.join('\n')).toContain('connect-src https://not-listed.invalid');
 }
 
+/** Loads each page and gives it time for what it loads after painting. None may bounce to sign-in (unless it is that page). */
+async function walk(page: Page, paths: string[]): Promise<void> {
+  for (const path of paths) {
+    const answer = await page.goto(path);
+    expect(answer?.status(), path).toBeLessThan(400);
+    await expect(page.locator('main:visible, iframe:visible, h1:visible, canvas:visible').first(), path).toBeVisible({ timeout: 30_000 }); // /split shows panes, /cavern a scene
+    await page.waitForTimeout(1500); // sockets, workers, players
+    if (!path.startsWith('/auth')) expect(new URL(page.url()).pathname, path).not.toBe('/auth');
+  }
+}
+
 /** A one-page screenplay as a real text PDF. */
 function screenplayPdf(): Buffer {
   const doc = new jsPDF({ unit: 'pt', format: 'letter' });
@@ -52,12 +63,7 @@ test.describe('Report-only script policy (local Supabase)', () => {
 
     const paths = ['/', '/projects', `/projects/${project.id}`, `/editor?project=${project.id}`, `/studio?project=${project.id}`,
       '/studio?tab=library&section=sound', `/studio?tab=post&project=${project.id}`, '/lounge', '/crew', '/jobs', '/portfolio', '/settings', '/split', '/showcase'];
-    for (const path of paths) {
-      await page.goto(path);
-      await expect(page.locator('main:visible, iframe:visible').first(), path).toBeVisible({ timeout: 30_000 }); // /split shows panes, not a main
-      await page.waitForTimeout(1500); // what a page loads after it paints: sockets, workers, players
-      expect(new URL(page.url()).pathname, 'still signed in').not.toBe('/auth');
-    }
+    await walk(page, paths);
     expect(seen).toEqual([]);
 
     await expectWatcherHears(page, seen);
@@ -107,6 +113,38 @@ test.describe('Report-only script policy (local Supabase)', () => {
     });
     await sdk;
     await sdkFrame;
+    expect(seen).toEqual([]);
+    await expectWatcherHears(page, seen);
+  });
+
+  test('the public pages, signed out, break none of its rules', async ({ page, stack }) => {
+    test.setTimeout(180_000);
+    const owner = await stack.createUser({ label: 'csppub' });
+    const project = await stack.createProject(owner, { visibility: 'public' });
+    const piece = await stack.insert('portfolio_projects', { user_id: owner.id, title: 'Public Film', visibility: 'public', year: 2026 });
+    const pieceRow = await stack.admin.from('portfolio_projects').select('share_token').eq('id', piece.id).single();
+    expect(pieceRow.error).toBeNull();
+    const { data, error } = await stack.admin.from('projects').select('share_token').eq('id', project.id).single();
+    expect(error).toBeNull();
+    const seen = await watchPolicy(page);
+    const paths = ['/', '/auth', '/auth/reset', '/privacy', '/terms', '/portfolios', `/u/${owner.username}`, `/p/${pieceRow.data!.share_token}`, `/shared/${data!.share_token}`];
+    await walk(page, paths);
+    expect(seen).toEqual([]);
+    await expectWatcherHears(page, seen);
+  });
+
+  test('the rest of the signed-in pages and the production views break none of its rules', async ({ page, stack }) => {
+    test.setTimeout(300_000);
+    const user = await stack.createUser({ label: 'cspmore' });
+    const project = await stack.createProject(user, { status: 'production' });
+    // A place with coordinates, so the light and weather reads run.
+    await stack.insert('project_locations', { project_id: project.id, name: 'HARBOUR', latitude: 51.05, longitude: -114.07, timezone: 'America/Edmonton', created_by: user.id });
+    await stack.insert('shoot_days', { project_id: project.id, day_number: 1, shoot_date: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) });
+    const seen = await watchPolicy(page);
+    await stack.signIn(page, user);
+    const studio = (q: string) => `/studio?project=${project.id}&${q}`;
+    const views = ['locations', 'weather', 'schedule', 'onset', 'money', 'paperwork', 'crew', 'cast'].map((v) => studio(`tab=production&view=${v}`));
+    await walk(page, ['/profile', '/community', '/cavern', '/portfolio/manage', '/hub/help', studio('tab=library&section=find'), studio('tab=library'), studio('tab=share'), ...views]);
     expect(seen).toEqual([]);
     await expectWatcherHears(page, seen);
   });
