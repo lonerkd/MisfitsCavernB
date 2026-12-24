@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**59 pages · 24 API routes · 135 tables · 101 database functions · 227 e2e specs**
+**59 pages · 24 API routes · 135 tables · 101 database functions · 228 e2e specs**
 
 ## Routes
 
