@@ -90,7 +90,13 @@ export default async function PortfoliosPage({ searchParams }: Props) {
           <Button type="submit">Search</Button>
         </form>
 
-        {crafts.length > 0 && <CraftFilter crafts={crafts} q={q} />}
+        {crafts === null && (
+          <p role="alert" style={{ color: 'var(--fg-dim)', fontSize: 13, margin: '0 0 24px' }}>
+            Could not load the craft filter. {/* A full load, so the server reads again. */}
+            <a href={directoryHref(q, page)} style={{ color: 'var(--accent)' }}>Try again</a>
+          </p>
+        )}
+        {crafts !== null && crafts.length > 0 && <CraftFilter crafts={crafts} q={q} />}
 
         {shown.length === 0 ? (
           <p style={{ color: 'var(--fg-dim)' }}>{q ? `No portfolio matches “${q}”.` : 'No one has published a portfolio yet.'}</p>

@@ -82,8 +82,7 @@ goes to the public directory.
 preview and share card; a laurel year that cannot be kept is refused; "link copied" waits for the clipboard; a delete
 that removes no row is an error; the literal colours in `portfolio/page.tsx` are tokens.
 
-**Next** (no migration): after a failed pieces read `/portfolio` still says "0 Projects" beside the error; the craft
-filter on `/portfolios` vanishes when its read fails. Done when each says so and has a test.
+**Built 2026-12-24:** a failed read shows no piece count on `/portfolio`, and `/portfolios` says when its craft filter could not load.
 
 Seen 2026-12-23, not portfolio-only (S): on a 390 px screen, the first tap on "Add project" at the bottom of
 `/portfolio/manage`, while the title field has focus, sends nothing; the second works. Likely the island returning over
@@ -198,7 +197,7 @@ Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgr
 - **Play (3.54):** slices 2 to 6 (a general canvas, tangents, context search, the phase map, a practitioner run).
 - **Roles (3.50, 3.51):** `can_shape_project` is not delegated to `has_capability` (an owner go first); no practitioner run for any role; performer self-tape, picture-cut approval, a screening link and an investor deck.
 - **Portfolio (3.44):** cover upload (it is an https link), view counts, festivals pulled from Distribution and a verified-credit label.
-- **Largest value needing nothing outside** (the wishlist agent's reading): FDX page breaks (notes are kept since 2026-12-24) and a Celtx import (Highland import is built, `lib/scriptos/highland.ts`); offline per-document sync status (download a whole project is built, `lib/offline/keep.ts`); the other context notifications. **Built since the audit (checked 2026-12-05):** money slices 2 and 4 (4.6), review mode in compare (4.12), Highland import, Keep offline.
+- **Largest value needing nothing outside** (the wishlist agent's reading): a Celtx import (FDX notes and forced page breaks are imported since 2026-12-24; the FDX export still writes `===` as text rather than `StartsNewPage`) (Highland import is built, `lib/scriptos/highland.ts`); offline per-document sync status (download a whole project is built, `lib/offline/keep.ts`); the other context notifications. **Built since the audit (checked 2026-12-05):** money slices 2 and 4 (4.6), review mode in compare (4.12), Highland import, Keep offline.
 - **Owner steps seen:** drop `internal.cast_list_backup` about 2026-12-17; the reveal gate's lines (SMTP, a real iPhone pass, lawyer review, the QA accounts, leaked-password protection); the places, SMS and Resend services.
 
 ### 3.39 The 2026-11-07 audit: fix what it found, in order — M/L (owner request, 2026-11-07)
