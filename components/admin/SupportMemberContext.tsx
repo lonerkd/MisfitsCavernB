@@ -6,6 +6,7 @@
 
 import Link from 'next/link';
 import { useLoad } from '@/lib/hooks/useLoad';
+import { redactPath, redactStack } from '@/lib/errors/redactStack';
 import { getMemberContext } from '@/lib/supabase/member-context';
 
 export function SupportMemberContext({ userId }: { userId: string }) {
@@ -46,7 +47,7 @@ export function SupportMemberContext({ userId }: { userId: string }) {
             <div style={{ marginBottom: 4 }}>Recent errors ({errors.length}) · <Link href="/admin/errors" style={{ color: 'var(--accent)' }}>all errors</Link></div>
             <ul style={{ margin: 0, paddingLeft: 16, display: 'grid', gap: 2 }}>
               {errors.map((e) => (
-                <li key={e.id}>{new Date(e.created_at).toLocaleDateString()} · {e.message.slice(0, 90)}{e.path ? ` · ${e.path}` : ''}</li>
+                <li key={e.id}>{new Date(e.created_at).toLocaleDateString()} · {redactStack(e.message).slice(0, 90)}{e.path ? ` · ${redactPath(e.path)}` : ''}</li>
               ))}
             </ul>
           </>

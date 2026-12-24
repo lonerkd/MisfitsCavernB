@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { redactStack } from './redactStack';
+import { redactPath, redactStack } from './redactStack';
 
 const JWT = ['eyJ' + 'hbGciOiJIUzI1NiJ9', 'eyJ' + 'zdWIiOiIxMjM0NTY3ODkwIn0', 'x'.repeat(43)].join('.') // a fake token, built so secret scanners do not flag a literal;
 
@@ -50,9 +50,51 @@ describe('redactStack', () => {
     ].join('\n'));
   });
 
+  it('takes the token out of a share link, which the path rule would otherwise keep as the file name', () => {
+    const uuid = '0f8b6c1e-2a4d-4c3b-9e7f-5a1d2c3b4e5f';
+    for (const route of ['b', 'p', 'review', 's', 'shared', 'sign', 'cast']) {
+      const out = redactStack(`Failed to load https://app.example.com/${route}/${uuid}`);
+      expect(out, route).not.toContain(uuid);
+      expect(out, route).toContain('[token]');
+    }
+  });
+
+  it('takes the token out of a calendar feed link', () => {
+    const out = redactStack('Failed https://app.example.com/api/calendar/0f8b6c1e-2a4d-4c3b-9e7f-5a1d2c3b4e5f.ics');
+    expect(out).toBe('Failed [origin]/[token].ics');
+    expect(redactPath('/api/calendar/abc.ics')).toBe('/api/calendar/[token]');
+  });
+
+  it('keeps what a person needs to read: a long constraint name and a question mark in code', () => {
+    const message = "Unexpected token '?.' near x?.name in unique constraint \"production_elements_project_id_kind_name_key\"";
+    expect(redactStack(message)).toBe(message);
+  });
+
+  it('strips a whole query even when its first part has no equals sign', () => {
+    for (const query of ['?download&code=SplxlOBeZQQYbYS6WxSbIA', '?filter[id]=1&code=SplxlOBeZQQYbYS6WxSbIA', '?&code=abc', '?select=*&id=eq.5']) {
+      expect(redactStack(`GET /x${query} failed`), query).toBe('GET /x failed');
+    }
+    expect(redactStack('at /static/app.js?v=1:2:3')).toBe('at /app.js:2:3');
+  });
+
   it('leaves an ordinary stack alone', () => {
     const plain = 'TypeError: x is undefined\n    at Object.run (page.js:10:5)\n    at async Promise.all (index 0)';
     expect(redactStack(plain)).toBe(plain);
     expect(redactStack('')).toBe('');
+  });
+});
+
+describe('redactPath', () => {
+  it('replaces the token of every share route, whatever it looks like', () => {
+    for (const route of ['b', 'p', 'review', 's', 'shared', 'sign', 'cast']) {
+      expect(redactPath(`/${route}/abc123`)).toBe(`/${route}/[token]`);
+    }
+    expect(redactPath('/review/abc123/extra')).toBe('/review/[token]/extra');
+  });
+
+  it('keeps every other path, ids included', () => {
+    for (const path of ['/', '/studio', '/projects/0f8b6c1e-2a4d-4c3b-9e7f-5a1d2c3b4e5f', '/settings', '/shared', '/portfolio/manage']) {
+      expect(redactPath(path)).toBe(path);
+    }
   });
 });
