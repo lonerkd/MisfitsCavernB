@@ -67,6 +67,11 @@ describe('getPortfolioPage', () => {
   it('throws when the read fails, so an outage is never a not-found', async () => {
     await expect(getPortfolioPage(dbPage(page, { message: 'x' }), 'maya')).rejects.toThrow('x');
   });
+  it('lists a repeated piece once, so the page, one-sheet, preview and share card agree', async () => {
+    const piece = { title: 'Pier', year: 2026, category: 'Short Film', role: null, description: null, cover_url: null, accent_color: null, laurels: [] };
+    const got = await getPortfolioPage(dbPage({ ...page, pieces: [{ ...piece, share_token: 'a' }, { ...piece, share_token: 'b', cover_url: 'https://x/c.jpg' }] }), 'maya');
+    expect(got?.pieces.map((p) => p.share_token)).toEqual(['b']);
+  });
   it('trusts only the two published settings, and always gives pieces as an array', async () => {
     expect(await getPortfolioPage(dbPage({ ...page, page: 'off' }), 'maya')).toBeNull();
     expect(await getPortfolioPage(dbPage({ ...page, page: 'whatever' }), 'maya')).toBeNull();

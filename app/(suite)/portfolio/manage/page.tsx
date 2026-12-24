@@ -183,8 +183,10 @@ export default function ManagePortfolioPage() {
 
   const copyShareLink = (token: string) => {
     const link = `${window.location.origin}/p/${token}`;
-    navigator.clipboard.writeText(link);
-    toast('Share link copied', 'success');
+    void navigator.clipboard.writeText(link).then(
+      () => toast('Share link copied', 'success'),
+      () => toast(`Could not copy. The link is ${link}`, 'error'),
+    );
   };
 
   if (!loading && !user) {

@@ -29,4 +29,15 @@ describe('/p/[token]', () => {
     fireEvent.click(retry);
     expect(await screen.findByText('PORTFOLIO NOT FOUND')).toBeTruthy();
   });
+
+  it('an image is shown as an image, never as a video or a clip to play', async () => {
+    read.mockResolvedValue({ id: 'x', title: 'Stills', portfolio_blocks: [], profiles: null, portfolio_media: [{ id: 'm', title: 'Harbour', media_type: 'image', url: 'https://x/h.jpg' }] });
+    render(<PortfolioView token="t" />);
+    expect(await screen.findByText('1 PIECE')).toBeTruthy();
+    expect(screen.queryByText('1 CLIP')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /view harbour/i }));
+    expect(screen.getByRole('dialog').querySelector('img')?.getAttribute('src')).toBe('https://x/h.jpg');
+    expect(screen.queryByText(/open media/i)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+  });
 });

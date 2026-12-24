@@ -22,6 +22,9 @@ interface MediaItem {
   thumbnail_url?: string;
 }
 
+/** What a media row is on screen: only a link the player understands is a video. */
+const isImage = (m: MediaItem) => !videoEmbed(m.url) && (m.media_type === 'image' || /\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(m.url));
+
 interface Project {
   id: string;
   user_id?: string;
@@ -373,7 +376,7 @@ export function PortfolioView({ token }: { token: string }) {
             fontSize: 11,
             letterSpacing: 'var(--caps-track)',
             marginBottom: 20, color: 'var(--fg-dim)' }}>
-            {portfolio_media.length === 1 ? '1 CLIP' : `${portfolio_media.length} CLIPS`}
+            {`${portfolio_media.length} ${portfolio_media.every((m) => videoEmbed(m.url)) ? 'CLIP' : 'PIECE'}${portfolio_media.length === 1 ? '' : 'S'}`}
           </div>
 
           <div style={{
@@ -418,6 +421,7 @@ export function PortfolioView({ token }: { token: string }) {
       {playingMedia && (
         <div
           role="dialog"
+          aria-label={playingMedia.title || 'Media'}
           aria-modal="true"
           style={{
             position: 'fixed',
@@ -442,7 +446,7 @@ export function PortfolioView({ token }: { token: string }) {
           >
             <button
               onClick={closeModal}
-              aria-label="Close video"
+              aria-label="Close"
               style={{
                 position: 'fixed',
                 top: 20,
@@ -480,6 +484,9 @@ export function PortfolioView({ token }: { token: string }) {
                   style={{ border: 'none', display: 'block' }}
                   title={playingMedia.title}
                 />
+              ) : isImage(playingMedia) ? (
+                // eslint-disable-next-line @next/next/no-img-element -- images from any host
+                <img src={playingMedia.url} alt={playingMedia.title || ''} referrerPolicy="no-referrer" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
               ) : (
                 <a href={playingMedia.url} target="_blank" rel="noopener noreferrer" style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--media-fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
                   OPEN MEDIA ↗
@@ -641,6 +648,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
     <div
       role="button"
       tabIndex={0}
+      aria-label={`${videoEmbed(media.url) ? 'Play' : 'View'} ${media.title || 'media'}`}
       onClick={onClick}
       onKeyDown={(e) => e.key === 'Enter' && onClick()}
       onMouseEnter={() => setHovered(true)}
@@ -678,37 +686,39 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
       />
       )}
 
-      <div style={{
-        position: 'absolute',
-        inset: 0,
-        background: hovered
-          ? 'rgba(var(--scrim-rgb), 0.55)'
-          : 'rgba(var(--scrim-rgb), 0.38)',
-        transition: 'background var(--dur)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
+      {videoEmbed(media.url) && (
         <div style={{
-          width: 52,
-          height: 52,
-          borderRadius: '50%',
-          background: hovered ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.18)',
-          border: `2px solid ${hovered ? 'var(--accent)' : 'rgba(255,255,255,0.5)'}`,
+          position: 'absolute',
+          inset: 0,
+          background: hovered
+            ? 'rgba(var(--scrim-rgb), 0.55)'
+            : 'rgba(var(--scrim-rgb), 0.38)',
+          transition: 'background var(--dur)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          transition: 'background var(--dur), border-color var(--dur), transform var(--dur)',
-          transform: hovered ? 'scale(1.1)' : 'scale(1)',
         }}>
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-            <polygon
-              points="5,3 15,9 5,15"
-              fill={hovered ? '#080808' : 'rgba(255,255,255,0.9)'}
-            />
-          </svg>
+          <div style={{
+            width: 52,
+            height: 52,
+            borderRadius: '50%',
+            background: hovered ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.18)',
+            border: `2px solid ${hovered ? 'var(--accent)' : 'rgba(255,255,255,0.5)'}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            transition: 'background var(--dur), border-color var(--dur), transform var(--dur)',
+            transform: hovered ? 'scale(1.1)' : 'scale(1)',
+          }}>
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <polygon
+                points="5,3 15,9 5,15"
+                fill={hovered ? 'var(--bg)' : 'var(--media-fg)'}
+              />
+            </svg>
+          </div>
         </div>
-      </div>
+      )}
 
       {media.title && media.title !== 'YouTube Video' && (
         <div style={{
