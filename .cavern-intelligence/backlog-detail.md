@@ -487,9 +487,9 @@ copy, cut and paste (one line per caret when the counts match) act on every care
 Not built: a co-writer's edit drops the extra carets rather than moving them; Tab and autocomplete act on the box's own
 caret only; the phone has no way in (no Alt, no Ctrl).
 **Built 2026-12-05:** snippet expansion: a stash item gets a trigger word in the Script panel, and `;word` then Tab in the script puts the snippet there, one undo step (`lib/scriptos/snippets.ts`, `components/editor/StashTrigger.tsx`, `20261205000300`, spec `e2e/editor-snippets.spec.ts`). **Built 2026-12-06:** the phone's tool-strip Tab button expands a trigger too. **Built 2026-12-22:** typing `;` lists the triggers (`triggerSuggestions`), and the Revisions header keeps its name beside Compare and Lock Current.
-**Built 2026-12-06:** snippet macros: `{date}`, `{time}`, `{title}`, `{scene}` and `{cursor}` in a stash snippet are filled when it expands (`fillMacros`, `lib/scriptos/snippets.ts`). **To add**:
-context-aware commands; percentages of a script (page / scene / character
-filters in compare).
+**Built 2026-12-06:** snippet macros: `{date}`, `{time}`, `{title}`, `{scene}` and `{cursor}` in a stash snippet are filled when it expands (`fillMacros`, `lib/scriptos/snippets.ts`). **Built 2026-12-24:** Go to takes a percentage (`50%`: the page that far through, `0%` the first, `100%` the last; `lib/scriptos/goto.ts`, spec `e2e/editor-goto-percent.spec.ts`). **To add**:
+context-aware commands; percentages in compare (page / scene / character
+filters); multi-caret across a co-writer's edit, Tab and autocomplete on every caret.
 
 ### 4.8 Characters
 **Built**: the character bible (description, backstory, motivation, arc,

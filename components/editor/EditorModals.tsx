@@ -62,7 +62,7 @@ export function GoToSceneModal({
       <input autoFocus type="text" aria-label="Scene, page or character" aria-describedby="go-to-hint" aria-invalid={typed && !ok} value={value} onChange={e => onChange(e.target.value)} onKeyDown={e => {
         if (e.key === 'Enter' && ok) onJump(resolved.target);
         if (e.key === 'Escape') onClose();
-      }} placeholder="12 · p12 · a name" style={{ width: '100%', background: 'rgba(var(--ink-rgb), 0.05)', border: `1px solid ${typed && !ok ? 'var(--danger)' : 'rgba(var(--ink-rgb), 0.1)'}`, borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, outline: 'none', fontFamily: 'var(--mono)' }} />
+      }} placeholder="12 · p12 · 50% · a name" style={{ width: '100%', background: 'rgba(var(--ink-rgb), 0.05)', border: `1px solid ${typed && !ok ? 'var(--danger)' : 'rgba(var(--ink-rgb), 0.1)'}`, borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, outline: 'none', fontFamily: 'var(--mono)' }} />
       {/* What Enter would land on, before it does. */}
       <div id="go-to-hint" role="status" style={{ fontSize: 11, color: typed && !ok ? 'var(--danger)' : 'var(--fg-muted)', marginTop: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {ok ? resolved.label : resolved.problem}
