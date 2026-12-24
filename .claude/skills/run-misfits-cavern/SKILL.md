@@ -12,7 +12,7 @@ npm ci                 # once
 npm run typecheck
 npm run lint           # the ratchet: `npm run lint:ratchet` rewrites eslint-suppressions.json when a suppression is gone
 npm run test           # ~2,700 unit tests, ~50 s
-npm run bible          # regenerates .cavern-intelligence/bible/inventory.md (CI fails if it is stale)
+npm run bible          # writes .cavern-intelligence/bible/inventory.md (not committed)
 npm run sync-intel     # regenerates the agent entry files from RULES.md
 npm run budget         # page-weight budgets (needs a build; CI's numbers are the judge, local ones run higher)
 ```
@@ -74,7 +74,7 @@ This container has Chromium but **no ffmpeg**, and the repo's config records vid
 - **Vercel previews fail on the free plan's daily deploy limit** when many PRs run in a day. That check is not required.
 - **The page-weight budget (`performance-budget.json`)** fails `checks` when a route grows; raise it by the measured amount in the same PR, and keep the card-level styles of one area out of another area's bundle (the editor imports `components/studio/ui.tsx`, so anything it pulls in ships to the editor).
 - **The `gate` workflow** fails a PR that adds source and no test ("tests-with-code"), and one with no session note; `check-sessions` on `main` names any merged PR with no note.
-- **Generated files** (`bible/inventory.md`, `schema.fingerprint`, the agent entry files) must be regenerated in the PR; CI diffs them.
+- **Generated files** (`schema.fingerprint`, the agent entry files) must be regenerated in the PR; CI diffs them.
 - **Only the local stack's keys are printed** by `supabase status`; never paste a production key anywhere.
 
 `driver.mjs` in this folder starts and checks a dev server (`node driver.mjs start | health | stop | verify`); it predates the real-stack flow above and is only for a quick look at public pages without a database.

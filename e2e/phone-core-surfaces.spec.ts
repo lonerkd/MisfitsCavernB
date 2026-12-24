@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Launch gate (BACKLOG 3.41): every core surface opens on a phone, at both phone sizes (an iPhone 15 Pro, portrait 393x852 and
-// landscape 852x393), without a crash, a page error, a blank screen or a page that scrolls sideways. One signed-in owner with a
+// landscape 852x393), without a crash, a page error, a blank screen, a page that scrolls sideways or a control the island never uncovers. One signed-in owner with a
 // project, a script, a shoot day and a cut, so each surface has something to show. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
 const SCRIPT = 'INT. TUNNEL - NIGHT\n\nMAYA\nQuiet.\n\nEXT. RIDGE - DAWN\n\nJO\nMove.\n';
@@ -64,6 +64,15 @@ test.describe('Core surfaces on a phone (local Supabase)', () => {
 
   const sidewaysScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
+  // Every control can be scrolled clear of the island: centre each one, and see what a press there would land on.
+  const underIsland = (page: Page) => page.evaluate(() => [...document.querySelectorAll('main button, main a[href], main input:not([type=hidden]), main select, main textarea')].flatMap((el) => {
+    if ((el as HTMLButtonElement).disabled || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return [];
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    const r = el.getBoundingClientRect();
+    const hit = r.width > 1 && r.height > 1 ? document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) : null;
+    return hit?.closest('[data-taskbar]') ? [(el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30)] : [];
+  }));
+
   for (const size of SIZES) {
     test(`every core surface opens and fits at ${size.name}`, async ({ browser }) => {
       test.setTimeout(480_000);
@@ -85,6 +94,8 @@ test.describe('Core surfaces on a phone (local Supabase)', () => {
           await expect.poll(async () => (await root.innerText()).trim().length, { message: `${surface.name}: has content`, timeout: 20_000 }).toBeGreaterThan(10);
           const over = await sidewaysScroll(page);
           if (over > 1) problems.push(`${surface.name}: scrolls sideways by ${over}px`);
+          const covered = await underIsland(page);
+          if (covered.length) problems.push(`${surface.name}: stays under the island: ${covered.join(' | ')}`);
           if (errors.length) problems.push(`${surface.name}: page error ${errors[0]}`);
         }
         expect(problems, problems.join('\n')).toEqual([]);
