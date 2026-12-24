@@ -336,9 +336,6 @@ The whole suite was walked live on misfitscavern.com (signed out, and signed in 
 ### 3.85 The push delivery browser test cannot deliver — S (2026-12-22)
 `e2e/push.spec.ts` stands in a device on plain HTTP, but `web-push` only speaks TLS (`EPROTO`, reproduced outside the app), so its delivery case fails wherever it runs with VAPID keys; without them it skips. **Done when:** the stand-in serves HTTPS with a test certificate and the case passes against the local stack.
 
-### 3.86 A push send has no overall deadline — S (2026-12-22)
-`guardedSend` (`lib/push/endpoint.ts`) sets an idle timeout only; a push service that trickles its answer can hold the dispatch function until the platform stops it, and `web-push` buffers the whole reply. **Done when:** a send is abandoned after a fixed total time, with a test.
-
 ### 3.87 Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
 Built: the keys (`lib/intake/keys.ts`), the batch dedupe (`lib/intake/dedupe.ts`) and the table's migration (`20261223130000_intake_items`), not yet called by the app. **Owner / migrations lane:** apply that migration to production, then staging, and run the drift check. **Next slice (after it is applied):** the data layer (`lib/supabase/intake.ts`: list a project's keys, add a batch through `dedupeIntake`, treating a `23505` as a repeat), with unit tests. **Later:** the UI. **Undecided:** whether any URL forms should merge (default port, trailing slash, host casing, tracking parameters); none do now, and a change needs `ik2`.
 
