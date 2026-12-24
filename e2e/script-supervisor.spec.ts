@@ -91,6 +91,29 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
+  test('a failed scene read is said in the lined script, and "Try again" lines the scene', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/studio?tab=production&view=scriptsup');
+    await chooseProject(page, projectId, { timeout: 30_000 });
+    await page.route('**/rest/v1/scenes?*', (route) => (route.request().method() === 'GET'
+      ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"the scenes read failed"}' })
+      : route.continue()));
+    await page.reload();
+    const lined = page.getByRole('region', { name: 'Lined script' });
+    await expect(lined.getByRole('alert')).toContainText('Could not load the scenes.', { timeout: 30_000 });
+    // A failed read is not an empty project.
+    await expect(lined.getByText(/Add a scene to the project/)).toHaveCount(0);
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await lined.getByRole('button', { name: 'Try again' }).click();
+    await expect(lined.getByRole('table', { name: /Lined script, scene 1/ })).toBeVisible({ timeout: 30_000 });
+    await expect(lined.getByRole('alert')).toHaveCount(0);
+    // No take yet, so no bar columns: the line's number still sits beside its words, not above them.
+    const cells = lined.getByRole('table').getByRole('row').nth(1).getByRole('cell');
+    const [n, words] = [await cells.first().boundingBox(), await cells.last().boundingBox()];
+    expect(words!.y).toBe(n!.y);
+    expect(words!.x).toBeGreaterThan(n!.x);
+  });
+
   test('log takes with their lines, see the lined script and the lines nothing covers, one selected take per shot', async ({ page }) => {
     test.setTimeout(180_000);
     await signIn(page);

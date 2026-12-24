@@ -31,7 +31,9 @@ export function useRecordTargets() {
   }, [scenes.rows, castOf]);
   // Until the scenes are read the list is not the project's list: a field offering it says so (3.37).
   const scenesLoading = scenes.status === 'loading' && scenes.rows.length === 0;
-  return { scenes: scenes.rows, scenesLoading, sceneById, characters: characters.rows, characterById, castFor };
+  // A read that failed with nothing to show is not an empty project.
+  const scenesFailed = scenes.status === 'error' && scenes.rows.length === 0;
+  return { scenes: scenes.rows, scenesLoading, scenesFailed, reloadScenes: scenes.reload, sceneById, characters: characters.rows, characterById, castFor };
 }
 
 type Targets = ReturnType<typeof useRecordTargets>;
