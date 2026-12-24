@@ -50,20 +50,22 @@ function lineOf(starts: number[], at: number): number {
 
 const lineEnd = (text: string, starts: number[], line: number) => (line + 1 < starts.length ? starts[line + 1] - 1 : text.length);
 
-/** Replace each range's text with what `edit` returns for it, all at once; each caret lands after its new text. */
-function replaceEach(text: string, ranges: Range[], edit: (r: Range, text: string) => { from: number; to: number; insert: string }): { text: string; ranges: Range[] } {
+/**
+ * Replace each range's text with what `edit` returns for it, all at once; each caret lands after its new text (or `at`
+ * characters into it, for an edit that wants the caret inside what it put there).
+ */
+function replaceEach(text: string, ranges: Range[], edit: (r: Range, text: string) => { from: number; to: number; insert: string; at?: number }): { text: string; ranges: Range[] } {
   const sorted = normalize(text, ranges);
   const edits = sorted.map((r) => edit(r, text));
   let out = '';
   let cursor = 0;
-  let shift = 0;
   const next: Range[] = [];
   for (const e of edits) {
     const from = Math.max(e.from, cursor);
-    out += text.slice(cursor, from) + e.insert;
-    shift += e.insert.length - (e.to - from);
+    out += text.slice(cursor, from);
+    next.push(caret(out.length + (e.at ?? e.insert.length)));
+    out += e.insert;
     cursor = Math.max(cursor, e.to);
-    next.push(caret(e.to + shift));
   }
   out += text.slice(cursor);
   return { text: out, ranges: normalize(out, next) };
@@ -99,6 +101,55 @@ export function mapThroughChange(oldText: string, newText: string, ranges: Range
   const newEnd = newText.length - tail;
   const map = (at: number) => (at <= start ? at : at >= oldEnd ? at + (newEnd - oldEnd) : newEnd);
   return normalize(newText, ranges.map((r) => ({ anchor: map(r.anchor), head: map(r.head) })));
+}
+
+/**
+ * Tab at every caret: the line each caret is on takes the next element type in the cycle (Shift: the previous), as it
+ * does for one caret. `typeOf` says what a line (0-based) is now; `transform` rewrites it as the new type. Two carets on
+ * one line cycle it once; an empty line is left alone (one caret starts a fresh element there; here nothing is added).
+ * Every caret lands at the end of its line.
+ */
+export function cycleEach<T extends string>(
+  text: string,
+  ranges: Range[],
+  typeOf: (lineIndex: number) => T | undefined,
+  reverse: boolean,
+  cycle: readonly T[],
+  transform: (line: string, type: T) => string,
+): { text: string; ranges: Range[] } {
+  const starts = lineStarts(text);
+  const done = new Set<number>();
+  return replaceEach(text, ranges, (r, t) => {
+    const index = lineOf(starts, r.head);
+    const from = starts[index];
+    const to = lineEnd(t, starts, index);
+    const line = t.slice(from, to);
+    const trailing = to === t.length && from > 0;
+    if (done.has(index)) return { from: to, to, insert: '' };
+    done.add(index);
+    if (!line.trim() && !trailing) return { from: to, to, insert: '' };
+    const at = cycle.indexOf(typeOf(index) as T);
+    const base = at === -1 ? 0 : at;
+    const nextType = cycle[(base + (reverse ? -1 : 1) + cycle.length) % cycle.length];
+    return { from, to, insert: transform(line, nextType) };
+  });
+}
+
+/** A replacement for the words before a caret, or null when there is nothing to expand there. */
+export type Expansion = { from: number; to: number; insert: string; at: number };
+
+/**
+ * Expand at every bare caret that has something to expand before it (a stash `;trigger`); the others stay. Each caret
+ * lands where its own expansion says (`at`, a snippet's `{cursor}`). The text is the same when nothing expanded.
+ */
+export function expandEach(text: string, ranges: Range[], expansionAt: (text: string, caret: number) => Expansion | null): { text: string; ranges: Range[] } {
+  return replaceEach(text, ranges, (r, t) => {
+    if (lo(r) === hi(r)) {
+      const x = expansionAt(t, r.head);
+      if (x && x.to === r.head) return x;
+    }
+    return { from: lo(r), to: hi(r), insert: t.slice(lo(r), hi(r)) };
+  });
 }
 
 /** What the editor would offer at a caret: the items, and the span an accepted one replaces. */

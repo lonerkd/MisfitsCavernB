@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapThroughChange, acceptEach, addCaretVertical, applyKey, blockSelect, deleteBackward, insertAt, move, normalize, selectNext, wordAt, type Range } from './multicursor';
+import { cycleEach, expandEach, mapThroughChange, acceptEach, addCaretVertical, applyKey, blockSelect, deleteBackward, insertAt, move, normalize, selectNext, wordAt, type Range } from './multicursor';
 
 const c = (at: number): Range => ({ anchor: at, head: at });
 const s = (a: number, b: number): Range => ({ anchor: a, head: b });
@@ -153,5 +153,58 @@ describe('carets through a change made by someone else', () => {
 
   it('changes nothing when the text is the same', () => {
     expect(mapThroughChange('ab', 'ab', [at(2), at(0)])).toEqual([at(0), at(2)]);
+  });
+});
+
+describe('Tab at every caret', () => {
+  type T = 'action' | 'character';
+  const CYCLE: T[] = ['action', 'character'];
+  const transform = (line: string, type: T) => (type === 'character' ? line.toUpperCase() : line.toLowerCase());
+  const at = (n: number): Range => ({ anchor: n, head: n });
+
+  it('moves every caret\'s line to the next element, each caret at the end of its line', () => {
+    const text = 'maya\n\nben';
+    const out = cycleEach(text, [at(2), at(8)], () => 'action', false, CYCLE, transform);
+    expect(out.text).toBe('MAYA\n\nBEN');
+    expect(out.ranges).toEqual([at(4), at(9)]);
+  });
+
+  it('reads each line\'s own type, and Shift goes back', () => {
+    const text = 'MAYA\nben';
+    const types: Record<number, T> = { 0: 'character', 1: 'action' };
+    expect(cycleEach(text, [at(1), at(6)], (i) => types[i], false, CYCLE, transform).text).toBe('maya\nBEN');
+    expect(cycleEach(text, [at(1), at(6)], (i) => types[i], true, CYCLE, transform).text).toBe('maya\nBEN');
+  });
+
+  it('cycles a line once when two carets are on it, and leaves an empty line alone', () => {
+    const text = 'maya\n\nben';
+    const out = cycleEach(text, [at(1), at(3), at(5)], () => 'action', false, CYCLE, transform);
+    expect(out.text).toBe('MAYA\n\nben');
+    expect(out.ranges).toEqual([at(4), at(5)]);
+  });
+});
+
+describe('expanding a trigger at every caret', () => {
+  // ";sig" becomes "Best,\nMaya" with the caret after "Best,"; the word must follow whitespace or the start.
+  const expansionAt = (text: string, caret: number) => {
+    const word = ';sig';
+    const from = caret - word.length;
+    if (from < 0 || text.slice(from, caret) !== word || (from > 0 && !/\s/.test(text[from - 1]))) return null;
+    return { from, to: caret, insert: 'Best,\nMaya', at: 5 };
+  };
+
+  it('expands where a trigger stands, with each caret where the snippet puts it', () => {
+    const text = 'a ;sig\nb ;sig';
+    const out = expandEach(text, [{ anchor: 6, head: 6 }, { anchor: 13, head: 13 }], expansionAt);
+    expect(out.text).toBe('a Best,\nMaya\nb Best,\nMaya');
+    expect(out.ranges).toEqual([{ anchor: 7, head: 7 }, { anchor: 20, head: 20 }]);
+  });
+
+  it('leaves a caret with no trigger before it, and changes nothing when none expands', () => {
+    const text = 'a ;sig\nplain';
+    const out = expandEach(text, [{ anchor: 6, head: 6 }, { anchor: 12, head: 12 }], expansionAt);
+    expect(out.text).toBe('a Best,\nMaya\nplain');
+    const none = expandEach('x\ny', [{ anchor: 1, head: 1 }, { anchor: 3, head: 3 }], expansionAt);
+    expect(none.text).toBe('x\ny');
   });
 });
