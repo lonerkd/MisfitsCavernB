@@ -22,7 +22,7 @@ describe('print kit branding', () => {
   it('shows an https logo small, top-left, beside the title', () => {
     const html = printHtml({ ...plain, logo: 'https://cdn.test/logo.png' });
     expect(html).toContain('<img class="logo" src="https://cdn.test/logo.png" alt="">');
-    expect(html.indexOf('class="logo"')).toBeLessThan(html.indexOf('<h1>'));
+    expect(html.indexOf('class="logo"')).toBeLessThan(html.indexOf('<h1 dir="auto">'));
   });
   it('refuses a logo that is not https', () => {
     for (const bad of ['http://x.test/a.png', 'javascript:alert(1)', 'https://x.test/a"onerror="x', '', null]) {

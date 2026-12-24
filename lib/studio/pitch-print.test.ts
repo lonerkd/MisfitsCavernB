@@ -11,7 +11,7 @@ const input = (over: Partial<PitchPrintInput> = {}): PitchPrintInput => ({
 describe('the printed pitch', () => {
   it('prints the title, the logline, the images, the characters and the beats', () => {
     const html = printHtml(pitchDoc(input()));
-    for (const s of ['<h1>The Pier</h1>', 'A ferry, a tide, a missing coat.', 'src="https://x.test/a.jpg"', '<figcaption>Dawn</figcaption>', 'MAYA', 'Inciting incident', 'The visual world', 'Story engine']) expect(html).toContain(s);
+    for (const s of ['<h1 dir="auto">The Pier</h1>', 'A ferry, a tide, a missing coat.', 'src="https://x.test/a.jpg"', '<figcaption>Dawn</figcaption>', 'MAYA', 'Inciting incident', 'The visual world', 'Story engine']) expect(html).toContain(s);
     expect(html).not.toContain('insecure.test'); // only https images are printed
   });
   it('says so for each part that is empty, and caps a long beat list with a note', () => {
