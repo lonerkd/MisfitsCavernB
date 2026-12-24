@@ -3,7 +3,8 @@
 -- differs is drift. Used by `npm run db:drift` (local vs a target DB).
 --
 -- Covers public + internal (tables, columns, constraints, indexes, RLS,
--- policies, functions + their privileges, views, triggers) plus the storage
+-- policies, table and column privileges, functions + their privileges, views,
+-- triggers) plus the storage
 -- buckets/policies and realtime publication the app relies on. Function bodies
 -- are hashed so the output stays short; any change to a body changes its line.
 with
@@ -50,6 +51,34 @@ lines as (
                       from (select case when g.grantee = 0 then 'PUBLIC' else g.grantee::regrole::text end as r
                       from aclexplode(p.proacl) g where g.privilege_type = 'EXECUTE') grantees), '<default>')
   from fn join pg_proc p on p.oid = fn.oid
+  union all
+  -- Who may do what to a table or view, one line per grantee. A grant made or
+  -- taken by hand changes what the API can do, so it has to change a line.
+  -- In internal only grants to someone other than the owner are listed: production
+  -- keeps a one-off backup table there that no migration builds.
+  select 'grant table ' || n.nspname || '.' || c.relname || ' to ' || g.grantee || ' ' || g.privileges
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  cross join lateral (
+    select case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end as grantee,
+           string_agg(distinct a.privilege_type, ',' order by a.privilege_type) as privileges
+    from aclexplode(c.relacl) a
+    where n.nspname <> 'internal' or a.grantee <> c.relowner
+    group by 1) g
+  where c.relkind in ('r', 'p', 'v', 'm')
+    and (n.nspname in ('public', 'internal') or (n.nspname = 'storage' and c.relname = 'objects'))
+  union all
+  select 'grant column ' || n.nspname || '.' || c.relname || '.' || att.attname || ' to ' || g.grantee || ' ' || g.privileges
+  from pg_attribute att
+  join pg_class c on c.oid = att.attrelid
+  join pg_namespace n on n.oid = c.relnamespace
+  cross join lateral (
+    select case when a.grantee = 0 then 'PUBLIC' else a.grantee::regrole::text end as grantee,
+           string_agg(distinct a.privilege_type, ',' order by a.privilege_type) as privileges
+    from aclexplode(att.attacl) a
+    where n.nspname <> 'internal' or a.grantee <> c.relowner
+    group by 1) g
+  where not att.attisdropped
+    and (n.nspname in ('public', 'internal') or (n.nspname = 'storage' and c.relname = 'objects'))
   union all
   select 'view ' || viewname || ' ' || md5(definition) from pg_views where schemaname = 'public'
   union all

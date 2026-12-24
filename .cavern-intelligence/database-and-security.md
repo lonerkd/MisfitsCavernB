@@ -252,7 +252,9 @@ is changed *only* by applying those files — never by ad-hoc SQL.
    (rebuilds from all migrations).
 3. **Snapshot it:** `npm run db:drift -- --update` rewrites
    `supabase/schema.fingerprint`; the diff shows reviewers exactly which
-   columns / policies / functions / grants changed.
+   columns / policies / functions / grants (function, table and column)
+   changed. A new table adds its own `grant table` lines. In `internal`, only
+   grants to a role other than the owner are listed.
 4. **Type it:** `npm run db:types` regenerates `lib/supabase/database.types.ts`.
    Never cast around a missing column — regenerate.
 5. **Prove it:** add or extend a test in `tests/integration/` that exercises the
