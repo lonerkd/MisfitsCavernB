@@ -26,6 +26,14 @@ describe('DOOD codes on the report surfaces', () => {
     expect(note().text).toContain(`${code} ${DOOD_CODES[code].toLowerCase()}`);
   });
 
+  it("the screen's legend and caption name exactly the codes a schedule can derive", () => {
+    const b = board();
+    const { container } = render(<DoodTable board={b} dood={dayOutOfDays(b)} />);
+    expect([...container.querySelectorAll('strong')].map((e) => e.textContent)).toEqual([...DERIVED_DOOD_CODES]);
+    expect(container.querySelector('caption')!.textContent).toBe(`Day out of days: ${DERIVED_DOOD_CODES.map((c) => `${c} ${DOOD_CODES[c].toLowerCase()}`).join(', ')}`);
+    cleanup();
+  });
+
   it('the printed legend names no code the engine never derives', () => {
     const never = Object.keys(DOOD_CODES).filter((c) => !(DERIVED_DOOD_CODES as readonly string[]).includes(c));
     for (const code of never) expect(note().text).not.toContain(DOOD_CODES[code].toLowerCase());

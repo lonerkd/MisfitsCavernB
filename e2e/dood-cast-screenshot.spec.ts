@@ -48,8 +48,17 @@ test.describe('Day-out-of-days codes (local Supabase)', () => {
     await expect(joRow).toBeVisible();
     await expect(joRow.locator('td').nth(1)).toHaveText('SWF');
 
+    // The legend names only the codes a schedule can give.
+    await expect(page.locator('table ~ div strong')).toHaveText(['SW', 'W', 'WF', 'SWF', 'H']);
+
     const screenshot = await page.screenshot({ fullPage: false });
     await info.attach('dood-cast.png', { body: screenshot, contentType: 'image/png' });
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dood.png` });
+    if (process.env.SHOTS) {
+      await page.locator('table ~ div').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${process.env.SHOTS}/dood.png` });
+      await page.setViewportSize({ width: 393, height: 852 });
+      await page.locator('table ~ div').scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${process.env.SHOTS}/dood-phone.png` });
+    }
   });
 });
