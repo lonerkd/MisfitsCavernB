@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
-import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
+import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, forgetSharedReads, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { captureRows, restoreRows, undoableDelete } from '@/lib/os/undo-rows';
 import { ErrorBar } from './ui';
@@ -79,7 +79,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not add the tape', 'error'); }
   };
   const detachTape = async (c: CastingCandidate, mediaId: string) => {
-    try { await undoableDelete({ label: `Removed a tape from ${c.name}`, sources: linkOf('casting_candidate_tapes', c.id, mediaId), remove: () => detachCandidateTape(c.id, mediaId), after: async () => { await loadTapes(); onChanged?.(); } }); setTapes((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
+    try { await undoableDelete({ label: `Removed a tape from ${c.name}`, sources: linkOf('casting_candidate_tapes', c.id, mediaId), remove: () => detachCandidateTape(c.id, mediaId), after: async () => { forgetSharedReads(); await loadTapes(); onChanged?.(); } }); setTapes((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the tape', 'error'); }
   };
   const attach = async (c: CastingCandidate, mediaId: string) => {
@@ -88,7 +88,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not add the photo', 'error'); }
   };
   const detach = async (c: CastingCandidate, mediaId: string) => {
-    try { await undoableDelete({ label: `Removed a photo from ${c.name}`, sources: linkOf('casting_candidate_photos', c.id, mediaId), remove: () => detachCandidatePhoto(c.id, mediaId), after: async () => { await loadPhotos(); onChanged?.(); } }); setPhotos((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
+    try { await undoableDelete({ label: `Removed a photo from ${c.name}`, sources: linkOf('casting_candidate_photos', c.id, mediaId), remove: () => detachCandidatePhoto(c.id, mediaId), after: async () => { forgetSharedReads(); await loadPhotos(); onChanged?.(); } }); setPhotos((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the photo', 'error'); }
   };
 

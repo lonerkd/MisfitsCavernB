@@ -171,14 +171,14 @@ export async function sweepHeldFiles(): Promise<void> {
  * kept while Undo is on offer and removed when Undo is let go of (or at once when no Undo could be offered).
  * With `redoAfter` (how the screen removes the rows again), Shift+Z re-runs `remove` on the restored rows.
  */
-export async function undoableDelete(o: { label: string; sources: RowSource[]; remove: () => Promise<unknown>; after?: () => unknown; redoAfter?: () => unknown; file?: HeldFile }): Promise<void> {
+export async function undoableDelete(o: { label: string; sources: RowSource[]; remove: () => Promise<unknown>; after?: () => unknown; redoAfter?: () => unknown; file?: HeldFile }): Promise<boolean> {
   const origin = undoOrigin();
   const backup = await captureRows(o.sources);
   const result = await o.remove();
   const f = o.file;
   if (!backup || result === 'queued') {
     if (f && result !== 'queued') await removeFile(f);
-    return;
+    return false;
   }
   const k = f ? keyOf(f) : '';
   const stop = () => { const t = beats.get(k); if (t) clearInterval(t); beats.delete(k); alive.delete(k); };
@@ -209,4 +209,5 @@ export async function undoableDelete(o: { label: string; sources: RowSource[]; r
     stop();
     void purgeIfGone(f).then((done) => { if (done) writePending(readPending().filter((p) => keyOf(p) !== k)); });
   } : undefined, redo);
+  return true;
 }
