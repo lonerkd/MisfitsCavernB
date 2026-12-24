@@ -2,10 +2,11 @@
 // section of cave shaped by its mood (a Dread scene is a low crawl, an Action scene is teeth, a Wonder scene a chamber) and lit in the
 // mood's colour, and the song's progress decides where along the journey the cave is. Everything here is pure and deterministic: the
 // hook (`useJourney`) loads the scenes, the cavern's loop asks these functions. Plan: .cavern-intelligence/plans/2026-11-08-the-cavern-experience.md
+import { cueName, nameKey } from '../scriptos/character-checks';
 import { buildTimeline, type TimelineSceneInput } from '../audio/timeline';
 import { parseScript } from '../scriptos/parser';
 import { sceneMood } from '../spotify/moods';
-import type { ZoneKind, ZoneSegment } from './cave';
+import { seedOf, type ZoneKind, type ZoneSegment } from './cave';
 import { asLight, type Rgb } from './palette';
 import { CRUISE } from './runner';
 
@@ -13,6 +14,8 @@ export interface JourneySection {
   /** The scene's number in the script. */
   number: number;
   heading: string;
+  /** Who speaks in the scene, in the order they first do (at most `FIREFLIES_PER_SCENE`). */
+  cast?: string[];
   mood: string;
   color: Rgb;
   zone: ZoneKind;
@@ -49,6 +52,7 @@ export function journeyFromScenes(scenes: TimelineSceneInput[], content: string 
   if (!scenes.length) return null;
   const moods = new Map<number, { mood: string; color: string }>();
   const lineCounts = new Map<number, number>();
+  const casts = new Map<number, string[]>();
   if (content) {
     const parsed = parseScript(content);
     parsed.scenes.forEach((sc, i) => {
@@ -56,12 +60,18 @@ export function journeyFromScenes(scenes: TimelineSceneInput[], content: string 
       const m = sceneMood(body, sc.timeOfDay);
       moods.set(i + 1, { mood: m.mood, color: m.color });
       lineCounts.set(i + 1, sc.endIndex - sc.startIndex);
+      const cast = new Map<string, string>();
+      for (const l of parsed.lines.slice(sc.startIndex + 1, sc.endIndex + 1)) {
+        const name = l.type === 'character' ? cueName(l) : '';
+        if (name && !cast.has(nameKey(name))) cast.set(nameKey(name), name);
+      }
+      casts.set(i + 1, [...cast.values()].slice(0, FIREFLIES_PER_SCENE));
     });
   }
   const tl = buildTimeline({ scenes, tracks: [], moods, lineCounts });
   const total = tl.totalMinutes || 1;
   const sections: JourneySection[] = tl.scenes.map((s) => ({
-    number: s.number, heading: s.heading, mood: s.mood, color: asLight(hexToRgb(s.color), 120), zone: moodZone(s.mood),
+    number: s.number, heading: s.heading, cast: casts.get(s.number) ?? [], mood: s.mood, color: asLight(hexToRgb(s.color), 120), zone: moodZone(s.mood),
     from: s.start / total, to: (s.start + s.minutes) / total,
   }));
   return { sections, key: sections.map((s) => `${s.number}:${s.mood}:${s.to.toFixed(3)}`).join('|') };
@@ -94,6 +104,23 @@ export const CARVE_INSET = 0.3;
 
 export function journeyCarvings(journey: Journey, length: number, origin: number): Carving[] {
   return journey.sections.flatMap((s) => (s.heading.trim() ? [{ x: origin + s.from * length + CARVE_INSET, text: s.heading.trim() }] : []));
+}
+
+export const FIREFLIES_PER_SCENE = 6;
+
+/** A character in the cave: a firefly in their scene's stretch. `at` is how far down the passage (0 the ceiling, 1 the floor), `seed` comes from the name, so one character looks and moves the same in every scene. */
+export interface Firefly { x: number; at: number; seed: number; name: string }
+
+export function journeyFireflies(journey: Journey, length: number, origin: number): Firefly[] {
+  return journey.sections.flatMap((s) => {
+    const cast = s.cast ?? [];
+    const span = (s.to - s.from) * length;
+    const step = Math.min(0.45, span / (cast.length + 1));
+    return cast.map((name, i) => {
+      const seed = seedOf(nameKey(name));
+      return { x: origin + s.from * length + (i + 1) * step, at: 0.18 + (seed % 97) / 97 * 0.34, seed, name };
+    });
+  });
 }
 
 /** The x the song's progress says the cave should be at. */
