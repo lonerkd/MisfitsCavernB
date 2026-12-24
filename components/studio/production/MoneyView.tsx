@@ -26,6 +26,7 @@ import { budgetSpreadsheetXml, budgetSpreadsheetName } from '@/lib/studio/budget
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
 import { CashFlowSection } from './CashFlowSection';
+import { AccountsSection } from './AccountsSection';
 import { LinkedRecords, useLinkedRecordCounts } from './LinkedRecords';
 import { LabourSection } from './LabourSection';
 import { TaxSection } from './TaxSection';
@@ -175,6 +176,8 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
               </table>
             )}
           </section>
+
+          {lines.length > 0 && <AccountsSection lines={lines} summary={summary} />}
 
           {runsBudget && <BudgetLines projectId={project.id} userId={userId} lines={lines} onChange={reload} projectCurrency={projectCurrency} />}
 
