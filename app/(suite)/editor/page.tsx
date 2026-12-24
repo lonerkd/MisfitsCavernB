@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
+import { renameCharacterInOtherScripts } from '@/lib/film/rename-in-other-scripts';
 import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
@@ -507,7 +508,14 @@ export default function EditorPage() {
       if (problem) return problem;
     }
     setContent(out.text);
-    toast(`${from} is now ${next} (${out.changed} ${out.changed === 1 ? 'cue' : 'cues'})`, 'success');
+    // The project's other scripts hold the name in their words too; one left behind brings the old character back.
+    const others = currentScript?.project_id ? await renameCharacterInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
+    const cues = `${out.changed} ${out.changed === 1 ? 'cue' : 'cues'}`;
+    const more = others?.renamed ? `, and ${others.renamed} other ${others.renamed === 1 ? 'script' : 'scripts'}` : '';
+    toast(`${from} is now ${next} (${cues}${more})`, 'success');
+    if (others && (!others.failed || others.failed.length)) {
+      toast(`${others.failed ? others.failed.map((t) => `“${t}”`).join(', ') : 'The other scripts'} could not be changed. Rename ${from} there too, or the old name comes back.`, 'error');
+    }
     return null;
   };
 

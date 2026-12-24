@@ -121,8 +121,6 @@
 }
 .continueFrom { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); color: var(--fg-muted); }
 .continueLabel { font-size: 14.5px; font-weight: 600; color: var(--fg-strong); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.continueX { flex: none; width: 40px; height: 40px; border-radius: 8px; border: 0; background: none; color: var(--fg-muted); display: grid; place-items: center; cursor: pointer; }
-.continueX:hover, .continueX:focus-visible { background: var(--fill); color: var(--fg); }
 
 /* ── Capture ─────────────────────────────────── */
 .captureGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }

@@ -158,7 +158,7 @@ export function PhoneIdentitySheet({ ctx, scenes, onClose }: {
             </Button>
           ))}
           <Button variant="ghost" size="sm" style={row} onClick={() => { onClose(); onImportScript?.(); }}>
-            Import… <span style={{ fontSize: 12, color: 'var(--fg-dim)' }}>.fountain .txt .fdx .pdf .highland</span>
+            Import… <span style={{ fontSize: 12, color: 'var(--fg-dim)' }}>.fountain .txt .fdx .pdf .highland .celtx</span>
           </Button>
           <Button variant="ghost" size="sm" style={row} onClick={() => { onClose(); onTitlePage?.(); }}>
             Title page…

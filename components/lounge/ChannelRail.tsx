@@ -15,6 +15,7 @@ import { useHubUnread } from '@/components/hub/useHubUnread';
 import { useVoiceCall } from '@/lib/webrtc/VoiceCall';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { PillZone } from '@/components/island/PillZone';
+import { IconButton } from '@/components/ui/IconButton';
 
 const MONO = 11; // the type floor (design-language.md rule 7)
 const AUD_ICON: Record<string, typeof Hash> = { public: Globe, admins: Shield, owners: Crown, above: ArrowUp, below: ArrowDown, guests: UserCheck };
@@ -53,10 +54,9 @@ const noteStyle: CSSProperties = { fontSize: 11, color: 'var(--fg-muted)', fontF
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="mc-lounge-add" aria-label={label} title={label} onClick={onClick}
-      style={{ background: 'none', border: 'none', color: 'var(--fg-subtle)', cursor: 'pointer', padding: 0, minWidth: 32, minHeight: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+    <IconButton label={label} size="sm" className="mc-lounge-add" onClick={onClick}>
       <Plus size={14} aria-hidden />
-    </button>
+    </IconButton>
   );
 }
 

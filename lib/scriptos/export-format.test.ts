@@ -36,3 +36,22 @@ describe('exportChoicesFor', () => {
     expect(exportChoiceLabel('build')).toBe('Build sheet (.md)');
   });
 });
+
+import { fileBase } from './export';
+describe('fileBase', () => {
+  it('keeps an English title as it was', () => {
+    expect(fileBase('My Film: Part 2')).toBe('My_Film__Part_2');
+  });
+
+  it('keeps letters and marks of other languages', () => {
+    expect(fileBase('Последний кадр')).toBe('Последний_кадр');
+    expect(fileBase('東京の夜')).toBe('東京の夜');
+    expect(fileBase('हिन्दी')).toBe('हिन्दी');
+    expect(fileBase('Été')).toBe('Été');
+  });
+
+  it('never leaves a name of only underscores', () => {
+    expect(fileBase('???')).toBe('script');
+    expect(fileBase('')).toBe('script');
+  });
+});

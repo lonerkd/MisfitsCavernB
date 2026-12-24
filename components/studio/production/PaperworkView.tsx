@@ -17,7 +17,7 @@ import { MentionInput, MentionText } from '@/components/film/Mentions';
 import { syncMentions, useEntities } from '@/lib/film/links';
 import { listSigningRequests, type SigningRequest } from '@/lib/supabase/signing';
 import { SendForSignature, SigningStatus } from './SendForSignature';
-import { cx } from '../ui';
+import { cx, ErrorBar } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { paperworkDoc } from '@/lib/studio/paperwork-print';
 import { ToolHeader } from '../ToolHeader';
@@ -48,7 +48,7 @@ const localToday = () => {
  * it) and `paperwork.write` (add and edit); a document about you is yours
  * whatever your craft.
  */
-export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind }) {
+export function PaperworkView({ crew, only, crewUnknown }: { crew: CrewRow[]; only?: DocKind; /** The crew has not been read (still loading, or the read failed). */ crewUnknown?: boolean }) {
   const { project, userId, scenes } = useStudio();
   const caps = useMyCapabilities(project.id);
   const readsAll = caps.can('paperwork.read');
@@ -59,6 +59,10 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
   const castings = useCastings(project.id);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [requests, setRequests] = useState<SigningRequest[]>([]);
+  // Which of this view's own reads failed: an empty list would read as "no vendors" or "never sent for signature".
+  const [vendorsFailed, setVendorsFailed] = useState(false);
+  const [requestsFailed, setRequestsFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [adding, setAdding] = useDraft<{ kind: DocKind; title: string } | null>('paperwork-adding', null);
   const { toast } = useToast();
   const today = localToday();
@@ -66,11 +70,16 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
   useEffect(() => {
     if (!canShape) return;
     let alive = true;
-    listSigningRequests(project.id).then((r) => { if (alive) setRequests(r); }, (e: unknown) => { if (alive) toast(e instanceof Error ? e.message : 'Could not load the signature requests', 'error'); });
+    listSigningRequests(project.id).then((r) => { if (alive) { setRequests(r); setRequestsFailed(false); } }, () => { if (alive) setRequestsFailed(true); });
     return () => { alive = false; };
-  }, [project.id, canShape, toast]);
+  }, [project.id, canShape, attempt]);
   const putRequest = (r: SigningRequest) => setRequests((all) => (all.some((x) => x.id === r.id) ? all.map((x) => (x.id === r.id ? r : x)) : [r, ...all]));
-  useEffect(() => { if (canShape && seesVendors) studio.listVendors(project.id).then(setVendors).catch(() => setVendors([])); }, [project.id, canShape, seesVendors]);
+  useEffect(() => {
+    if (!canShape || !seesVendors) return;
+    let alive = true;
+    studio.listVendors(project.id).then((v) => { if (alive) { setVendors(v); setVendorsFailed(false); } }, () => { if (alive) setVendorsFailed(true); });
+    return () => { alive = false; };
+  }, [project.id, canShape, seesVendors, attempt]);
 
   const gapsAll = useMemo(() => (canShape ? paperworkGaps({
     docs: docs.rows,
@@ -106,6 +115,7 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
         summary={<>{rows.filter((d) => d.status === 'done').length} of {rows.length} done{soon.length ? ` · ${soon.length} expiring or expired` : ''}</>}
         actions={<div style={{ display: 'flex', gap: 8 }}>
           {rows.length > 0 && <PrintButton label="the paperwork index" build={() => {
+            if (crewUnknown) throw new Error('The crew has not been read yet, so the index would print without their names or what they still need.');
             const locName = new Map(locations.rows.map((l) => [l.id, l.name]));
             const who = new Map(crew.map((c) => [c.user_id, c.username]));
             return paperworkDoc({
@@ -124,6 +134,8 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
           }} />}
           {canShape && <Button type="button" variant="quiet" size="sm" onClick={() => setAdding({ kind: only ?? 'other', title: '' })}><Plus size={12} /> {onlyKind ? `Add a ${onlyKind.label.toLowerCase()}` : 'Add a document'}</Button>}
         </div>} />
+
+      {(vendorsFailed || requestsFailed) && <ErrorBar message={`Could not read ${[vendorsFailed && 'the vendors', requestsFailed && 'the signature requests'].filter(Boolean).join(' or ')}.`} onRetry={() => setAttempt((n) => n + 1)} />}
 
       {canShape && gaps.length > 0 && (
         <section aria-labelledby="paper-gaps" className={s.panel} style={{ padding: 12 }}>
@@ -167,7 +179,7 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {g.rows.map((d) => (
               <DocItem key={d.id} doc={d} canShape={canShape} today={today} crew={crew} vendors={vendors} requests={requests.filter((r) => r.document_id === d.id)} onRequest={putRequest}
-                locations={locations.rows.map((l) => ({ id: l.id, name: l.name }))} isMine={d.person_id === userId}
+                locations={locations.rows.map((l) => ({ id: l.id, name: l.name }))} crewUnknown={crewUnknown} vendorsFailed={vendorsFailed} isMine={d.person_id === userId}
                 onChange={(row, removedId) => { if (row) docs.upsertLocal(row); else if (removedId) docs.removeLocal(removedId); }} />
             ))}
           </ul>
@@ -177,7 +189,8 @@ export function PaperworkView({ crew, only }: { crew: CrewRow[]; only?: DocKind 
   );
 }
 
-function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, locations, isMine, onChange }: {
+function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, locations, isMine, onChange, crewUnknown, vendorsFailed }: {
+  crewUnknown?: boolean; vendorsFailed: boolean;
   requests: SigningRequest[]; onRequest: (r: SigningRequest) => void;
   doc: ProjectDocument; canShape: boolean; today: string; crew: CrewRow[]; vendors: Vendor[];
   locations: { id: string; name: string }[]; isMine: boolean;
@@ -276,7 +289,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
             <MentionInput key={`n:${doc.notes ?? ''}`} entities={entities.rows} initial={doc.notes ?? ''} keep label={`Notes for ${doc.title}`} submitLabel={`Save notes for ${doc.title}`} placeholder="Notes" onSubmit={(t) => void saveNotes(t)} style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)' }} buttonStyle={{ minHeight: 36, padding: '0 12px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', cursor: 'pointer' }} />
           </div>
           <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Person (on the crew)</span>
-            <Select size="sm" value={doc.person_id ?? ''} onChange={(e) => void save({ person_id: e.target.value || null })}>
+            <Select size="sm" disabled={crewUnknown} value={doc.person_id ?? ''} onChange={(e) => void save({ person_id: e.target.value || null })}>
               <option value="">—</option>
               {crew.map((c) => <option key={c.user_id} value={c.user_id}>{c.username}{c.craft ? ` (${c.craft})` : ''}</option>)}
             </Select></label>
@@ -286,7 +299,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
               {locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </Select></label>
           <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Vendor</span>
-            <Select size="sm" value={doc.vendor_id ?? ''} onChange={(e) => void save({ vendor_id: e.target.value || null })}>
+            <Select size="sm" disabled={vendorsFailed} value={doc.vendor_id ?? ''} onChange={(e) => void save({ vendor_id: e.target.value || null })}>
               <option value="">—</option>
               {vendors.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
             </Select></label>

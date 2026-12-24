@@ -7,7 +7,7 @@
 import { useCallback } from 'react';
 import { importScriptFromText, type StoredScript } from '@/lib/scriptos/storage';
 import { importDoubts, importMessage } from '@/lib/scriptos/import-report';
-import { exportScriptAsText, exportScriptAsFdx, exportScriptAsPdf } from '@/lib/scriptos/export';
+import { exportScriptAsText, exportScriptAsFdx, exportScriptAsPdf, fileBase } from '@/lib/scriptos/export';
 import type { TitlePage } from '@/lib/scriptos/titlepage';
 
 type Toast = (message: string, kind?: 'success' | 'error' | 'info') => void;
@@ -23,15 +23,15 @@ export function useScriptImport({ setScripts, setCurrentScript, setContent, toas
     if (!file) return;
     e.target.value = '';
 
-    const title = file.name.replace(/\.(fountain|txt|fdx|pdf|highland)$/i, '');
+    const title = file.name.replace(/\.(fountain|txt|fdx|pdf|highland|celtx)$/i, '');
 
-    const finish = async (text: string) => {
+    const finish = async (text: string, also = '') => {
       const imported = await importScriptFromText(text, title);
       if (imported) {
         setScripts((prev) => [...prev, imported]);
         setCurrentScript(imported);
         setContent(text);
-        toast(importMessage(title, importDoubts(text)), 'success');
+        toast(importMessage(title, importDoubts(text)) + also, 'success');
       }
     };
 
@@ -59,6 +59,19 @@ export function useScriptImport({ setScripts, setCurrentScript, setContent, toas
         .catch((err: Error) => {
           console.error(err);
           toast(`Could not read that Highland file: ${err.message}.`, 'error');
+        });
+      return;
+    }
+
+    if (/\.celtx$/i.test(file.name)) {
+      // A Zip holding the script as HTML (lib/scriptos/celtx.ts).
+      Promise.all([file.arrayBuffer(), import('@/lib/scriptos/celtx')])
+        .then(([buf, { celtxScript }]) => celtxScript(new Uint8Array(buf)))
+        // One script is opened here: say so when the project held more, so none is thought to be imported.
+        .then(({ text, others }) => finish(text, others ? ` The file holds ${others + 1} scripts; only the longest was imported.` : ''))
+        .catch((err: Error) => {
+          console.error(err);
+          toast(`Could not read that Celtx file: ${err.message}.`, 'error');
         });
       return;
     }
@@ -109,7 +122,7 @@ export function useScriptExport({ currentScript, content, titlePage, toast, onDo
         try {
           const files = await import('@/lib/scriptos/screenplay-files');
           const { downloadText } = await import('@/lib/print/download');
-          const base = currentScript.title.replace(/[^a-z0-9]/gi, '_');
+          const base = fileBase(currentScript.title);
           const page = { ...titlePage, title: titlePage?.title || currentScript.title || 'Untitled' };
           const ext = format === 'rtf' ? 'rtf' : 'html';
           const ok = format === 'rtf'
@@ -128,7 +141,7 @@ export function useScriptExport({ currentScript, content, titlePage, toast, onDo
           const { downloadText } = await import('@/lib/print/download');
           const cues = subs.subtitleCues(content);
           if (!cues.length) { toast('There is no dialogue to make subtitles from.', 'info'); return; }
-          const name = `${currentScript.title.replace(/[^a-z0-9]/gi, '_')}-estimated-times.${format}`;
+          const name = `${fileBase(currentScript.title)}-estimated-times.${format}`;
           const ok = format === 'srt' ? downloadText(name, subs.toSrt(cues), 'application/x-subrip') : downloadText(name, subs.toVtt(cues), 'text/vtt');
           toast(ok ? 'Subtitles saved. Their times are estimates: re-time them against the cut.' : 'Could not save the file here.', ok ? 'success' : 'error');
         } catch {
@@ -143,7 +156,7 @@ export function useScriptExport({ currentScript, content, titlePage, toast, onDo
           const fe = await import('@/lib/scriptos/format-export');
           const { downloadText } = await import('@/lib/print/download');
           const s = { ...currentScript, content };
-          const base = currentScript.title.replace(/[^a-z0-9]/gi, '_');
+          const base = fileBase(currentScript.title);
           const generated = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
           const ok = format === 'publish'
             ? downloadText(`${base}-publish.md`, fe.videoPublishPackage(s, generated), 'text/markdown')

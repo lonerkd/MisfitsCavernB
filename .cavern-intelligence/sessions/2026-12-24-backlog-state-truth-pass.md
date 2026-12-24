@@ -1,0 +1,5 @@
+# 2026-12-24: STATE and BACKLOG reconciled against merged and open pull requests
+
+Evidence (each read 2026-12-24 at main `100d8d6b`): production's migration history (`list_migrations`) ends at `20261220140000`; `supabase/migrations/` has five newer files (`20261221120000`, `20261222120000`, `20261223120000`, `20261223130000`, `20261224120000`), so STATE's "four" was one short (fixed in the handoff, item 2 and Known issues). 3.87: keys #1410, dedupe #1417 and the table #1420 are merged; the data layer merged as #1451. 3.79 (crew and vendor counts, #1432), 3.81 (script-policy specs, #1437), 3.85 (Lane F owns it; stated in the entry) and 3.44, 3.73 and 3.43 (open #1452, #1449, #1448) already read correctly; no change. Staging's history was not re-read here: STATE says both projects lack the same files and that was not re-verified.
+
+Verified: `npm run sync-intel`, `node scripts/check-state-facts.mjs` (the migration-line warning is now accurate: it names unapplied files, which are the owner's to apply). Not verified: staging's migration history.

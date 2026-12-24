@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { proposeBoard } from './stripboard-proposal';
 import type { StripScene } from './stripboard';
+import { placeResolver } from '../film/places';
 
 // D-3: the proposed board — one location per day, day before night,
 // days filled to capacity. The numbers a 1st AD would sanity-check.
@@ -10,6 +11,16 @@ const sc = (n: number, location: string, tod: string, eighths: number): StripSce
 });
 
 describe('proposeBoard (D-3)', () => {
+  it('a room kept as its own location is its own place, as on the board itself', () => {
+    const placeOf = placeResolver([{ id: 'h', name: 'House' }, { id: 'k', name: 'House - Kitchen' }]);
+    const days = proposeBoard(
+      [sc(1, 'HOUSE - KITCHEN', 'DAY', 8), sc(2, 'STREET', 'DAY', 8), sc(3, 'HOUSE - BEDROOM', 'DAY', 8), sc(4, 'HOUSE - KITCHEN', 'DAY', 8)],
+      56, placeOf,
+    );
+    expect(days[0].sceneIds).toEqual(['s1', 's4', 's2', 's3']);
+    expect(days[0].locations).toEqual(['HOUSE - KITCHEN', 'STREET', 'HOUSE']);
+  });
+
   it('location-major: a location’s scenes shoot together, small locations share a day', () => {
     const days = proposeBoard([sc(1, 'HOUSE', 'DAY', 8), sc(2, 'STREET', 'DAY', 8), sc(3, 'HOUSE', 'DAY', 8)]);
     expect(days).toHaveLength(1);

@@ -6,6 +6,8 @@ import { useToast } from '@/components/ui/Toast';
 import { money, type BudgetItem } from '@/lib/studio';
 import { creditForLines, estimatedTax } from '@/lib/studio/tax';
 import { addFringe } from '@/lib/supabase/budget-fringes';
+import { useLoad } from '@/lib/hooks/useLoad';
+import { ErrorBar } from '../ui';
 import { listTaxProfiles, setProjectCurrency, syncCreditLine, type TaxProfile } from '@/lib/supabase/tax-profiles';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { useStudio } from '../StudioContext';
@@ -32,16 +34,11 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
   const caps = useMyCapabilities(project.id);
   const canWrite = caps.can('budget.write');
   const { toast } = useToast();
-  const [profiles, setProfiles] = useState<TaxProfile[] | null>(null);
+  const profileRead = useLoad('tax-profiles', listTaxProfiles);
+  const profiles = profileRead.data;
   const [busy, setBusy] = useState<string | null>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-
-  useEffect(() => {
-    let live = true;
-    listTaxProfiles().then((p) => { if (live) setProfiles(p); }, () => { if (live) setProfiles([]); });
-    return () => { live = false; };
-  }, []);
 
   const changeCurrency = async (code: string) => {
     if (code === projectCurrency) return;
@@ -91,6 +88,7 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
         </Select>
         <span className={s.hint} style={{ margin: 0 }}>Every total is read in it. A line written in another currency converts at the rate stored on the line.</span>
       </div>
+      {!!profileRead.error && <ErrorBar message="Could not read the tax profiles." onRetry={profileRead.reload} />}
       {profiles && profiles.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {profiles.map((p) => {

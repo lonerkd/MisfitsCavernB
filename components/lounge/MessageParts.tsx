@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import { Smile, MessageSquare, Pin, PinOff, Pencil } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Avatar from '@/components/ui/Avatar';
+import { IconButton } from '@/components/ui/IconButton';
 import type { Message } from '@/components/lounge/types';
 
 export const REACTION_CHOICES = ['👍', '❤️', '🔥', '🎬', '😂', '🎉', '👀', '🙏'];
@@ -103,12 +104,12 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
         </div>
 
         <div style={{ position: 'relative' }}>
-          <button
+          <IconButton
             onClick={() => setPickerOpen(o => !o)}
-            aria-label="Add reaction" className={actionClass}
+            label="Add reaction" className={actionClass}
             style={{ opacity: hovered || pickerOpen ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', fontSize: 12, lineHeight: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Smile size={14} />
-          </button>
+            <Smile size={14} aria-hidden />
+          </IconButton>
           {pickerOpen && (
             <div className="mc-lounge-reactpicker" style={{ position: 'absolute', bottom: '100%', [isMe ? 'right' : 'left']: 0, marginBottom: 6, display: 'flex', gap: 2, padding: 4, background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, boxShadow: '0 10px 30px rgba(var(--scrim-rgb), 0.6)', zIndex: 20 } as React.CSSProperties}>
               {REACTION_CHOICES.map(e => (
@@ -119,21 +120,21 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
         </div>
 
         {onOpenThread && (
-          <button onClick={() => onOpenThread(msg)} aria-label="Reply in thread" className={actionClass}
+          <IconButton onClick={() => onOpenThread(msg)} label="Reply in thread" className={actionClass}
             style={{ opacity: hovered ? 1 : 0, transition: 'opacity 0.15s', width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--line)', background: 'var(--surface)', color: 'var(--fg-muted)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <MessageSquare size={12} />
-          </button>
+            <MessageSquare size={12} aria-hidden />
+          </IconButton>
         )}
         {isMe && onEdit && !editing && !msg.hidden && (
-          <button type="button" onClick={() => { setDraft(msg.text); setEditing(true); }} aria-label="Edit message" title="Edit" className={actionClass} style={actionStyle}>
-            <Pencil size={12} />
-          </button>
+          <IconButton onClick={() => { setDraft(msg.text); setEditing(true); }} label="Edit message" title="Edit" className={actionClass} style={actionStyle}>
+            <Pencil size={12} aria-hidden />
+          </IconButton>
         )}
         {!isMe && !msg.hidden && currentUserId && <ReportButton kind="message" targetId={msg.id} style={actionStyle} />}
         {canPin && onPin && (
-          <button type="button" onClick={() => onPin(msg)} aria-label={msg.pinned ? 'Unpin message' : 'Pin message'} title={msg.pinned ? 'Unpin' : 'Pin'} className={actionClass} style={actionStyle}>
-            {msg.pinned ? <PinOff size={12} /> : <Pin size={12} />}
-          </button>
+          <IconButton onClick={() => onPin(msg)} label={msg.pinned ? 'Unpin message' : 'Pin message'} title={msg.pinned ? 'Unpin' : 'Pin'} className={actionClass} style={actionStyle}>
+            {msg.pinned ? <PinOff size={12} aria-hidden /> : <Pin size={12} aria-hidden />}
+          </IconButton>
         )}
       </div>
 

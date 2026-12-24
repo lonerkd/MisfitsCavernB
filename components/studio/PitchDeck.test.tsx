@@ -2,6 +2,7 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { listScriptCharacters } from '@/lib/supabase/scripts';
 import { ProjectPitchDeck } from './PitchDeck';
 import { UnderTabHeaderContext } from './ToolHeader';
 import type { Project } from '@/lib/os';
@@ -45,5 +46,17 @@ describe('ProjectPitchDeck', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(present);
+  });
+});
+
+describe('ProjectPitchDeck when the characters cannot be read', () => {
+  it('says so, offers Retry and does not tell the writer to fill in the Bible', async () => {
+    vi.mocked(listScriptCharacters).mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    render(<ProjectPitchDeck project={project} concepts={[]} beats={[]} scriptId="s1" />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the characters');
+    expect(screen.queryByText(/Develop the Character Bible/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByText(/Develop the Character Bible/);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
