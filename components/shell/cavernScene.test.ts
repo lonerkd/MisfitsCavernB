@@ -10,7 +10,7 @@ function fakeCtx() {
   const calls: string[] = [];
   const gradient = { addColorStop: () => {} };
   const ctx = new Proxy({} as Record<string, unknown>, {
-    get: (t, k: string) => (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => gradient : k in t ? t[k] : (...a: unknown[]) => { calls.push(k + (typeof a[0] === 'number' && Number.isNaN(a[0]) ? ':NaN' : '')); }),
+    get: (t, k: string) => (k in t ? t[k] : k === 'createRadialGradient' || k === 'createLinearGradient' ? () => gradient : (...a: unknown[]) => { calls.push(k + (typeof a[0] === 'number' && Number.isNaN(a[0]) ? ':NaN' : '')); }),
     set: (t, k: string, v) => { t[k] = v; return true; },
   });
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls };
@@ -26,6 +26,24 @@ describe('drawing the cavern', () => {
     expect(calls.filter((c) => c === 'fill').length).toBeGreaterThan(8);
     expect(calls.filter((c) => c === 'stroke').length).toBeGreaterThan(5);
     expect(calls.some((c) => c.endsWith(':NaN'))).toBe(false);
+  });
+
+  it('cuts the headings in view into the rock, and none that are far off', () => {
+    const texts: string[] = [];
+    const { ctx } = fakeCtx();
+    ctx.fillText = (t: string) => { texts.push(t); };
+    drawScene(ctx, 1280, 720, { ...scene(), carvings: [{ x: 0.2, text: 'Int. cave - night' }, { x: 40, text: 'Ext. far - day' }] });
+    expect(new Set(texts)).toEqual(new Set(['INT. CAVE - NIGHT']));
+  });
+
+  it('gives the canvas only colours it can parse (a var() throws in a browser and stops the frame)', () => {
+    const stops: string[] = [];
+    const { ctx } = fakeCtx();
+    const gradient = { addColorStop: (_: number, c: string) => { stops.push(c); } };
+    ctx.createLinearGradient = ctx.createRadialGradient = () => gradient as unknown as CanvasGradient;
+    drawScene(ctx, 1280, 720, scene());
+    expect(stops.length).toBeGreaterThan(20);
+    expect(stops.filter((c) => c.includes('var('))).toEqual([]);
   });
 
   it('keeps drawing through a whole run, leaping, crouching and paused music', () => {
