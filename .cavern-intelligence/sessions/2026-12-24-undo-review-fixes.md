@@ -7,7 +7,9 @@ The risk bot rated the close-out high (it touched `lib/supabase/progress.ts`) an
 - an extra craft was still removed with no Undo;
 - smaller: a finishing step's Undo could overwrite a file attached meanwhile; two quick meal-plan removals could bring the first back; the away-dates toast promised an Undo that might not exist.
 
-All are fixed. Still open, on purpose: the meal-plan Undo reads then writes, so a plan saved in that instant could be lost; closing it needs a database function (a migration).
+All are fixed. A second review, on this pull request, found that a discard during an upload still let the capture land, that two quick meal-plan removals still raced, and that a storage error read as "already sent": fixed too.
+
+Still open: meal plans written from two devices at once (BACKLOG 3.64).
 
 **How to apply:** turn on auto-merge only after reading the risk bot's comment.
 

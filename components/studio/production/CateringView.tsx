@@ -35,6 +35,18 @@ interface MealPlan {
 const STATUS_LABEL: Record<MealStatus, string> = { planned: 'Planned', ordered: 'Ordered', delivered: 'Delivered' };
 const STATUS_COLOR: Record<MealStatus, string> = { planned: 'var(--fg-dim)', ordered: 'var(--warn)', delivered: 'var(--ok)' };
 
+// One write to the saved plans at a time: each reads what the last one left, so two quick taps cannot undo each other.
+let cateringQueue: Promise<unknown> = Promise.resolve();
+function changeCatering(projectId: string, change: (plans: Record<string, MealPlan>) => Record<string, MealPlan> | null) {
+  const next = cateringQueue.then(async () => {
+    const plans = change({ ...((await readProjectSettings(projectId)).catering ?? {}) } as Record<string, MealPlan>);
+    if (plans) await patchProjectSettings(projectId, { catering: plans } as Partial<ProjectSettings>);
+    return !!plans;
+  });
+  cateringQueue = next.catch(() => undefined);
+  return next;
+}
+
 export function CateringView() {
   const { project, scriptId } = useStudio();
   const { refreshProject } = useProject();
@@ -63,9 +75,8 @@ export function CateringView() {
   }
 
   const save = async (dayKey: string, plan: MealPlan) => {
-    const next = { ...catering, [dayKey]: plan };
     try {
-      await patchProjectSettings(project.id, { catering: next } as Partial<ProjectSettings>);
+      await changeCatering(project.id, (plans) => ({ ...plans, [dayKey]: plan }));
       await refreshProject(project.id);
       toast('Meal plan saved', 'success');
     } catch (e) {
@@ -75,17 +86,19 @@ export function CateringView() {
 
   const remove = async (dayKey: string) => {
     const origin = undoOrigin();
+    let gone: MealPlan | undefined;
     try {
-      // From the saved plans, not the last render's: a second removal before the refresh would bring the first back.
-      const next = { ...((await readProjectSettings(project.id)).catering ?? {}) };
-      const gone = next[dayKey];
-      delete next[dayKey];
-      await patchProjectSettings(project.id, { catering: next } as Partial<ProjectSettings>);
+      const removed = await changeCatering(project.id, (plans) => {
+        gone = plans[dayKey];
+        if (!gone) return null; // a second tap on a plan already removed
+        delete plans[dayKey];
+        return plans;
+      });
+      if (!removed) return;
+      const had = gone!;
       pushUndo('Removed a meal plan', async () => {
-        // Read the plans as they are now, so one planned since is kept.
-        const now = (await readProjectSettings(project.id)).catering ?? {};
-        if (now[dayKey]) throw new UndoRefused('That day has a meal plan again.');
-        await patchProjectSettings(project.id, { catering: { ...now, [dayKey]: gone } } as Partial<ProjectSettings>);
+        const back = await changeCatering(project.id, (plans) => (plans[dayKey] ? null : { ...plans, [dayKey]: had }));
+        if (!back) throw new UndoRefused('That day has a meal plan again.');
         await refreshProject(project.id);
       }, origin);
       await refreshProject(project.id);
