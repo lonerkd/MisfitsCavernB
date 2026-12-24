@@ -39,6 +39,7 @@ import { sceneLabel } from '@/lib/studio/scene-label';
 import { Section, StatStrip } from '../blocks';
 
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
+import { hoursText, INDUSTRY_RULES, mealDueBy, turnaroundCheck } from '@/lib/industry/rules';
 const NearestHelp = dynamic(() => import('./NearestHelp').then((m) => m.NearestHelp), { ssr: false });
 
 type CrewMember = { user_id: string; role: string; username?: string };
@@ -99,6 +100,8 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
   };
   const days = useMemo(() => Array.from(new Set(scenes.map((sc) => sc.shoot_day ?? 1))).sort((a, b) => a - b), [scenes]);
   const sheetFor = (day: number) => sheets.rows.find((x) => x.shoot_day === day);
+  /** The latest earlier day that has a date and a wrap time, which the turnaround rule measures from. */
+  const previousSheet = (day: number) => sheets.rows.filter((x) => x.shoot_day < day && x.shoot_date && x.estimated_wrap).sort((a, b) => b.shoot_day - a.shoot_day)[0];
   // Who's away on a dated day — seen by those who plan the production.
   const { isOwner, userId: me } = useStudio();
   const canShape = useCanShape(project.id, isOwner);
@@ -188,7 +191,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
               {open ? (
                 <DayEditor
                   looksToday={looksFor(day)}
-                  day={day} sheet={sheet} facts={d} crew={crew} state={state} film={film.get(day)}
+                  day={day} sheet={sheet} previous={previousSheet(day)} facts={d} crew={crew} state={state} film={film.get(day)}
                   addresses={d.locations.map((name) => ({ name, address: addressOf.get(locationKey(name)) })).filter((x): x is { name: string; address: string } => !!x.address)}
                   acks={acks.rows.filter((a) => a.call_sheet_id === sheet?.id)}
                   onIssued={(row) => sheets.upsertLocal(row)}
@@ -304,13 +307,15 @@ const STRIP_COLOR: Record<StripKind, string> = {
   'int-day': 'var(--strip-int-day)', 'ext-day': 'var(--strip-ext-day)', 'int-night': 'var(--strip-int-night)', 'ext-night': 'var(--strip-ext-night)',
 };
 
-function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state, acks, addresses, film, onIssued, onSheet, onCall, onPrint, onCsv, onPrintSides, onClose }: {
+function DayEditor({ defaults, day, looksToday, sheet, previous, facts, crew, calls, state, acks, addresses, film, onIssued, onSheet, onCall, onPrint, onCsv, onPrintSides, onClose }: {
   /** The emergency details a brand-new sheet copies (from the latest sheet), given the address it starts with. */
   defaults: (address: string | null | undefined) => CallSheetPatch;
   /** The day as the film graph has it: its light and what in the plan fights it. */
   film: FilmDay | undefined;
   /** Look changes the day touches (Continuity), worded for the sheet. */
   looksToday: string[];
+  /** The nearest earlier shoot day's sheet, for the turnaround rule (Industry rules, BACKLOG 3.79). */
+  previous: CallSheet | undefined;
   day: number; sheet: CallSheet | undefined; facts: ReturnType<typeof dayFacts>; crew: CrewMember[]; calls: CallSheetCall[];
   /** The day's locations that have an address on record (Production › Locations). */
   addresses: { name: string; address: string }[];
@@ -430,6 +435,12 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
   const wrap = hhmm(sheet?.estimated_wrap);
   const late = !!film?.notes.some((n) => n.kind === 'wrap-after-light');
   const lightNotes = film?.notes ?? [];
+  // Industry rules as data: rest since the last wrap, and when the first meal is due.
+  const rest = previous ? turnaroundCheck(
+    { date: previous.shoot_date, call: previous.general_call, wrap: previous.estimated_wrap },
+    { date: sheet?.shoot_date, call: sheet?.general_call, wrap: null },
+  ) : null;
+  const mealBy = mealDueBy(sheet?.general_call);
   const stamp = state.status === 'draft' ? <Stamp onSky role="status">Draft</Stamp>
     : state.status === 'issued' ? <Stamp onSky tone="ok" role="status">Issued v{state.version}</Stamp>
     : <Stamp onSky>Changed</Stamp>;
@@ -466,6 +477,15 @@ function DayEditor({ defaults, day, looksToday, sheet, facts, crew, calls, state
               ? <Link href="/studio?tab=production&view=locations">{lightNoteBrief(n)}</Link> : lightNoteBrief(n)}</p>
             : <p key={n.kind} className={c.limit} title={lightNoteText(n)}>{lightNoteBrief(n)}</p>))}
         </div>
+
+        {(rest || mealBy) && (
+          <div role="group" aria-label={`Day ${day} rules`} className={c.limits}>
+            {rest && (rest.short
+              ? <p className={c.limit} data-testid="turnaround-note">Only {hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap; the turnaround rule is {rest.required} h.</p>
+              : <p className={c.quiet} data-testid="turnaround-note">{hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap (rule: {rest.required} h).</p>)}
+            {mealBy && <p className={c.quiet} data-testid="meal-note">First meal due by {mealBy}, {INDUSTRY_RULES.mealAfterHours} h after call.</p>}
+          </div>
+        )}
 
         <IssueBar sheet={sheet} state={state} crew={crew} acks={acks} onIssued={onIssued} />
 
