@@ -102,6 +102,8 @@ export function parseFdx(xml: string): string {
   const generatedNumbers = /<!--cavern:autonumbered-->/.test(xml);
   // The title page is not body text: its keys go to the top of the script (above), the paragraphs never into the body.
   xml = xml.replace(/<TitlePage\b[\s\S]*?<\/TitlePage>/g, '');
+  // Nor are the running header and footer: they are paragraphs too, and would arrive as lines ("Draft 3", a lone ".").
+  xml = xml.replace(/<HeaderAndFooter\b[^>]*?(?:\/>|>[\s\S]*?<\/HeaderAndFooter>)/g, '');
   const lifted = liftNested(xml);
   xml = lifted.xml;
   // Held until the element (or the whole speech) they belong to has ended, so none lands between a cue and its lines.
