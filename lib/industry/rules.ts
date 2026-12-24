@@ -1,7 +1,7 @@
 /**
  * Industry rules as data (BACKLOG 3.79 (d)). The numbers a production tool checks against live here once, with where they come from,
  * so a union deal or a studio can change them in one place and no tool carries its own copy. These are the common defaults of the
- * major guild agreements; a production on different terms overrides them (a later slice stores the overrides per project).
+ * major guild agreements; a production on different terms overrides them per project (stored in projects.settings.industry_rules).
  */
 export const INDUSTRY_RULES = {
   /** Rest between wrap and the next day's call, in hours (SAG-AFTRA and most crew agreements: 10; 12 for some). */
@@ -18,6 +18,18 @@ export const INDUSTRY_RULES = {
    */
   mealPenaltyAmount: 25,
 } as const;
+
+/** The numeric industry rules with widened (non-literal) types, so project overrides can hold any number. */
+export type IndustryRules = { [K in keyof typeof INDUSTRY_RULES]: number };
+
+/** Fields a project may override from the guild-agreement defaults. */
+export type PartialIndustryRules = Partial<IndustryRules>;
+
+/** Merge project-level overrides with the guild defaults; pass null/undefined to get the unmodified defaults. */
+export function effectiveRules(overrides?: PartialIndustryRules | null): IndustryRules {
+  if (!overrides) return INDUSTRY_RULES;
+  return { ...INDUSTRY_RULES, ...overrides };
+}
 
 /** Day-out-of-days codes and what each says, as printed on a DOOD report. */
 export const DOOD_CODES: Record<string, string> = {

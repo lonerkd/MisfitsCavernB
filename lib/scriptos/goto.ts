@@ -1,5 +1,5 @@
 // What the editor's Go to box (Ctrl/⌘ + G) can jump to: a scene number, a page
-// ("p12"), or a character's name — their next scene, and the next one after
+// ("p12"), a percentage of the script ("50%"), or a character's name — their next scene, and the next one after
 // that, wrapping at the end. Pure, so the target and the wording the box shows
 // are testable without a browser.
 
@@ -56,6 +56,7 @@ export function lineOffset(content: string, lineIndex: number): number {
 }
 
 const PAGE = /^(?:p|pg|page)\.?\s*(\d+)$/i;
+const PERCENT = /^(\d{1,3})\s*%$/;
 
 /** What Enter in Go to does for this input. */
 export function resolveGoTo(input: string, ctx: GoToContext): GoToResolution {
@@ -76,6 +77,19 @@ export function resolveGoTo(input: string, ctx: GoToContext): GoToResolution {
     const where = row.scene > 0 ? `Scene ${row.scene}` : 'before the first scene';
     const heading = row.scene > 0 ? ctx.headings[row.scene - 1] : '';
     return { target: { kind: 'page', page }, label: heading ? `${where} · ${heading}` : where };
+  }
+
+  // "50%": the page that far through the script (0% is the first page, 100% the last).
+  const asPercent = PERCENT.exec(text);
+  if (asPercent) {
+    const percent = Number(asPercent[1]);
+    if (percent > 100) return { problem: `No ${percent}% · 0% - 100%` };
+    if (!ctx.pages.length) return { problem: 'No pages to go through yet' };
+    const last = ctx.pages.length - 1;
+    const row = ctx.pages[Math.min(last, Math.round((percent / 100) * last))];
+    const heading = row.scene > 0 ? ctx.headings[row.scene - 1] : '';
+    const where = `${percent}% · page ${row.page}`;
+    return { target: { kind: 'page', page: row.page }, label: heading ? `${where} · ${heading}` : where };
   }
 
   // Anything else is a character: exact name first, then a unique start of one.

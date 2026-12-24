@@ -56,4 +56,28 @@ test.describe('Caret after the editor reshapes the text (local Supabase)', () =>
       }
     } finally { await ctx.close(); await browser.close(); }
   });
+
+  test('a hyphenated place is suggested whole', async ({ page }) => {
+    test.setTimeout(120_000);
+    const content = 'INT. DRIVE-IN - NIGHT\n\nMAYA\nPark here.\n';
+    const id = (await admin.from('scripts').insert({ title: 'Drive-in', content, project_id: projectId, created_by: userId, last_edited_by: userId }).select('id').single()).data!.id;
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await signInAs(page, { email, password: PASSWORD });
+    await page.goto('/studio');
+    await chooseProject(page, projectId);
+    await page.goto(`/editor?view=write&script=${id}`);
+    const script = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(script).toHaveValue(content, { timeout: 30_000 });
+
+    await script.evaluate((el) => { const t = el as HTMLTextAreaElement; t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
+    await page.keyboard.type('\nEXT. DRI');
+    await expect(page.getByRole('option')).toHaveText(['DRIVE-IN']);
+    await page.keyboard.press('Enter');
+    await expect(script).toHaveValue(`${content}\nEXT. DRIVE-IN`);
+    // The same after a combined prefix.
+    await page.keyboard.type('\n\nINT./EXT. DRI');
+    await expect(page.getByRole('option')).toHaveText(['DRIVE-IN']);
+    await page.keyboard.press('Enter');
+    await expect(script).toHaveValue(`${content}\nEXT. DRIVE-IN\n\nINT./EXT. DRIVE-IN`);
+  });
 });

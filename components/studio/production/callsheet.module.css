@@ -20,6 +20,10 @@
 .ghost { border: 1.5px solid var(--paper-rule); background: transparent; color: var(--on-paper); }
 .solid { border: 1.5px solid var(--on-paper); background: var(--on-paper); color: var(--paper); }
 .solid:disabled { opacity: 0.4; cursor: not-allowed; }
+/* <Button> on the paper: the primitive's colours are for dark surfaces, so the sheet's win here, hover included. */
+.rulesActions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.rulesActions.rulesActions button.ghost { border: 1.5px solid var(--paper-rule); background: transparent; color: var(--on-paper); }
+.rulesActions.rulesActions button.solid { border: 1.5px solid var(--on-paper); background: var(--on-paper); color: var(--paper); }
 
 .field { display: block; margin-top: 12px; }
 .field > span { display: block; font-size: var(--text-2xs); font-weight: 700; letter-spacing: var(--caps-track); text-transform: uppercase; color: var(--paper-faint); }

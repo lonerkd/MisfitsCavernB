@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountFor, CHART_OF_ACCOUNTS, groupByAccount, type AccountedLine } from './accounts';
+import { accountFor, CHART_OF_ACCOUNTS, groupByAccount, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from './accounts';
 
 const line = (id: string, category: string, description: string | null, planned: number, paid = 0): AccountedLine => ({ id, category, description, planned, committed: 0, paid, left: planned - paid });
 
@@ -35,5 +35,45 @@ describe('chart of accounts', () => {
   });
   it('is empty for an empty budget', () => {
     expect(groupByAccount([])).toMatchObject({ accounts: [], unmapped: [], warnings: [] });
+  });
+});
+
+describe('per-project overrides', () => {
+  const lines = [line('1', 'Director fee', 'Direction', 500), line('2', 'Gaffer', 'Lighting', 9), line('3', 'Lead cast', 'Cast', 40)];
+  it('with no override (or an empty one) the result is exactly the default', () => {
+    const base = groupByAccount(lines);
+    expect(groupByAccount(lines, {})).toEqual(base);
+    expect(groupByAccount(lines, undefined)).toEqual(base);
+    expect(base.overridden).toEqual([]);
+  });
+  it('an override wins over the default, and files an unknown line', () => {
+    const r = groupByAccount(lines, { '1': 1400, '2': 2100 });
+    expect(r.accounts.map((g) => [g.account.number, g.lines.map((l) => l.id)])).toEqual([[1400, ['1', '3']], [2100, ['2']]]);
+    expect(r.unmapped).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    expect(r.overridden).toEqual(['1', '2']);
+  });
+  it('an override naming an account that is not on the chart is ignored, so the default stands', () => {
+    const r = groupByAccount(lines, { '1': 9999, '2': 9999 });
+    expect(r.accounts.map((g) => g.account.number)).toEqual([1300, 1400]);
+    expect(r.unmapped.map((l) => l.id)).toEqual(['2']);
+    expect(r.overridden).toEqual([]);
+  });
+  it('a line without an override is still warned about', () => {
+    expect(groupByAccount(lines, { '1': 1400 }).warnings).toHaveLength(1);
+  });
+  it('reset: dropping the entry restores the default', () => {
+    expect(groupByAccount(lines, withoutOverride({ '1': 1400 }, '1'))).toEqual(groupByAccount(lines));
+  });
+  it('reads stored overrides defensively and sets them without touching the rest', () => {
+    expect(parseOverrides({ a: 1300, b: 'x', c: 4242, d: null })).toEqual({ a: 1300 });
+    expect(parseOverrides(null)).toEqual({});
+    expect(parseOverrides([1300])).toEqual({});
+    expect(withOverride({ a: 1300 }, 'b', 2100)).toEqual({ a: 1300, b: 2100 });
+    expect(withoutOverride({ a: 1300, b: 2100 }, 'a')).toEqual({ b: 2100 });
+    expect(withOverride({}, 'a', 4242)).toEqual({});
+  });
+  it('keeps overrides only for lines that still exist', () => {
+    expect(pruneOverrides({ a: 1300, gone: 2100 }, ['a'])).toEqual({ a: 1300 });
   });
 });
