@@ -34,8 +34,9 @@ lines as (
   union all
   select 'index ' || indexdef from pg_indexes where schemaname = 'public'
   union all
-  select 'rls ' || relname || ' enabled=' || relrowsecurity || ' forced=' || relforcerowsecurity
-  from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'
+  select 'rls ' || case when relnamespace = 'public'::regnamespace then '' else 'storage.' end || relname
+         || ' enabled=' || relrowsecurity || ' forced=' || relforcerowsecurity
+  from pg_class where (relnamespace = 'public'::regnamespace and relkind = 'r') or oid = 'storage.objects'::regclass
   union all
   select 'policy ' || schemaname || '.' || tablename || ' "' || policyname || '" ' || permissive || ' ' || cmd
          || ' to ' || array_to_string(array(select r from unnest(roles) r order by r collate "C"), ',')

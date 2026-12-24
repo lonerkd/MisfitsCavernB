@@ -4036,6 +4036,7 @@ rls shoot_days enabled=true forced=false
 rls shots enabled=true forced=false
 rls signing_requests enabled=true forced=false
 rls spotify_connections enabled=true forced=false
+rls storage.objects enabled=true forced=false
 rls story_interviews enabled=true forced=false
 rls support_case_messages enabled=true forced=false
 rls support_cases enabled=true forced=false
