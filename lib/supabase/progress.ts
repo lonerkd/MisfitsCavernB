@@ -303,6 +303,20 @@ export async function setProjectLogo(projectId: string, logoUrl: string): Promis
   return data[0].logo_url;
 }
 
+/** The project's settings as they are now: what an Undo reads before writing one key back. */
+export async function readProjectSettings(projectId: string): Promise<ProjectSettings> {
+  const { data, error } = await supabase.from('projects').select('settings').eq('id', projectId).single();
+  if (error) throw new Error(error.message || 'Could not read the project settings');
+  return (data.settings ?? {}) as unknown as ProjectSettings;
+}
+
+/** A finishing step's file as it is now. */
+export async function readStepFile(itemId: string): Promise<{ asset_url: string | null; asset_media_id: string | null }> {
+  const { data, error } = await supabase.from('post_items').select('asset_url, asset_media_id').eq('id', itemId).single();
+  if (error) throw new Error(error.message || 'Could not read that step');
+  return data;
+}
+
 /** Owner only (RLS): merges `patch` into the project's settings. */
 export async function patchProjectSettings(projectId: string, patch: Partial<ProjectSettings>): Promise<ProjectSettings> {
   const { data, error } = await supabase.rpc('patch_project_settings', {

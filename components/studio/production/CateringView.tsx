@@ -9,9 +9,10 @@ import { useToast } from '@/components/ui/Toast';
 import { useCallSheetCalls, useCallSheets, useShootDays } from '@/lib/studio';
 import { mealSuggestion } from '@/lib/studio/meal-plan';
 import { useStudio } from '../StudioContext';
-import { patchProjectSettings } from '@/lib/supabase/progress';
+import { patchProjectSettings, readProjectSettings } from '@/lib/supabase/progress';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
@@ -72,11 +73,20 @@ export function CateringView() {
 
   const remove = async (dayKey: string) => {
     const next = { ...catering };
+    const gone = next[dayKey];
     delete next[dayKey];
+    const origin = undoOrigin();
     try {
       await patchProjectSettings(project.id, { catering: next } as Partial<ProjectSettings>);
+      pushUndo('Removed a meal plan', async () => {
+        // Read the plans as they are now, so one planned since is kept.
+        const now = (await readProjectSettings(project.id)).catering ?? {};
+        if (now[dayKey]) throw new UndoRefused('That day has a meal plan again.');
+        await patchProjectSettings(project.id, { catering: { ...now, [dayKey]: gone } } as Partial<ProjectSettings>);
+        await refreshProject(project.id);
+      }, origin);
       await refreshProject(project.id);
-      toast('Meal plan removed', 'success');
+      toast('Meal plan removed. Ctrl/⌘ Z brings it back.', 'success');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not remove', 'error');
     }

@@ -68,6 +68,20 @@ Rules:
 
 ---
 
+**Undo (BACKLOG 3.60, closed 2026-12-24).** A control that takes away something a person made offers Ctrl/⌘ Z: `undoableDelete`
+(`lib/os/undo-rows.ts`) for rows, `pushUndo` with `undoOrigin()` taken before the first await for anything else, and an inverse that
+refuses rather than overwrites. Left out on purpose, each because it cannot honestly be taken back:
+
+- an issued call sheet (it was sent); deleting an account;
+- a resolved post note and paperwork with a signing request (their insert policies refuse a re-insert);
+- withdrawing a tape or credit request (the other side was told);
+- admin removes that change what everyone sees (brief questions and options, hub posts, catalogues, the error log) and deleting a
+  Lounge channel (its messages are other people's);
+- discarding an unsent phone capture (it exists only on the device): it asks first instead;
+- editing a value rather than deleting a thing (a shot's tag, a paper edit's order, a custom field's definition), dismissing a
+  notification, and removing this device's offline copy.
+
+
 ## 4. Preferences & caching
 
 - **Account-level** prefs (notification toggles, leak-check, etc.) →

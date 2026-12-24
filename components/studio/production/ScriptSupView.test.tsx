@@ -4,10 +4,10 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ save: vi.fn() }));
+const h = vi.hoisted(() => ({ save: vi.fn(), targets: { scenes: [] as unknown[], scenesLoading: false } }));
 vi.mock('./useSettingsList', () => ({ useSettingsList: () => ({ items: [], shown: [], save: h.save, remove: vi.fn(), canWrite: true, readOnlyReason: null }) }));
 vi.mock('./ReadOnlyNote', () => ({ ReadOnlyNote: () => null }));
-vi.mock('./RecordLinks', () => ({ SceneLinkField: () => null, useRecordTargets: () => ({ scenes: [], sceneById: new Map() }) }));
+vi.mock('./RecordLinks', () => ({ SceneLinkField: () => null, useRecordTargets: () => ({ scenes: h.targets.scenes, scenesLoading: h.targets.scenesLoading, sceneById: new Map() }) }));
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ shots: { rows: [] }, media: { rows: [] } }) }));
 vi.mock('@/lib/studio', () => ({ fetchScriptForReading: vi.fn(), useSignedUrls: () => ({}) }));
 vi.mock('@/lib/studio/reading-context', () => ({ loadReadingContext: vi.fn() }));
@@ -23,7 +23,7 @@ function pendingSave() {
   return (ok: boolean) => act(async () => finish(ok));
 }
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); h.targets.scenes = []; h.targets.scenesLoading = false; });
 
 describe('ScriptSupView, logging a take', () => {
   it('keeps the next take typed while the last is still saving', async () => {
@@ -44,5 +44,28 @@ describe('ScriptSupView, logging a take', () => {
     log();
     await finish(false);
     expect(take().value).toBe('T1');
+  });
+});
+
+describe('ScriptSupView, the lined script panel', () => {
+  const scene = { id: 's1', script_id: null, heading: 'INT. KITCHEN - NIGHT', title: null, scene_number: 1, ordinal: 1 };
+
+  it('says the scenes are loading, not that there are none', () => {
+    h.targets.scenesLoading = true;
+    render(<ScriptSupView />);
+    expect(screen.getByText(/Reading the project.s scenes/)).toBeTruthy();
+    expect(screen.queryByText(/Add a scene to the project/)).toBeNull();
+  });
+
+  it('asks for a scene only when the project has none', () => {
+    render(<ScriptSupView />);
+    expect(screen.getByText(/Add a scene to the project/)).toBeTruthy();
+  });
+
+  it('shows the first scene, as its own list does, when no take exists yet', () => {
+    h.targets.scenes = [scene];
+    render(<ScriptSupView />);
+    expect(screen.queryByText(/Add a scene to the project/)).toBeNull();
+    expect((screen.getByLabelText('Scene to line') as HTMLSelectElement).value).toBe('s1');
   });
 });

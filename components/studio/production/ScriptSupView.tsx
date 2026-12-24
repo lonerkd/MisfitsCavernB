@@ -84,9 +84,9 @@ export function ScriptSupView() {
   };
   const toggleCircle = async (id: string) => { await save(circleTake(takes, id) as unknown as typeof items); };
 
-  // The lined script is of one scene: the one picked, else the first scene that has takes.
+  // The lined script is of one scene: the one picked, else the first scene that has takes, else the first scene (its list shows it).
   const scenesWithTakes = useMemo(() => t.scenes.filter((sc) => takes.some((k) => k.scene_ids?.includes(sc.id))), [t.scenes, takes]);
-  const linedScene = t.scenes.find((sc) => sc.id === lined) ?? scenesWithTakes[0] ?? null;
+  const linedScene = t.scenes.find((sc) => sc.id === lined) ?? scenesWithTakes[0] ?? t.scenes[0] ?? null;
   const { lines, error } = useSceneLines(linedScene);
   const sceneTakes = linedScene ? takes.filter((k) => k.scene_ids?.includes(linedScene.id)) : [];
   const cover = lines ? coverage(lines.length, sceneTakes) : null;
@@ -201,7 +201,7 @@ export function ScriptSupView() {
             </Select>
           )}
         </div>
-        {!linedScene ? <p className={s.hint}>Add a scene to the project, then log takes with their lines, to see them lined.</p>
+        {!linedScene ? <p className={s.hint}>{t.scenesLoading ? 'Reading the project’s scenes…' : 'Add a scene to the project, then log takes with their lines, to see them lined.'}</p>
           : error ? <p className={s.hint} role="alert">Could not read this scene’s script.</p>
           : !lines ? <p className={s.hint}>Reading the scene…</p>
           : lines.length === 0 ? <p className={s.hint}>This scene has no lines in its script yet.</p>

@@ -5,6 +5,9 @@ import { studio, useShootDays } from '@/lib/studio';
 import { dayClock, dayStatus, plannedWrapAt } from '@/lib/studio/onset';
 import { localDate, onSetLine, shootDayToday } from './onset';
 
+/** Said when the day changes under the island (a stamp from it, or stepping out), so every reader looks again at once. */
+export const ON_SET_EVENT = 'mc:onset-changed';
+
 const key = (dayId: string) => `mc-onset-away:${dayId}`;
 
 function wasAway(dayId: string): boolean {
@@ -12,7 +15,13 @@ function wasAway(dayId: string): boolean {
 }
 
 /** `line`: where the day is (phase, time on set, to wrap or over), once the crew call is stamped; `short` is for the phone. */
-export interface OnSet { label: string; line: { short: string; full: string } | null; away: () => void }
+export interface OnSet {
+  label: string;
+  line: { short: string; full: string } | null;
+  away: () => void;
+  /** The day's sheet and whether it can still be wrapped (crew called, not wrapped): what the island's Wrap stamps. */
+  wrap?: { projectId: string; sheetId: string } | null;
+}
 
 /** Set on a shoot day, until the person steps out of it (per device, for that day). */
 export function useOnSet(): OnSet | null {
@@ -43,18 +52,29 @@ export function useOnSet(): OnSet | null {
     };
     reload();
     const t = window.setInterval(reload, 30_000);
-    return () => { cancelled = true; window.clearInterval(t); };
+    window.addEventListener(ON_SET_EVENT, reload);
+    return () => { cancelled = true; window.clearInterval(t); window.removeEventListener(ON_SET_EVENT, reload); };
   }, [projectId, dayNumber]);
+  // Stepping out in one place (the island's Leave) reaches the others that hold this hook.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const again = () => setTick((n) => n + 1);
+    window.addEventListener(ON_SET_EVENT, again);
+    return () => window.removeEventListener(ON_SET_EVENT, again);
+  }, []);
   if (!day || !onToday) return null;
   // Nothing to say until the crew call is stamped (a wrap stamped with no call is not a day to report on).
   const clock = clockData?.sheet ? dayClock(clockData.rows) : null;
   const line = clockData?.sheet && clock?.call ? onSetLine(dayStatus(clock, now, plannedWrapAt(clockData.sheet.shoot_date, clockData.sheet.estimated_wrap, clock.call))) : null;
+  const wrap = line && !clock?.wrap && projectId && clockData?.sheet ? { projectId, sheetId: clockData.sheet.id } : null;
   return {
     label: `On set · Day ${day.day_number}`,
     line,
+    wrap,
     away: () => {
       setSteppedOut(day.id);
       try { localStorage.setItem(key(day.id), '1'); } catch { /* kept for this visit only */ }
+      window.dispatchEvent(new Event(ON_SET_EVENT));
     },
   };
 }
