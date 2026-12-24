@@ -8,7 +8,7 @@ import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { useConfirm } from '@/components/ui/Confirm';
 import { listCandidates, addCandidate, updateCandidate, deleteCandidate, restoreCandidate, listCandidatePhotos, listLibraryImages, attachCandidatePhoto, detachCandidatePhoto, listCandidateTapes, listLibraryTapes, attachCandidateTape, detachCandidateTape, CANDIDATE_STATUSES, type CandidatePhoto, type CandidateTape, type CastingCandidate, type CandidateStatus } from '@/lib/supabase/casting';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
-import { captureRows, restoreRows } from '@/lib/os/undo-rows';
+import { captureRows, restoreRows, undoableDelete } from '@/lib/os/undo-rows';
 import { ErrorBar } from './ui';
 import { CandidateCompare } from './CandidateCompare';
 import { TapePlayer } from './TapePlayer';
@@ -20,6 +20,9 @@ const label = (s: CandidateStatus) => (s === 'shortlisted' ? 'Shortlisted' : s =
 const field = { background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 } as const;
 
 /** The shortlist for one role, side by side: who, their reel, a note and where they stand. Crew read; deciders write. */
+// A candidate's photo or tape is one link row with no id of its own.
+const linkOf = (table: string, candidateId: string, mediaId: string) => [{ table, column: 'candidate_id', value: candidateId, and: { media_id: mediaId }, orderBy: 'media_id' }];
+
 export function CandidateShortlist({ projectId, character, characterId, userId, canEdit, crew, onCast, onChanged }: {
   projectId: string; character: string; characterId?: string | null; userId: string | null; canEdit: boolean;
   crew: Array<{ user_id: string; profiles?: { username?: string | null } | null }>;
@@ -76,7 +79,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not add the tape', 'error'); }
   };
   const detachTape = async (c: CastingCandidate, mediaId: string) => {
-    try { await detachCandidateTape(c.id, mediaId); setTapes((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
+    try { await undoableDelete({ label: `Removed a tape from ${c.name}`, sources: linkOf('casting_candidate_tapes', c.id, mediaId), remove: () => detachCandidateTape(c.id, mediaId), after: async () => { await loadTapes(); onChanged?.(); } }); setTapes((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the tape', 'error'); }
   };
   const attach = async (c: CastingCandidate, mediaId: string) => {
@@ -85,7 +88,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     catch (e) { toast(e instanceof Error ? e.message : 'Could not add the photo', 'error'); }
   };
   const detach = async (c: CastingCandidate, mediaId: string) => {
-    try { await detachCandidatePhoto(c.id, mediaId); setPhotos((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
+    try { await undoableDelete({ label: `Removed a photo from ${c.name}`, sources: linkOf('casting_candidate_photos', c.id, mediaId), remove: () => detachCandidatePhoto(c.id, mediaId), after: async () => { await loadPhotos(); onChanged?.(); } }); setPhotos((p) => ({ ...p, [c.id]: (p[c.id] ?? []).filter((x) => x.media_id !== mediaId) })); onChanged?.(); }
     catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the photo', 'error'); }
   };
 
