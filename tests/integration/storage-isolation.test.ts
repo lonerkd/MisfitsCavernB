@@ -126,19 +126,18 @@ describe('storage, for people outside the project', () => {
     }
   });
 
-  it('gives a visitor or an outsider none of the others, by download, signing, info or copy', async () => {
+  it('gives a visitor or an outsider none of the others, by download, signing or info', async () => {
     for (const [who, client] of visitors()) {
       for (const [name, path] of Object.entries(closed)) {
         expect(await reads(client, 'project-media', path), `${who} ${name}`).toEqual(NONE);
-        expect((await client.storage.from('project-media').copy(path, `${path}.copy`)).error, `${who} copies ${name}`).not.toBeNull();
       }
       expect(await reads(client, 'project-papers', paper), `${who} paper`).toEqual(NONE);
       // The sound library is public by design (below): a whole address reads, but nobody else can sign or list it.
       const sound = await reads(client, 'sfx_library', clip);
       expect([sound.sign, sound.signMany], `${who} clip`).toEqual([false, false]);
       for (const bucket of ['project-papers', 'sfx_library']) {
-        const folder = bucket === 'sfx_library' ? clip.split('/')[0] : paper.split('/')[0];
-        const inFolder = bucket === 'sfx_library' ? folder : paper.slice(0, paper.lastIndexOf('/'));
+        const file = bucket === 'sfx_library' ? clip : paper;
+        const inFolder = file.slice(0, file.lastIndexOf('/'));
         expect((await client.storage.from(bucket).list(inFolder)).data ?? [], `${who} lists ${bucket}`).toEqual([]);
         expect((await client.storage.from(bucket).list('')).data ?? [], `${who} lists ${bucket} root`).toEqual([]);
       }
@@ -146,6 +145,20 @@ describe('storage, for people outside the project', () => {
     // Public by design: a sound clip opens for anyone who has its whole address.
     const url = anonClient().storage.from('sfx_library').getPublicUrl(clip).data.publicUrl;
     expect((await fetch(url)).status).toBe(200);
+  });
+
+  it('lets an outsider copy none of them into their own project', async () => {
+    // Only someone with a folder of their own can copy, so the outsider gets one; copying an open file works.
+    const riley = cast.riley.client;
+    const own = ok(await riley.from('projects').insert({ title: 'Riley', creator_id: cast.riley.id }).select('id').single()).id;
+    const copy = async (from: string) => {
+      const to = `${own}/${randomUUID()}/copy.png`;
+      const r = await riley.storage.from('project-media').copy(from, to);
+      if (!r.error) stored.push(['project-media', to]);
+      return !r.error;
+    };
+    expect(await copy(open.published), 'the control').toBe(true);
+    for (const [name, path] of Object.entries(closed)) expect(await copy(path), name).toBe(false);
   });
 
   it('lets a visitor or an outsider write, replace and delete nothing', async () => {
