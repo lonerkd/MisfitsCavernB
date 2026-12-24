@@ -30,3 +30,11 @@ describe('IconButton', () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d/);
   });
 });
+
+describe('Button icon sizes', () => {
+  it('only a text button sizes its glyph: an icon-only one keeps what its caller gave', () => {
+    const css = readFileSync('components/ui/primitives.module.css', 'utf8');
+    const rule = css.split('\n').find((l) => l.includes('width: var(--icon-xs)'))!;
+    expect(rule).toMatch(/^\.btnSm svg, \.btnMd svg, \.btnLg svg \{/);
+  });
+});
