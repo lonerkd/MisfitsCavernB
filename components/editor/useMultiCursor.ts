@@ -10,12 +10,13 @@
 //   Escape, or a click     back to one caret
 //
 // The box's own caret stays on the last range, so the screen reader and the browser follow it; the rest are drawn by
-// `MultiCaretLayer`. A change that did not come from here (a co-writer's words, an undo) drops the extra carets: their
-// offsets would point at the wrong letters.
+// `MultiCaretLayer`. A change that did not come from here (a co-writer's words arriving) carries every caret through it
+// (`mapThroughChange`: before stays, after moves by the change's size, inside lands at the end of the replacement, carets
+// that meet merge). An undo or any chord this does not handle drops the extra carets first (`onKeyDown`).
 
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import type React from 'react';
-import { addCaretVertical, applyKey, blockSelect, insertAt, normalize, selectNext, type Range } from '@/lib/scriptos/multicursor';
+import { addCaretVertical, applyKey, blockSelect, insertAt, mapThroughChange, normalize, selectNext, type Range } from '@/lib/scriptos/multicursor';
 
 interface Opts {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -50,8 +51,12 @@ const own = (ta: HTMLTextAreaElement): Range =>
 
 export function useMultiCursor({ textareaRef, content, setContent, afterEdit }: Opts): MultiCursor {
   const [state, setState] = useState<{ ranges: Range[]; text: string }>({ ranges: [], text: '' });
-  // Only valid for the text they were made on.
-  const ranges = useMemo(() => (state.ranges.length > 1 && state.text === content ? state.ranges : []), [state, content]);
+  // The text changed under them (a co-writer): carry the ranges through that change, and keep the result as the new state
+  // (set while rendering, the pattern for state that follows a prop) so the next change is measured from this text.
+  const stale = state.ranges.length > 1 && state.text !== content;
+  const carried = useMemo(() => (stale ? mapThroughChange(state.text, content, state.ranges) : null), [stale, state, content]);
+  if (carried) setState({ ranges: carried.length > 1 ? carried : [], text: content });
+  const ranges = useMemo(() => (carried ? (carried.length > 1 ? carried : []) : state.ranges.length > 1 ? state.ranges : []), [carried, state]);
   const active = ranges.length > 1;
   const pending = useRef<{ kind: 'add' | 'block'; before: Range[] } | null>(null);
 
