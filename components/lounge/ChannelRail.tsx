@@ -225,7 +225,7 @@ export function ChannelRail({ l }: { l: Lounge }) {
         </Section>
       </div>
 
-      <div style={{ marginTop: 'auto', padding: 20, borderTop: '1px solid rgba(var(--ink-rgb), 0.04)', flexShrink: 0 }}>
+      <div className="mc-lounge-me" style={{ marginTop: 'auto', padding: 20, borderTop: '1px solid rgba(var(--ink-rgb), 0.04)', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Avatar src={myProfile?.avatar_url} name={myProfile?.username || currentUser?.email} size={28} radius={6} />
           <div style={{ flex: 1, minWidth: 0 }}>
