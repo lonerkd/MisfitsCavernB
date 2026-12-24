@@ -130,9 +130,11 @@ test.describe('World: where a place appears and the checks across places (local 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     await page.setViewportSize({ width: 1400, height: 1000 });
 
-    // A dismissal is kept on this device.
+    // A dismissal is the person's, on every device: it is in the account, and outlives this device's storage.
     await spelling.getByRole('button', { name: /^It is on purpose:/ }).click();
     await expect(page.getByText(/Dismissed · 1/)).toBeVisible();
+    await expect.poll(async () => (await admin.from('brain_decisions').select('need_id').eq('project_id', project.id)).data?.map((d) => d.need_id.split(':')[0])).toEqual(['world']);
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.includes('world:')) localStorage.removeItem(k); });
     await page.reload();
     await expect(page.getByText(/Dismissed · 1/)).toBeVisible({ timeout: 40_000 });
 
