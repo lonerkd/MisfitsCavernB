@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { budgetSpreadsheetXml, budgetSpreadsheetName, safeText } from './budget-sheet';
 import { moneySummary } from './money';
+import { CHART_OF_ACCOUNTS, accountFor } from '@/lib/industry/accounts';
 
 const lines = [
   { id: 'a', category: 'Director', description: 'Prep & shoot', amount: 5000, above_the_line: true },
@@ -77,6 +78,56 @@ describe('budget spreadsheet', () => {
   it('names the file from the project', () => {
     expect(budgetSpreadsheetName('My Film: Part 2!')).toBe('budget-my-film-part-2.xml');
     expect(budgetSpreadsheetName('???')).toBe('budget-project.xml');
+  });
+});
+
+describe('budget spreadsheet in chart mode (account info provided)', () => {
+  const directionAccount = CHART_OF_ACCOUNTS.find((a) => a.number === 1300)!;
+  const crewAccount = CHART_OF_ACCOUNTS.find((a) => a.number === 2100)!;
+
+  function buildChart() {
+    return budgetSpreadsheetXml({
+      project: 'P', totals: { planned: 2000, committed: 0, paid: 0, left: 2000 }, labourPaid: 0, unassigned: { committed: 0, paid: 0 }, generated: 'd',
+      lines: [
+        { category: 'Director', description: 'Prep', planned: 1000, committed: 0, paid: 0, left: 1000, account: directionAccount },
+        { category: 'Gaffer', planned: 800, committed: 0, paid: 0, left: 800, account: crewAccount },
+        { category: 'Unknown', planned: 200, committed: 0, paid: 0, left: 200, account: null },
+      ],
+    });
+  }
+
+  it('uses real account numbers as the Account column value', () => {
+    const rows = cells(buildChart());
+    const lineWithAccount = rows.find((r) => r[1] === 'Director');
+    expect(lineWithAccount?.[0]).toBe('1300');
+    const lineWithCrew = rows.find((r) => r[1] === 'Gaffer');
+    expect(lineWithCrew?.[0]).toBe('2100');
+  });
+
+  it('groups unmapped lines under "no account" with a blank account column', () => {
+    const rows = cells(buildChart());
+    const noAccountLine = rows.find((r) => r[1] === 'Unknown');
+    expect(noAccountLine).toBeDefined();
+    expect(noAccountLine?.[0]).toBe('');
+    expect(rows.some((r) => r[1] === 'Total (no account)')).toBe(true);
+  });
+
+  it('shows subtotals named by account number and name', () => {
+    const rows = cells(buildChart());
+    expect(rows.some((r) => r[1] === 'Total 1300 Direction')).toBe(true);
+    expect(rows.some((r) => r[1] === 'Total 2100 Crew')).toBe(true);
+  });
+
+  it('grand total is correct in chart mode', () => {
+    const rows = cells(buildChart());
+    const grand = rows.find((r) => r[1] === 'GRAND TOTAL')!;
+    expect(Number(grand[3])).toBe(2000);
+  });
+
+  it('accountFor wires Director to account 1300', () => {
+    const a = accountFor({ category: 'Director' });
+    expect(a?.number).toBe(1300);
+    expect(a?.name).toBe('Direction');
   });
 });
 
