@@ -1,0 +1,7 @@
+/* The message box keeps its quiet skin on the shared Textarea; these outrank the primitive's single-class rules.
+   Hover and focus are left to the primitive, so the box shows the suite's focus ring. */
+.box { flex: 1; min-width: 0; display: flex; }
+.box textarea { min-height: 0; resize: none; padding: 12px 16px; background: rgba(var(--ink-rgb), 0.03); border-radius: var(--radius-sm); font-family: var(--serif); font-size: 14px; }
+.box textarea:not(:hover):not(:focus) { border-color: rgba(var(--ink-rgb), 0.08); }
+/* A phone held sideways: one slim row. */
+.box.slim textarea { padding: 6px 12px; line-height: 1.625; }

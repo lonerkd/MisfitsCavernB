@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { AudioLines, Disc, Maximize2, Minimize2, Pause, PictureInPicture2, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { blendCaves, hash, makeCave, seedOf, type Cave, type ZoneSegment } from '@/lib/cavern/cave';
-import { journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, needsResync, originFor, songFraction, type Journey, type JourneyStatus } from '@/lib/cavern/journey';
+import { journeyCarvings, journeyFireflies, journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, needsResync, originFor, sectionAt, songFraction, type Journey, type JourneyStatus } from '@/lib/cavern/journey';
 import { useJourney } from '@/lib/cavern/useJourney';
 import { asLight, dominantColour, WARM, type Rgb } from '@/lib/cavern/palette';
 import { guideInput, heightOf, isAuto, newRunner, NO_INPUT, stepRunner, type Input, type Runner } from '@/lib/cavern/runner';
@@ -224,6 +224,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size();
+    const font = getComputedStyle(c).fontFamily || 'sans-serif';
     // The window changes size when the cave goes to the corner and back, not only when the browser is resized.
     const watcher = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
     if (watcher) watcher.observe(c); else window.addEventListener('resize', size);
@@ -235,15 +236,18 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       const F = feed.current;
       const frac = F.journey ? songFraction(F.ms + (playing.current ? now - F.at : 0), F.dur) : null;
       const length = F.journey && frac !== null ? journeyLength(F.journey, F.dur) : 0;
-      const jkey = F.journey && frac !== null ? `${F.journey.key}@${Math.round(F.dur / 1000)}` : '';
-      const lost = jkey !== '' && jkey === W.jkey && now - W.resyncedAt > 3000 && needsResync(r0.x, journeyTarget(frac!, length, W.origin));
+      // Held still, the cave is anchored at the start of the song's present scene, so its heading and fireflies are in view.
+      const held = reduce && F.journey && frac !== null ? sectionAt(F.journey, frac) : null;
+      const jkey = F.journey && frac !== null ? `${F.journey.key}@${Math.round(F.dur / 1000)}${held ? `#${held.index}` : ''}` : '';
+      const lost = !reduce && jkey !== '' && jkey === W.jkey && now - W.resyncedAt > 3000 && needsResync(r0.x, journeyTarget(frac!, length, W.origin));
       // A new song: a new cave, blended in beyond the edge of the screen so nothing pops.
       if (W.want !== W.seed || jkey !== W.jkey || lost) {
-        const from = r0.x + (w / h) * (1 - RUNNER_AT) + 1;
+        // Held still, nothing scrolls in: the new cave has to begin behind the screen.
+        const from = reduce ? r0.x - (w / h) - 6 : r0.x + (w / h) * (1 - RUNNER_AT) + 1;
         const newSong = W.want !== W.seed;
         // With a journey the song's start is placed so the song's present moment falls where the new cave begins: a song joined or sought
         // mid-way starts there, and the figure is not sent chasing a section far behind.
-        W.origin = jkey ? originFor(from, frac!, length) : 0;
+        W.origin = !jkey ? 0 : held ? originFor(r0.x, held.section.from, length) : originFor(from, frac!, length);
         W.zones = jkey ? journeyZones(F.journey!, length, W.origin) : undefined;
         W.jkey = jkey; W.resyncedAt = now;
         W.cave = blendCaves(W.cave, makeCave(W.want, W.zones), from, 5);
@@ -251,6 +255,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
         W.mid = blendCaves(W.mid, makeCave(W.want + 202), from, 5);
         W.seed = W.want;
         W.settleFrom = from + 5 + 0.5;
+        if (reduce) W.runner = newRunner(W.cave, r0.x); // stand it on the new floor
         if (newSong) {
           spores = makeSpores(70, W.cave, r0.x, AHEAD, W.seed);
         }
@@ -301,7 +306,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
         }
       }
       const r = W.runner!;
-      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: listen.current.lv.level, bass: listen.current.lv.bass, pulse: listen.current.pulse, burst: W.burst });
+      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: listen.current.lv.level, bass: listen.current.lv.bass, pulse: listen.current.pulse, burst: W.burst, font, carvings: jkey ? journeyCarvings(F.journey!, length, W.origin) : undefined, fireflies: jkey ? journeyFireflies(F.journey!, length, W.origin) : undefined, still: reduce });
       const tally = `${Math.round(r.x * 3).toLocaleString()} m in`;
       if (now - shown > 500) {
         shown = now;
@@ -313,6 +318,10 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
     kick.current = () => { if (reduce) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } };
     return () => { cancelAnimationFrame(raf); kick.current = () => {}; if (watcher) watcher.disconnect(); else window.removeEventListener('resize', size); };
   }, []);
+
+  // Reduced motion runs no loop, so the still picture is drawn again when what it shows changes: the journey, or the scene the song is in.
+  const scene = journey && durationMs > 0 ? sectionAt(journey, progressMs / durationMs).index : -1;
+  useEffect(() => { kick.current(); }, [journey, durationMs, scene]);
 
   const pct = durationMs ? Math.min(100, (progressMs / durationMs) * 100) : 0;
   const fade = idle ? `${v.fade} ${v.faded}` : v.fade;
@@ -349,6 +358,11 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
                 {scripts.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
               </select>
             </label>
+          )}
+          {journey && (
+            <ol className="sr-only" aria-label="Scenes along the cave">
+              {journey.sections.map((s) => <li key={s.number}>{s.heading}{s.cast?.length ? `: ${s.cast.join(', ')}` : ''}</li>)}
+            </ol>
           )}
           <div className={`${v.corner} ${fade}`}>
             {canFullscreen && <IconButton label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</IconButton>}

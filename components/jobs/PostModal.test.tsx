@@ -21,3 +21,13 @@ describe('PostModal rate unit', () => {
     expect(chosen.style.color).toBe('var(--on-violet)');
   });
 });
+
+describe('PostModal rate amount', () => {
+  it('is a number field that holds what is typed', () => {
+    render(<PostModal onClose={vi.fn()} onCreated={vi.fn()} userId="u" projectId={null} projectTitle={null} />);
+    const amount = screen.getByRole('spinbutton', { name: 'Rate amount' }) as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: '250' } });
+    expect(amount.value).toBe('250');
+    expect(amount.placeholder).toBe('0.00');
+  });
+});

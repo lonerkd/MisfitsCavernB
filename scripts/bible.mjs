@@ -29,7 +29,7 @@ const read = (p) => readFileSync(p, 'utf8');
 
 // ── Known tables, from the committed schema ────────────────────────────────
 const fingerprint = read('supabase/schema.fingerprint').split('\n');
-const TABLES = new Set(fingerprint.filter((l) => l.startsWith('rls ')).map((l) => l.split(' ')[1]));
+const TABLES = new Set(fingerprint.filter((l) => l.startsWith('rls ') && !l.startsWith('rls storage.')).map((l) => l.split(' ')[1]));
 const FUNCTIONS = new Set(fingerprint.filter((l) => l.startsWith('function public.')).map((l) => l.slice(16, l.indexOf('('))));
 
 // ── Access tiers (proxy.ts) ─────────────────────────────────────────────────
