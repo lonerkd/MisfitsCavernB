@@ -29,7 +29,7 @@ tier only. No unit, integration or e2e suite was re-run for this table.
 | Audience | Specced | Built | Proven | Gap |
 |---|---|---|---|---|
 | Filmmakers | film checklist | Studio, ScriptOS | `e2e/journey-idea-to-delivery.spec.ts` and per-tool specs | practitioner run; real iPhone |
-| Ad writers | BACKLOG 3.32 | `lib/ad/` | `e2e/ad-export.spec.ts` | the plan lists branded PDF, past-version export, non-Latin PDF font (not re-checked) |
+| Ad writers | BACKLOG 3.32 | `lib/ad/` | `e2e/ad-export.spec.ts` | branded PDF, past-version export and non-Latin text are built and tested (`lib/ad/campaign-print.test.ts`, `e2e/ad-export.spec.ts`; re-checked 2026-12-24); right-to-left now reads from the right |
 | Podcast / documentary | gate plan | `lib/formats/script-formats.ts` | `e2e/script-formats.spec.ts` | no audio-first tools |
 | YouTube / blog | gate plan | `video-script`, `prose` formats | `e2e/script-formats.spec.ts` | no export to a blog platform |
 | Spotify | gate plan | `lib/spotify/` | unit tests, `e2e/spotify-connect.spec.ts` | no real Premium pass; owner |
