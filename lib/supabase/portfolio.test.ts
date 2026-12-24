@@ -3,9 +3,7 @@ import { useFake } from '@/tests/unit-support/fakeSupabase';
 
 vi.mock('./client', async () => ({ supabase: (await import('@/tests/unit-support/fakeSupabase')).supabaseProxy }));
 
-import {
-  addPortfolioMedia, findPitchBoard, getPitchMaterial, getPortfolioBlocks, getPortfolioOwner, getPortfolioProjects, getPublicPortfolio, hasPortfolioPage, getMyPortfolioPage, setMyPortfolioPage, reorderPortfolioBlocks, setPortfolioCover, setPortfolioVisibility,
-} from './portfolio';
+import { addPortfolioMedia, findPitchBoard, getPitchMaterial, getPortfolioBlocks, getPortfolioOwner, getPortfolioProjects, getPublicPortfolio, hasPortfolioPage, getMyPortfolioPage, setMyPortfolioPage, reorderPortfolioBlocks, setPortfolioCover, setPortfolioVisibility, deletePortfolioProject, deletePortfolioMedia, deletePortfolioBlock } from './portfolio';
 
 const boom = { message: 'nope' };
 
@@ -192,6 +190,13 @@ describe('a person’s page setting and whether someone has one', () => {
     useFake({}, { get_portfolio_page: { data: { page: 'public' }, error: boom } });
     expect(await hasPortfolioPage('maya')).toBe(false);
     expect(await hasPortfolioPage('   ')).toBe(false);
+  });
+
+  it.each([['portfolio_projects', deletePortfolioProject], ['portfolio_media', deletePortfolioMedia], ['portfolio_blocks', deletePortfolioBlock]] as const)('a delete from %s that removes no row is an error, never a silent success', async (table, run) => {
+    useFake({ [table]: { data: [] } });
+    await expect(run('x')).rejects.toThrow(/could not delete/i);
+    useFake({ [table]: { data: [{ id: 'x' }] } });
+    await expect(run('x')).resolves.toBeUndefined();
   });
 
   it('getMyPortfolioPage reads the setting through its function, and anything unknown is off', async () => {

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './database.types';
+import { withoutRepeats } from '@/lib/portfolio/curation';
 
 /**
  * A session-less anon client for server code that serves public, shareable
@@ -70,7 +71,11 @@ export async function getPortfolioPage(db: PublicClient | null, handle: string):
   if (!data) return null;
   const d = data as Partial<PortfolioPageData>;
   if (!d.profile || (d.page !== 'public' && d.page !== 'unlisted')) return null;
-  const pieces = (Array.isArray(d.pieces) ? d.pieces : []).map((p) => ({ ...p, laurels: Array.isArray(p.laurels) ? p.laurels : [] }));
+  // One copy of each piece, decided here, so the page, one-sheet, link preview and share card all count the same.
+  const listed = (Array.isArray(d.pieces) ? d.pieces : []).map((p) => ({ ...p, id: p.share_token, laurels: Array.isArray(p.laurels) ? p.laurels : [] }));
+  // The copy that is left out keeps its say: its festivals and awards move to the one shown.
+  const pieces = withoutRepeats(listed, (kept, left) => ({ ...kept, laurels: [...new Map([...kept.laurels, ...left.laurels].map((l) => [`${l.kind}|${l.name}|${l.year}`, l])).values()] }))
+    .map(({ id: _id, ...p }) => p);
   return { page: d.page, profile: d.profile, pieces, credits: Array.isArray(d.credits) ? d.credits : [], verified_laurels: Array.isArray(d.verified_laurels) ? d.verified_laurels : [] };
 }
 
