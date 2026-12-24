@@ -25,8 +25,9 @@ const fdxParagraph = (type: string, text: string, attrs = ''): string =>
 
 /**
  * The Final Draft XML for a script. Real elements: <DualDialogue> around the two speakers, Alignment="Center"
- * for centered text, a <TitlePage> built from the title-page keys. Notes, forced elements (!, @, ~, > transition),
- * page breaks and boneyard stay as they were (Fountain text in an Action or Transition paragraph): see
+ * for centered text, a <TitlePage> built from the title-page keys. A forced page break (===) is
+ * StartsNewPage="Yes" on the paragraph after it. Notes, forced elements (!, @, ~, > transition) and boneyard stay as
+ * they were (Fountain text in an Action or Transition paragraph): see
  * `.cavern-intelligence/scriptos-engine.md` (FDX).
  */
 export function scriptToFdx(script: StoredScript): string {
@@ -45,7 +46,19 @@ export function scriptToFdx(script: StoredScript): string {
   const numberOf = sceneNumbers(parsed.lines);
   const numberByLine = new Map<object, string>();
   parsed.lines.forEach((l, i) => { const n = numberOf.get(i); if (n) numberByLine.set(l, n); });
-  const body = lines.filter((l) => l.type !== 'title');
+  // A forced page break is not a paragraph in Final Draft: the paragraph after it says it starts a new page. One with
+  // nothing after it has nothing to break.
+  const body: typeof lines = [];
+  const startsPage = new Set<object>();
+  let broken = false;
+  for (const l of lines) {
+    if (l.type === 'title') continue;
+    if (l.type === 'pagebreak') { broken = true; continue; }
+    if (broken) startsPage.add(l);
+    broken = false;
+    body.push(l);
+  }
+  const newPage = (l: object) => (startsPage.has(l) ? ' StartsNewPage="Yes"' : '');
   const isSpeech = (t: string) => t === 'dialogue' || t === 'parenthetical';
 
   // A speaker's group: the cue and the parentheticals and dialogue under it.
@@ -60,7 +73,7 @@ export function scriptToFdx(script: StoredScript): string {
   const out: string[] = [];
   const speakerParas = (from: number, to: number) => {
     const ps: string[] = [];
-    for (let k = from; k < to; k++) ps.push(fdxParagraph(FDX_TYPE[body[k].type], k === from ? cueName(body[k].text) : body[k].text));
+    for (let k = from; k < to; k++) ps.push(fdxParagraph(FDX_TYPE[body[k].type], k === from ? cueName(body[k].text) : body[k].text, newPage(body[k])));
     return ps;
   };
   for (let i = 0; i < body.length; ) {
@@ -83,15 +96,15 @@ export function scriptToFdx(script: StoredScript): string {
       const heading = line.text.replace(/\s*#[\w.-]+#\s*$/, '');
       const length = sc.eighths ? `\n      <SceneProperties Length="${formatEighths(sc.eighths)}" Title=""/>` : '';
       const numAttr = number ? ` Number="${xmlEscape(number)}"` : '';
-      out.push(`    <Paragraph Type="Scene Heading"${numAttr}>${length}
+      out.push(`    <Paragraph Type="Scene Heading"${numAttr}${newPage(line)}>${length}
       <Text>${xmlEscape(heading)}</Text>
     </Paragraph>`);
     } else if (line.type === 'centered') {
-      out.push(fdxParagraph('Action', line.text.replace(/^>\s*/, '').replace(/\s*<$/, ''), ' Alignment="Center"'));
+      out.push(fdxParagraph('Action', line.text.replace(/^>\s*/, '').replace(/\s*<$/, ''), ` Alignment="Center"${newPage(line)}`));
     } else if (GENERAL_TYPES.has(line.type)) {
-      out.push(fdxParagraph('General', line.text));
+      out.push(fdxParagraph('General', line.text, newPage(line)));
     } else {
-      out.push(fdxParagraph(FDX_TYPE[line.type] ?? 'Action', line.text));
+      out.push(fdxParagraph(FDX_TYPE[line.type] ?? 'Action', line.text, newPage(line)));
     }
     i++;
   }

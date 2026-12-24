@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**59 pages · 24 API routes · 135 tables · 101 database functions · 223 e2e specs**
+**59 pages · 24 API routes · 135 tables · 101 database functions · 224 e2e specs**
 
 ## Routes
 
@@ -38,11 +38,11 @@
 | `/auth` | public | `app/(suite)/auth/page.tsx` (537) | 83 files · components: auth, brand, ui · lib: account, auth, brief, formats, guides, hooks, logging, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, auth-validation, casting-tape-requests, community-page, csp-report-only, install, island, keyboard-audit, legal, login-smoke, password-recovery, route-smoke, split, suspend-user, theme-default |
 | `/auth/reset` | public | `app/(suite)/auth/reset/page.tsx` (154) | 15 files · components: ui · lib: account, auth, logging, offline, supabase, ui, util | csp-report-only, password-recovery |
 | `/auth/spotify-callback` | public | `app/(suite)/auth/spotify-callback/page.tsx` (77) | 74 files · components: brand, ui · lib: auth, brief, errors, formats, guides, hooks, offline, os, projects, push, pwa, scriptos, spotify, studio, supabase, types, ui, util, validation, writing | **none** |
-| `/call/[id]` | signed in | `app/(suite)/call/[id]/page.tsx` (337) | 104 files · components: brand, ui · lib: auth, brief, film, formats, guides, island, offline, os, print, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | call-sheet-safety, call-sheets, push |
+| `/call/[id]` | signed in | `app/(suite)/call/[id]/page.tsx` (340) | 104 files · components: brand, ui · lib: auth, brief, film, formats, guides, island, offline, os, print, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | call-sheet-safety, call-sheets, push |
 | `/call` | signed in | `app/(suite)/call/page.tsx` (89) | 91 files · components: brand, ui · lib: auth, brief, film, formats, guides, island, offline, os, projects, push, pwa, scriptos, studio, supabase, today, types, ui, util, validation, writing | performer-calls, phone-core-surfaces |
 | `/cast/[token]` | signed in | `app/(suite)/cast/[token]/page.tsx` (103) | 82 files · components: brand, ui · lib: auth, brief, film, formats, guides, island, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | **none** |
 | `/cast` | signed in | `app/(suite)/cast/page.tsx` (76) | 91 files · components: brand, island, ui · lib: auth, brief, film, formats, guides, island, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | casting-tape-requests |
-| `/cavern` | signed in | `app/(suite)/cavern/page.tsx` (22) | 2 files · components: — · lib: cavern | csp-report-only |
+| `/cavern` | signed in | `app/(suite)/cavern/page.tsx` (22) | 2 files · components: — · lib: cavern | cavern, csp-report-only |
 | `/community` | signed in | `app/(suite)/community/page.tsx` (13) | 1 files · components: — · lib: — | admin-actions, auth-journey, community-page, community-personas, community-phone, crew-invitations, csp-report-only, director-day, editor-offline-merge, global-chords, home-music, home-routing, install, island-caps-layer, island-compact-dock, island-projects-keys, island-recording, island, layout, looks-day, mobile, script-formats, shortcut-search, today-owner |
 | `/crew/[id]` | signed in | `app/(suite)/crew/[id]/page.tsx` (372) | 88 files · components: brand, ui · lib: auth, brief, credits, formats, guides, hooks, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credits, portfolio-page, suspend-user |
 | `/crew` | signed in | `app/(suite)/crew/page.tsx` (295) | 90 files · components: brand, crafts, island, ui · lib: auth, brief, crafts, formats, guides, hooks, island, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, csp-report-only, keyboard-audit, layout, mobile, page-errors, phone-core-surfaces, route-smoke, your-data |
@@ -812,6 +812,7 @@
 | `casting-candidates.spec.ts` | `/studio` |
 | `casting-photos-audition.spec.ts` | `/studio` |
 | `casting-tape-requests.spec.ts` | `/auth`, `/cast`, `/studio` |
+| `cavern.spec.ts` | `/cavern` |
 | `change-impact.spec.ts` | `/studio` |
 | `character-cards.spec.ts` | `/studio`, `/tmp/pw-out/character-cards-1400.png` |
 | `character-insights.spec.ts` | `/editor`, `/studio`, `/tmp/pw-out/insights-1400.png`, `/tmp/pw-out/insights-390.png` |
