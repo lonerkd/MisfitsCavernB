@@ -40,6 +40,7 @@ import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/
 import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
+import { IconButton } from '@/components/ui/IconButton';
 
 // Workflow order, then the personal tail in the deck's order:
 // Notifications (Updates) · Profile · Sound · Settings, Settings last.
@@ -143,7 +144,7 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
           <div className={m.grip} aria-hidden />
           <div className={m.sheetHead}>
             <h2 id="mc-more-title" className={m.sheetTitle}>Everything</h2>
-            <button type="button" className={m.close} onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></button>
+            <IconButton label="Close" size="lg" tone="filled" onClick={onClose}><X size={18} aria-hidden /></IconButton>
           </div>
         </div>
 
