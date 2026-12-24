@@ -76,6 +76,12 @@ describe('suggestionsAt', () => {
     expect(s.items).toEqual(['KITCHEN', 'KIOSK']); // KITCHEN is listed once though two headings use it
     expect(text.substring(s.start, s.end)).toBe('KI');
   });
+  it('keeps a hyphenated place whole, and takes the prefix off an INT./EXT. heading', () => {
+    const slugs = ['INT. DRIVE-IN - NIGHT', 'INT./EXT. CAR - DAY', 'I/E TRUCK', '.DREAM-SPACE - LATER'];
+    const at = (text: string) => suggestionsAt(text, text.length, { ...known, slugs })?.items;
+    expect(at('INT. ')).toEqual(['DRIVE-IN', 'CAR', 'TRUCK', 'DREAM-SPACE']);
+    expect(at('INT. DRIVE')).toEqual(['DRIVE-IN']);
+  });
   it('offers characters and transitions for capitals', () => {
     expect(suggestionsAt('MA', 2, known)!.items).toEqual(['Maya', 'Marcus', 'MATCH CUT TO:']);
     expect(suggestionsAt('CU', 2, known)!.items).toEqual(['CUT TO:']);

@@ -32,6 +32,9 @@ export interface ProjectSettings {
   /** Financing, insurance policies and distribution deals (owner only; `lib/projects/deals.ts`). */
   deals?: Partial<Record<DealKind, Deal[]>>;
 
+  /** Budget line id → the chart-of-accounts number the owner filed it under; beats the chart's default (owner only; `lib/industry/accounts.ts`). */
+  accountOverrides?: Record<string, number>;
+
   defaultScriptFormat?: ScriptFormat;
   modules: EcosystemModules;
   /** Open every tool now instead of phase by phase (lib/os/progress). */
