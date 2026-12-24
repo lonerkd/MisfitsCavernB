@@ -16,7 +16,8 @@
 .beats { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); font-size: 11px; color: var(--fg); }
 
 /* The presentation: the same slide, full screen, in the theme's own colours so its controls read on every theme. */
-.present { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--bg); display: flex; align-items: center; justify-content: center; }
+/* Portalled out of the Studio page, so the Studio's one accent is set here again. */
+.present { --accent: color-mix(in oklab, var(--studio-color) 70%, var(--fg)); position: fixed; inset: 0; z-index: var(--z-modal); background: var(--bg); display: flex; align-items: center; justify-content: center; }
 .stage {
   position: relative; overflow: hidden; width: 80vw; max-width: var(--w-content); aspect-ratio: 16 / 9; padding: 48px;
   display: flex; flex-direction: column; justify-content: center; text-align: center;

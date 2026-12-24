@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 
-// Library § Pitch: one header per level, and the deck presents from the keyboard on the default (light) theme (3.75).
+// Library § Pitch: one header per level, and the deck presents from the keyboard, on a phone and on the light Paper theme (3.75).
 const PASSWORD = randomUUID();
 
 test.describe('Pitch deck (local Supabase)', () => {
@@ -42,5 +42,12 @@ test.describe('Pitch deck (local Supabase)', () => {
     await page.getByRole('button', { name: 'Present' }).click();
     await expect(dialog.getByRole('button', { name: 'Next slide' })).toBeInViewport();
     await page.screenshot({ path: 'test-results/pitch-deck-phone.png' });
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(() => localStorage.setItem('mc_theme', JSON.stringify({ id: 'paper' })));
+    await page.reload();
+    await page.getByRole('button', { name: 'Present' }).click();
+    await expect(dialog.getByRole('button', { name: 'Exit presentation' })).toBeInViewport();
+    await page.screenshot({ path: 'test-results/pitch-deck-paper.png' });
   });
 });
