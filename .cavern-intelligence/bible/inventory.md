@@ -838,7 +838,7 @@
 | `document-card.spec.ts` | `/studio` |
 | `documents.spec.ts` | `/studio` |
 | `doubt-override.spec.ts` | `/editor`, `/studio` |
-| `editor-caret-after-edit.spec.ts` | `/editor`, `/studio` |
+| `editor-caret-after-edit.spec.ts` | `/editor`, `/studio`, `/tmp/claude-0/s/925006028432/scratchpad/suggest.png` |
 | `editor-celtx-import.spec.ts` | `/editor` |
 | `editor-cowriting.spec.ts` | `/editor`, `/studio` |
 | `editor-fdx-import.spec.ts` | `/editor` |
