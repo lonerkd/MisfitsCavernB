@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('./ShareScriptButton', () => ({ ShareScriptButton: () => null }));
+vi.mock('@/components/editor/SyncStatusChip', () => ({ DocSyncTag: ({ id }: { id: string }) => <span>{`sync:${id}`}</span> }));
 vi.mock('@/lib/scriptos/storage', () => ({ saveScript: vi.fn(async () => {}), listScriptChoices: vi.fn(async () => [{ id: 's9', title: 'The Pier', updatedAt: '2026-12-12T00:00:00Z', format: 'feature' }]) }));
 
 import { EditorHeader } from './EditorHeader';

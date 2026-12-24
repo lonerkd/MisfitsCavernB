@@ -8,10 +8,12 @@ import { useProject } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { useCallSheetCalls, useCallSheets, useShootDays } from '@/lib/studio';
 import { mealSuggestion } from '@/lib/studio/meal-plan';
+import { effectiveRules, hoursText } from '@/lib/industry/rules';
 import { useStudio } from '../StudioContext';
-import { patchProjectSettings } from '@/lib/supabase/progress';
+import { patchProjectSettings, readProjectSettings } from '@/lib/supabase/progress';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
+import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
@@ -45,6 +47,7 @@ export function CateringView() {
 
   const settings = (project.settings ?? {}) as ProjectSettings;
   const catering = settings.catering ?? {};
+  const { mealAfterHours } = effectiveRules(settings.industry_rules);
 
   const datedDays = useMemo(() => shootDays.rows.filter((d) => d.shoot_date).sort((a, b) => (a.shoot_date ?? '').localeCompare(b.shoot_date ?? '')), [shootDays.rows]);
 
@@ -72,11 +75,20 @@ export function CateringView() {
 
   const remove = async (dayKey: string) => {
     const next = { ...catering };
+    const gone = next[dayKey];
     delete next[dayKey];
+    const origin = undoOrigin();
     try {
       await patchProjectSettings(project.id, { catering: next } as Partial<ProjectSettings>);
+      pushUndo('Removed a meal plan', async () => {
+        // Read the plans as they are now, so one planned since is kept.
+        const now = (await readProjectSettings(project.id)).catering ?? {};
+        if (now[dayKey]) throw new UndoRefused('That day has a meal plan again.');
+        await patchProjectSettings(project.id, { catering: { ...now, [dayKey]: gone } } as Partial<ProjectSettings>);
+        await refreshProject(project.id);
+      }, origin);
       await refreshProject(project.id);
-      toast('Meal plan removed', 'success');
+      toast('Meal plan removed. Ctrl/⌘ Z brings it back.', 'success');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not remove', 'error');
     }
@@ -97,7 +109,7 @@ export function CateringView() {
           const key = String(day.day_number);
           const plan = catering[key];
           const isEditing = editing === key;
-          const fromSheet = mealSuggestion(day.day_number, sheets.rows, calls.rows);
+          const fromSheet = mealSuggestion(day.day_number, sheets.rows, calls.rows, mealAfterHours);
           const differs = !!fromSheet && !!plan && plan.headcount !== fromSheet.headcount;
           return (
             <li key={day.id} className={s.panel} style={{ padding: 12 }}>
@@ -126,7 +138,7 @@ export function CateringView() {
 
               {fromSheet && !isEditing && (!plan || differs) && (
                 <div className={s.row} role="note" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6, fontSize: 12, color: differs ? 'var(--warn)' : 'var(--fg-dim)' }}>
-                  <span>{differs ? 'The call sheet has ' + fromSheet.headcount + ' called; this plan says ' + plan!.headcount + '.' : 'The call sheet has ' + fromSheet.headcount + ' called' + (fromSheet.mealTime ? ', first meal by ' + fromSheet.mealTime + ' (six hours after the ' + fromSheet.generalCall + ' call).' : '.')}</span>
+                  <span>{differs ? 'The call sheet has ' + fromSheet.headcount + ' called; this plan says ' + plan!.headcount + '.' : 'The call sheet has ' + fromSheet.headcount + ' called' + (fromSheet.mealTime ? ', first meal by ' + fromSheet.mealTime + ' (' + hoursText(mealAfterHours) + ' after the ' + fromSheet.generalCall?.replace(/(\d:\d\d):\d\d$/, '$1') + ' call).' : '.')}</span>
                   <Button type="button" variant="quiet" size="sm" onClick={() => void save(key, { headcount: fromSheet.headcount, mealTime: plan?.mealTime || fromSheet.mealTime, dietary: plan?.dietary ?? '', vendor: plan?.vendor ?? '', notes: plan?.notes ?? '', status: plan?.status ?? 'planned' })}>{plan ? 'Update headcount' : 'Use these'}</Button>
                 </div>
               )}

@@ -9,6 +9,19 @@ run (51314716359, 10:55Z, on `1c2d97c9`) had parts 2-5 green and part 1 red
 (`real-data.spec.ts`, issue #1374). The later green scheduled runs are the smoke
 tier only. No unit, integration or e2e suite was re-run for this table.
 
+## Re-read 2026-12-24 evening (main `96e41c78` and after)
+
+Four rows of the table below have moved; the rest stand. Read from GitHub Actions, the repository and `node scripts/reveal-gate.mjs`.
+
+| Rank | Then | Now |
+|---|---|---|
+| 1 Production schema | two migrations unapplied; drift red | `STATE.md` item 2: production and staging match `main` through `20261224120000`; the gate script reads the drift check as **success** |
+| 2 Full browser tier | newest night red, streak 0 | #1374 and #1091 are closed; the full tier was green on runs 51386965656, 51486691719 and 51570156007; the gate script counts **1 of 7** green nights; the next full runs are 12-25 and 12-26 (BACKLOG 3.78) |
+| 4 `/sign/[token]` | no browser spec | `e2e/sign-link.spec.ts` (2026-12-24) |
+| 10 `/cavern` | no spec opens the route | `e2e/cavern.spec.ts` opens it (sign-in redirect, full screen and Close, Escape, a project's scripts) |
+
+What this changes for the gate: line 1 is the one measurable line still red, and only time moves it (six more green full nights). Lines 2 and 5 to 8 stay the owner's.
+
 ## Ranked gaps
 
 | Rank | Surface | Specced (source) | Built (file evidence) | Proven (test / evidence) | Gap |

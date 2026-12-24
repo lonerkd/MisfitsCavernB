@@ -1,5 +1,7 @@
 'use client';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import s from './worldEditor.module.css';
 import React, { useEffect, useRef, useState } from 'react';
 import { emptyWorld, addLocation, type World, type WorldLocation, type WorldLore, type WorldRule, type WorldTimelineEvent } from '@/lib/world/world';
 import { getWorld, saveWorld } from '@/lib/supabase/world';
@@ -104,7 +106,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
       <fieldset disabled={!canEdit} aria-label="World" style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
       <div style={{ display: 'flex', gap: 8 }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" style={{ flex: 1, minWidth: 0, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 8 }} />
+        <Input className={`${s.field} ${s.place}`} style={{ flex: 1, minWidth: 0 }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" />
         <Button type="button" onClick={() => { if (!name.trim()) return; setWorld((w) => addLocation(w, { id: crypto.randomUUID(), name: name.trim(), description: '', mood: '' })); setName(''); }} variant="primary" size="sm">Add</Button>
       </div>
 
@@ -130,8 +132,8 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         {world.locations.map((l: WorldLocation) => (
           <li key={l.id} style={{ background: 'var(--bg-2)', border: '1px solid var(--border)', borderRadius: 8, padding: 8, display: 'grid', gap: 6, gridTemplateColumns: '1fr auto auto' }}>
             <span>{l.name}</span>
-            <input type="number" value={l.lat ?? ''} onChange={(e) => patch(l.id, { lat: e.target.value === '' ? undefined : Number(e.target.value) })} placeholder="lat" aria-label={`${l.name} latitude`} style={{ width: 90, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
-            <input type="number" value={l.lng ?? ''} onChange={(e) => patch(l.id, { lng: e.target.value === '' ? undefined : Number(e.target.value) })} placeholder="lng" aria-label={`${l.name} longitude`} style={{ width: 90, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+            <Input className={s.field} style={{ width: 90 }} type="number" value={l.lat ?? ''} onChange={(e) => patch(l.id, { lat: e.target.value === '' ? undefined : Number(e.target.value) })} placeholder="lat" aria-label={`${l.name} latitude`} />
+            <Input className={s.field} style={{ width: 90 }} type="number" value={l.lng ?? ''} onChange={(e) => patch(l.id, { lng: e.target.value === '' ? undefined : Number(e.target.value) })} placeholder="lng" aria-label={`${l.name} longitude`} />
           </li>
         ))}
       </ul>
@@ -146,7 +148,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
-          <input value={loreTitle} onChange={(e) => setLoreTitle(e.target.value)} placeholder="Title" aria-label="Lore title" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+          <Input className={s.field} style={{ flex: 1, minWidth: 0 }} value={loreTitle} onChange={(e) => setLoreTitle(e.target.value)} placeholder="Title" aria-label="Lore title" />
           <Button type="button" onClick={() => { if (!loreTitle.trim()) return; setWorld((w) => ({ ...w, lore: [...w.lore, { id: crypto.randomUUID(), title: loreTitle.trim(), body: '' }] })); setLoreTitle(''); }} variant="primary" size="sm">Add</Button>
         </div>
       </section>
@@ -160,7 +162,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
-          <input value={rule} onChange={(e) => setRule(e.target.value)} placeholder="A rule of this world" aria-label="Rule" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+          <Input className={s.field} style={{ flex: 1, minWidth: 0 }} value={rule} onChange={(e) => setRule(e.target.value)} placeholder="A rule of this world" aria-label="Rule" />
           <Button type="button" onClick={() => { if (!rule.trim()) return; setWorld((w) => ({ ...w, rules: [...w.rules, { id: crypto.randomUUID(), rule: rule.trim() }] })); setRule(''); }} variant="primary" size="sm">Add</Button>
         </div>
       </section>
@@ -174,8 +176,8 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           </div>
         ))}
         <div style={{ display: 'flex', gap: 6 }}>
-          <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="When" aria-label="When" style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
-          <input value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What" aria-label="What" style={{ flex: 2, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 4 }} />
+          <Input className={s.field} style={{ flex: '1 1 10px', minWidth: 0 }} value={when} onChange={(e) => setWhen(e.target.value)} placeholder="When" aria-label="When" />
+          <Input className={s.field} style={{ flex: '2 1 10px', minWidth: 0 }} value={what} onChange={(e) => setWhat(e.target.value)} placeholder="What" aria-label="What" />
           <Button type="button" onClick={() => { if (!what.trim()) return; setWorld((w) => ({ ...w, timeline: [...w.timeline, { id: crypto.randomUUID(), when: when.trim(), what: what.trim() }] })); setWhen(''); setWhat(''); }} variant="primary" size="sm">Add</Button>
         </div>
       </section>

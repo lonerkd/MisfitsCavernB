@@ -1,13 +1,15 @@
 // The printed cash flow: money out week by week against the planned budget. Built on the print kit; the view hands over the same
 // `cashFlow()` result it shows, so the page and the screen cannot disagree.
 import type { PrintDoc } from '@/lib/print/kit';
-import type { CashFlow } from './cash-flow';
+import type { CashDayRow, CashFlow } from './cash-flow';
 
 export interface CashFlowPrintInput {
   project: string;
   accent?: string | null;
   logo?: string | null;
   flow: CashFlow;
+  /** `cashByShootDay()` as the screen shows it; printed only when some day has money on it. */
+  byDay?: CashDayRow[];
   format: (n: number) => string;
   /** Formats a YYYY-MM-DD for the page. */
   date: (iso: string) => string;
@@ -45,6 +47,19 @@ export function cashFlowDoc(i: CashFlowPrintInput): PrintDoc {
         rows,
         empty: 'Nothing spent or committed yet.',
       },
+      ...(i.byDay?.some((d) => d.total) ? [{
+        type: 'table' as const,
+        title: 'By shoot day',
+        columns: [
+          { key: 'day', label: 'Shoot day' },
+          { key: 'paid', label: 'Paid', align: 'right' as const, width: '13%' },
+          { key: 'committed', label: 'Committed', align: 'right' as const, width: '13%' },
+          { key: 'labour', label: 'Labour', align: 'right' as const, width: '13%' },
+          { key: 'total', label: 'Out', align: 'right' as const, width: '13%' },
+          { key: 'running', label: 'Running total', align: 'right' as const, width: '15%' },
+        ],
+        rows: i.byDay.map((d) => ({ day: `Day ${d.dayNumber} · ${i.date(d.date)}`, paid: dash(d.paid), committed: dash(d.committed), labour: dash(d.labour), total: dash(d.total), running: f(d.running) })),
+      }] : []),
       ...(c.pendingHours || c.unratedHours ? [{ type: 'note' as const, text: `Not counted yet: ${c.pendingHours} submitted hours waiting for approval, ${c.unratedHours} approved hours with no rate.` }] : []),
     ],
     footer: i.project,

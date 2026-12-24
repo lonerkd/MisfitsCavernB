@@ -506,6 +506,10 @@ body.custom-cursor-active * {
   .mc-lounge-body[data-split='true'][data-pane] .mc-lounge-channels { display: flex !important; width: 232px !important; border-right: 1px solid rgba(var(--ink-rgb), 0.04) !important; }
   .mc-lounge-body[data-split='true'] .mc-lounge-crew { display: none !important; }
   .mc-lounge-body[data-split='true'] .mc-lounge-back { display: none !important; }
+  /* The rail stands beside the conversation, so it clears the island as that column does: its foot (you, Settings) sat
+     under a wide island (a live shoot day). A shorter foot keeps the list's room. */
+  .mc-lounge-body[data-split='true'] .mc-lounge-channels { padding-bottom: var(--taskbar-height, 0px); }
+  .mc-lounge-body[data-split='true'] .mc-lounge-me { padding: 8px 16px !important; }
   .mc-lounge-chathead { padding: 8px 10px !important; gap: 8px; }
   .mc-lounge-chathead button { min-height: 40px; min-width: 40px; justify-content: center; }
   .mc-lounge-topic { display: none; }
@@ -523,6 +527,7 @@ body.custom-cursor-active * {
   html[data-typing='true'] .mc-lounge-composer { padding-bottom: 8px !important; }
   html[data-typing='true'] .mc-lounge-welcome { display: none !important; }
   html[data-typing='true'] .mc-lounge-chat { padding-bottom: 0 !important; }
+  html[data-typing='true'] .mc-lounge-body[data-split='true'] .mc-lounge-channels { padding-bottom: 0; }
   html[data-typing='true'] .main-content-container:has(.mc-lounge) { padding-bottom: 0; }
   /* The thread panel is fixed to the layout viewport, which iOS leaves behind the keyboard: lift it by --kb so its reply field sits on
      top of the keyboard like the composer, and keep the home indicator clear when the keyboard is down. */

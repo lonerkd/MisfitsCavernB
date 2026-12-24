@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 afterEach(cleanup);
 
+vi.mock('@/components/editor/SyncStatusChip', () => ({ DocSyncTag: ({ id }: { id: string }) => <span>{`sync:${id}`}</span> }));
 vi.mock('@/lib/scriptos/storage', () => ({
   listScriptChoices: vi.fn(async (projectId: string) =>
     projectId === 'p2'
@@ -58,6 +59,7 @@ describe('PhoneIdentitySheet — PROJECT / SCRIPT / SCENES', () => {
     expect(screen.getByRole('button', { name: 'New script' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /From template: Feature/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Import/ })).toBeTruthy();
+    expect(screen.getByText('sync:s1')).toBeTruthy();
   });
 
   it('loose script: NO PROJECT heading, script section still named; rows are ≥48px targets', () => {

@@ -4,6 +4,7 @@
 // suite's own records say the work is real (lib/os/finish.ts; the database refuses Done otherwise). For the project and for the
 // person looking: their part, by craft or by assignment. What stands in a step's way is a sentence with a Go to where it is fixed.
 import { undoableDelete } from '@/lib/os/undo-rows';
+import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CheckCircle2, Circle, CircleDashed, AlertTriangle, Link2, ListChecks, Paperclip, Plus, Route, Trash2, X } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
@@ -12,7 +13,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { PlaceLink } from '@/components/progress/Bricks';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { useMyRole } from '@/lib/roles/capabilities';
-import { announceProgressChange } from '@/lib/supabase/progress';
+import { announceProgressChange, readStepFile } from '@/lib/supabase/progress';
 import {
   canAddSteps, finishSteps, isMine, lookalikes, missingSteps, nextStep, oneFileNote, pathBadges, pathFor, setUpFailure, tally,
   type DeliverableKey, type FinishStep, type StepState,
@@ -275,7 +276,15 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
   };
   const detach = async () => {
     if (row.status === 'done') { toast('Reopen the step before you take its file away.', 'error'); return; }
-    await save({ asset_url: null, asset_media_id: null });
+    const had = { asset_url: row.asset_url, asset_media_id: row.asset_media_id };
+    const origin = undoOrigin();
+    if (!await save({ asset_url: null, asset_media_id: null })) return;
+    pushUndo(`Took the file off ${step.label}`, async () => {
+      const now = await readStepFile(row.id);
+      if (now.asset_url || now.asset_media_id) throw new UndoRefused('That step has another file now.');
+      items.upsertLocal(await studio.updatePostItem(row.id, had, { format }));
+      announceProgressChange(project.id);
+    }, origin);
   };
 
   return (

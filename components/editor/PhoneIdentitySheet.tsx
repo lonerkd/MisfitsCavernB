@@ -18,6 +18,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, FileText } from 'lucide-react';
 import { listScriptChoices, type ScriptChoice } from '@/lib/scriptos/storage';
+import { DocSyncTag } from '@/components/editor/SyncStatusChip';
 import type { EditorCtx } from './editorCtx';
 import { Button } from '@/components/ui/Button';
 
@@ -28,7 +29,7 @@ const head: React.CSSProperties = {
 const sectionToggle: React.CSSProperties = { font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', color: 'inherit', padding: 0, minHeight: 32, height: 'auto', justifyContent: 'flex-start' };
 const row: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left',
-  minHeight: 48, padding: '8px 12px', background: 'transparent', border: 'none',
+  height: 'auto', minHeight: 48, padding: '8px 12px', background: 'transparent', border: 'none',
   color: 'var(--fg)', fontSize: 15, cursor: 'pointer', borderRadius: 14,
   font: 'inherit',
 };
@@ -139,6 +140,7 @@ export function PhoneIdentitySheet({ ctx, scenes, onClose }: {
                   <span style={sub}>
                     {[c.format, c.updatedAt ? `edited ${new Date(c.updatedAt).toLocaleDateString()}` : ''].filter(Boolean).join(' · ')}
                   </span>
+                  <DocSyncTag id={c.id} />
                 </span>
                 {current && <Check size={16} aria-hidden />}
               </Button>

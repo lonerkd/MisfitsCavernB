@@ -42,7 +42,12 @@ async function setDeletedIds(ids: string[]): Promise<void> {
 // ── Offline Queue / Sync Manager ─────────────────────────────────────────────
 
 /** What the editor footer shows about the offline queue. */
+/** One script's state on this device; `synced` means nothing of it is waiting here. */
+export type DocSync = 'synced' | 'offline' | 'queued' | 'syncing' | 'failed';
+
 export interface SyncStatus {
+  /** The scripts with words waiting on this device, by id; absent until the device has been read. */
+  docs?: Record<string, 'queued' | 'syncing' | 'failed'>;
   /** Scripts saved on this device and not yet on the server. */
   pending: number;
   /** Deletes made offline and not yet replayed on the server. */
@@ -89,17 +94,34 @@ export function subscribeSyncStatus(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
+/** What a script's row says (null before the device has been read: nothing is claimed). */
+export function docSync(s: SyncStatus, id: string): DocSync | null {
+  if (!s.docs) return null;
+  const waiting = s.docs[id];
+  if (!waiting) return 'synced';
+  return s.online ? waiting : 'offline';
+}
+
+// The scripts whose upload is in flight, and those whose last upload was refused or never arrived (this session only).
+const uploading = new Set<string>();
+const refused = new Set<string>();
+
 /** Recount the queue from the device store. */
 export async function refreshSyncStatus(): Promise<void> {
   try {
     let pending = 0;
+    const docs: NonNullable<SyncStatus['docs']> = {};
     for (const k of await keys()) {
       if (typeof k === 'string' && k.startsWith('script_')) {
         const script = await get<StoredScript>(k);
-        if (script?.syncPending) pending++;
+        if (script?.syncPending) {
+          pending++;
+          const id = k.slice('script_'.length);
+          docs[id] = uploading.has(id) ? 'syncing' : refused.has(id) ? 'failed' : 'queued';
+        }
       }
     }
-    patchStatus({ pending, deletes: (await getDeletedIds()).length });
+    patchStatus({ docs, pending, deletes: (await getDeletedIds()).length });
   } catch { /* storage unavailable — keep the last known counts */ }
 }
 
@@ -182,9 +204,11 @@ export async function syncPendingScripts() {
       if (typeof k === 'string' && k.startsWith('script_')) {
         const script = await get<StoredScript>(k);
         if (script && script.syncPending && !isScriptLive(script.id)) {
+          uploading.add(script.id);
+          if (status.docs) patchStatus({ docs: { ...status.docs, [script.id]: 'syncing' } });
           const how = await reconcileWithServer(script, user.id);
-          if (how === 'failed') { failed = true; continue; }
-          if (how === 'merged') continue;
+          if (how === 'failed') { failed = true; refused.add(script.id); uploading.delete(script.id); continue; }
+          if (how === 'merged') { refused.delete(script.id); uploading.delete(script.id); continue; }
           const baseData = {
             id: script.id,
             title: script.title,
@@ -201,7 +225,9 @@ export async function syncPendingScripts() {
             status: 'draft'
           }]);
 
+          uploading.delete(script.id);
           if (!error) {
+            refused.delete(script.id);
             // Only clear the flag if the writer hasn't saved newer text while this
             // upload was in flight — otherwise we'd overwrite it with this snapshot.
             const latest = await get<StoredScript>(k);
@@ -210,6 +236,7 @@ export async function syncPendingScripts() {
             }
           } else {
             failed = true;
+            refused.add(script.id);
             console.error(`[Offline Sync] Failed to sync ${script.id}:`, error);
           }
         }
@@ -219,6 +246,7 @@ export async function syncPendingScripts() {
     failed = true;
     console.error('[Offline Sync] Pass failed:', e);
   } finally {
+    uploading.clear(); // a pass that threw leaves nothing "syncing"
     patchStatus({ syncing: false, attempts: failed ? status.attempts + 1 : 0 });
     await refreshSyncStatus();
     if (failed) scheduleScriptSync(retryDelayMs(status.attempts));
@@ -456,11 +484,13 @@ export async function saveScript(script: Partial<StoredScript>): Promise<StoredS
     if (!isNew) {
       const how = await reconcileWithServer(unifiedData, user.id);
       if (how === 'merged') {
+        refused.delete(scriptId);
         unifiedData.syncPending = false;
         await refreshSyncStatus();
         return unifiedData;
       }
       if (how === 'failed') {
+        refused.add(scriptId);
         scheduleScriptSync();
         await refreshSyncStatus();
         return unifiedData;
@@ -477,12 +507,14 @@ export async function saveScript(script: Partial<StoredScript>): Promise<StoredS
     }
 
     if (!error) {
+      refused.delete(scriptId);
       const latest = await get<StoredScript>(`script_${scriptId}`);
       if (!latest || latest.updatedAt === unifiedData.updatedAt) {
         unifiedData.syncPending = false;
         await set(`script_${scriptId}`, unifiedData);
       }
     } else {
+      refused.add(scriptId);
       console.warn('[Offline Sync] Supabase save failed, will sync later.', error);
       scheduleScriptSync();
     }
@@ -621,16 +653,17 @@ export async function importScriptFromText(text: string, title: string, projectI
 /** The live editor could not save this script to the server: it is waiting again, and the island says so. */
 export async function markScriptPending(id: string): Promise<void> {
   const local = await get<StoredScript>(`script_${id}`);
-  if (local && !local.syncPending) {
-    await set(`script_${id}`, { ...local, syncPending: true });
-    await refreshSyncStatus();
-  }
+  if (!local) return;
+  refused.add(id);
+  if (!local.syncPending) await set(`script_${id}`, { ...local, syncPending: true });
+  await refreshSyncStatus();
 }
 
 /** The live editor wrote this script to the server: clear its waiting flag if the device holds nothing newer. */
 export async function markScriptSynced(id: string, content: string): Promise<void> {
   const local = await get<StoredScript>(`script_${id}`);
   if (local?.syncPending && local.content === content) {
+    refused.delete(id);
     await set(`script_${id}`, { ...local, syncPending: false });
     await refreshSyncStatus();
   }

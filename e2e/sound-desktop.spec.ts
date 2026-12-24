@@ -69,4 +69,26 @@ test.describe('The Sound rooms on a desktop (local Supabase)', () => {
     await expect(page).toHaveURL(/sound=scenes/);
     await expect(blocks).toHaveCount(3);
   });
+
+  test('"Read from here" on a scene reads the script aloud from that scene', async ({ page }) => {
+    test.setTimeout(150_000);
+    // A headless browser has no voices: record what would be said.
+    await page.addInitScript(() => {
+      const said: string[] = [];
+      Object.assign(window, { __said: said });
+      Object.defineProperty(window, 'speechSynthesis', { value: { speak: (u: { text: string }) => { said.push(u.text); }, cancel() {}, pause() {}, resume() {}, getVoices: () => [] } });
+      Object.defineProperty(window, 'SpeechSynthesisUtterance', { value: class { constructor(public text: string) {} } });
+    });
+    await signInAs(page, { email, password: PASSWORD });
+    await page.goto(`/editor?view=write&script=${scriptId}`);
+    await expect.poll(async () => (await admin.from('scenes').select('id').eq('script_id', scriptId).is('removed_at', null)).data?.length, { timeout: 30_000 }).toBe(3);
+    await page.goto(`/studio?project=${projectId}&tab=library&section=sound&sound=scenes`);
+    const blocks = page.getByRole('group', { name: 'Scenes timeline' }).locator('button[aria-pressed]');
+    await expect(blocks).toHaveCount(3, { timeout: 30_000 });
+    await blocks.nth(1).click();
+    await page.getByRole('region', { name: 'Scene 2' }).getByRole('link', { name: 'Read from here' }).click();
+    const said = () => page.evaluate(() => (window as unknown as { __said: string[] }).__said);
+    await expect.poll(said, { timeout: 30_000 }).toEqual(['EXT. PIER - DUSK']);
+    await expect(page.getByRole('region', { name: 'Table read' }).getByRole('button', { name: 'Stop table read' })).toBeVisible();
+  });
 });

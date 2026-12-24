@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { DOOD_CODES } from '@/lib/industry/rules';
+import { DERIVED_DOOD_CODES, DOOD_CODES } from '@/lib/industry/rules';
 import type { BoardDay, dayOutOfDays } from '@/lib/studio/stripboard';
 import b from './stripboard.module.css';
 import { WideView } from '@/components/phone/WideView';
@@ -15,7 +15,7 @@ export function DoodTable({ board, dood }: { board: BoardDay[]; dood: ReturnType
     <WideView id="dood" what="every shoot day">
     <div className={b.dood}>
       <table className={b.doodTable}>
-        <caption className="sr-only">Day out of days: {Object.entries(DOOD_CODES).map(([k, v]) => `${k} ${v.toLowerCase()}`).join(', ')}</caption>
+        <caption className="sr-only">Day out of days: {DERIVED_DOOD_CODES.map((k) => `${k} ${DOOD_CODES[k].toLowerCase()}`).join(', ')}</caption>
         <thead>
           <tr><th scope="col">Cast</th>{board.map((d) => <th key={d.day} scope="col">{d.day}</th>)}<th scope="col">Days</th></tr>
         </thead>
@@ -30,7 +30,7 @@ export function DoodTable({ board, dood }: { board: BoardDay[]; dood: ReturnType
         </tbody>
       </table>
       <div className={b.legend}>
-        {Object.entries(DOOD_CODES).map(([k, v]) => <span key={k}><strong>{k}</strong> {v.toLowerCase()}</span>)}
+        {DERIVED_DOOD_CODES.map((k) => <span key={k}><strong>{k}</strong> {DOOD_CODES[k].toLowerCase()}</span>)}
       </div>
     </div>
     </WideView>

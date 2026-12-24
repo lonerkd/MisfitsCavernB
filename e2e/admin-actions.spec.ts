@@ -87,6 +87,37 @@ test.describe.serial('Admin actions (local Supabase)', () => {
     expect((await admin.from('client_errors').select('id').eq('message', ERR)).data ?? []).toHaveLength(0);
   });
 
+  test('a brief question’s kind changes while unanswered and is refused once answered', async ({ page }) => {
+    test.setTimeout(120_000);
+    const key = `kind_${TAG}`;
+    const words = `Kind check ${TAG}`;
+    const made = await admin.from('brief_questions').insert({ key, phase: 'development', label: words, kind: 'one', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], position: 900 });
+    expect(made.error).toBeNull();
+    const project = (await admin.from('projects').insert({ title: `Kind ${TAG}`, creator_id: member.id }).select('id').single()).data!.id;
+    const kind = async () => (await admin.from('brief_questions').select('kind').eq('key', key).single()).data?.kind;
+    try {
+      await signIn(page, boss);
+      await page.goto('/admin/brief-questions');
+      const change = async (to: 'one' | 'many') => {
+        await page.getByRole('button', { name: `Edit ${words}` }).click({ timeout: 30_000 });
+        const form = page.getByRole('form', { name: `Edit ${words}` });
+        await form.getByLabel('Answer is').selectOption(to);
+        await form.getByRole('button', { name: 'Save question' }).click();
+      };
+      await change('many');
+      await expect(page.getByText('Question saved')).toBeVisible({ timeout: 20_000 });
+      expect(await kind()).toBe('many');
+      expect((await admin.from('project_brief').insert({ project_id: project, question: key, value: ['a'] })).error).toBeNull();
+      await page.reload();
+      await change('one');
+      await expect(page.getByText(/answered cannot change kind/)).toBeVisible({ timeout: 20_000 });
+      expect(await kind()).toBe('many');
+    } finally {
+      await admin.from('projects').delete().eq('id', project);
+      await admin.from('brief_questions').delete().eq('key', key);
+    }
+  });
+
   test('the admin home links to every admin screen', async ({ page }) => {
     test.setTimeout(120_000);
     await signIn(page, boss);

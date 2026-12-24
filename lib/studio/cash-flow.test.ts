@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cashFlow, cashByShootDay } from './cash-flow';
+import { cashFlowDoc } from './cash-flow-print';
+import { docToCsv } from '@/lib/print/csv';
 
 const line = (amount: number) => ({ id: String(amount), category: 'X', amount });
 const paid = (amount: number, d: string) => ({ amount, status: 'paid', spent_on: d, paid_at: `${d}T10:00:00Z` });
@@ -92,5 +94,19 @@ describe('cashByShootDay', () => {
   it('leaves out days with no date and is empty with no days', () => {
     expect(cashByShootDay([], [], [days[2]])).toEqual([]);
     expect(cashByShootDay([], [], [])).toEqual([]);
+  });
+});
+
+describe('the printed cash flow by shoot day', () => {
+  const doc = (byDay: ReturnType<typeof cashByShootDay>) => cashFlowDoc({ project: 'P', flow: cashFlow([], [], []), byDay, format: (n) => `$${n}`, date: (d) => d, generated: 'today' });
+  const days = [{ id: 'd1', day_number: 1, shoot_date: '2026-12-07' }];
+
+  it('carries the screen’s day rows into the print and the CSV', () => {
+    const csv = docToCsv(doc(cashByShootDay([{ amount: 100, status: 'committed', spent_on: '2026-12-07' }], [], days)));
+    expect(csv).toContain('Shoot day,Paid,Committed,Labour,Out,Running total');
+    expect(csv).toContain('Day 1 · 2026-12-07,—,$100,—,$100,$100');
+  });
+  it('has no day table when no day has money', () => {
+    expect(docToCsv(doc(cashByShootDay([], [], days)))).not.toContain('Shoot day');
   });
 });
