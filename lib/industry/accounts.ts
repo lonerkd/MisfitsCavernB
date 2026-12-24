@@ -40,7 +40,29 @@ const norm = (t: string | null | undefined): string => (t ?? '').toLowerCase().r
 const BY_KEY = new Map<string, AccountDef>();
 for (const a of CHART_OF_ACCOUNTS) for (const n of [a.name, ...(a.aliases ?? [])]) BY_KEY.set(norm(n), a);
 
-/** The account a line belongs to: its group (description) first, then its own name. null when neither is on the chart. */
+/**
+ * A project's own say over the chart, stored in `projects.settings.accountOverrides` (owner only): a line's id → the account number the
+ * owner filed it under. Precedence, first that applies: 1) the line's override, when it names an account on the chart; 2) the chart's
+ * default by the line's group (description); 3) the default by the line's own name; 4) no account, with a warning. Dropping the entry is
+ * the reset. An override naming a number that is not on the chart is ignored, never guessed at.
+ */
+export type AccountOverrides = Readonly<Record<string, number>>;
+
+const BY_NUMBER = new Map(CHART_OF_ACCOUNTS.map((a) => [a.number, a]));
+
+/** Reads what the settings hold: only string keys with a number that is on the chart survive. */
+export function parseOverrides(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [id, n] of Object.entries(raw as Record<string, unknown>)) if (typeof n === 'number' && BY_NUMBER.has(n)) out[id] = n;
+  return out;
+}
+export const withOverride = (o: AccountOverrides, id: string, number: number): Record<string, number> => (BY_NUMBER.has(number) ? { ...o, [id]: number } : { ...o });
+export const withoutOverride = (o: AccountOverrides, id: string): Record<string, number> => { const { [id]: _gone, ...rest } = o; return rest; };
+/** Drops overrides of lines that are gone, so deleted lines do not pile up in the settings. */
+export const pruneOverrides = (o: AccountOverrides, ids: readonly string[]): Record<string, number> => Object.fromEntries(Object.entries(o).filter(([id]) => ids.includes(id)));
+
+/** The account a line belongs to by default: its group (description) first, then its own name. null when neither is on the chart. */
 export function accountFor(line: { category: string; description?: string | null }): AccountDef | null {
   return BY_KEY.get(norm(line.description)) ?? BY_KEY.get(norm(line.category)) ?? null;
 }
@@ -56,6 +78,8 @@ export interface ChartResult<L> {
   unmappedSubtotal: Sums;
   /** One sentence per unmapped line, for the screen to show. Empty when everything is filed. */
   warnings: string[];
+  /** Ids of the lines filed by an override (so the screen can offer a reset). */
+  overridden: string[];
 }
 
 const cents = (v: number) => Math.round(v * 100) / 100;
@@ -65,11 +89,14 @@ const sums = (rows: Sums[]): Sums => ({
 });
 
 /** Files budget lines under their accounts. The subtotals add up to the budget's own totals, because every line lands in exactly one place. */
-export function groupByAccount<L extends AccountedLine>(lines: readonly L[]): ChartResult<L> {
+export function groupByAccount<L extends AccountedLine>(lines: readonly L[], overrides?: AccountOverrides | null): ChartResult<L> {
   const filed = new Map<number, L[]>();
   const unmapped: L[] = [];
+  const overridden: string[] = [];
   for (const l of lines) {
-    const a = accountFor(l);
+    const forced = overrides ? BY_NUMBER.get(overrides[l.id] as number) : undefined;
+    if (forced) overridden.push(l.id);
+    const a = forced ?? accountFor(l);
     if (!a) { unmapped.push(l); continue; }
     filed.set(a.number, [...(filed.get(a.number) ?? []), l]);
   }
@@ -79,6 +106,7 @@ export function groupByAccount<L extends AccountedLine>(lines: readonly L[]): Ch
   });
   return {
     accounts, unmapped, unmappedSubtotal: sums(unmapped),
+    overridden,
     warnings: unmapped.map((l) => `“${l.category}” is not on the chart of accounts, so it has no account number.`),
   };
 }
