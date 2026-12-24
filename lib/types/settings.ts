@@ -44,7 +44,7 @@ export interface ProjectSettings {
   /** How many pages the crew shoots in a day, in eighths (stripboard, auto-schedule). */
   dayLengthEighths?: number;
   /** Per-project overrides for guild-agreement defaults (turnaround, meal rules). Null = use the guild defaults. */
-  industry_rules?: PartialIndustryRules;
+  industry_rules?: PartialIndustryRules | null;
   /** Per-shoot-day meal plans (catering). */
   catering?: Record<string, { headcount: number; mealTime: string; dietary: string; vendor: string; notes: string; status: 'planned' | 'ordered' | 'delivered' }>;
   /** Safety and risk items. */

@@ -71,10 +71,10 @@ describe('ProductionRulesSection', () => {
     fireEvent.click(screen.getByText(/production rules/i));
     fireEvent.click(screen.getByText('Edit rules'));
 
-    // Change nothing — clicking Save should store undefined (no overrides)
+    // Change nothing — clicking Save should store null (no overrides)
     fireEvent.click(screen.getByText('Save'));
 
-    await waitFor(() => expect(patchSettings).toHaveBeenCalledWith('p1', { industry_rules: undefined }));
+    await waitFor(() => expect(patchSettings).toHaveBeenCalledWith('p1', { industry_rules: null }));
   });
 
   it('marks overridden fields with an asterisk', () => {

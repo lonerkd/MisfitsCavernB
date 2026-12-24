@@ -57,4 +57,55 @@ test.describe('Call sheet turnaround and meal rules (local Supabase)', () => {
     await expect(page.getByTestId('turnaround-note')).toContainText('of rest since the Day 1 wrap (rule: 10 h)');
     await expect(page.getByTestId('turnaround-note')).not.toContainText('Only');
   });
+
+  test('the owner changes the turnaround rule; the sheet follows it, it stays after reload, and Reset clears it', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const owner = await stack.createUser({ label: 'rules' });
+    const project = await stack.createProject(owner, { title: `Rules ${stack.tag}`, status: 'pre-production' });
+    const content = 'INT. HARBOR - NIGHT\n\nMAYA waits.\n\nEXT. PIER - DAY\n\nMAYA walks.\n';
+    const script = (await stack.insert('scripts', { title: 'Harbor', content, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+    await stack.admin.from('scenes').insert([
+      { project_id: project.id, script_id: script, ordinal: 0, scene_number: 1, title: 'INT. HARBOR - NIGHT', heading: 'INT. HARBOR - NIGHT', shoot_day: 1 },
+      { project_id: project.id, script_id: script, ordinal: 1, scene_number: 2, title: 'EXT. PIER - DAY', heading: 'EXT. PIER - DAY', shoot_day: 2 },
+    ]);
+    const seeded = await stack.admin.from('call_sheets').insert([
+      { project_id: project.id, shoot_day: 1, shoot_date: '2026-11-03', general_call: '07:00', estimated_wrap: '20:00' },
+      { project_id: project.id, shoot_day: 2, shoot_date: '2026-11-04', general_call: '07:00' },
+    ]);
+    expect(seeded.error).toBeNull();
+
+    await signInAs(page, owner);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const openDay2 = async () => {
+      await page.getByRole('button', { name: /^Day 2/ }).click({ timeout: 30_000 });
+      await page.getByText(/^Production rules/).click();
+    };
+    await page.goto('/studio?tab=production&view=schedule');
+    await chooseProject(page, project.id);
+    await openDay2();
+    const note = page.getByTestId('turnaround-note');
+    await expect(note).toContainText('11 h of rest since the Day 1 wrap (rule: 10 h).');
+
+    await page.getByRole('button', { name: 'Edit rules' }).click();
+    await page.getByLabel('Turnaround', { exact: true }).fill('12');
+    await page.screenshot({ path: test.info().outputPath('rules-editor-desktop.png') });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: 'Save', exact: true }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath('rules-editor-phone.png') });
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(note).toContainText('Only 11 h of rest since the Day 1 wrap; the turnaround rule is 12 h.');
+
+    await page.reload();
+    await openDay2();
+    await expect(note).toContainText('the turnaround rule is 12 h.', { timeout: 30_000 });
+
+    // Back to the guild default: the override has to leave the database, not only the screen.
+    await page.getByRole('button', { name: 'Edit rules' }).click();
+    await page.getByRole('button', { name: 'Reset to defaults' }).click();
+    await expect(note).toContainText('(rule: 10 h).');
+    await page.reload();
+    await openDay2();
+    await expect(note).toContainText('(rule: 10 h).', { timeout: 30_000 });
+  });
 });

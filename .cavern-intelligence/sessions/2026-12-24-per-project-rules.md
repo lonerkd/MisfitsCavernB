@@ -23,3 +23,7 @@
 - Build: clean
 - Tests: 25 tests across rules.test.ts and ProductionRulesSection.test.tsx pass
 - Not verified: browser look at the Production rules editor in the live app (no local stack available; staging apply pending)
+
+## Browser pass before merge
+
+Running it found three defects, fixed here: Reset (and saving values back to the default) sent `undefined`, which JSON drops, so the override stayed in the database (now `null`); the ghost buttons were invisible on the call sheet's paper (now the sheet's own `.ghost` / `.solid`); on a phone each unit wrapped to its own line. A blank box now means the default, and a penalty period under a minute is not stored. `e2e/call-sheet-turnaround.spec.ts` covers edit, reload and reset.
