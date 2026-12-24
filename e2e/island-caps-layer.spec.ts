@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { HOME_LINK } from './support/home';
 
 // The Caps layer (owner, 2026-12-12): Tab is the project, Q–P are every
 // suite app in spine order, 1–9 belong to the hovered/selected thing, and
@@ -44,7 +45,7 @@ test.describe('The Caps layer (local Supabase)', () => {
     await expect(page.locator('[data-taskbar]')).toHaveAttribute('data-island', 'caps', { timeout: 10_000 });
     // The middle window stands collapsed (2 apps) between the fixed
     // anchors and the right cluster; Home leads, named.
-    await expect(page.locator('[data-taskbar]').getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(page.locator('[data-taskbar]').getByRole('link', { name: HOME_LINK })).toBeVisible();
     await expect(page.locator('.mc-app-strip')).toHaveAttribute('data-deck-apps', '2');
 
     // The deck stands in the owner's order (2026-12-13): Home, Projects,

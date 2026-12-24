@@ -25,6 +25,10 @@ test.describe('Home routing (local Supabase)', () => {
 
   test('on a phone the same page opens, with no second "front page" entry in the menu', async ({ browser, stack }) => {
     const user = await stack.createUser({ label: 'homephone' });
+    // An unread "What's new" post renames the island's link to "Home, 1 new". The full tier shares a database,
+    // so one published by an earlier spec may or may not be there: this test publishes its own, so it always is.
+    const post = await stack.admin.from('hub_posts').insert({ kind: 'update', title: `Home badge ${user.id}`, body: 'Unread.', published_at: new Date().toISOString() }).select('id').single();
+    expect(post.error).toBeNull();
     // The phone layout follows a touch pointer, not only the width.
     const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
@@ -34,10 +38,12 @@ test.describe('Home routing (local Supabase)', () => {
       await expect(page.getByRole('heading', { name: "What's new", exact: true })).toBeVisible({ timeout: 30_000 });
       const island = page.getByRole('navigation', { name: 'Suite' });
       await island.getByRole('button', { name: /^Open the island/ }).tap();
-      await expect(island.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+      // The count loads after the menu opens: wait for it, so the name is the badged one every run.
+      await expect(island.getByRole('link', { name: /^Home, \d+ new$/ })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Front page' })).toHaveCount(0);
     } finally {
       await ctx.close();
+      await stack.admin.from('hub_posts').delete().eq('id', post.data!.id);
     }
   });
 
