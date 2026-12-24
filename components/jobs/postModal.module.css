@@ -1,0 +1,6 @@
+/* The rate amount keeps its quiet skin on the shared Input; these outrank the primitive's single-class rules.
+   Hover and focus are left to the primitive, so the box shows the suite's focus ring. */
+.rate { flex: 1 1 140px; }
+.rate input { height: auto; padding: 12px 12px 12px 32px; line-height: 1.5; background: rgba(var(--ink-rgb), 0.04); border-radius: var(--r-sm); font-family: var(--mono); font-size: 12px; }
+.rate input:not(:hover):not(:focus) { border-color: rgba(var(--ink-rgb), 0.08); }
+.rate > span { left: 12px; opacity: 1; }

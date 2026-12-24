@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { DollarSign, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Input } from '@/components/ui/Input';
+import s from './postModal.module.css';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { postJob, RATE_TYPE_OPTIONS, type JobRateType } from '@/lib/supabase/jobs';
@@ -135,24 +136,15 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
           <div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', marginBottom: 8 }}>Rate (optional)</div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <div style={{ position: 'relative', flex: '1 1 140px' }}>
-                <DollarSign size={12} color="rgba(var(--fg-rgb), 0.25)" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)' }} />
-                <input
-                  type="number"
-                  aria-label="Rate amount"
-                  value={form.rate}
-                  onChange={e => setForm(f => ({ ...f, rate: e.target.value }))}
-                  placeholder="0.00"
-                  style={{
-                    width: '100%', padding: '12px 12px 12px 32px',
-                    background: 'rgba(var(--ink-rgb), 0.04)',
-                    border: '1px solid rgba(var(--ink-rgb), 0.08)',
-                    borderRadius: 8, color: 'var(--fg)',
-                    fontFamily: 'var(--mono)', fontSize: 12,
-                    outline: 'none', boxSizing: 'border-box',
-                  }}
-                />
-              </div>
+              <Input
+                className={s.rate}
+                icon={<DollarSign size={12} color="rgba(var(--fg-rgb), 0.25)" />}
+                type="number"
+                aria-label="Rate amount"
+                value={form.rate}
+                onChange={e => setForm(f => ({ ...f, rate: e.target.value }))}
+                placeholder="0.00"
+              />
               <div role="radiogroup" aria-label="Rate unit" style={{
                 display: 'flex', alignItems: 'center', gap: 2,
                 background: 'rgba(var(--ink-rgb), 0.04)',
