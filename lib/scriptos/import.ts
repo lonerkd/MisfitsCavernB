@@ -120,6 +120,14 @@ export function parseFdx(xml: string): string {
     waiting.push(...[...inner.matchAll(/<cavern-aside n="(\d+)"\/>/g)].map((a) => lifted.asides[Number(a[1])]));
     let text = textOf(inner).replace(/[\r\n\t]+/g, ' ').trim();
     if (!text) return;
+    // A paragraph forced onto a new page becomes the script's own page break before it. Inside a speech the break goes
+    // above the cue, so it cannot part the speaker from their lines. Nothing needs breaking off the first paragraph.
+    if (/\bStartsNewPage="Yes"/.test(attrs) && blocks.length) {
+      const inSpeech = type === 'dialogue' || type === 'parenthetical';
+      const cue = inSpeech ? blocks.map((b) => b.type).lastIndexOf('character') : -1;
+      const at = cue >= 0 ? cue : blocks.length;
+      if (at > 0) blocks.splice(at, 0, { id: newBlockId(), type: 'action', text: '' }, { id: newBlockId(), type: 'action', text: '===' }, { id: newBlockId(), type: 'action', text: '' });
+    }
     // A scene number Final Draft holds apart from the heading (Number="12A") is written back as a typed number (#12A#).
     const num = type === 'scene' && !generatedNumbers ? (attrs.match(/\bNumber="([^"]+)"/) || [])[1]?.replace(/[^\w.-]/g, '') : undefined;
     if (num && !/#[\w.-]+#\s*$/.test(text) && !text.toUpperCase().startsWith(num.toUpperCase() + '.') && !text.toUpperCase().startsWith(num.toUpperCase() + ' ')) text += ` #${num}#`;

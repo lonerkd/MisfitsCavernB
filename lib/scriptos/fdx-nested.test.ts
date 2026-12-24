@@ -35,4 +35,16 @@ describe('an .fdx with paragraphs nested inside a paragraph', () => {
     const out = parseFdx(`<FinalDraft><Content>${p('Action', 'Rain.')}</Content>${chrome}</FinalDraft>`);
     expect(out.trim()).toBe('Rain.');
   });
+
+  const forced = (type: string, text: string) => `<Paragraph Type="${type}" StartsNewPage="Yes"><Text>${text}</Text></Paragraph>`;
+  const lines = (body: string) => new ScriptParser(parseFdx(doc(body)), 'screenplay').parse().lines.filter((l) => l.text.trim()).map((l) => [l.type, l.text.trim()]);
+
+  it('keeps a forced page break, and none before the first line', () => {
+    expect(lines(forced('Action', 'Rain.') + forced('Scene Heading', 'INT. CAB - DAY'))).toEqual([['action', 'Rain.'], ['pagebreak', '==='], ['slug', 'INT. CAB - DAY']]);
+  });
+
+  it('puts a break forced inside a speech above the cue, so the speech stays whole', () => {
+    const got = lines(p('Action', 'Rain.') + p('Character', 'MARA') + forced('Dialogue', 'Not tonight.'));
+    expect(got).toEqual([['action', 'Rain.'], ['pagebreak', '==='], ['character', 'MARA'], ['dialogue', 'Not tonight.']]);
+  });
 });
