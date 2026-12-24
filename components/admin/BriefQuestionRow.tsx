@@ -25,7 +25,7 @@ import { IconButton } from '@/components/ui/IconButton';
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 
-export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown> };
+export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown>; kind?: 'one' | 'many' };
 
 export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, onRemove, onRemoveOption, onSave }: {
   q: BriefQuestion;
@@ -48,6 +48,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
   const [hint, setHint] = useState(q.hint);
   const [when, setWhen] = useState<AskWhenDraft>(() => draftFromAskWhen(q.ask_when));
   const [phase, setPhase] = useState<string>(q.phase);
+  const [kind, setKind] = useState(q.kind);
   const [rules, setRules] = useState<Record<string, OptionRulesDraft>>(() => Object.fromEntries(q.options.map((o) => [o.id, draftFromOption(o)])));
   const [optLabels, setOptLabels] = useState<Record<string, string>>(() => Object.fromEntries(q.options.map((o) => [o.id, o.label])));
   // Options typed in this panel and not saved yet; they take their id when saved.
@@ -56,7 +57,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
   const choice = q.kind !== 'number';
 
   const reset = () => {
-    setLabel(q.label); setHint(q.hint); setPhase(q.phase); setWhen(draftFromAskWhen(q.ask_when));
+    setLabel(q.label); setHint(q.hint); setPhase(q.phase); setKind(q.kind); setWhen(draftFromAskWhen(q.ask_when));
     setRules(Object.fromEntries(q.options.map((o) => [o.id, draftFromOption(o)])));
     setOptLabels(Object.fromEntries(q.options.map((o) => [o.id, o.label])));
     setAdded([]);
@@ -83,7 +84,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
     const dupe = options.find((o, i) => options.findIndex((p) => p.label.toLowerCase() === o.label.toLowerCase()) !== i);
     if (dupe) { toast(`Two options are called “${dupe.label}”: make each one different.`, 'error'); return; }
     setSaving(true);
-    const error = await onSave({ ...words.value, phase, options: choice ? options : q.options, ask_when: askWhen.value });
+    const error = await onSave({ ...words.value, phase, options: choice ? options : q.options, ask_when: askWhen.value, ...(kind !== q.kind && kind !== 'number' ? { kind } : {}) });
     setSaving(false);
     if (error) { toast(`Could not save it: ${error}`, 'error'); return; }
     toast('Question saved', 'success');
@@ -124,6 +125,14 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
             <label style={labelStyle}>Phase
               <Select value={phase} onChange={(e) => setPhase(e.target.value)} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
             </label>
+            {choice && (
+              <label style={labelStyle}>Answer is
+                <Select value={kind} onChange={(e) => setKind(e.target.value as 'one' | 'many')} size="sm">
+                  <option value="one">one choice</option>
+                  <option value="many">several choices</option>
+                </Select>
+              </label>
+            )}
           </div>
 
           <fieldset style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 10, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -138,13 +147,13 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
               <textarea value={when.answer} onChange={(e) => setWhen({ ...when, answer: e.target.value })} rows={2} placeholder="goal: festivals" style={{ ...field, minWidth: 260, resize: 'vertical' }} />
             </label>
             <label style={labelStyle}>Only for crafts (the owner sees every question)
-              <Input value={when.roles} onChange={(e) => setWhen({ ...when, roles: e.target.value })} placeholder="Director, Editor" style={{ ...field, minWidth: 200 }} />
+              <Input value={when.roles} onChange={(e) => setWhen({ ...when, roles: e.target.value })} placeholder="Director, Editor" style={{ minWidth: 200 }} />
             </label>
             <label style={labelStyle}>Only when the project has, one line each: characters &gt;= 4
-              <Textarea value={when.facts} onChange={(e) => setWhen({ ...when, facts: e.target.value })} rows={2} placeholder="shoot_days >= 1" style={{ ...field, minWidth: 260 }} />
+              <Textarea value={when.facts} onChange={(e) => setWhen({ ...when, facts: e.target.value })} rows={2} placeholder="shoot_days >= 1" style={{ minWidth: 260 }} />
             </label>
             <label style={labelStyle}>Skip after an earlier answer, one line each: question_key: option, option
-              <Textarea value={when.notAnswer} onChange={(e) => setWhen({ ...when, notAnswer: e.target.value })} rows={2} placeholder="goal: private" style={{ ...field, minWidth: 260 }} />
+              <Textarea value={when.notAnswer} onChange={(e) => setWhen({ ...when, notAnswer: e.target.value })} rows={2} placeholder="goal: private" style={{ minWidth: 260 }} />
             </label>
           </fieldset>
 
