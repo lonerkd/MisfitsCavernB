@@ -51,6 +51,22 @@ describe('places', () => {
     expect(renameSlug('INT./EXT. KITCHEN - DAY', 'kitchen', 'DINER')).toBe('INT./EXT. DINER - DAY');
     expect(renameSlug('INT. KITCHEN SINK - DAY', 'KITCHEN', 'DINER')).toBeNull();
   });
+  it('reads the place the way the parser does, however the time is written', () => {
+    for (const [from, to] of [
+      ['INT. KITCHEN – NIGHT', 'INT. DINER – NIGHT'],
+      ['INT./EXT. KITCHEN — DAY', 'INT./EXT. DINER — DAY'],
+      ['INT. KITCHEN, DAY', 'INT. DINER, DAY'],
+      ['INT. KITCHEN. NIGHT', 'INT. DINER. NIGHT'],
+      ['INT. KITCHEN (1985) - DAY', 'INT. DINER (1985) - DAY'],
+      ['.KITCHEN - DAY', '.DINER - DAY'],
+      ['12 INT. KITCHEN - DAY 12', '12 INT. DINER - DAY 12'],
+    ]) {
+      expect(slugPlace(from)).toBe('KITCHEN');
+      expect(renameSlug(from, 'Kitchen', 'DINER')).toBe(to);
+    }
+    // A comma that is part of the name stays in it.
+    expect(renameSlug("INT. MR. SMITH'S, DAY CARE - DAY", "MR. SMITH'S", 'X')).toBeNull();
+  });
   it('rewrites every heading of the place, and only headings', () => {
     const out = renamePlaceInText(PLACES, parseScript(PLACES).lines, 'KITCHEN', 'Diner');
     expect(out.changed).toBe(2);

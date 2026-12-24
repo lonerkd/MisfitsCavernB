@@ -14,7 +14,7 @@
   border: 1px solid transparent; background: none; color: var(--fg-muted); font-family: var(--mono); font-size: 11px;
 }
 .tool:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.05); }
-.tool:focus-visible, .pick:focus-visible, .icon:focus-visible, .menuItem:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool:focus-visible, .pick:focus-visible, button.icon:focus-visible, .menuItem:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tool:disabled { opacity: 0.4; cursor: default; }
 .toolOn { color: var(--fg); border-color: rgba(52, 199, 123, 0.4); background: rgba(52, 199, 123, 0.08); }
 @media (max-width: 560px) { .tool span { display: none; } .brand { font-size: 0; gap: 0; } }
@@ -43,8 +43,8 @@
 .pickWrap { position: relative; }
 .pick { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: 8px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
 .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
-.icon { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: none; color: var(--fg-muted); cursor: pointer; }
-.icon:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.06); }
+button.icon { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: none; background: none; color: var(--fg-muted); cursor: pointer; }
+button.icon:hover:not(:disabled) { color: var(--fg); background: rgba(var(--fg-rgb), 0.06); }
 
 .menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: min(360px, 86vw); padding: 10px; display: flex; flex-direction: column; gap: 10px; border-radius: 14px; border: 1px solid rgba(var(--fg-rgb), 0.14); background: var(--surface); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
   backdrop-filter: var(--frost, none);
@@ -72,7 +72,7 @@
 .phone .paneHidden { display: none; }
 .phone .paneBar { min-height: var(--mc-touch); }
 .phone .pick { min-height: 36px; }
-.phone .icon { width: var(--mc-touch); height: var(--mc-touch); }
+.phone button.icon { width: var(--mc-touch); height: var(--mc-touch); }
 .phone .menu { width: min(360px, calc(100vw - 16px - var(--mc-safe-left) - var(--mc-safe-right))); max-height: calc(var(--vvh, 100dvh) - 140px); overflow-y: auto; }
 .phone .menuItem { min-height: 36px; }
 .phoneFoot { flex-shrink: 0; display: flex; flex-direction: column; }

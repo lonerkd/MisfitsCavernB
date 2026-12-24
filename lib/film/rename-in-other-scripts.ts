@@ -1,11 +1,12 @@
-// A character is one per project, but their name is written in every script's words. Renaming rewrites the open script in the
-// editor (lib/scriptos/rename.ts); this does the project's other scripts, branches included. Left alone, the next scene sync of
-// one of them would read the old name and make the old character again.
+// A character or a place is one per project, but its name is written in every script's words. Renaming rewrites the open script in
+// the editor (lib/scriptos/rename.ts); this does the project's other scripts, branches included. Left alone, the next scene sync of
+// one of them would read the old name: the old character comes back, and for a place the sync makes the old location again or fails.
 import * as Y from 'yjs';
 import { supabase } from '@/lib/supabase/client';
 import { parseScript } from '@/lib/scriptos/parser';
+import type { ScriptLine } from '@/lib/scriptos/types';
 import { readingFormat } from '@/lib/scriptos/reading-format';
-import { renameCharacterInText } from '@/lib/scriptos/rename';
+import { renameCharacterInText, renamePlaceInText, type RenameResult } from '@/lib/scriptos/rename';
 import { broadcastMergedUpdate, type BroadcastClient } from '@/lib/scriptos/broadcast';
 import { applyScriptText, applyScriptUpdate, decodeScriptTextUpdate, encodeScriptTextUpdate, SCRIPT_TEXT_FIELD, seedScriptText } from '@/lib/scriptos/cowriting';
 
@@ -16,28 +17,37 @@ export interface OtherScriptsRename {
   failed: string[] | null;
 }
 
-export async function renameCharacterInOtherScripts(projectId: string, openScriptId: string, from: string, to: string): Promise<OtherScriptsRename> {
+type Rewrite = (text: string, lines: ScriptLine[]) => RenameResult;
+
+export const renameCharacterInOtherScripts = (projectId: string, openScriptId: string, from: string, to: string) =>
+  rewriteScripts(projectId, openScriptId, (text, lines) => renameCharacterInText(text, lines, from, to));
+
+/** The same for a place: every scene heading naming it. */
+export const renamePlaceInOtherScripts = (projectId: string, openScriptId: string, from: string, to: string) =>
+  rewriteScripts(projectId, openScriptId, (text, lines) => renamePlaceInText(text, lines, from, to));
+
+async function rewriteScripts(projectId: string, openScriptId: string, rewrite: Rewrite): Promise<OtherScriptsRename> {
   const list = await supabase.from('scripts').select('id, title').eq('project_id', projectId);
   if (list.error) return { renamed: 0, failed: null };
   const userId = (await supabase.auth.getUser()).data.user?.id;
   const out: OtherScriptsRename & { failed: string[] } = { renamed: 0, failed: [] };
   for (const script of list.data) {
     // The open script's words are the editor's to rewrite; only what it keeps for a branch merge is done here.
-    const result = await renameInScript(script.id, from, to, userId, script.id === openScriptId).catch(() => 'failed' as const);
+    const result = await renameInScript(script.id, rewrite, userId, script.id === openScriptId).catch(() => 'failed' as const);
     if (result === 'renamed') out.renamed += 1;
     else if (result === 'failed') out.failed.push(script.title);
   }
   return out;
 }
 
-async function renameInScript(id: string, from: string, to: string, userId: string | undefined, open: boolean): Promise<'renamed' | 'absent' | 'failed'> {
+async function renameInScript(id: string, rewrite: Rewrite, userId: string | undefined, open: boolean): Promise<'renamed' | 'absent' | 'failed'> {
   // Three tries: if somebody writes between the read and the write, read again and rename in theirs.
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data: row, error } = await supabase.from('scripts').select('format, content, yjs_state, branch_base, updated_at').eq('id', id).maybeSingle();
     if (error) return 'failed';
     if (!row) return 'absent';
-    const rename = (text: string) => renameCharacterInText(text, parseScript(text, readingFormat(row.format)).lines, from, to);
-    // A branch merges against the words it started from: left in the old name, every renamed cue would read as changed on both sides.
+    const rename = (text: string) => rewrite(text, parseScript(text, readingFormat(row.format)).lines);
+    // A branch merges against the words it started from: left in the old name, every renamed line would read as changed on both sides.
     const base = row.branch_base === null ? null : rename(row.branch_base);
 
     let words: { content: string; yjsState: string } | null = null;
