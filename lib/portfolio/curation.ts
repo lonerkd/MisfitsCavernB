@@ -90,14 +90,16 @@ export function showcase<T extends Showable>(list: readonly T[]): { pieces: T[];
  * pins first): a piece with the same title, year and kind as an earlier one is left out, keeping the earlier place, unless
  * only the later copy has a picture, which then shows there.
  */
-export function withoutRepeats<T extends Showable>(list: readonly T[]): T[] {
+export function withoutRepeats<T extends Showable>(list: readonly T[], merge?: (kept: T, left: T) => T): T[] {
   const out: T[] = [];
   const at = new Map<string, number>();
   for (const p of list) {
     const key = sameKey(p);
     const i = p.title?.trim() ? at.get(key) : undefined;
     if (i === undefined) { const n = out.push(p) - 1; if (p.title?.trim()) at.set(key, n); continue; }
-    if (!hasPicture(out[i]) && hasPicture(p)) out[i] = p;
+    const swap = !hasPicture(out[i]) && hasPicture(p);
+    const [kept, left] = swap ? [p, out[i]] : [out[i], p];
+    out[i] = merge ? merge(kept, left) : kept;
   }
   return out;
 }

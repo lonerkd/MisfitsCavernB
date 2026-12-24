@@ -187,4 +187,18 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     await page.goto('/p/nothing-here');
     await expect(page.getByRole('link', { name: /browse portfolios/i })).toHaveAttribute('href', '/portfolios');
   });
+
+  test('an image piece is shown as an image, with no play button', async ({ browser }) => {
+    const piece = await admin.from('portfolio_projects').select('id').eq('share_token', publicToken).single();
+    const media = await admin.from('portfolio_media').insert({ project_id: piece.data!.id, title: 'Harbour', media_type: 'image', url: COVER });
+    if (media.error) throw media.error;
+    const page = await visitor(browser);
+    await page.goto(`/p/${publicToken}`);
+    await expect(page.getByText('1 PIECE')).toBeVisible();
+    await page.getByRole('button', { name: 'View Harbour' }).click();
+    await expect(page.getByRole('dialog').locator(`img[src="${COVER}"]`)).toHaveCount(1);
+    await expect(page.getByRole('dialog').getByText(/open media/i)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
 });

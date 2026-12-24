@@ -149,6 +149,7 @@ export default function ManagePortfolioPage() {
       toast('Project removed', 'success');
     } catch (err: any) {
       toast(err.message || 'Failed to delete project', 'error');
+      if (user) await load(user.id);
     }
   };
 
@@ -178,13 +179,16 @@ export default function ManagePortfolioPage() {
       setProjects(prev => prev.map(p => p.id === projectId ? { ...p, portfolio_media: p.portfolio_media.filter(m => m.id !== mediaId) } : p));
     } catch (err: any) {
       toast(err.message || 'Failed to remove media', 'error');
+      if (user) await load(user.id);
     }
   };
 
   const copyShareLink = (token: string) => {
     const link = `${window.location.origin}/p/${token}`;
-    navigator.clipboard.writeText(link);
-    toast('Share link copied', 'success');
+    void navigator.clipboard.writeText(link).then(
+      () => toast('Share link copied', 'success'),
+      () => toast(`Could not copy. The link is ${link}`, 'error'),
+    );
   };
 
   if (!loading && !user) {
