@@ -5,6 +5,7 @@ import { AnimatePresence } from 'framer-motion';
 import { ToolMap } from '@/components/island/ToolMap';
 import { SplitIsland, type SplitIslandProject } from '@/components/split/SplitIsland';
 import { PhonePaneBar } from '@/components/split/PhonePaneBar';
+import { IconButton } from '@/components/ui/IconButton';
 import { PHONE_QUERY } from '@/lib/os/usePhone';
 import { currentPlaceId, recordPlace } from '@/lib/island/places';
 import { readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
@@ -480,8 +481,8 @@ function PaneBar({ current, title, projectTitle, projectId, onPick, onFull, onCl
         )}
       </div>
       <span className={s.where} data-pane-project>{projectTitle ? `in ${projectTitle}` : ''}</span>
-      <button type="button" className={s.icon} onClick={onFull} aria-label="Open this pane full screen" title="Full screen"><Maximize2 size={14} aria-hidden /></button>
-      <button type="button" className={s.icon} onClick={onClose} aria-label="Close this pane" title="Close this pane"><X size={14} aria-hidden /></button>
+      <IconButton className={s.icon} onClick={onFull} label="Open this pane full screen" title="Full screen"><Maximize2 size={14} aria-hidden /></IconButton>
+      <IconButton className={s.icon} onClick={onClose} label="Close this pane"><X size={14} aria-hidden /></IconButton>
     </div>
   );
 }
