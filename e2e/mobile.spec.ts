@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { HOME_LINK } from './support/home';
 
 // The suite on a phone, in a real browser against a local stack: the island
 // (the compact dock) is the phone's surface, no page scrolls sideways, its
@@ -90,7 +91,7 @@ test.describe('The suite on a phone (local Supabase)', () => {
     await dock.getByRole('button', { name: /^Open the island/ }).tap();
     // The deck's apps since #1210: Home leads, then a window of the suite's apps (Write, Library… at rest; Studio is no
     // longer an app of its own, its sections are). The rest are a swipe, the Map or a Caps key away.
-    await expect(dock.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(dock.getByRole('link', { name: HOME_LINK })).toBeVisible();
     await expect(dock.getByRole('link', { name: 'Write', exact: true })).toBeVisible();
     await dock.getByRole('button', { name: 'Switch project' }).tap();
     await expect(dock.getByRole('option', { name: new RegExp(`Tidewater ${TAG}`) })).toBeVisible();
