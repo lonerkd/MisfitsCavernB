@@ -124,6 +124,7 @@ import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
+import { acceptEach } from '@/lib/scriptos/multicursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
 import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
@@ -192,7 +193,11 @@ export default function EditorPage() {
       else setContent(next);
     },
   );
-  const multi = useMultiCursor({ textareaRef, content, setContent });
+  // A multi-caret key never fires the box's own change event, so the suggestion list is offered from here (set below,
+  // where the suggestion state lives).
+  const multiSuggestRef = useRef<(text: string | null, caret: number) => void>(() => {});
+  const offerAfterMultiEdit = useCallback((text: string | null, caret: number) => multiSuggestRef.current(text, caret), []);
+  const multi = useMultiCursor({ textareaRef, content, setContent, afterEdit: offerAfterMultiEdit });
   useLayoutEffect(() => {
     const caret = caretAfterRemote.current;
     const ta = textareaRef.current;
@@ -580,6 +585,13 @@ export default function EditorPage() {
   const acceptAutocomplete = (item: string) => {
     const editor = textareaRef.current;
     if (!editor) return;
+    // Several carets: each takes the suggestion where it is on offer (a `;trigger` is put in as typed, not expanded).
+    if (multi.active) {
+      const out = acceptEach(content, multi.ranges, item, suggestFor);
+      multi.apply(out.text, out.ranges);
+      setShowAutocomplete(false);
+      return;
+    }
     const edit = acceptCompletion(content, completionRange, item);
     // A trigger picked from the list expands at once, however much of its word was typed.
     if (item.startsWith(';') && expandAt(editor, edit.next, completionRange.start + item.length)) { setShowAutocomplete(false); return; }
@@ -589,7 +601,9 @@ export default function EditorPage() {
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!showAutocomplete && multi.onKeyDown(e)) return;
+    // With several carets the keys are theirs, except the ones the open suggestion list uses.
+    const listKey = showAutocomplete && autocompleteItems.length > 0 && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key);
+    if ((multi.active || !showAutocomplete) && !listKey && multi.onKeyDown(e)) return;
     if (e.key === 'Tab' && tabLeavesScript.current) { tabLeavesScript.current = false; return; }
     tabLeavesScript.current = e.key === 'Escape' && !showAutocomplete;
     if (showAutocomplete && autocompleteItems.length > 0) {
@@ -678,6 +692,25 @@ export default function EditorPage() {
     placeCaret(editor, edit.caret);
   };
 
+  /** What the suggestion list offers with the caret here: a stash trigger, a place, a character or a transition. */
+  const suggestFor = (val: string, caretAt: number) => triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
+    slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
+    characters: chars,
+    transitions: TRANSITIONS,
+  });
+  useLayoutEffect(() => {
+    multiSuggestRef.current = (text, caret) => {
+      const found = text === null ? null : suggestFor(text, caret);
+      if (!found) { setShowAutocomplete(false); return; }
+      setAutocompleteItems(found.items);
+      setAutocompleteIdx(0);
+      setCompletionRange({ start: found.start, end: found.end });
+      // The new text reaches the box a frame later; the menu sits under the caret of the box's own range.
+      requestAnimationFrame(() => { const ta = textareaRef.current; if (ta) setCursorPos(caretCoords(ta, found.end)); });
+      setShowAutocomplete(true);
+    };
+  });
+
   const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const gap = blankBeforeHeading(content, e.target.value, e.target.selectionStart);
     const val = gap ? gap.next : e.target.value;
@@ -690,11 +723,7 @@ export default function EditorPage() {
     broadcastCursor(caretAt);
 
     const ta = e.target;
-    const found = triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
-      slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
-      characters: chars,
-      transitions: TRANSITIONS,
-    });
+    const found = suggestFor(val, caretAt);
     if (found) {
       setAutocompleteItems(found.items);
       setAutocompleteIdx(0);
