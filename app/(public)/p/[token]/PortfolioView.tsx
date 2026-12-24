@@ -12,6 +12,7 @@ import type { PortfolioBlock } from '@/lib/supabase/portfolio';
 import Avatar from '@/components/ui/Avatar';
 import { videoEmbed } from '@/lib/studio/media-kind';
 import { PanelLoading } from '@/components/ui/Loading';
+import { LoadFailed } from '@/components/portfolio/LoadFailed';
 
 interface MediaItem {
   id: string;
@@ -41,6 +42,8 @@ export function PortfolioView({ token }: { token: string }) {
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   // Public pages load no session provider, so ask the auth client who is looking.
   const [viewerId, setViewerId] = useState<string | null>(null);
   useEffect(() => {
@@ -63,14 +66,14 @@ export function PortfolioView({ token }: { token: string }) {
       } catch (err) {
 
         console.error('Failed to load portfolio:', err);
-        setNotFound(true);
+        setFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchProject();
-  }, [token]);
+  }, [token, attempt]);
 
   const closeModal = useCallback(() => setPlayingMedia(null), []);
 
@@ -88,6 +91,14 @@ export function PortfolioView({ token }: { token: string }) {
       <div data-theme="default" style={{ minHeight: '100dvh', background: 'var(--bg)' }}>
         <PanelLoading label="Loading this portfolio" minHeight={360} />
       </div>
+    );
+  }
+
+  if (failed) {
+    return (
+      <main data-theme="default" style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'grid', placeContent: 'center', padding: 24 }}>
+        <LoadFailed what="this portfolio" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />
+      </main>
     );
   }
 
@@ -118,10 +129,10 @@ export function PortfolioView({ token }: { token: string }) {
           PORTFOLIO NOT FOUND
         </p>
         <p style={{ fontSize: 11, maxWidth: 320, textAlign: 'center', lineHeight: 1.7, color: 'var(--fg-dim)' }}>
-          This portfolio link may have expired or the project no longer exists.
+          This link is wrong, or its owner has made the piece private or removed it.
         </p>
         <Link
-          href="/portfolio"
+          href="/portfolios"
           style={{
             marginTop: 8,
             padding: '10px 24px',

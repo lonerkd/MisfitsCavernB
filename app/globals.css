@@ -1297,10 +1297,11 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
 [data-frosted] [style*="background: var(--glass)"] { backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); }
 /* Inline cards: a rounded box filled with the solid --bg-2 / --bg-3 (Settings' sections, most cards on the pages) become the same lit glass. */
 /* (Only where the blur is there to carry it: not under "reduce transparency", not in a browser without backdrop-filter.) */
+/* A dialog stays solid (3.48): one painted inline sits on a dark scrim, where a see-through fill turns muddy on a light theme. */
 @media (prefers-reduced-transparency: no-preference) {
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    [data-frosted] [style*="background: var(--bg-2)"][style*="border-radius"],
-    [data-frosted] [style*="background: var(--bg-3)"][style*="border-radius"] {
+    [data-frosted] [style*="background: var(--bg-2)"][style*="border-radius"]:not([role="dialog"], [role="dialog"] *, [style*="var(--scrim"] *),
+    [data-frosted] [style*="background: var(--bg-3)"][style*="border-radius"]:not([role="dialog"], [role="dialog"] *, [style*="var(--scrim"] *) {
       background: color-mix(in srgb, var(--frost-tint) calc(var(--frost-lift) * 0.75), color-mix(in srgb, var(--bg-2) 54%, transparent)) !important;
       backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost);
     }

@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 const decode = (h: string) => { try { return decodeURIComponent(h); } catch { return h; } };
 
 export default async function Image({ params }: { params: Promise<{ handle: string }> }) {
-  const data = await getPortfolioPage(publicClient(), decode((await params).handle));
+  const data = await getPortfolioPage(publicClient(), decode((await params).handle)).catch(() => null);
   const text = data ? shareCardText(data.profile, data.pieces.length, data.credits.length) : { name: 'The Cavern', line: 'by Misfits Cavern', count: '' };
   return new ImageResponse(
     (

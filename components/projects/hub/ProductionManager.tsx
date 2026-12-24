@@ -35,6 +35,7 @@ import { useEntities, syncMentions } from '@/lib/film/links';
 import { MentionInput, MentionText } from '@/components/film/Mentions';
 import { mentionablePeople, newlyMentionedPeople, plain } from '@/lib/film/mentions';
 import { tint } from '@/lib/util/color';
+import { IconButton } from '@/components/ui/IconButton';
 
 const FESTIVAL_STATUSES: FestivalRow['status'][] = ['planned', 'submitted', 'accepted', 'rejected'];
 const FESTIVAL_STATUS_COLOR: Record<FestivalRow['status'], string> = {
@@ -579,7 +580,7 @@ function Empty({ children }: { children: React.ReactNode }) {
   return <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', padding: '2px 0' }}>{children}</div>;
 }
 function DelBtn({ onClick }: { onClick: () => void }) {
-  return <button type="button" onClick={onClick} aria-label="Delete" style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 13, lineHeight: 1, flexShrink: 0, minWidth: 24, minHeight: 24 }} onMouseEnter={e => (e.currentTarget.style.opacity = '1')} onMouseLeave={e => (e.currentTarget.style.opacity = '0.7')}>×</button>;
+  return <IconButton label="Delete" size="sm" style={{ fontSize: 13, lineHeight: 1 }} onClick={onClick}>×</IconButton>;
 }
 
 function AddForm({ placeholder, placeholders, second, fields, dateLabels, onSubmit, accent, rawAccent }: { placeholder: string; placeholders?: string[]; second?: string; fields: string[]; dateLabels?: string[]; onSubmit: (vals: string[]) => void; accent: string; rawAccent?: string | null }) {

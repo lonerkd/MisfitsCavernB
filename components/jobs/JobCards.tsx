@@ -18,6 +18,7 @@ import { removedNote } from '@/lib/moderation/moderation';
 import { useCrafts } from '@/lib/crafts/crafts';
 import { craftColor } from '@/components/jobs/craftColor';
 import { PillZone } from '@/components/island/PillZone';
+import { IconButton } from '@/components/ui/IconButton';
 
 export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (id: string, note: string) => Promise<boolean>; applied?: string; index: number }) {
   const { byName } = useCrafts();
@@ -127,22 +128,9 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
         <span aria-hidden>·</span>
         <span>{age}</span>
         <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>
-          <button
-            ref={menuBtnRef}
-            data-job-menu-btn
-            type="button"
-            onClick={toggleMenu}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            aria-label={`More actions for ${job.title}`}
-            style={{
-              display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-              background: 'transparent', border: '1px solid transparent', borderRadius: 8,
-              color: 'var(--fg-muted)', cursor: 'pointer', padding: '2px 6px',
-            }}
-          >
+          <IconButton ref={menuBtnRef} data-job-menu-btn size="sm" label={`More actions for ${job.title}`} onClick={toggleMenu} aria-haspopup="menu" aria-expanded={menuOpen}>
             <MoreHorizontal size={16} aria-hidden />
-          </button>
+          </IconButton>
         </span>
       </div>
 

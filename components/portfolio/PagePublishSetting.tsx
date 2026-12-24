@@ -8,12 +8,15 @@ import { Copy } from 'lucide-react';
 import { getMyPortfolioPage, getPortfolioOwner, setMyPortfolioPage } from '@/lib/supabase/portfolio';
 import { PAGE_LABEL, PAGE_NOTE, PAGE_SETTINGS, pagePath, type PagePublish } from '@/lib/portfolio/page-setting';
 import { useToast } from '@/components/ui/Toast';
+import { LoadFailed } from '@/components/portfolio/LoadFailed';
 
 export function PagePublishSetting({ userId }: { userId: string }) {
   const { toast } = useToast();
   const [setting, setSetting] = useState<PagePublish | null>(null);
   const [username, setUsername] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -21,9 +24,9 @@ export function PagePublishSetting({ userId }: { userId: string }) {
       if (!live) return;
       setSetting(page);
       setUsername(owner?.username ?? null);
-    });
+    }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [userId]);
+  }, [userId, attempt]);
 
   const change = async (next: PagePublish) => {
     if (saving || next === setting) return;
@@ -39,6 +42,7 @@ export function PagePublishSetting({ userId }: { userId: string }) {
     }
   };
 
+  if (failed) return <LoadFailed what="your page setting" onRetry={() => { setFailed(false); setAttempt((n) => n + 1); }} />;
   if (setting === null) return null;
   const url = username && setting !== 'off' ? `${window.location.origin}${pagePath(username)}` : null;
 
