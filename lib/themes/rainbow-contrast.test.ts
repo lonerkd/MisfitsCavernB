@@ -34,4 +34,21 @@ describe('Rainbow reads at every hue', () => {
       expect(worst).toBeGreaterThanOrEqual(4.5);
     });
   }
+
+  // A chosen chip or badge writes a colour on a tint of itself.
+  for (const token of ['--accent', '--secondary', '--studio-color', '--jobs-color']) {
+    it(`${token} is at least 4.5:1 on its own tint over every solid surface`, () => {
+      const m = new RegExp(`${token}: hsl\\((?:var\\(--mc-hue\\)|calc\\(var\\(--mc-hue\\) \\+ \\d+\\)) (\\d+)% (\\d+)%\\)`).exec(css)!;
+      const dim = Number(/--accent-dim: hsl\(var\(--mc-hue\) \d+% \d+% \/ ([0-9.]+)\)/.exec(css)![1]);
+      let worst = Infinity;
+      for (let h = 0; h < 360; h++) {
+        const c = hsl(h, Number(m[1]) / 100, Number(m[2]) / 100);
+        for (const under of ['--bg', '--bg-2', '--bg-3', '--bg-4'].map(hex)) {
+          const tint = c.map((v, i) => v * dim + under[i] * (1 - dim)) as RGB;
+          worst = Math.min(worst, contrast(c, tint));
+        }
+      }
+      expect(worst).toBeGreaterThanOrEqual(4.5);
+    });
+  }
 });

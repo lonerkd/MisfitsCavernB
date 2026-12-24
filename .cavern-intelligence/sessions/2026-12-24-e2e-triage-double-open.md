@@ -1,0 +1,13 @@
+# 2026-12-24: Chrome e2e triage: an edit in the first seconds of the editor can be undone
+
+**Before (CI):** the scheduled full tier is green: runs on `193b157` and `377f898` passed; the last (run 51570156007, five shards) had **0 failed and 2 flaky**, both in shard 1. #1374 is closed. **Clusters:** (1) `e2e/editor-find-cast.spec.ts` "find & replace" failed its first attempt (`Still up.` where `Awake up.` was expected right after **Replace**), passing on retry; (2) `e2e/island-call.spec.ts` "join in the Lounge, work elsewhere with the call held on the island" timed out at 3.3 minutes on its first attempt, passing on retry (WebRTC and timing; not examined; hypothesis: runner load or a missing wait in the spec).
+
+**Cluster 1, reproduced locally** (local stack, production build, 4 workers, unique account names so repeats do not collide): about half of the runs fail the same way on the unfixed build (6 of 12, then 2 of 6). The text is replaced, then goes back to the server's text. With the spec waiting 4 s after the script's text first appears, 12 of 12 passed. So an edit made in the first seconds after the editor shows a script can be undone. That is a product risk, not only a flaky spec: a writer who types straight away can lose it.
+
+**What it is not:** a second `setContent` from a duplicated open of the same script. I guarded that (`handleLoadScript` returns early for the script already open, with a unit test that failed before and passed after) and rebuilt: 3 of 16 still failed, so the guard did not cure it and was **not shipped**. **Where to look next:** the shared-text start-up in `lib/scriptos/sync.ts` (around lines 246 to 335): it awaits three reads, then builds the document and folds in what was typed meanwhile (`typedWhileOpening`, `mergeScriptTexts(openedContent, typed, …)`); an edit that lands between the effect starting and the document being ready is the likely loser. This is the co-writing layer (BACKLOG 3.33, risk/high), so the fix is its own change with an independent review; the spec is left unchanged (no assertion was loosened).
+
+**Reproduce:** `E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 npx playwright test e2e/editor-find-cast.spec.ts -g "find & replace" --repeat-each=16 --workers=4` against a production build on the local stack, with the spec's `TAG` made unique per repeat (otherwise repeats collide on `createUser` and fail for that reason).
+
+**Left:** cluster 2 (not touched); cluster 1's fix in the sync start-up.
+
+Verified: ran the spec on a local stack (docker, production build) before and after a trial change; the trial change is not in this PR. Docs only: this note and a backlog line. No screen is new.
