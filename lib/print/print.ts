@@ -19,9 +19,14 @@ export function printHtmlString(html: string): boolean {
   frame.onload = () => {
     const w = frame.contentWindow;
     if (!w) { cleanup(); return; }
-    w.addEventListener('afterprint', cleanup);
+    // Printing moves the keyboard into the frame, where Escape and Tab never reach the page: hand it back when the dialog closes.
+    const opener = document.activeElement as HTMLElement | null;
+    const giveBack = () => { if (opener?.isConnected) opener.focus(); };
+    w.addEventListener('afterprint', () => { giveBack(); cleanup(); });
     w.focus();
     w.print();
+    // print() has returned: in most browsers the dialog is closed by now, and not all of them report afterprint.
+    giveBack();
     // Some browsers never report afterprint: do not leave the frame behind.
     window.setTimeout(cleanup, 60_000);
   };

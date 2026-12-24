@@ -63,6 +63,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
   const [read, setRead] = useState<{ projectId: string; lines: BudgetItem[]; failed: string | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [vendorsFailed, setVendorsFailed] = useState(false);
   const { toast } = useToast();
   const mine = read?.projectId === project.id ? read : null;
   const lines = useMemo(() => mine?.lines ?? [], [mine]);
@@ -72,9 +73,9 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
     studio.listBudgetLines(project.id)
       .then((rows) => { if (live) setRead({ projectId: project.id, lines: rows, failed: null }); })
       .catch((e) => { if (live) setRead({ projectId: project.id, lines: [], failed: e instanceof Error ? e.message : 'Could not load the budget' }); });
-    if (runsBudget) studio.listVendors(project.id).then((v) => { if (live) setVendors(v); }).catch((e) => { if (live) { setVendors([]); toast(e instanceof Error ? e.message : 'Could not load the vendors', 'error'); } });
+    if (runsBudget) studio.listVendors(project.id).then((v) => { if (live) { setVendors(v); setVendorsFailed(false); } }, () => { if (live) setVendorsFailed(true); });
     return () => { live = false; };
-  }, [project.id, runsBudget, seesBudget, attempt, toast]);
+  }, [project.id, runsBudget, seesBudget, attempt]);
   const reload = () => {
     studio.listBudgetLines(project.id)
       .then((rows) => setRead({ projectId: project.id, lines: rows, failed: null }))
@@ -184,6 +185,8 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
           <TaxSection lines={lines} projectCurrency={projectCurrency} onCurrency={setCurrencyOverride} onChange={reload} />
 
           <SceneCostSection />
+
+          {runsBudget && vendorsFailed && <ErrorBar message="Could not read the vendors." onRetry={() => setAttempt((n) => n + 1)} />}
 
           {runsBudget ? (
             <SpendSection lines={lines} vendors={vendors} rows={expenses.rows}

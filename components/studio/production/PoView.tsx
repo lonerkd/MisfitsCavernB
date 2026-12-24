@@ -1,16 +1,18 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Receipt, Plus, Trash2 } from 'lucide-react';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { NeedsCapability } from '@/components/roles/NeedsCapability';
-import { studio, type BudgetItem } from '@/lib/studio';
+import { studio } from '@/lib/studio';
 import { approvedPoTotal } from '@/lib/studio/po-totals';
 import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { LinkField, useLinkTargets } from './RecordLinks';
 import { linkedName } from '@/lib/studio/record-links';
 import { useStudio } from '../StudioContext';
+import { useLoad } from '@/lib/hooks/useLoad';
+import { ErrorBar } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -37,21 +39,12 @@ export function PoView() {
     status: 'draft',
   });
   const [filter, setFilter] = useState<'all' | PoEntry['status']>('all');
-  const [budgetLines, setBudgetLines] = useState<BudgetItem[]>([]);
   // The vendors and budget lines a PO links to (a PO names a real vendor and the line it spends, so the budget can follow it).
   const links = useLinkTargets({ money: seesMoney });
 
-  // The budget, to read its total. Read through RLS; a failed read leaves the list empty rather than blocking the PO list.
-  useEffect(() => {
-    let live = true;
-    if (seesMoney) {
-      studio.listBudgetLines(project.id).then(
-        (rows) => { if (live) setBudgetLines(rows); },
-        () => { if (live) setBudgetLines([]); },
-      );
-    }
-    return () => { live = false; };
-  }, [project.id, seesMoney]);
+  // The budget, to read its total. Read through RLS; a failed read is said (never a budget of $0) and does not block the PO list.
+  const budget = useLoad(seesMoney ? project.id : null, async () => ({ projectId: project.id, lines: await studio.listBudgetLines(project.id) }));
+  const budgetLines = budget.data?.projectId === project.id ? budget.data.lines : null;
 
   const filtered = useMemo(() => (filter === 'all' ? shown : shown.filter((i) => i.status === filter)), [shown, filter]);
 
@@ -67,14 +60,15 @@ export function PoView() {
 
   const total = items.reduce((a, b) => a + (parseFloat(b.amount) || 0), 0);
   const committed = approvedPoTotal(items);
-  const budgetTotal = budgetLines.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+  const budgetTotal = budgetLines?.reduce((a, b) => a + (Number(b.amount) || 0), 0);
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<Receipt size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.po} title="Purchase orders" purpose="Purchase orders: vendor, amount and whether it is approved or paid." summary={<>{items.length} POs · ${total.toFixed(2)} total{seesMoney && (
-        <span style={{ display: 'block' }}>Approved or paid POs: ${committed.toFixed(2)} against the budget&apos;s ${budgetTotal.toFixed(2)}</span>
+        <span style={{ display: 'block' }}>Approved or paid POs: ${committed.toFixed(2)} against the budget&apos;s {budgetTotal === undefined ? (budget.error ? 'total (not read)' : 'total…') : `$${budgetTotal.toFixed(2)}`}</span>
       )}</>} actions={<FilterBar label="Filter by status" groups={[{ name: 'Status', value: filter, onChange: setFilter, options: (['all', ...STATUSES] as const).map((st) => ({ value: st, label: st === 'all' ? 'All' : st, count: st === 'all' ? shown.length : shown.filter((i) => i.status === st).length })) }]} />} />
 
+      {!!budget.error && <ErrorBar message="Could not read the budget, so its total is not shown." onRetry={budget.reload} />}
       {!caps.loading && !seesMoney && (
         <NeedsCapability className={s.hint} projectId={project.id} capability="budget.read" lead="Purchase orders are held by the people who run the money." />
       )}

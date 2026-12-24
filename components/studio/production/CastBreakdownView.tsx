@@ -20,7 +20,7 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 /** Casting's one home (owner, 2026-12-05: Cast is casting, Crew is people): who plays each character, with scenes and days,
  *  and the Casting Board (candidates, auditions, casting a person). */
-export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
+export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crewUnknown?: boolean }) {
   const { project, userId, isOwner, scriptId, scriptFormat, scenes, sceneLines } = useStudio();
   const { chars, status } = useScriptCharacters(scriptId, userId, scriptFormat);
   const storyChars = useCharacters(project.id);
@@ -97,7 +97,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
           title="No characters yet"
           subtitle="Characters appear here and on the Casting Board once the script has dialogue. Audition days can be planned now."
         />
-        <CastingBoard crew={crew} />
+        <CastingBoard crew={crew} crewUnknown={crewUnknown} />
       </div>
     );
   }
@@ -168,7 +168,7 @@ export function CastBreakdownView({ crew }: { crew: CrewRow[] }) {
         Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule; who speaks, and how much, comes from the script itself — and orders the board.
       </p>
     </div>
-    <CastingBoard crew={crew} />
+    <CastingBoard crew={crew} crewUnknown={crewUnknown} />
     </div>
   );
 }

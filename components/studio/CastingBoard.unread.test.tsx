@@ -41,6 +41,17 @@ const printSheet = () => {
   fireEvent.click(screen.getByRole('button', { name: /Print \/ PDF/ }));
 };
 
+describe('the casting board before the crew is read', () => {
+  it('does not say no crew is recruited', async () => {
+    t.castings.mockResolvedValue({});
+    render(<CastingBoard crew={[]} crewUnknown />);
+    fireEvent.click(screen.getByRole('button', { name: /MAYA/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Assign crew' }));
+    expect(screen.getByText(/The crew has not been read/)).toBeTruthy();
+    expect(screen.queryByText(/No crew recruited yet/)).toBeNull();
+  });
+});
+
 describe('the casting board before the castings are read', () => {
   it('shows roles as unknown, offers no casting and prints nothing after a failed read', async () => {
     t.castings.mockRejectedValue(new Error('offline'));
