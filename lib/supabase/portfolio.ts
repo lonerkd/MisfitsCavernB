@@ -224,16 +224,17 @@ export async function getPublicPortfolio(token: string): Promise<SharedPortfolio
   return (data ?? null) as unknown as SharedPortfolio | null;
 }
 
-/** The signed-in person's own page setting (off, link only, public); anything unreadable is off. */
+/** The signed-in person's own page setting (off, link only, public); anything unknown is off. Throws when the read fails. */
 export async function getMyPortfolioPage(): Promise<PagePublish> {
-  const { data } = await supabase.rpc('get_my_portfolio_page');
+  const { data, error } = await supabase.rpc('get_my_portfolio_page');
+  if (error) throw error;
   return pageSettingOf(data);
 }
 
 /** Changes the page setting. Says so when the database refused (nothing changed). */
 export async function setMyPortfolioPage(userId: string, value: PagePublish): Promise<void> {
-  const { error } = await supabase.from('profiles').update({ portfolio_page: value }).eq('id', userId);
-  if (error) throw new Error(error.message || 'Could not change your page');
+  const { data, error } = await supabase.from('profiles').update({ portfolio_page: value }).eq('id', userId).select('id');
+  if (error || !data?.length) throw new Error(error?.message || 'Could not change your page');
 }
 
 /** Whether this person has a published page (link only or public): the page function answers for anyone, and nothing when it is off. */

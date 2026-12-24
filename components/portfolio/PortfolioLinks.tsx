@@ -10,11 +10,11 @@ import { pagePath, type PagePublish } from '@/lib/portfolio/page-setting';
 const linkStyle: React.CSSProperties = { color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)' };
 
 export function PortfolioLinks({ userId }: { userId: string }) {
-  const [state, setState] = useState<{ setting: PagePublish; username: string | null } | null>(null);
+  const [state, setState] = useState<{ setting: PagePublish | null; username: string | null } | null>(null);
 
   useEffect(() => {
     let live = true;
-    void Promise.all([getMyPortfolioPage(), getPortfolioOwner(userId).catch(() => null)]).then(([setting, owner]) => {
+    void Promise.all([getMyPortfolioPage().catch(() => null), getPortfolioOwner(userId).catch(() => null)]).then(([setting, owner]) => {
       if (live) setState({ setting, username: owner?.username ?? null });
     });
     return () => { live = false; };
@@ -22,7 +22,7 @@ export function PortfolioLinks({ userId }: { userId: string }) {
 
   return (
     <p style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginTop: 16 }}>
-      {state && state.setting !== 'off' && state.username && <Link href={pagePath(state.username)} style={linkStyle}>Your public page →</Link>}
+      {state?.setting && state.setting !== 'off' && state.username && <Link href={pagePath(state.username)} style={linkStyle}>Your public page →</Link>}
       {state && state.setting === 'off' && <Link href="/portfolio/manage" style={linkStyle}>Publish your page →</Link>}
       <Link href="/portfolios" style={linkStyle}>Browse portfolios →</Link>
     </p>
