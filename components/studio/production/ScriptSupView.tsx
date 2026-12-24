@@ -77,8 +77,10 @@ export function ScriptSupView() {
     // Logged circled: it takes the selection of its shot from any earlier take (one selected take per shot).
     const row = { ...draft, circle: false, id: `ss-${Date.now()}` };
     const next = [...takes, row] as Array<ScriptTake & { id: string }>;
-    if (!(await save((draft.circle ? circleTake(next, row.id) : next) as unknown as typeof items))) return;
+    // The form is cleared now, not when the save answers: the next take is often typed in between, and a late reset wiped it.
     setDraft({ ...EMPTY, scene: draft.scene, scene_ids: draft.scene_ids });
+    // Refused (the hook has said why): the take comes back, unless the next one has been started.
+    if (!(await save((draft.circle ? circleTake(next, row.id) : next) as unknown as typeof items))) setDraft((now) => (now.take ? now : draft));
   };
   const toggleCircle = async (id: string) => { await save(circleTake(takes, id) as unknown as typeof items); };
 
