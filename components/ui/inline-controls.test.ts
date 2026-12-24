@@ -48,5 +48,5 @@ describe('no raw control with a cosmetic-only inline style', () => {
       visit(sf);
     }
     expect(bad).toEqual([]);
-  });
+  }, 30_000); // parses every component: about 1 s alone, past the 5 s default under coverage on a busy runner
 });
