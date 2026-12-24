@@ -1,0 +1,8 @@
+# 2026-12-24: suggestions with several carets (4.7)
+
+- **Found:** with more than one caret the hook takes every key and calls `preventDefault`, so the box's own change event never fires and the suggestion list (places after INT./EXT., cues, transitions, `;triggers`) never opened; and while a list was open (single caret) the multi-caret hook was skipped altogether.
+- **Built:** `useMultiCursor` takes an `afterEdit(text | null, caret)` callback and exposes `apply`; the editor page offers suggestions from it with the same reading as a typed key (`suggestFor`, now shared with `handleEditorChange`). Enter or Tab on the list runs `acceptEach` (pure, `lib/scriptos/multicursor.ts`): each bare caret is asked on its own, takes the item only where it is on offer (so `MA|`, `MAY|` and `MAYA|`-style carets each replace their own typed part), and lands after it; others stay put. Keys other than the list's own (arrows, Enter, Tab, Escape) still go to the carets while the list is open; Escape closes the list before it drops the carets. With one caret nothing changed.
+- **Not done (queued):** a co-writer's edit still drops the extra carets; Tab's element cycle and a `;trigger` picked from the list do not act on every caret (the trigger is put in as typed).
+- Tests: `lib/scriptos/multicursor.test.ts` (4 new, caret math), `components/editor/useMultiCursor.test.tsx` (1 new), `e2e/editor-multicursor-suggest.spec.ts` (2).
+
+Verified: tsc, eslint (no new warnings in the page), the multicursor unit files; local stack with a production build: `editor-multicursor-suggest` (2), `editor-multicursor`, `editor-caret-after-edit` (2) and `editor-snippets` pass (6). Not verified: a phone (no multi-caret there), a screenshot read by eye.

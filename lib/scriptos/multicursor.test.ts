@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addCaretVertical, applyKey, blockSelect, deleteBackward, insertAt, move, normalize, selectNext, wordAt, type Range } from './multicursor';
+import { acceptEach, addCaretVertical, applyKey, blockSelect, deleteBackward, insertAt, move, normalize, selectNext, wordAt, type Range } from './multicursor';
 
 const c = (at: number): Range => ({ anchor: at, head: at });
 const s = (a: number, b: number): Range => ({ anchor: a, head: b });
@@ -68,5 +68,53 @@ describe('multi-caret editing', () => {
     expect(applyKey('ab', [c(0), c(2)], { key: 'Enter' })?.text).toBe('\nab\n');
     expect(applyKey('ab', [c(0)], { key: 'z', ctrlKey: true })).toBeNull();
     expect(applyKey('ab', [c(0)], { key: 'Tab' })).toBeNull();
+  });
+});
+
+describe('accepting a suggestion at every caret', () => {
+  // The same reading the editor uses for one caret, cut down: a line of capitals offers the known names that start with it.
+  const NAMES = ['MAYA', 'BEN'];
+  const offerAt = (text: string, caret: number) => {
+    const start = text.lastIndexOf('\n', caret - 1) + 1;
+    const typed = text.slice(start, caret);
+    if (typed.length < 2) return null;
+    const items = NAMES.filter((n) => n.startsWith(typed) && n !== typed);
+    return items.length ? { items, start, end: caret } : null;
+  };
+  const at = (text: string, needle: string, nth = 0) => {
+    let i = -1;
+    for (let k = 0; k <= nth; k++) i = text.indexOf(needle, i + 1);
+    return i + needle.length;
+  };
+  const caretAt = (n: number): Range => ({ anchor: n, head: n });
+
+  it('completes the same word at three carets, each caret landing after its own result', () => {
+    const text = 'MA\nMA\nMA';
+    const out = acceptEach(text, [caretAt(2), caretAt(5), caretAt(8)], 'MAYA', offerAt);
+    expect(out.text).toBe('MAYA\nMAYA\nMAYA');
+    expect(out.ranges).toEqual([caretAt(4), caretAt(9), caretAt(14)]);
+  });
+
+  it('replaces however much of the word each caret had typed', () => {
+    const text = 'MA\nMAY\nMAYA';
+    const out = acceptEach(text, [caretAt(2), caretAt(6), caretAt(12)], 'MAYA', offerAt);
+    // MAYA is already whole at the last caret, so nothing is on offer there and it stays as it is.
+    expect(out.text).toBe('MAYA\nMAYA\nMAYA');
+    expect(out.ranges).toEqual([caretAt(4), caretAt(9), caretAt(14)]);
+  });
+
+  it('leaves a caret the item is not on offer at, and a selection, where they are', () => {
+    const text = 'MA\nBE\nxx\nMA';
+    const out = acceptEach(text, [caretAt(at(text, 'MA')), caretAt(at(text, 'BE')), { anchor: 6, head: 8 }, caretAt(at(text, 'MA', 1))], 'MAYA', offerAt);
+    expect(out.text).toBe('MAYA\nBE\nxx\nMAYA');
+    // The selection collapses to its end; no caret is lost.
+    expect(out.ranges).toHaveLength(4);
+  });
+
+  it('changes nothing when no caret is offered the item', () => {
+    const text = 'xx\nyy';
+    const out = acceptEach(text, [caretAt(2), caretAt(5)], 'MAYA', offerAt);
+    expect(out.text).toBe(text);
+    expect(out.ranges).toEqual([caretAt(2), caretAt(5)]);
   });
 });
