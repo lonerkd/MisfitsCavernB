@@ -3,7 +3,7 @@
 // shape — then the one function that sends. Never throws: reporting an error
 // must not cause another.
 
-import { redactStack } from './redactStack';
+import { redactPath, redactStack } from './redactStack';
 
 export type ErrorKind = 'render' | 'window' | 'promise';
 
@@ -34,16 +34,19 @@ export function describeError(err: unknown): { message: string; stack: string } 
   try { return { message: JSON.stringify(err) ?? String(err), stack: '' }; } catch { return { message: String(err), stack: '' }; }
 }
 
-/** The report to send, or null when it's noise. Paths lose their query (it can carry tokens). */
+/** The report to send, or null when it's noise. Paths lose their query and a share link's token; messages are redacted like stacks. */
 export function toReport(kind: ErrorKind, err: unknown, where: { path: string; userAgent: string; release: string; digest?: string }): ErrorReport | null {
   const { message, stack } = describeError(err);
   const clean = message.trim();
   if (!clean || IGNORE.some((re) => re.test(clean) || re.test(stack))) return null;
+  const redacted = redactStack(clean.slice(0, 4000)).slice(0, 1000);
+  // Nothing left but blanks: the column takes no empty message.
+  const shown = redacted.trim() ? redacted : '[redacted]';
   return {
     kind,
-    message: clean.slice(0, 1000),
+    message: shown,
     stack: redactStack(stack.slice(0, 16000)).slice(0, 8000),
-    path: where.path.split(/[?#]/)[0].slice(0, 300),
+    path: redactPath(where.path.split(/[?#]/)[0]).slice(0, 300),
     digest: (where.digest ?? '').slice(0, 100),
     release: where.release.slice(0, 60),
     user_agent: where.userAgent.slice(0, 300),
