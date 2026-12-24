@@ -154,6 +154,8 @@ the three guest-review RPCs (anon-callable too), the two case-study RPCs and
 
 Callable by **anyone** (anon + signed in) — public pages:
 
+`tests/integration/anon-surface.test.ts` lists every function a logged-out visitor can call and probes the link-token ones with guessed, empty and wrong-kind tokens: a new anon function fails it until it is listed there.
+
 | Function | Gate |
 |---|---|
 | `get_shared_project(token)` / `get_shared_lookbook(token)` / `get_press_kit(token)` | exact `share_token` and `visibility in ('link','public')`; lookbook returns only `shared` media |

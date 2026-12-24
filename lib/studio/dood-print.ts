@@ -1,5 +1,5 @@
-// The printed day out of days: each cast member against each shoot day (S start, W work, H hold, F finish, SF start and finish the same
-// day), with how many days they work. Built on the print kit; landscape. Pure: the view hands over what the stripboard engine computed.
+// The printed day out of days: each cast member against each shoot day (SW start, W work, H hold, WF finish, SWF start and finish the
+// same day), with how many days they work. Built on the print kit; landscape. Pure: the view hands over what the stripboard engine computed.
 import type { PrintColumn, PrintDoc } from '@/lib/print/kit';
 
 export interface DoodPrintInput {
@@ -32,7 +32,7 @@ export function doodDoc(i: DoodPrintInput): PrintDoc {
         rows: i.rows.map((r) => ({ name: r.name, ...Object.fromEntries(i.days.map((d, idx) => [`d${d}`, r.cells[idx] || null])), worked: r.worked })),
         empty: 'Nobody is scheduled yet.',
       },
-      { type: 'note', text: 'S start · W work · H hold (between work days, still on the payroll) · F finish · SF start and finish on the same day.' },
+      { type: 'note', text: 'SW start · W work · WF finish · SWF start and finish (single day) · H hold (between work days, still on the payroll).' },
     ],
     footer: i.project,
     generated: i.generated,
