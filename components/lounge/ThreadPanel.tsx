@@ -6,6 +6,7 @@ import { Send, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
+import { IconButton } from '@/components/ui/IconButton';
 
 export function ThreadPanel({ l }: { l: Lounge }) {
   const { threadParent, setThreadParent, threadInput, setThreadInput, currentUser, threadReplies, handleThreadSend } = l;
@@ -23,7 +24,7 @@ export function ThreadPanel({ l }: { l: Lounge }) {
     >
       <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)' }}>Thread</span>
-        <button onClick={() => setThreadParent(null)} aria-label="Close thread" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><X size={16} /></button>
+        <IconButton label="Close thread" size="lg" style={{ marginRight: -12 }} onClick={() => setThreadParent(null)}><X size={16} /></IconButton>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
         <div style={{ paddingBottom: 12, marginBottom: 12, borderBottom: '1px solid var(--hairline)' }}>

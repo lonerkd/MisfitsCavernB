@@ -466,6 +466,13 @@ column hub_posts.updated_at timestamp with time zone default now() not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
+column intake_items.created_at timestamp with time zone default now() not null
+column intake_items.flags text[] default '{}'::text[] not null
+column intake_items.id uuid default gen_random_uuid() not null
+column intake_items.key text not null
+column intake_items.project_id uuid not null
+column intake_items.raw text not null
+column intake_items.user_id uuid default auth.uid() not null
 column item_versions.board_id uuid
 column item_versions.confirmed_at timestamp with time zone
 column item_versions.confirmed_by uuid
@@ -1573,6 +1580,13 @@ constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >=
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint intake_items.intake_items_flags_check CHECK ((flags <@ ARRAY['malformed_url'::text]))
+constraint intake_items.intake_items_key_check CHECK ((key ~ '^ik1:(url|note):[0-9a-f]{64}$'::text))
+constraint intake_items.intake_items_once UNIQUE (user_id, project_id, key)
+constraint intake_items.intake_items_pkey PRIMARY KEY (id)
+constraint intake_items.intake_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint intake_items.intake_items_raw_check CHECK (((char_length(raw) >= 1) AND (char_length(raw) <= 20000)))
+constraint intake_items.intake_items_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint item_versions.item_versions_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_confirmed_by_fkey FOREIGN KEY (confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint item_versions.item_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
@@ -2325,7 +2339,7 @@ function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
 function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=b157795d9ea5eb72870ef21adae08681
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
-function public.project_context(p_project uuid) body=ee65d82f9155bacab1bb65d4e0d189c1
+function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
 function public.project_progress(p_project uuid) body=89e3ee62ae3f18bbc39711412cc4a523
 function public.project_state(p_project uuid) body=f4e8b29806def75f4952a205c2c7bfc1
 function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
@@ -2752,6 +2766,7 @@ index CREATE INDEX idx_shots_project ON public.shots USING btree (project_id)
 index CREATE INDEX idx_timeline_items_assigned_to ON public.timeline_items USING btree (assigned_to)
 index CREATE INDEX idx_timeline_items_created_by ON public.timeline_items USING btree (created_by)
 index CREATE INDEX idx_timeline_items_project ON public.timeline_items USING btree (project_id)
+index CREATE INDEX intake_items_project_idx ON public.intake_items USING btree (project_id)
 index CREATE INDEX item_versions_board_idx ON public.item_versions USING btree (board_id, project_id)
 index CREATE INDEX item_versions_confirmed_by_idx ON public.item_versions USING btree (confirmed_by)
 index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING btree (created_by)
@@ -3028,6 +3043,8 @@ index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updat
 index CREATE UNIQUE INDEX hub_posts_pkey ON public.hub_posts USING btree (id)
 index CREATE UNIQUE INDEX hub_reads_pkey ON public.hub_reads USING btree (user_id, post_id)
 index CREATE UNIQUE INDEX idx_portfolio_projects_source_unique ON public.portfolio_projects USING btree (user_id, source_project_id) WHERE (source_project_id IS NOT NULL)
+index CREATE UNIQUE INDEX intake_items_once ON public.intake_items USING btree (user_id, project_id, key)
+index CREATE UNIQUE INDEX intake_items_pkey ON public.intake_items USING btree (id)
 index CREATE UNIQUE INDEX item_versions_board_number_key ON public.item_versions USING btree (board_id, number) WHERE (board_id IS NOT NULL)
 index CREATE UNIQUE INDEX item_versions_entity_number_key ON public.item_versions USING btree (entity_id, number) WHERE (entity_id IS NOT NULL)
 index CREATE UNIQUE INDEX item_versions_id_project_id_key ON public.item_versions USING btree (id, project_id)
@@ -3319,6 +3336,9 @@ policy public.hub_posts "hub posts update" PERMISSIVE UPDATE to authenticated us
 policy public.hub_reads "hub reads delete" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.hub_reads "hub reads insert" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.hub_reads "hub reads read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.intake_items "intake add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
+policy public.intake_items "intake remove" PERMISSIVE DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
+policy public.intake_items "intake view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
 policy public.item_versions "versions delete" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND (status = 'draft'::text)) check -
 policy public.item_versions "versions insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.item_versions "versions read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((entity_id IS NULL) OR (EXISTS ( SELECT 1 FROM entities e WHERE (e.id = item_versions.entity_id)))) AND ((board_id IS NULL) OR (EXISTS ( SELECT 1 FROM mood_boards b WHERE (b.id = item_versions.board_id))))) check -
@@ -3662,6 +3682,7 @@ rls hidden_messages enabled=true forced=false
 rls hub_incident_updates enabled=true forced=false
 rls hub_posts enabled=true forced=false
 rls hub_reads enabled=true forced=false
+rls intake_items enabled=true forced=false
 rls item_versions enabled=true forced=false
 rls job_applications enabled=true forced=false
 rls jobs enabled=true forced=false

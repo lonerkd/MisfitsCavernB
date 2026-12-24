@@ -5,7 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 
 let setting = 'off';
 vi.mock('@/lib/supabase/portfolio', () => ({
-  getMyPortfolioPage: async () => setting,
+  getMyPortfolioPage: async () => { if (setting === 'broken') throw new Error('down'); return setting; },
   getPortfolioOwner: async () => ({ username: 'Maya Ruiz' }),
 }));
 import { PortfolioLinks } from './PortfolioLinks';
@@ -17,6 +17,15 @@ describe('PortfolioLinks', () => {
     render(<PortfolioLinks userId="u1" />);
     expect((await screen.findByText('Publish your page →')).closest('a')?.getAttribute('href')).toBe('/portfolio/manage');
     expect(screen.getByText('Browse portfolios →').closest('a')?.getAttribute('href')).toBe('/portfolios');
+    expect(screen.queryByText('Your public page →')).toBeNull();
+  });
+
+  it('with the setting unread it offers only the directory, never “publish” to someone who may have', async () => {
+    setting = 'broken';
+    render(<PortfolioLinks userId="u1" />);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByText('Browse portfolios →')).toBeTruthy();
+    expect(screen.queryByText('Publish your page →')).toBeNull();
     expect(screen.queryByText('Your public page →')).toBeNull();
   });
 

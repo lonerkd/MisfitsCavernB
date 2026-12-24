@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+// No compiled parsers: zod otherwise probes with `Function("")`, which the script policy (next.config.js) reports even though
+// the throw is caught. That probe would be noise in /api/csp-report and needs no 'unsafe-eval'.
+z.config({ jitless: true });
+
 // ── Shared primitives ────────────────────────────────────────────────
 // One place to define what each shape of input is allowed to be, so the API
 // routes, the client forms, and the types all agree. Types are derived with

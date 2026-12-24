@@ -74,6 +74,8 @@ test.describe('Real data, not presets (local Supabase)', () => {
     await page.getByLabel('Campaign title').fill('Festival push');
     await page.getByRole('group', { name: 'Platforms you’ve used' }).getByRole('button', { name: `Drive-in ${TAG}` }).click();
     await expect(page.getByLabel('Platform', { exact: true })).toHaveValue(`Drive-in ${TAG}`);
+    // Add stays disabled without a title. CI once waited out the test on it (run 51314716359): say which field was empty.
+    await expect(page.getByLabel('Campaign title')).toHaveValue('Festival push');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
 
     // The stage is a stepped disc (Drafting → Live → Wrapped): a new campaign starts at Drafting.

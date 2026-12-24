@@ -37,11 +37,13 @@ interface PressKit { credits: KitCredit[]; laurels: Array<{ name: string }> }
 async function load(token: string): Promise<{ project: SharedProject; lookbook: Lookbook; kit: PressKit } | null> {
   const db = publicClient();
   if (!db || !token) return null;
-  const [{ data }, lookbook, kit] = await Promise.all([
+  // A failed read throws (the error page offers a retry): it must never read as "not shared" or "nothing published".
+  const [{ data, error }, lookbook, kit] = await Promise.all([
     db.rpc('get_shared_project', { p_token: token }),
-    createStudioApi(db).getLookbook(token).catch(() => null),
+    createStudioApi(db).getLookbook(token),
     db.rpc('get_press_kit', { p_token: token }),
   ]);
+  if (error || kit.error) throw new Error('Could not load the shared project');
   const project = data?.[0];
   if (!project) return null;
   const k = (kit.data ?? null) as PressKit | null;

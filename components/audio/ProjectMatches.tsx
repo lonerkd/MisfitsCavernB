@@ -10,6 +10,7 @@ import { buildLibrary, matchesQuery } from '@/lib/audio/library';
 import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { moveAudioRefScene, listAudioRefs, listProjectSfx, listSceneChoices, type AudioReference, type SfxAsset } from '@/lib/supabase/audio';
+import { IconButton } from '@/components/ui/IconButton';
 
 export function ProjectMatches({ projectId, query }: { projectId: string; query: string }) {
   const { playUri } = useSpotify();
@@ -42,7 +43,7 @@ export function ProjectMatches({ projectId, query }: { projectId: string; query:
           const scene = i.sceneId ? ready?.scenes.find((s) => s.id === i.sceneId)?.label : null;
           return (
             <li key={i.key} className="flex items-center gap-3 min-h-[44px]">
-              <button type="button" aria-label={`Play ${i.title}`} onClick={() => playUri(i.uri)} className="w-11 h-11 shrink-0 rounded-full bg-[rgba(var(--ink-rgb),0.05)] flex items-center justify-center"><Play size={16} /></button>
+              <IconButton label={`Play ${i.title}`} size="lg" tone="filled" round onClick={() => playUri(i.uri)}><Play size={16} /></IconButton>
               <span className="min-w-0">
                 <span className="mc-title text-sm block truncate">{i.title}</span>
                 <span className="mc-text text-xs text-[var(--fg-dim)] block truncate">{[i.subtitle, scene ? `in ${scene}` : 'not in a scene yet', ...i.tags].filter(Boolean).join(' · ')}</span>

@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { lookup } from 'node:dns/promises';
 import webpush from 'web-push';
-import { request } from 'node:https';
-import { allowedPushEndpoint, guardedSend, isLocalStack, pushAgent } from './endpoint';
+import { Agent, request } from 'node:https';
+import { guardedLookup } from '@/lib/integrations/safe-fetch';
+import { allowedPushEndpoint, guardedSend, isLocalStack, newPushAgent } from './endpoint';
 
 const publicDns = (async () => [{ address: '93.184.215.14', family: 4 }]) as unknown as typeof lookup;
 const sub = (endpoint: string) => ({ endpoint, keys: { p256dh: 'p', auth: 'a' } });
@@ -21,7 +22,7 @@ describe('push endpoint guard', () => {
 
   it('refuses on the socket a name that resolves to this machine', async () => {
     const error = await new Promise<Error>((resolve) => {
-      request('https://localhost:443/x', { agent: pushAgent }).on('error', resolve).end();
+      request('https://localhost:443/x', { agent: newPushAgent() }).on('error', resolve).end();
     });
     expect(error.message).toMatch(/Refused an internal address/);
   });
@@ -48,7 +49,8 @@ describe('push endpoint guard', () => {
     it('gives web-push the checked address and the guarded socket', async () => {
       const spy = vi.spyOn(webpush, 'sendNotification').mockResolvedValue({ statusCode: 201, body: '', headers: {} });
       await guardedSend(sub('https://PUSH.example.com/x'), 'x', { TTL: 1 }, false, publicDns);
-      expect(spy).toHaveBeenCalledWith(sub('https://push.example.com/x'), 'x', { TTL: 1, agent: pushAgent });
+      expect(spy).toHaveBeenCalledWith(sub('https://push.example.com/x'), 'x', { TTL: 1, agent: expect.any(Agent) });
+      expect((spy.mock.calls[0][2]?.agent as Agent).options.lookup).toBe(guardedLookup);
     });
   });
 

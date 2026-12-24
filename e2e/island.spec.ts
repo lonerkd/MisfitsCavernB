@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 import type { Page } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { HOME_LINK } from './support/home';
 
 // The island at desk size, in a real browser against a local stack: it rests
 // as a small pill naming the page; opens to the whole suite when reached for;
@@ -80,7 +81,7 @@ test.describe('The island (local Supabase)', () => {
       // The deck opens under a hovering mouse; if the pointer drifted off on a slow run, hover again and re-check.
       await expect(async () => {
         await page.getByRole('group', { name: /^Suite apps/ }).hover();
-        await expect(island(page).getByRole('link', { name, exact: true })).toBeVisible({ timeout: 3_000 });
+        await expect(island(page).getByRole('link', name === 'Home' ? { name: HOME_LINK } : { name, exact: true })).toBeVisible({ timeout: 3_000 });
       }).toPass({ timeout: 15_000 });
     }
     await expect(page.getByRole('button', { name: 'Search (Caps Lock, then tilde)' })).toBeVisible();
@@ -149,7 +150,7 @@ test.describe('The island (local Supabase)', () => {
     await capsKey(page, 'CapsLock');
     await shape(page, 'caps');
     await expect(surface(page)).toContainText('put away');
-    await expect(island(page).getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(island(page).getByRole('link', { name: HOME_LINK })).toBeVisible();
     // ~ is Search everything (the keymap's search key, owner 2026-12-12): the suite's palette, from any page.
     // The physical backquote key is what counts, so the event carries its code as a real keyboard would.
     await capsKey(page, '`', 'keydown', 'Backquote');

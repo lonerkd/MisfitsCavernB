@@ -16,6 +16,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type Row = PresetRow;
 
@@ -27,6 +28,7 @@ export default function AdminChannelPresetsPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const loaded = useLoad('channel-presets', listPresets);
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
   const rows = useMemo(() => loaded.data ?? [], [loaded.data]);
   const [draft, setDraft] = useState<Omit<PresetInput, 'key'>>({ ...EMPTY });
   const [busy, setBusy] = useState(false);
@@ -84,7 +86,7 @@ export default function AdminChannelPresetsPage() {
 
       {loaded.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the suggestions. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
-      ) : loaded.loading && !loaded.data ? (
+      ) : waiting ? (
         <SkeletonList label="Loading channel suggestions" rows={4} height={44} />
       ) : byPhase.map((g) => (
         <section key={g.phase} aria-label={g.phase} style={{ marginBottom: 24 }}>

@@ -26,6 +26,7 @@ import { budgetSpreadsheetXml, budgetSpreadsheetName } from '@/lib/studio/budget
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
 import { CashFlowSection } from './CashFlowSection';
+import { LinkedRecords, useLinkedRecordCounts } from './LinkedRecords';
 import { LabourSection } from './LabourSection';
 import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
@@ -35,6 +36,7 @@ import { PillZone } from '@/components/island/PillZone';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type CrewName = { user_id: string; username: string };
 
@@ -208,12 +210,13 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
 function SceneCostSection() {
   const { project, scenes } = useStudio();
   const bd = useBreakdown(project.id);
+  const waiting = useLoadingHold(bd.status === 'loading');
   const costs = useMemo(() => sceneCosts({
     scenes: scenes.rows.map((r) => ({ id: r.id, shoot_day: r.shoot_day ?? null })),
     categories: bd.categories.rows, elements: bd.elements.rows, tags: bd.tags.rows,
   }), [scenes.rows, bd.categories.rows, bd.elements.rows, bd.tags.rows]);
 
-  if (bd.status === 'loading') return null;
+  if (waiting) return <Skeleton label="Loading scene costs" height={96} radius="md" />;
   const label = (d: number | null) => (d === null ? 'Not scheduled' : `Day ${d}`);
   const anyTagged = scenes.rows.some((r) => (costs.byScene.get(r.id)?.elements ?? 0) > 0);
 
@@ -282,6 +285,7 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
   const [busy, setBusy] = useState(false);
   const lineName = new Map(lines.map((l) => [l.id, l.description ? `${l.category} — ${l.description}` : l.category]));
   const vendorName = new Map(vendors.map((v) => [v.id, v.name]));
+  const named = useLinkedRecordCounts('vendor_id');
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -373,6 +377,17 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
             </PillZone>
           ))}
         </RecordList>
+      )}
+      {named.failed && vendors.length > 0 && <p className={s.hint} role="alert" style={{ color: 'var(--warn)' }}>Could not read the production records, so the records naming each vendor are not shown.</p>}
+      {vendors.some((v) => named.byId.has(v.id)) && (
+        <ul aria-label="Vendors named in the production records" className={s.stack} style={{ gap: 6, listStyle: 'none', margin: 0, padding: 0 }}>
+          {vendors.filter((v) => named.byId.has(v.id)).map((v) => (
+            <li key={v.id} className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{v.name}</span>
+              <LinkedRecords name={v.name} counts={named.byId.get(v.id)} />
+            </li>
+          ))}
+        </ul>
       )}
     </Section>
   );

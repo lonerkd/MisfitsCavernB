@@ -17,6 +17,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import s from './page.module.css';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type Line = LineDraft & { key: number };
 type Editing = Omit<TemplateDraft, 'lines'> & { id: string | null; lines: Line[] };
@@ -28,6 +29,7 @@ export default function AdminBudgetTemplatesPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const loaded = useLoad('admin-budget-templates', listBudgetTemplates);
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
   const rows = useMemo(() => loaded.data ?? [], [loaded.data]);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [busy, setBusy] = useState(false);
@@ -96,7 +98,7 @@ export default function AdminBudgetTemplatesPage() {
 
       {loaded.error ? (
         <p role="alert" className={s.error}>Could not load the templates. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
-      ) : loaded.loading && !loaded.data ? (
+      ) : waiting ? (
         <SkeletonList label="Loading budget templates" rows={4} height={56} />
       ) : rows.length === 0 ? (
         <p className={s.meta}>No templates yet. A project’s budget starts empty until you add one.</p>

@@ -14,6 +14,7 @@ import { AUDIT_PRESETS, auditLogsToCsv, downloadCsv, fetchAllAuditLogs, searchAu
 import { supabase } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const ACTIONS: AuditAction[] = [
   'user_login',
@@ -55,7 +56,7 @@ export default function AuditLogsPage() {
   // The search runs in the database over the whole log (A1), so it finds a row on any page, not only the loaded one.
   const fetched = useLoad(`${page}:${actionFilter}:${preset}:${searchTerm.trim()}`, () =>
     searchAuditLogsPage(supabase, { action: actionFilter || undefined, actions: presetActions, search: searchTerm }, page * pageSize, pageSize));
-  const loading = fetched.loading;
+  const loading = useLoadingHold(fetched.loading);
   const totalLogs = fetched.data?.count ?? 0;
   const logs = useMemo(() => fetched.data?.logs ?? [], [fetched.data]);
 
