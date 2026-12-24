@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // find & replace over the script, and casting a character from the Character
 // Bible. Guards the move. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
-const TAG = Date.now().toString(36);
+const TAG = `${Date.now().toString(36)}${randomUUID().slice(0, 4)}`; // parallel repeats must not share accounts
 const BASE = 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up.\n\nMAYA\nStill here.\n';
 
 test.describe.serial('Editor find & replace and casting (local Supabase)', () => {
