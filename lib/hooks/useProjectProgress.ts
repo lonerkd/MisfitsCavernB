@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { computeProgress, type ProjectProgress, type ProjectSignals } from '@/lib/os/progress';
 import { PROGRESS_EVENT, readSignals } from '@/lib/supabase/progress';
 import { useUiPrefs } from '@/lib/os/uiPrefs';
+import { watchProjectFacts } from '@/lib/os/liveFacts';
 
 /** Waits before each retry of a failed read; after the last one the error is shown. */
 const RETRY_DELAYS_MS = [1000, 2000, 4000];
@@ -19,7 +20,8 @@ export interface ProjectProgressState {
 /**
  * The project's phase, milestones and unlocked tools, read from its data.
  * Re-reads when the window regains focus (work done in another tab; a read from the last few seconds is reused) and when
- * anything on the page announces a change (announceProgressChange, always fresh).
+ * anything on the page announces a change (announceProgressChange, always fresh), including a change somebody else made
+ * (lib/os/liveFacts).
  */
 export function useProjectProgress(projectId: string | null | undefined): ProjectProgressState {
   // The signals, tagged with their project: another project's are never shown,
@@ -74,7 +76,10 @@ export function useProjectProgress(projectId: string | null | undefined): Projec
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onFocus);
     window.addEventListener(PROGRESS_EVENT, onChange);
+    // Anyone's change to the data these facts are read from (a crew member, another tab) announces too.
+    const stopWatching = watchProjectFacts(projectId);
     return () => {
+      stopWatching();
       latest.current++;
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
