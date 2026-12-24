@@ -93,10 +93,10 @@ export async function listPublicPortfolios(db: PublicClient | null, opts: { q?: 
   return data as PublicPortfolioCard[];
 }
 
-/** The crafts people can be found by (reference data anyone may read), in the order the suite shows them; empty on no client or a failed read. */
-export async function listCraftNames(db: PublicClient | null): Promise<string[]> {
+/** The crafts people can be found by (reference data anyone may read), in the order the suite shows them; empty on no client, null when the read failed. */
+export async function listCraftNames(db: PublicClient | null): Promise<string[] | null> {
   if (!db) return [];
   const { data, error } = await db.from('crafts').select('name').order('position');
-  if (error || !Array.isArray(data)) return [];
+  if (error || !Array.isArray(data)) return null;
   return data.map((c) => c.name);
 }
