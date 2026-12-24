@@ -39,7 +39,7 @@ export function ExtrasView() {
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
+          <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '1 1 180px' }}>
             <span className={s.label}>Role</span>
             <Input size="sm" value={draft.role} onChange={(e) => setDraft({ ...draft, role: e.target.value })} placeholder="Café patrons" />

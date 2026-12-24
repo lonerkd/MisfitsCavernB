@@ -9,7 +9,7 @@ import { linkCast } from './support/cast';
 // The director's day at a glance, in a real browser against a local stack: a Direction craft sees the next shoot day's scenes, the
 // shots planned for each and what still needs them; a gaffer and an outsider see no such card. Opt-in: E2E_LOCAL_STACK=1.
 const PASSWORD = randomUUID();
-const TAG = Date.now().toString(36);
+const TAG = Date.now().toString(36) + randomUUID().slice(0, 4); // unique per --repeat-each worker
 const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 async function axeViolations(page: Page): Promise<string[]> {
@@ -50,19 +50,11 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
   };
 
   const log = async (page: Page, take: string, from: string, to: string, opts: { shot?: boolean; circle?: boolean } = {}) => {
-    // The scene stays chosen after the first take: link it only the first time. A person who picks a scene and sees it did not stick
-    // picks again, so this does too: it retries the pick until the link shows. (A pick made just before the view finished loading
-    // was lost under load, and no wait on the link alone can bring it back: it failed even with 30 s. Whether the view should keep
-    // a pick made while it loads is open, BACKLOG 3.37.)
+    // The scene stays chosen after the first take: link it only the first time. One pick, no retry: the list offers nothing until
+    // the scenes are read, so the first choice is a scene (it used to be "Other" for a moment, 3.37).
     const unlink = page.getByLabel('Unlink scene 1');
-    await expect(async () => {
-      if (!(await unlink.isVisible())) {
-        const addScene = page.getByLabel('Scene: add a scene');
-        await expect(addScene.locator('option')).not.toHaveCount(1, { timeout: 10_000 });
-        await addScene.selectOption({ index: 1 });
-      }
-      await expect(unlink).toBeVisible({ timeout: 6_000 });
-    }).toPass({ timeout: 60_000 });
+    if (!(await unlink.isVisible())) await page.getByLabel('Scene: add a scene').selectOption({ index: 1 });
+    await expect(unlink).toBeVisible();
     if (opts.shot) {
       const shot = page.getByLabel('Shot', { exact: true });
       await expect(shot).toBeEnabled({ timeout: 30_000 });
@@ -79,6 +71,25 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await page.getByRole('button', { name: 'Log', exact: true }).click();
     await expect(page.getByRole('list', { name: 'Takes' }).getByText(take, { exact: true })).toBeVisible({ timeout: 20_000 });
   };
+
+  test('a scene picked while the scenes are still loading is a scene, not "Other"', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/studio?tab=production&view=scriptsup');
+    await chooseProject(page, projectId, { timeout: 30_000 });
+    let release = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    await page.route('**/rest/v1/scenes?*', async (route) => { await gate; await route.continue(); });
+    await page.reload();
+    const addScene = page.getByLabel('Scene: add a scene');
+    await expect(addScene).toBeDisabled({ timeout: 30_000 });
+    await expect(addScene.locator('option')).toHaveText(['Loading scenes…']);
+    // Picked now, once: it waits for the list, and the first choice in it is the scene.
+    const picked = addScene.selectOption({ index: 1 });
+    release();
+    await picked;
+    await expect(page.getByLabel('Unlink scene 1')).toBeVisible();
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+  });
 
   test('log takes with their lines, see the lined script and the lines nothing covers, one selected take per shot', async ({ page }) => {
     test.setTimeout(180_000);

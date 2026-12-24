@@ -29,7 +29,9 @@ export function useRecordTargets() {
     const scene = scenes.rows.find((r) => r.id === sceneId);
     return scene && castOf ? castOf(scene) : [];
   }, [scenes.rows, castOf]);
-  return { scenes: scenes.rows, sceneById, characters: characters.rows, characterById, castFor };
+  // Until the scenes are read the list is not the project's list: a field offering it says so (3.37).
+  const scenesLoading = scenes.status === 'loading' && scenes.rows.length === 0;
+  return { scenes: scenes.rows, scenesLoading, sceneById, characters: characters.rows, characterById, castFor };
 }
 
 type Targets = ReturnType<typeof useRecordTargets>;
@@ -49,6 +51,8 @@ export function NotInSceneNote({ record, t }: { record: { scene_ids?: string[]; 
 interface SceneFieldProps {
   label?: string;
   scenes: LinkableScene[];
+  /** The scenes are still being read: nothing to choose yet (the list used to hold only "Other", which a quick pick took). */
+  loading: boolean;
   sceneById: ReadonlyMap<string, LinkableScene>;
   ids: string[];
   text: string;
@@ -56,7 +60,7 @@ interface SceneFieldProps {
   placeholder?: string;
 }
 
-export function SceneLinkField({ label = 'Scene', scenes, sceneById, ids, text, onChange, placeholder = '12' }: SceneFieldProps) {
+export function SceneLinkField({ label = 'Scene', scenes, loading, sceneById, ids, text, onChange, placeholder = '12' }: SceneFieldProps) {
   const [other, setOther] = useState(false);
   const free = other || (ids.length === 0 && text.trim() !== '');
   const available = scenes.filter((sc) => !ids.includes(sc.id));
@@ -85,14 +89,15 @@ export function SceneLinkField({ label = 'Scene', scenes, sceneById, ids, text, 
           size="sm"
           aria-label={`${label}: add a scene`}
           value=""
+          disabled={loading}
           onChange={(e) => {
             if (e.target.value === OTHER) { setOther(true); onChange({ ids: [], text: '' }); return; }
             if (e.target.value) link([...ids, e.target.value]);
           }}
         >
-          <option value="">{ids.length ? 'Add another scene…' : 'Choose a scene…'}</option>
+          <option value="">{loading ? 'Loading scenes…' : ids.length ? 'Add another scene…' : 'Choose a scene…'}</option>
           {available.map((sc) => <option key={sc.id} value={sc.id}>{sceneOption(sc)}</option>)}
-          {ids.length === 0 && <option value={OTHER}>Other (not written yet)…</option>}
+          {!loading && ids.length === 0 && <option value={OTHER}>Other (not written yet)…</option>}
         </Select>
       )}
       {free && (
