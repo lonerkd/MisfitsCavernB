@@ -72,7 +72,6 @@ test.describe('Caret after the editor reshapes the text (local Supabase)', () =>
     await script.evaluate((el) => { const t = el as HTMLTextAreaElement; t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
     await page.keyboard.type('\nEXT. DRI');
     await expect(page.getByRole('option')).toHaveText(['DRIVE-IN']);
-    await page.screenshot({ path: '/tmp/claude-0/s/925006028432/scratchpad/suggest.png' });
     await page.keyboard.press('Enter');
     await expect(script).toHaveValue(`${content}\nEXT. DRIVE-IN`);
   });
