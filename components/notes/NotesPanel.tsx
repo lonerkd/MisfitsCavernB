@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { supabase } from '@/lib/supabase/client';
 import { NOTE_FOCUS_EVENT, noteFocusDone, noteFocusWanted } from '@/lib/notes/focus';
+import { useNoteDraft } from '@/lib/notes/useNoteDraft';
 import { NOTE_SCOPES, addNote, deleteNote, editNote, listNotes, type Note, type NoteScope, type NoteTarget } from '@/lib/supabase/notes';
 import { Textarea } from '@/components/ui/Textarea';
 
@@ -36,7 +37,7 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
   const [notes, setNotes] = useState<Note[] | null>(null);
   const [scope, setScope] = useState<NoteScope>(quick && projectId ? 'project' : 'private');
   const [showAll, setShowAll] = useState(false);
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useNoteDraft({ userId, projectId, scriptId });
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [editText, setEditText] = useState('');
