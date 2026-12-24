@@ -561,9 +561,9 @@ spec: `e2e/compare-versions.spec.ts`.
 **Review mode built 2026-12-05** (`components/editor/ReviewChanges.tsx`, spec in `e2e/compare-versions.spec.ts`): with the draft on one side, *Review into draft…* takes the other version's changes one at a time (nothing ticked to start; one undo step). **Left (S):** a scene moved between the two versions shows as several line changes labelled by where they start in the draft, which reads poorly; review with neither side the draft (into a branch) is not offered.
 **Built 2026-11-30:** another script of the project can be either side (every script of the project you can read, read when Compare opens and again when picked, with unsynced local edits), and each scene shows the page it starts on and how that moved (screen and report). **To add**: compare against a file not yet imported; a version
 history of its own (autosaved versions: `script_versions` exists and nothing
-writes it: it was dropped, unused, so a history needs a decision and a migration, M);
-a line-level move (a paragraph moved inside a scene reads as a
-cut and an add, S).
+writes it: it was dropped, unused, so a history needs a decision and a migration, M).
+A block moved inside its scene shows as moved since 2026-12-24 (four words or more);
+review mode still takes it as two changes (S).
 
 ### 4.13 Offline and installable
 **Built**: the editor saves to IndexedDB first and syncs (retry, on
