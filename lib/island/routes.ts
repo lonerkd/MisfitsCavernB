@@ -5,7 +5,7 @@
 
 import {
   ADMIN_LINKS, CREW, JOBS, LOUNGE, PORTFOLIO, PORTFOLIO_MANAGE, PROFILE, PROJECTS,
-  SCRIPT, SETTINGS, STUDIO, COMMUNITY, projectLink, type IslandLink,
+  SCRIPT, SETTINGS, STUDIO, COMMUNITY, type IslandLink,
 } from './links';
 
 export type { IslandLink };
@@ -48,7 +48,7 @@ function backTarget(pathname: string): IslandRoute['back'] {
 }
 
 function describe(pathname: string, hasProject = false): Omit<IslandRoute, 'back'> {
-  const [first = '', second = '', third = ''] = pathname.split('/').filter(Boolean);
+  const [first = '', second = ''] = pathname.split('/').filter(Boolean);
   const tools = hasProject ? [SCRIPT, STUDIO, LOUNGE] : [];
 
   switch (first) {
@@ -60,7 +60,6 @@ function describe(pathname: string, hasProject = false): Omit<IslandRoute, 'back
       return { title: second ? 'Hub post' : 'Home', app: 'home', links: [COMMUNITY, PROJECTS] };
     case 'projects':
       if (!second) return { title: 'Projects', app: 'home', links: [COMMUNITY] };
-      if (third === 'pitch') return { title: 'Pitch', app: 'home', links: [projectLink(second), STUDIO] };
       return { title: 'Project', app: 'home', links: [SCRIPT, STUDIO, LOUNGE] };
     case 'editor':
       return { title: 'ScriptOS', app: 'editor', links: [STUDIO, LOUNGE] };

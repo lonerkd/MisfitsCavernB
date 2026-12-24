@@ -65,7 +65,7 @@ describe('typing', () => {
 
 describe('islandRoute', () => {
   it('names every part of the suite', () => {
-    for (const path of ['/', '/community', '/projects', '/projects/abc', '/projects/abc/pitch', '/editor', '/studio', '/lounge', '/call/abc',
+    for (const path of ['/', '/community', '/projects', '/projects/abc', '/editor', '/studio', '/lounge', '/call/abc',
       '/portfolio', '/portfolio/manage', '/showcase', '/jobs', '/jobs/abc', '/crew', '/crew/abc', '/profile', '/settings', '/welcome', '/admin', '/admin/errors']) {
       const r = islandRoute(path, true);
       expect(r.title, path).not.toBe('');
@@ -135,7 +135,6 @@ describe('islandRoute back target', () => {
   });
   it('goes up one level from a project and its tools', () => {
     expect(islandRoute('/projects/p1', true).back).toEqual({ label: 'Projects', href: '/projects' });
-    expect(islandRoute('/projects/p1/pitch', true).back).toEqual({ label: 'Project', href: '/projects/p1' });
     expect(islandRoute('/studio/p1', true).back).toEqual({ label: 'Project', href: '/projects/p1' });
     expect(islandRoute('/editor/p1', true).back).toEqual({ label: 'Project', href: '/projects/p1' });
   });

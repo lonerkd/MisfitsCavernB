@@ -176,11 +176,6 @@
       "count": 1
     }
   },
-  "components/studio/PitchDeck.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "components/studio/post/CutPlayer.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -188,11 +183,6 @@
   },
   "components/studio/production/TransportView.tsx": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/studio/tabs/PromosTab.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
