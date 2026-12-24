@@ -195,7 +195,7 @@ Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgr
 - **Dynamic step config (plan 5):** nothing built (JSON step files, schema, `autoWhen`): three owner decisions first.
 - **Phone (3.41):** no landscape stripboard view, no Studio tab sheet, no per-surface browser specs at 393×852 and 852×393; the real iPhone pass is the owner's.
 - **Sound (plans 17, 18):** no "Read from here" (the editor reads `?scene=`: `app/(suite)/editor/page.tsx`); no desktop browser spec for the Sound rooms or the timeline.
-- **Cavern (3.43):** carved scene headings, fireflies, tagged-track colouring, tempo-following pace, a script chooser (it takes the first script) and remembered settings are not built; no browser spec for `/cavern`.
+- **Cavern (3.43):** carved scene headings, fireflies, tagged-track colouring, tempo-following pace and remembered settings are not built (the script chooser is built and remembered on the device, and `e2e/cavern.spec.ts` opens `/cavern`, `sessions/2026-12-24-cavern-script-choice-spec.md`).
 - **Notifications (3.53):** the other slice-3 checks, timing from behaviour with a minimum gap and a daily cap, "Why this?", the digest and email.
 - **Play (3.54):** slices 2 to 6 (a general canvas, tangents, context search, the phase map, a practitioner run).
 - **Roles (3.50, 3.51):** `can_shape_project` is not delegated to `has_capability` (an owner go first); no practitioner run for any role; performer self-tape, picture-cut approval, a screening link and an investor deck.
