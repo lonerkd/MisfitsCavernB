@@ -1129,7 +1129,7 @@ export default function EditorPage() {
         { label: 'Scene', value: scenesList.length ? `${Math.max(0, currentSceneIdx) + 1} / ${scenesList.length}` : '—', color: 'var(--accent)' },
         { label: 'Words', value: wordCount.toLocaleString(), color: 'var(--violet)' },
         { label: 'Pages', value: `${pageEst}` },
-        { label: 'Save', value: saving ? 'Saving…' : syncPending ? 'On device — syncing' : 'Saved', color: saving || syncPending ? 'var(--warn)' : 'var(--ok)' },
+        { label: 'Save', value: saving ? 'Saving…' : syncPending ? 'On device — will sync' : 'Saved', color: saving || syncPending ? 'var(--warn)' : 'var(--ok)' },
       ],
       // No island controls (owner, 2026-12-11: the island switches, workflows
       // control): Focus lives in the header (and the phone More sheet), Find &
