@@ -14,6 +14,7 @@ import type { StudioSection } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { ErrorBar } from '../ui';
 import { TabHeader } from '../TabHeader';
+import { UnderTabHeaderContext } from '../ToolHeader';
 import { MediaFilters, MediaGrid, GridSkeleton, useMediaFilters } from '../media/MediaGrid';
 import { AddLinkForm, AddNoteForm, DropOverlay, UploadButton, UploadQueue, captureLink, useFileDrop } from '../media/AddMedia';
 import { MediaDetail } from '../media/MediaDetail';
@@ -140,8 +141,11 @@ export function LibraryTab({ section, sections, onSection }: {
       <section aria-labelledby="library-title">
         <TabHeader id="library-title" title="Pitch" tool={{ icon: <Maximize2 size={16} />, eyebrow: 'Library', purpose: 'Present the idea in the room, and build the pitch board: the pages you send ahead with a link.' }} />
         {sectionChips}
-        <PitchSection />
-        <PitchBoardSection />
+        {/* Under the section's header the deck and the board are the second level (3.75). */}
+        <UnderTabHeaderContext.Provider value>
+          <PitchSection />
+          <PitchBoardSection />
+        </UnderTabHeaderContext.Provider>
       </section>
     );
   }
