@@ -59,7 +59,7 @@ export function PagePublishSetting({ userId }: { userId: string }) {
       {url && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <a href={url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 12, wordBreak: 'break-all' }}>{url}</a>
-          <button type="button" aria-label="Copy page link" onClick={() => { void navigator.clipboard.writeText(url); toast('Page link copied', 'success'); }}
+          <button type="button" aria-label="Copy page link" onClick={() => void navigator.clipboard.writeText(url).then(() => toast('Page link copied', 'success'), () => toast('Could not copy. Select the link and copy it.', 'error'))}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--border-2)', borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11 }}>
             <Copy size={11} /> Copy
           </button>

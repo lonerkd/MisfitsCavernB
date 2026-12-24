@@ -78,9 +78,12 @@ Plan and audit: [plans/2026-11-08-portfolio-upgrade.md](plans/2026-11-08-portfol
 `/p`, `/u`, `/portfolios` and `/shared`, never as off, empty, loading for ever or not found; the `/p` not-found button
 goes to the public directory.
 
-**Next slice** (no migration): non-video media on `/p` is presented as video; the one-sheet, metadata and share card skip
-`withoutRepeats`; a laurel's year is dropped; "link copied" does not await the clipboard; the delete calls report
-success on zero rows; three literal colours in `portfolio/page.tsx`. Done when each has a test and is looked at.
+**Leftovers built 2026-12-24:** images on `/p` are shown as images; a repeated piece is listed once in the page, one-sheet,
+preview and share card; a laurel year that cannot be kept is refused; "link copied" waits for the clipboard; a delete
+that removes no row is an error; the literal colours in `portfolio/page.tsx` are tokens.
+
+**Next** (no migration): after a failed pieces read `/portfolio` still says "0 Projects" beside the error; the craft
+filter on `/portfolios` vanishes when its read fails. Done when each says so and has a test.
 
 Seen 2026-12-23, not portfolio-only (S): on a 390 px screen, the first tap on "Add project" at the bottom of
 `/portfolio/manage`, while the title field has focus, sends nothing; the second works. Likely the island returning over

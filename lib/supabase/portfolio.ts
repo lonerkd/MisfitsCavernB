@@ -103,13 +103,15 @@ export async function addPortfolioMedia(media: any) {
 }
 
 export async function deletePortfolioProject(id: string) {
-  const { error } = await supabase.from('portfolio_projects').delete().eq('id', id);
+  const { data, error } = await supabase.from('portfolio_projects').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Could not delete that piece: nothing was removed.');
 }
 
 export async function deletePortfolioMedia(id: string) {
-  const { error } = await supabase.from('portfolio_media').delete().eq('id', id);
+  const { data, error } = await supabase.from('portfolio_media').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Could not delete that media: nothing was removed.');
 }
 
 // ── Pitch-board blocks ──────────────────────────────────────────────────────
@@ -152,8 +154,9 @@ export async function updatePortfolioBlock(id: string, patch: Partial<PortfolioB
 }
 
 export async function deletePortfolioBlock(id: string) {
-  const { error } = await supabase.from('portfolio_blocks').delete().eq('id', id);
+  const { data, error } = await supabase.from('portfolio_blocks').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Could not delete that block: nothing was removed. It may already be gone; reload to check.');
 }
 
 export async function reorderPortfolioBlocks(orderedIds: string[]): Promise<void> {
