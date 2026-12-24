@@ -41,18 +41,27 @@ describe('renaming a character in a project with more than one script', () => {
     seedScriptText(doc, text('ATTIC'));
     expect((await cast.sam.client.from('scripts').update({ yjs_state: encodeScriptTextUpdate(doc) }).eq('id', shared)).error).toBeNull();
 
+    // Words appended with no editor open are in the column only; and a branch keeps the words it started from.
+    expect((await cast.sam.client.from('scripts').update({ content: `${text('ATTIC')}\nNORA\nAppended.\n` }).eq('id', shared)).error).toBeNull();
+    const branch = await cast.sam.client.from('scripts')
+      .insert({ title: 'Branch', content: text('CELLAR'), branch_of: open, branch_base: text('KITCHEN'), created_by: cast.sam.id, last_edited_by: cast.sam.id, project_id: projectId })
+      .select('id').single();
+    expect(branch.error).toBeNull();
+
     // Crew renames; an outsider's attempt finds no script and changes none.
     holder.client = cast.riley.client;
     expect(await renameCharacterInOtherScripts(projectId, open, 'NORA', 'X')).toEqual({ renamed: 0, failed: [] });
     holder.client = cast.jordan.client;
     expect(await renameCharacterRow(projectId, 'NORA', 'NORA JAY')).toBeNull();
-    expect(await renameCharacterInOtherScripts(projectId, open, 'NORA', 'NORA JAY')).toEqual({ renamed: 2, failed: [] });
+    expect(await renameCharacterInOtherScripts(projectId, open, 'NORA', 'NORA JAY')).toEqual({ renamed: 3, failed: [] });
 
     const held = (await cast.sam.client.from('scripts').select('content, yjs_state').eq('id', shared).single()).data!;
     const after = new Y.Doc();
     applyScriptUpdate(after, decodeScriptTextUpdate(held.yjs_state)!);
     expect(after.getText(SCRIPT_TEXT_FIELD).toString()).toBe(held.content);
     expect(held.content).toContain('NORA JAY');
+    expect(held.content).toContain('NORA JAY\nAppended.');
+    expect((await cast.sam.client.from('scripts').select('branch_base').eq('id', branch.data!.id).single()).data!.branch_base).toContain('NORA JAY');
 
     // What the Studio does when the other script is selected: read its stored text and sync the scenes from it.
     const stored = (await cast.sam.client.from('scripts').select('content').eq('id', other).single()).data!.content!;
