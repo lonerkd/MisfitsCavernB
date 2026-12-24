@@ -104,6 +104,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.83** The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
 - **3.85** The push delivery browser test cannot deliver — S (2026-12-22)
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
+- **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
