@@ -39,11 +39,11 @@ describe('buildBoard', () => {
     expect(board[0].cast).toEqual(['DEV', 'SAM']);
   });
 
-  it('builds the day out of days: start, hold, finish, same-day start-finish', () => {
+  it('builds the day out of days: SW start, H hold, WF finish, SWF same-day', () => {
     const dood = dayOutOfDays(buildBoard(scenes, 40, castFor));
     expect(dood).toEqual([
-      { name: 'MAYA', cells: ['S', 'H', 'F'], worked: 2 },
-      { name: 'SAM', cells: ['SF', '', ''], worked: 1 },
+      { name: 'MAYA', cells: ['SW', 'H', 'WF'], worked: 2 },
+      { name: 'SAM', cells: ['SWF', '', ''], worked: 1 },
     ]);
   });
 });
