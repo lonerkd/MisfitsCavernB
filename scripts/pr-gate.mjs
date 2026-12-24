@@ -190,7 +190,9 @@ export function evaluate(ctx) {
   const touchesSource = files.some((f) => (SRC.test(f.path) || MIGRATION.test(f.path)) && !TEST.test(f.path) && !GENERATED.test(f.path));
   const note = files.some((f) => SESSIONS.test(f.path) && f.status === 'A');
   const anyNote = files.some((f) => SESSIONS.test(f.path) && f.status !== 'D');
-  const noteExempt = /^(docs|chore\(deps|build\(deps)/.test(ctx.title ?? '');
+  // The repository squashes a one-commit pull request under that commit's subject, not the title.
+  const merged = [ctx.title ?? '', ...(ctx.commits?.length === 1 ? ctx.commits : [])];
+  const noteExempt = merged.every((s) => /^(docs|chore\(deps|build\(deps)/.test(s));
   add('session-note', isDeps || (touchesSource ? note : noteExempt || anyNote), 'No note in .cavern-intelligence/sessions/ (YYYY-MM-DD-slug.md, a new file for a source change): what it does, what was verified, what is left.');
 
   // 7. The size of the change matches a reviewable change (a 3,000-line PR titled for four things cannot be reviewed).
@@ -309,8 +311,9 @@ export function contextFromGit(base, head, title, body) {
   const testText = tests.map((p) => show(head, p)).join('\n');
   const parse = (ref) => { try { return JSON.parse(show(ref, 'eslint-suppressions.json') || 'null'); } catch { return null; } };
   const parseAdoption = (ref) => { try { return JSON.parse(show(ref, 'scripts/primitive-adoption-baseline.json') || 'null'); } catch { return null; } };
+  const commits = git('log', '--format=%s', `${base}..${head}`).split('\n').filter(Boolean);
   return {
-    title, body, files, definedTokens, duplicateRenames,
+    title, body, files, commits, definedTokens, duplicateRenames,
     suppressions: { base: parse(base), head: parse(head) },
     adoption: { base: parseAdoption(base), head: parseAdoption(head) },
     definerDoc: show(head, '.cavern-intelligence/database-and-security.md'),

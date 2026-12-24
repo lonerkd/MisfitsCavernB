@@ -200,6 +200,12 @@ describe('the merge gate', () => {
       expect(run([TEST, file('.cavern-intelligence/sessions/2026-11-07-x.md', 'M')], { title: 'fix(e2e): x' }).byId['session-note'].ok).toBe(true);
       expect(run([TEST], { title: 'fix(e2e): x', body: '' }).byId['session-note'].message).toContain('sessions/');
     });
+    it('a one-commit pull request is squashed under its commit subject, so that must be exempt too', () => {
+      const run1 = (commits: string[]) => evaluate({ ...base, title: 'docs: x', files: [TEST], commits }).find((r: { id: string }) => r.id === 'session-note') as { ok: boolean };
+      expect(run1(['fix(e2e): x']).ok).toBe(false);
+      expect(run1(['docs: x']).ok).toBe(true);
+      expect(run1(['fix(e2e): x', 'fix(e2e): y']).ok).toBe(true);
+    });
     it('docs and dependency bumps need none', () => {
       for (const title of ['docs: x', 'docs(e2e): x', 'chore(deps): x', 'build(deps-dev): x']) {
         expect(run([file('.cavern-intelligence/BACKLOG.md')], { title }).byId['session-note'].ok, title).toBe(true);
