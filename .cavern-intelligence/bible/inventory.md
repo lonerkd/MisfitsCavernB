@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**59 pages · 24 API routes · 134 tables · 101 database functions · 219 e2e specs**
+**59 pages · 24 API routes · 135 tables · 101 database functions · 219 e2e specs**
 
 ## Routes
 
@@ -581,6 +581,7 @@
 | `hub_incident_updates` | `/admin/hub`, `/hub/[id]`, `/` |
 | `hub_posts` | `/admin/hub`, `/admin`, `/hub/[id]`, `/lounge`, `/` |
 | `hub_reads` | `/admin/hub`, `/admin`, `/hub/[id]`, `/lounge`, `/` |
+| `intake_items` | **no route** (server-side, triggers or functions only) |
 | `item_versions` | `/review/[token]`, `/projects/[id]`, `/studio` |
 | `job_applications` | `/jobs/[id]`, `/jobs`, `/`, `/studio` |
 | `jobs` | `/p/[token]`, `/auth/callback`, `/crew/[id]`, `/crew`, `/editor`, `/jobs/[id]`, `/jobs`, `/lounge`, `/`, `/profile`, `/projects/[id]`, `/projects`, `/settings`, `/split`, `/studio`, `/welcome` |
