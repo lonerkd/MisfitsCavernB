@@ -556,6 +556,8 @@ export default function EcosystemTaskbar() {
       timer = idle == null ? null : setTimeout(() => setTyping(false), idle);
     };
     const onKey = (e: KeyboardEvent) => { if (isTypingKey(e)) hold(); };
+    // `input` is heard in the bubble phase, after React's own handler. A state change from a capture listener is flushed
+    // before React reads the field, and a render still waiting then writes the old value back over what was just typed.
     const onInput = (e: Event) => { if (isTypingTarget(e.target)) hold(); };
     const onFocusOut = (e: FocusEvent) => {
       if (!isTypingTarget(e.target) || isTypingTarget(e.relatedTarget)) return;
@@ -563,12 +565,12 @@ export default function EcosystemTaskbar() {
       release.run(() => setTyping(false));
     };
     window.addEventListener('keydown', onKey, true);
-    window.addEventListener('input', onInput, true);
+    window.addEventListener('input', onInput);
     window.addEventListener('compositionstart', onInput, true);
     window.addEventListener('focusout', onFocusOut, true);
     return () => {
       window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('input', onInput, true);
+      window.removeEventListener('input', onInput);
       window.removeEventListener('compositionstart', onInput, true);
       window.removeEventListener('focusout', onFocusOut, true);
       if (timer) clearTimeout(timer);

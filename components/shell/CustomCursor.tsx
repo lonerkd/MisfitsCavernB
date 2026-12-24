@@ -138,9 +138,10 @@ export default function CustomCursor() {
       timer = window.setTimeout(() => setTyping(false), 1200);
     };
     const onBlur = () => setTyping(false);
-    document.addEventListener('input', onInput, true);
+    // Bubble phase, so React has read the field before this changes state (see the island's listener in EcosystemTaskbar).
+    document.addEventListener('input', onInput);
     document.addEventListener('focusout', onBlur, true);
-    return () => { document.removeEventListener('input', onInput, true); document.removeEventListener('focusout', onBlur, true); window.clearTimeout(timer); };
+    return () => { document.removeEventListener('input', onInput); document.removeEventListener('focusout', onBlur, true); window.clearTimeout(timer); };
   }, [enabled, prefs.hideWhileTyping]);
 
   // Position/velocity live in refs, not state — clicking flips `clicking`
