@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
-import { renameCharacterInOtherScripts } from '@/lib/film/rename-in-other-scripts';
+import { renameCharacterInOtherScripts, renamePlaceInOtherScripts, type OtherScriptsRename } from '@/lib/film/rename-in-other-scripts';
 import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
@@ -492,6 +492,13 @@ export default function EditorPage() {
     }, 0);
   };
 
+  // What a rename says about the project's other scripts.
+  const alsoIn = (others: OtherScriptsRename | null) => (others?.renamed ? `, and ${others.renamed} other ${others.renamed === 1 ? 'script' : 'scripts'}` : '');
+  const reportUnchanged = (others: OtherScriptsRename | null, from: string) => {
+    if (!others || others.failed?.length === 0) return;
+    toast(`${others.failed ? others.failed.map((t) => `“${t}”`).join(', ') : 'The other scripts'} could not be changed. Rename ${from} there too, or the old name comes back.`, 'error');
+  };
+
   // Rename a character: the graph row first (castings and calls follow by id), then every cue in the text as one edit through the shared
   // text, so a co-writer's typing merges with it and the next scene sync keeps the new name.
   const renameCharacter = async (from: string, to: string): Promise<string | null> => {
@@ -511,11 +518,8 @@ export default function EditorPage() {
     // The project's other scripts hold the name in their words too; one left behind brings the old character back.
     const others = currentScript?.project_id ? await renameCharacterInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
     const cues = `${out.changed} ${out.changed === 1 ? 'cue' : 'cues'}`;
-    const more = others?.renamed ? `, and ${others.renamed} other ${others.renamed === 1 ? 'script' : 'scripts'}` : '';
-    toast(`${from} is now ${next} (${cues}${more})`, 'success');
-    if (others && (!others.failed || others.failed.length)) {
-      toast(`${others.failed ? others.failed.map((t) => `“${t}”`).join(', ') : 'The other scripts'} could not be changed. Rename ${from} there too, or the old name comes back.`, 'error');
-    }
+    toast(`${from} is now ${next} (${cues}${alsoIn(others)})`, 'success');
+    reportUnchanged(others, from);
     return null;
   };
 
@@ -534,10 +538,12 @@ export default function EditorPage() {
       if (res.change.action === 'choose') chose = res.change;
     }
     setContent(out.text);
-    const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}`;
+    const others = currentScript?.project_id ? await renamePlaceInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
+    const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}${alsoIn(others)}`;
     toast(chose
       ? `${from} is now ${chose.existing} (${n}).${chose.leftBehind ? ` The record “${chose.leftBehind}” is still in Locations: merge or delete it there.` : ''}`
       : `${from} is now ${next} (${n})`, 'success');
+    reportUnchanged(others, from);
     return null;
   };
 

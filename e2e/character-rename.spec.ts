@@ -114,6 +114,8 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     const text = ['INT. KITCHEN - NIGHT', '', 'MAYA', 'Still up.', '', 'EXT. PIER - DAY', '', 'BEN', 'Boats.', '', 'INT. KITCHEN - NEXT MORNING', '', 'MAYA', 'Coffee.', ''].join('\n');
     const script = (await stack.insert('scripts', { title: 'Kitchen', content: text, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
 
+    const second = (await stack.insert('scripts', { title: 'Later', content: 'INT. KITCHEN - DAWN\n\nQuiet.\n', project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(`/editor?view=write&script=${script}`);
@@ -135,6 +137,7 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('project_locations').select('name').eq('id', kitchenId).single()).data?.name, { timeout: 30_000 }).toBe('DINER');
     // Saved and re-synced: still two places, the same record, both kitchen scenes pointing at it.
     await expect.poll(async () => (await admin.from('scripts').select('content').eq('id', script).single()).data?.content, { timeout: 30_000 }).toContain('INT. DINER - NEXT MORNING');
+    await expect.poll(async () => (await admin.from('scripts').select('content').eq('id', second).single()).data?.content, { timeout: 30_000 }).toContain('INT. DINER - DAWN');
     await page.waitForTimeout(3000);
     expect((await record()).map((r) => r.name)).toEqual(['DINER', 'PIER']);
     expect((await admin.from('scenes').select('location_id').eq('script_id', script).eq('location_id', kitchenId)).data).toHaveLength(2);
