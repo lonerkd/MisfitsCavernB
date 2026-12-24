@@ -328,6 +328,8 @@ Also: after the next scheduled e2e run, read its report and confirm it names wha
 
 **Open (2026-12-24, #1374):** `real-data.spec.ts` promos once waited out its test on a disabled Add button (run 51314716359); 29 local runs did not show it. Done when a failing run names the empty field (#1422's assertion) and the cause is fixed.
 
+**Read 2026-12-24 (evening; `sessions/2026-12-24-nightly-read-3-78.md`):** the full tier has not run since `51570156007` (10:55Z, green, 2 flaky). Last four full runs: 51314716359 red (the promos), then 51386965656, 51486691719, 51570156007 green. `island-call` was flaky in two of them (12-23 and 12-24) and is held by draft #1496; `editor-find-cast` was flaky once and is cured by #1502. The promos failure has **not recurred in three full runs**: the item stays open until the next two full runs (the 03:47Z nightly) are read. The red run today, 51608229477, was a manual smoke dispatch that could not pull images (`Data limit exceeded` from the registry): environment, not a spec.
+
 Found 2026-12-24 (local stack): `e2e/lounge.spec.ts` › "unread until opened; pin, edit, search" fails about one run in three, on `main` as well (seen at the unread badge: `<name>, 2 unread` never appears). Done when the cause is known and it passes repeatedly.
 
 ### 3.81 A script Content-Security-Policy — M (security review, 2026-12-19)
