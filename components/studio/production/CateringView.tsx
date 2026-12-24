@@ -72,11 +72,12 @@ export function CateringView() {
   };
 
   const remove = async (dayKey: string) => {
-    const next = { ...catering };
-    const gone = next[dayKey];
-    delete next[dayKey];
     const origin = undoOrigin();
     try {
+      // From the saved plans, not the last render's: a second removal before the refresh would bring the first back.
+      const next = { ...((await readProjectSettings(project.id)).catering ?? {}) };
+      const gone = next[dayKey];
+      delete next[dayKey];
       await patchProjectSettings(project.id, { catering: next } as Partial<ProjectSettings>);
       pushUndo('Removed a meal plan', async () => {
         // Read the plans as they are now, so one planned since is kept.

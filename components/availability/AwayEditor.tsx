@@ -48,7 +48,7 @@ export function AwayEditor({ userId }: { userId: string | null }) {
   };
 
   const drop = async (id: string, text: string) => {
-    try { await remove(id); toast(`Removed ${text}. Ctrl/⌘ Z brings it back.`, 'success'); }
+    try { const offered = await remove(id); toast(offered ? `Removed ${text}. Ctrl/⌘ Z brings it back.` : `Removed ${text}`, 'success'); }
     catch (err) { toast(err instanceof Error ? err.message : 'Could not remove those dates', 'error'); }
   };
 
