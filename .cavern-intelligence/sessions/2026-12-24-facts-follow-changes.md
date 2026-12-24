@@ -1,0 +1,9 @@
+# 2026-12-24: the project's facts follow other people's changes (3.79 c, first slice)
+
+- **Found:** the one fact read (`project_state` through `lib/os/facts`) re-reads when this window saves something (`announceProgressChange`, called from eight places), on coming back to the tab, and nowhere else. A crew member's shoot day, a second tab's cast change or an import never reached the Path, the phase panel or the hub's suggestion until the next focus. (The linked-record counts were already live through `useLiveRows`; this is the facts.)
+- **Built:** `lib/os/liveFacts.ts` opens one private channel per project, `project:<id>:facts` (already allowed by the `project:<id>…` rule in `realtime.messages`, so no migration), with a change listener on the 14 published tables the fact read counts, and announces the change once the burst settles (3 s). It is shared by every panel and closed by the last; `useProjectProgress` starts it, so every consumer of progress gets it.
+- **Pitfall found by the browser spec:** one table outside the realtime publication makes the whole subscription fail ("Unable to subscribe to changes"), silently. `scripts` and `deliverables` are not published, so they are left out until a migration adds them (solo, owner applies). The spec went red with them in and green without.
+- **Cost, watch it:** each change by anyone now costs one fact re-read per open page, after a 3 s settle; the owner's Supabase usage line (egress or Realtime) is already over the free tier, so check it after a busy day before widening the table list.
+- Test: `lib/os/liveFacts.test.ts` (4: channel shape, sharing and closing, burst into one announcement, none after stop); `e2e/facts-follow-changes.spec.ts` (an open hub shows "Looks like Production" after another person's shoot day passes, no reload).
+
+Verified: see the PR's Verified line.
