@@ -38,9 +38,11 @@ import c from './callsheet.module.css';
 
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Section, StatStrip } from '../blocks';
+import { ProductionRulesSection } from './ProductionRulesSection';
 
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
-import { hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
+import { effectiveRules, hoursText, mealDueBy, mealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
+import type { ProjectSettings } from '@/lib/types/settings';
 const NearestHelp = dynamic(() => import('./NearestHelp').then((m) => m.NearestHelp), { ssr: false });
 
 type CrewMember = { user_id: string; role: string; username?: string };
@@ -329,6 +331,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
   onSheet: (row: CallSheet) => void; onCall: (row: CallSheetCall | null, removedId?: string) => void; onPrint: () => void; onCsv: () => void; onPrintSides: () => void; onClose: () => void;
 }) {
   const { project, openCard, doubtfulSceneOrdinals } = useStudio();
+  const rules = effectiveRules((project.settings as ProjectSettings | null)?.industry_rules);
   const { toast } = useToast();
 
   const saveSheet = async (patch: CallSheetPatch): Promise<CallSheet | null> => {
@@ -445,11 +448,12 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
   const rest = previous ? turnaroundCheck(
     { date: previous.shoot_date, call: previous.general_call, wrap: previous.estimated_wrap },
     { date: sheet?.shoot_date, call: sheet?.general_call, wrap: null },
+    rules.turnaroundHours,
   ) : null;
-  const mealBy = mealDueBy(sheet?.general_call);
+  const mealBy = mealDueBy(sheet?.general_call, rules.mealAfterHours);
   // Measured from the Lunch stamp; with none, from the Wrap stamp (and worded as conditional). Never from the planned wrap.
   const mealEnd = stampTime(sheet?.shoot_date, sheet?.general_call, clock.lunch ?? clock.wrap);
-  const penalty = mealPenalty(sheet?.general_call, mealEnd);
+  const penalty = mealPenalty(sheet?.general_call, mealEnd, rules);
   const stamp = state.status === 'draft' ? <Stamp onSky role="status">Draft</Stamp>
     : state.status === 'issued' ? <Stamp onSky tone="ok" role="status">Issued v{state.version}</Stamp>
     : <Stamp onSky>Changed</Stamp>;
@@ -492,13 +496,15 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
             {rest && (rest.short
               ? <p className={c.limit} data-testid="turnaround-note">Only {hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap; the turnaround rule is {rest.required} h.</p>
               : <p className={c.quiet} data-testid="turnaround-note">{hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap (rule: {rest.required} h).</p>)}
-            {mealBy && <p className={c.quiet} data-testid="meal-note">First meal due by {mealBy}, {INDUSTRY_RULES.mealAfterHours} h after call.</p>}
+            {mealBy && <p className={c.quiet} data-testid="meal-note">First meal due by {mealBy}, {rules.mealAfterHours} h after call.</p>}
             {!!penalty?.units && <p className={c.limit} data-testid="meal-penalty-note">
               {clock.lunch ? `Meal penalty: lunch logged at ${mealEnd}` : `No lunch logged by the ${mealEnd} wrap. If no meal was served, meal penalty`}
               {`, ${penalty.minutesLate} min late: ${penalty.units} ${penalty.units === 1 ? 'unit' : 'units'}, $${penalty.amountPerPerson} per person at a default $${penalty.basis.perUnit} per started ${penalty.basis.periodMinutes} min (not a union's terms).`}
             </p>}
           </div>
         )}
+
+        <ProductionRulesSection />
 
         <IssueBar sheet={sheet} state={state} crew={crew} acks={acks} onIssued={onIssued} />
 

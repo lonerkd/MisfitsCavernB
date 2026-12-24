@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOD_CODES, doodCode, hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, restHours, stampTime, turnaroundCheck } from './rules';
+import { DOOD_CODES, doodCode, effectiveRules, hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, restHours, stampTime, turnaroundCheck } from './rules';
 
 const day1 = { date: '2026-03-02', call: '07:00', wrap: '19:30' };
 
@@ -75,5 +75,30 @@ describe('industry rules', () => {
     expect(doodCode(true, 2, 2, 2)).toBe('SWF');
     expect(doodCode(false, 0, 2, 4)).toBe('');
     expect(doodCode(false, 5, 2, 4)).toBe('');
+  });
+});
+
+describe('effectiveRules', () => {
+  it('returns the global defaults when no overrides are given', () => {
+    expect(effectiveRules()).toEqual(INDUSTRY_RULES);
+    expect(effectiveRules(null)).toEqual(INDUSTRY_RULES);
+    expect(effectiveRules({})).toEqual(INDUSTRY_RULES);
+  });
+  it('applies a single override and leaves the rest at defaults', () => {
+    const r = effectiveRules({ turnaroundHours: 12 });
+    expect(r.turnaroundHours).toBe(12);
+    expect(r.mealAfterHours).toBe(INDUSTRY_RULES.mealAfterHours);
+    expect(r.mealPenaltyAmount).toBe(INDUSTRY_RULES.mealPenaltyAmount);
+  });
+  it('applies multiple overrides', () => {
+    const r = effectiveRules({ mealAfterHours: 5, mealPenaltyAmount: 50 });
+    expect(r.mealAfterHours).toBe(5);
+    expect(r.mealPenaltyAmount).toBe(50);
+    expect(r.turnaroundHours).toBe(INDUSTRY_RULES.turnaroundHours);
+  });
+  it('overridden rules flow through mealDueBy and mealPenalty', () => {
+    const rules = effectiveRules({ mealAfterHours: 5 });
+    expect(mealDueBy('07:00', rules.mealAfterHours)).toBe('12:00');
+    expect(mealDueBy('07:00', INDUSTRY_RULES.mealAfterHours)).toBe('13:00');
   });
 });

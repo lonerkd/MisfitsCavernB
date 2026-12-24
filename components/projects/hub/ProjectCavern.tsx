@@ -18,6 +18,7 @@ import type { Recommendations } from '@/lib/brain/rank';
 import type { BrainSuggestion } from '@/lib/brain/suggest';
 import { placeHref } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { WhyThisToggle } from '@/components/brain/WhyThis';
 
 const STATE_WORD: Record<CavernRoom['state'], string> = {
@@ -73,9 +74,8 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
       )}
     </Link>
     {blocked && room.top && onDismiss && (
-      <button
-        type="button"
-        aria-label={`Dismiss: ${room.top.detail}`}
+      <IconButton
+        label={`Dismiss: ${room.top.detail}`}
         title="Dismiss — the brain stops surfacing this for you"
         onClick={() => onDismiss(room.top!)}
         style={{
@@ -85,7 +85,7 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
         }}
       >
         <X size={12} aria-hidden />
-      </button>
+      </IconButton>
     )}
     </div>
   );

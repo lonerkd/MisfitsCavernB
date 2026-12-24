@@ -1,4 +1,5 @@
 import { SCRIPT_FORMAT_REGISTRY, SCRIPT_FORMATS, type ScriptFormat } from '@/lib/formats/script-formats';
+import type { PartialIndustryRules } from '@/lib/industry/rules';
 
 export interface EcosystemModules {
   scriptos: boolean;
@@ -31,6 +32,9 @@ export interface ProjectSettings {
   /** Financing, insurance policies and distribution deals (owner only; `lib/projects/deals.ts`). */
   deals?: Partial<Record<DealKind, Deal[]>>;
 
+  /** Budget line id → the chart-of-accounts number the owner filed it under; beats the chart's default (owner only; `lib/industry/accounts.ts`). */
+  accountOverrides?: Record<string, number>;
+
   defaultScriptFormat?: ScriptFormat;
   modules: EcosystemModules;
   /** Open every tool now instead of phase by phase (lib/os/progress). */
@@ -39,6 +43,8 @@ export interface ProjectSettings {
   guidanceOff?: boolean;
   /** How many pages the crew shoots in a day, in eighths (stripboard, auto-schedule). */
   dayLengthEighths?: number;
+  /** Per-project overrides for guild-agreement defaults (turnaround, meal rules). Null = use the guild defaults. */
+  industry_rules?: PartialIndustryRules | null;
   /** Per-shoot-day meal plans (catering). */
   catering?: Record<string, { headcount: number; mealTime: string; dietary: string; vendor: string; notes: string; status: 'planned' | 'ordered' | 'delivered' }>;
   /** Safety and risk items. */
