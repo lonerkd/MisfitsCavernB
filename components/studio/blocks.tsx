@@ -30,16 +30,21 @@ export function RecordList({ children }: { children: React.ReactNode }) {
 /**
  * One record as a row: what it is (with a quiet line under it), then what sits at its end (amount, status, a control).
  * It forwards its ref and any li props, because a PillZone wraps it and needs the real element's handlers.
+ * `below` is what opens under the row inside the same card (a record's editor, its signature status).
  */
-export const RecordCard = React.forwardRef<HTMLLIElement, { title: React.ReactNode; meta?: React.ReactNode; gap?: number } & Omit<React.LiHTMLAttributes<HTMLLIElement>, 'title'>>(
-  function RecordCard({ title, meta, children, gap = 12, style, ...rest }, ref) {
+export const RecordCard = React.forwardRef<HTMLLIElement, { title: React.ReactNode; meta?: React.ReactNode; gap?: number; below?: React.ReactNode } & Omit<React.LiHTMLAttributes<HTMLLIElement>, 'title'>>(
+  function RecordCard({ title, meta, children, below, gap = 12, style, ...rest }, ref) {
+    const row: React.CSSProperties = { padding: '10px 12px', display: 'flex', alignItems: 'center', gap, flexWrap: 'wrap' };
+    const content = <>
+      <span style={{ flex: '1 1 220px', minWidth: 0 }}>
+        <span style={{ display: 'block', fontSize: 13 }}>{title}</span>
+        {meta && <span className={s.hint}>{meta}</span>}
+      </span>
+      {children}
+    </>;
     return (
-      <li ref={ref} {...rest} className={[s.panel, rest.className].filter(Boolean).join(' ')} style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap, flexWrap: 'wrap', ...style }}>
-        <span style={{ flex: '1 1 220px', minWidth: 0 }}>
-          <span style={{ display: 'block', fontSize: 13 }}>{title}</span>
-          {meta && <span className={s.hint}>{meta}</span>}
-        </span>
-        {children}
+      <li ref={ref} {...rest} className={[s.panel, rest.className].filter(Boolean).join(' ')} style={{ ...(below === undefined ? row : { padding: 0 }), ...style }}>
+        {below === undefined ? content : <><div style={row}>{content}</div>{below}</>}
       </li>
     );
   },

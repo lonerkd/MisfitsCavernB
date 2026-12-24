@@ -79,4 +79,33 @@ test.describe('Paperwork (local Supabase)', () => {
     await expect(page.getByRole('button', { name: /Open .*permit\.png/ })).toBeVisible({ timeout: 20_000 });
     await expect(await axeViolations(page)).toEqual([]);
   });
+
+  test('the add form files a document under its kind, and Permits shows the permits alone', async ({ page }) => {
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/studio?tab=production&view=paperwork');
+    await chooseProject(page, projectId);
+
+    await page.getByRole('button', { name: 'Add a document' }).click();
+    const form = page.getByRole('form', { name: 'Add a document' });
+    await form.getByRole('textbox', { name: 'Title' }).fill('Night exteriors waiver');
+    await form.getByRole('button', { name: 'Add', exact: true }).click();
+    await expect(page.getByRole('region', { name: /^Other/ }).getByRole('listitem').filter({ hasText: 'Night exteriors waiver' })).toBeVisible({ timeout: 20_000 });
+    await expect(form).toHaveCount(0);
+
+    await page.goto('/studio?tab=production&view=permit');
+    await chooseProject(page, projectId);
+    await page.getByRole('button', { name: 'Add a permit' }).click();
+    const permit = page.getByRole('form', { name: 'Add a permit' });
+    await expect(permit.getByRole('combobox')).toHaveCount(0);
+    await permit.getByRole('textbox', { name: 'Title' }).fill('Drone flight permit');
+    await permit.getByRole('button', { name: 'Add', exact: true }).click();
+    const permits = page.getByRole('region', { name: /^Permits/ });
+    await expect(permits.getByRole('listitem').filter({ hasText: 'Drone flight permit' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText('Night exteriors waiver')).toHaveCount(0);
+
+    // A document's editor opens inside its own card.
+    await permits.getByRole('button', { name: 'Edit Drone flight permit' }).click();
+    await expect(permits.getByRole('listitem').filter({ hasText: 'Drone flight permit' }).getByRole('slider', { name: 'Drone flight permit status' })).toBeVisible();
+    await expect(await axeViolations(page)).toEqual([]);
+  });
 });
