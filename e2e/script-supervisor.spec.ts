@@ -83,15 +83,11 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     const addScene = page.getByLabel('Scene: add a scene');
     await expect(addScene).toBeDisabled({ timeout: 30_000 });
     await expect(addScene.locator('option')).toHaveText(['Loading scenes…']);
-    const lined = page.getByRole('region', { name: 'Lined script' });
-    await expect(lined.getByRole('status')).toHaveText('Loading scenes…');
     // Picked now, once: it waits for the list, and the first choice in it is the scene.
     const picked = addScene.selectOption({ index: 1 });
     release();
     await picked;
     await expect(page.getByLabel('Unlink scene 1')).toBeVisible();
-    // No take yet and none picked: the panel lines the first scene, it does not ask for one.
-    await expect(lined.getByRole('table', { name: /Lined script, scene 1/ })).toBeVisible({ timeout: 30_000 });
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 

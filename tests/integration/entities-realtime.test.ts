@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, createCast, destroyCast, type Cast, type Client } from './support/personas';
 import { createCrewedProject } from './support/project';
+import { subscribeListening } from './support/realtime';
 
 // The film graph's labels are live: `entities` is in the Realtime publication (20261117000100), so a rename reaches a crew
 // member's open page, and RLS still keeps it from an outsider. (Before the migration `entities` was the one subscribed table
@@ -30,10 +31,7 @@ async function listen(client: Client, name: string) {
     { event: 'UPDATE', schema: 'public', table: 'entities', filter: `project_id=eq.${projectId}` },
     (payload) => { seen.push((payload.new as { label: string }).label); },
   );
-  await new Promise<void>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('realtime did not subscribe')), 10_000);
-    channel.subscribe((status) => { if (status === 'SUBSCRIBED') { clearTimeout(t); resolve(); } });
-  });
+  await subscribeListening(channel, 'entities');
   return { seen, stop: () => client.removeChannel(channel) };
 }
 
@@ -41,7 +39,6 @@ describe('entities over Realtime', () => {
   it('a rename reaches crew live and nobody outside the project', async () => {
     const jordan = await listen(cast.jordan.client, `ent-jordan-${Date.now()}`);
     const riley = await listen(cast.riley.client, `ent-riley-${Date.now()}`);
-    await new Promise((r) => setTimeout(r, 500));
     expect((await adminClient().from('characters').update({ name: 'ROSA DIAZ' }).eq('id', characterId)).error).toBeNull();
     // Wait for the event itself (up to 15 s), not a fixed 3 s: under a full parallel run Realtime can take longer to deliver,
     // and a fixed sleep failed there while passing alone. Then give the outsider the same time again to (not) receive it.

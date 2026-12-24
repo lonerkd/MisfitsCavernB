@@ -1009,6 +1009,10 @@ export default function EditorPage() {
     if (isMobile) setSheet('tools'); else setShowRightSidebar(true);
   }, [currentScript?.id, isMobile]);
   const sceneParam = useRef<string | null>(addressParams.get('scene'));
+  // `&read=1` (Sound's "Read from here"): read aloud from that scene. A reload has had no click, so the browser would not speak.
+  const readParam = useRef(addressParams.get('read') === '1');
+  const readRef = useRef(startTableRead);
+  useLayoutEffect(() => { readRef.current = startTableRead; });
   useEffect(() => {
     const want = sceneParam.current;
     if (!want || !currentScript?.id) return;
@@ -1016,7 +1020,10 @@ export default function EditorPage() {
     if (idx < 0) return;
     sceneParam.current = null;
     jumpRef.current(idx);
-  }, [currentScript?.id, sceneIds]);
+    const from = parsedScenes[idx]?.startIndex;
+    if (readParam.current && from != null && navigator.userActivation?.hasBeenActive !== false) readRef.current(from);
+    readParam.current = false;
+  }, [currentScript?.id, sceneIds, parsedScenes]);
 
   // `?line=N` (a character warning in the Studio): put the caret on that line once the script is read.
   const lineParam = useRef<number | null>(/^\d+$/.test(addressParams.get('line') ?? '') ? Number(addressParams.get('line')) : null);
