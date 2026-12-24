@@ -55,7 +55,7 @@ export function judge({ today, head, nightly, ci, deploy, drift, severe }) {
     line(3, 'Security', security, `open P0/P1 in nightly-review issues: ${read(severe)}; check leaked-password protection and the advisors by hand`),
     line(4, 'Production', production, `Vercel on ${at}: ${read(deploy)}; schema drift check: ${read(drift)}; check Supabase usage by hand`),
     manual(5, 'Phone', 'one real iPhone pass, installed to the Home Screen'),
-    manual(6, 'Embarrassments gone', 'the creators floor is built (lib/home/ticker.ts); 3.46 findings and the throwaway QA accounts need checking'),
+    manual(6, 'Embarrassments gone', 'delete the throwaway QA accounts (BACKLOG 3.37); the creators floor (lib/home/ticker.ts) and the 3.46 findings are done'),
     manual(7, 'Legal', 'lawyer review of /privacy and /terms'),
     manual(8, 'First drop', 'one finished creative piece made in the suite'),
   ];
