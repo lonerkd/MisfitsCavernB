@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, createCast, destroyCast, type Cast, type Client } from './support/personas';
 import { createCrewedProject, createScript } from './support/project';
+import { subscribeListening } from './support/realtime';
 
 // The script reader follows the character bible and the casting shortlist live: `script_characters` and `casting_candidates`
 // are in the Realtime publication (20261207000300), so a new character or candidate reaches a crew member's open script,
@@ -29,10 +30,7 @@ async function listen(client: Client, name: string, table: string, filter: strin
     { event: 'INSERT', schema: 'public', table, filter },
     (payload) => { seen.push((payload.new as Record<string, string>)[column]); },
   );
-  await new Promise<void>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('realtime did not subscribe')), 10_000);
-    channel.subscribe((status) => { if (status === 'SUBSCRIBED') { clearTimeout(t); resolve(); } });
-  });
+  await subscribeListening(channel, table);
   return { seen, stop: () => client.removeChannel(channel) };
 }
 
@@ -49,7 +47,6 @@ describe('the character bible and the casting shortlist over Realtime', () => {
     const filter = `script_id=eq.${scriptId}`;
     const jordan = await listen(cast.jordan.client, `bible-jordan-${Date.now()}`, 'script_characters', filter, 'name');
     const riley = await listen(cast.riley.client, `bible-riley-${Date.now()}`, 'script_characters', filter, 'name');
-    await new Promise((r) => setTimeout(r, 500));
     expect((await adminClient().from('script_characters').insert({ script_id: scriptId, name: 'ROSA' })).error).toBeNull();
     await heardBy(jordan, riley, 'ROSA');
     await jordan.stop();
@@ -60,7 +57,6 @@ describe('the character bible and the casting shortlist over Realtime', () => {
     const filter = `project_id=eq.${projectId}`;
     const jordan = await listen(cast.jordan.client, `cand-jordan-${Date.now()}`, 'casting_candidates', filter, 'name');
     const riley = await listen(cast.riley.client, `cand-riley-${Date.now()}`, 'casting_candidates', filter, 'name');
-    await new Promise((r) => setTimeout(r, 500));
     expect((await adminClient().from('casting_candidates').insert({ project_id: projectId, character_name: 'ROSA', name: 'Ana Ruiz' })).error).toBeNull();
     await heardBy(jordan, riley, 'Ana Ruiz');
     await jordan.stop();
