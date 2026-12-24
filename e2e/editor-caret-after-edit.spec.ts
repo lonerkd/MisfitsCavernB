@@ -74,5 +74,10 @@ test.describe('Caret after the editor reshapes the text (local Supabase)', () =>
     await expect(page.getByRole('option')).toHaveText(['DRIVE-IN']);
     await page.keyboard.press('Enter');
     await expect(script).toHaveValue(`${content}\nEXT. DRIVE-IN`);
+    // The same after a combined prefix.
+    await page.keyboard.type('\n\nINT./EXT. DRI');
+    await expect(page.getByRole('option')).toHaveText(['DRIVE-IN']);
+    await page.keyboard.press('Enter');
+    await expect(script).toHaveValue(`${content}\nEXT. DRIVE-IN\n\nINT./EXT. DRIVE-IN`);
   });
 });
