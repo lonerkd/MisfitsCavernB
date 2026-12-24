@@ -105,7 +105,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   // location-rich script runs far shorter than auto-schedule's one-location-per-day packing.
   // The offer is a suggestion: nothing moves until someone takes it.
   const [offerDismissed, setOfferDismissed] = useState(false);
-  const proposal = useMemo(() => proposeBoard(list, capacity), [list, capacity]);
+  const proposal = useMemo(() => proposeBoard(list, capacity, placeOf), [list, capacity, placeOf]);
   const boardIsOneDay = useMemo(() => new Set(list.map((sc) => sc.shoot_day ?? 1)).size <= 1, [list]);
   const offer = !offerDismissed && sheets.status === 'ready' && sentDays.size === 0 && list.length >= 2 && boardIsOneDay && proposal.length >= 2 ? proposal : null;
   const applyProposal = async () => {
