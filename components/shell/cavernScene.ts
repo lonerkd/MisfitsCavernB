@@ -5,7 +5,7 @@
 // whatever the theme: it is a room, not a page. The shadows are the brand's ink-blue (#040710), the light is the cover's colour.
 import { toothTips } from '@/lib/cavern/hazards';
 import { hash, type Cave } from '@/lib/cavern/cave';
-import type { Carving } from '@/lib/cavern/journey';
+import type { Carving, Firefly } from '@/lib/cavern/journey';
 import type { Rgb } from '@/lib/cavern/palette';
 import { CROUCH_HEIGHT, DEATH_TIME, STAND_HEIGHT, type Runner } from '@/lib/cavern/runner';
 import type { Spore } from '@/lib/cavern/spores';
@@ -33,6 +33,10 @@ export interface SceneState {
   /** Scene headings cut into the rock, where each begins (x in screen heights), and the page's font to cut them in. */
   carvings?: Carving[];
   font?: string;
+  /** The characters of the scenes, as fireflies. */
+  fireflies?: Firefly[];
+  /** Reduced motion: the fireflies hang where they are. */
+  still?: boolean;
   /** The song's seed: where the stalactites hang is part of the place, so the same song has the same formations. */
   seed?: number;
   /** What the cavern hears, when the person has shared audio (all 0..1; 0 when not listening): the loudness, the low end, and a pulse that is 1 on a beat and falls away. */
@@ -69,6 +73,28 @@ function carve(ctx: CanvasRenderingContext2D, cave: Cave, w: number, h: number, 
     ctx.fillStyle = rgba(mix(CARVE_LIGHT, tint, 0.25), 0.72); ctx.fillText(text, sx, y, max);
   }
   ctx.restore();
+}
+
+const GLOW_GOLD: Rgb = [240, 214, 116];
+const GLOW_GREEN: Rgb = [150, 232, 180];
+
+/** A character each: a small wandering light with a soft halo. Flat discs, not gradients, so a crowd costs little. */
+function flies(ctx: CanvasRenderingContext2D, cave: Cave, w: number, h: number, cam: number, list: Firefly[], t: number, still: boolean): void {
+  for (const f of list) {
+    const home = (f.x - cam) * h + w * RUNNER_AT;
+    if (home < -40 || home > w + 40) continue;
+    const phase = (f.seed % 628) / 100, clock = still ? 0 : t;
+    const lo = cave.ceilingAt(f.x), hi = cave.floorAt(f.x);
+    const x = home + Math.sin(clock * 0.9 + phase) * h * 0.02;
+    const y = (lo + (hi - lo) * f.at) * h + Math.sin(clock * 1.7 + phase * 2) * h * 0.015;
+    const colour = mix(GLOW_GOLD, GLOW_GREEN, (f.seed % 5) / 4);
+    const beat = still ? 1 : 0.75 + 0.25 * Math.sin(clock * 3 + phase);
+    const r = Math.max(2, h * 0.0045);
+    for (const [k, a] of [[4, 0.1], [2.2, 0.22], [1, 0.95]] as const) {
+      ctx.fillStyle = rgba(colour, a * beat);
+      ctx.beginPath(); ctx.arc(x, y, r * k, 0, 6.283); ctx.fill();
+    }
+  }
 }
 
 /** Where on the screen the runner stands, as a fraction of the width: left of centre, so the cave opens ahead of it. */
@@ -308,6 +334,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, s
     ctx.fillStyle = rgba(tint, Math.min(1, (0.05 + near * 0.75) * (0.3 + energy * 0.7) + pulse * 0.2 * near));
     ctx.beginPath(); ctx.arc(px, py, p.size * (1 + near + pulse * 0.6 + level * 0.3), 0, 6.283); ctx.fill();
   }
+  if (s.fireflies?.length) flies(ctx, s.cave, w, h, cam, s.fireflies, t, !!s.still);
   // A death's breath of spores: bright specks thrown off the figure where it fell, swelling and fading as they drift.
   for (const m of s.burst ?? []) {
     const fade = Math.max(0, 1 - m.age / BURST_LIFE);

@@ -36,6 +36,25 @@ describe('drawing the cavern', () => {
     expect(new Set(texts)).toEqual(new Set(['INT. CAVE - NIGHT']));
   });
 
+  it('draws a firefly for each character in view, and holds it still when asked', () => {
+    const arcs = (extra: Partial<Parameters<typeof drawScene>[3]>) => {
+      const seen: string[] = [];
+      const { ctx } = fakeCtx();
+      ctx.arc = (x: number, y: number) => { seen.push(`${x.toFixed(2)},${y.toFixed(2)}`); };
+      drawScene(ctx, 1280, 720, { ...scene(), spores: [], ...extra });
+      return seen;
+    };
+    const fireflies = [{ x: 0.4, at: 0.3, seed: 12, name: 'MARA' }, { x: 40, at: 0.3, seed: 13, name: 'FAR' }];
+    const bare = arcs({}).length;
+    expect(arcs({ fireflies }).length - bare).toBe(3);
+    expect(arcs({ fireflies, still: true, t: 1 })).toEqual(arcs({ fireflies, still: true, t: 1 }));
+    expect(arcs({ fireflies, t: 1 })).not.toEqual(arcs({ fireflies, t: 2 }));
+    // the firefly's own arcs: what is drawn with it and not without it
+    const own = (t: number) => { const without = arcs({ t }); return arcs({ fireflies, still: true, t }).filter((p) => !without.includes(p)); };
+    expect(own(1)).toHaveLength(3);
+    expect(own(9)).toEqual(own(1));
+  });
+
   it('gives the canvas only colours it can parse (a var() throws in a browser and stops the frame)', () => {
     const stops: string[] = [];
     const { ctx } = fakeCtx();
