@@ -82,6 +82,16 @@ describe('suggestionsAt', () => {
     expect(at('INT. ')).toEqual(['DRIVE-IN', 'CAR', 'TRUCK', 'DREAM-SPACE']);
     expect(at('INT. DRIVE')).toEqual(['DRIVE-IN']);
   });
+  it('offers places after every heading prefix, not only INT. and EXT.', () => {
+    for (const prefix of ['INT./EXT. ', 'EXT./INT. ', 'INT/EXT ', 'I/E ', 'I/E. ']) {
+      const text = `${prefix}KI`;
+      const s = suggestionsAt(text, text.length, known);
+      expect(s?.items, prefix).toEqual(['KITCHEN', 'KIOSK']);
+      expect(text.substring(s!.start, s!.end), prefix).toBe('KI');
+    }
+    // A word that only begins like a prefix is not a heading.
+    expect(suggestionsAt('Interior KI', 11, known)).toBeNull();
+  });
   it('offers characters and transitions for capitals', () => {
     expect(suggestionsAt('MA', 2, known)!.items).toEqual(['Maya', 'Marcus', 'MATCH CUT TO:']);
     expect(suggestionsAt('CU', 2, known)!.items).toEqual(['CUT TO:']);

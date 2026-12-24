@@ -107,3 +107,19 @@ describe('lineOffset', () => {
     expect(lineOffset(CONTENT, 99)).toBe(CONTENT.length);
   });
 });
+
+describe('go to: a percentage of the script', () => {
+  it('lands on the page that far through, and labels it with the percent and the page', () => {
+    expect(resolveGoTo('50%', ctx())).toEqual({ target: { kind: 'page', page: 2 }, label: '50% · page 2 · INT. KITCHEN - DAY' });
+  });
+
+  it('puts 0% on the first page and 100% on the last', () => {
+    expect(resolveGoTo('0%', ctx())).toEqual({ target: { kind: 'page', page: 1 }, label: '0% · page 1' });
+    expect(resolveGoTo('100 %', ctx())).toEqual({ target: { kind: 'page', page: 3 }, label: '100% · page 3 · INT. HALL - DAY' });
+  });
+
+  it('refuses more than 100% and a script with no pages', () => {
+    expect(resolveGoTo('120%', ctx())).toEqual({ problem: 'No 120% · 0% - 100%' });
+    expect(resolveGoTo('10%', ctx({ pages: [] }))).toEqual({ problem: 'No pages to go through yet' });
+  });
+});

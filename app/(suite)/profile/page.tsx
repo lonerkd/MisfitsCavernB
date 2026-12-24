@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase/client';
 import { getMyWork, getProfile, liveProjectCount, saveMyProfile } from '@/lib/supabase/profiles';
 import { withTimeout } from '@/lib/supabase/withTimeout';
 import Avatar from '@/components/ui/Avatar';
+import { IconButton } from '@/components/ui/IconButton';
 import { useConfirm } from '@/components/ui/Confirm';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { AwayEditor } from '@/components/availability/AwayEditor';
@@ -124,12 +125,12 @@ export default function ProfilePage() {
               fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', textDecoration: 'none' }}>
             <Settings size={12} />
           </Link>
-          <button onClick={handleSignOut} aria-label="Sign out" title="Sign out"
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px',
+          <IconButton onClick={handleSignOut} label="Sign out"
+            style={{ width: 'auto', height: 'auto', borderRadius: 0, padding: '8px 12px',
               background: 'transparent', color: 'var(--fg-dim)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
               fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer' }}>
-            <LogOut size={12} />
-          </button>
+            <LogOut size={12} aria-hidden />
+          </IconButton>
         </div>
       </header>
 

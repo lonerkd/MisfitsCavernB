@@ -65,6 +65,30 @@ function shared<T>(key: string, load: () => Promise<T>, fresh: boolean): Promise
   return promise;
 }
 
+const RULES_KEY = 'rules';
+
+/** The rules were just applied from a state read: a list read within the window needs no request of its own. */
+function noteRulesRead(): void {
+  const now = Date.now();
+  reads.set(RULES_KEY, { started: now, settled: now, promise: Promise.resolve() });
+}
+
+/**
+ * The admin's edits to the rules, for a read that has no project state (the portfolio's list). The same rows `project_state`
+ * carries, in the same order (by key), applied by the same function; one request however many lists ask, and none when a
+ * state read applied them in the last FACTS_TTL_MS. A read that fails leaves the rules in force, as before.
+ */
+export function readPathRules(opts: ReadOptions = {}): Promise<void> {
+  return sharedFactRead(RULES_KEY, async () => {
+    const { data, error } = await supabase.from('path_rules').select('key, patch, off').order('key');
+    if (error || !data) throw new Error('Could not read the rules'); // a failed read is not kept: the next list asks again
+    applyRuleRows(data);
+  }, !!opts.fresh).catch(() => undefined);
+}
+
+/** An admin changed a rule: the next read asks again, and every surface that follows takes the edit at once. */
+export function forgetPathRules(): void { reads.delete(RULES_KEY); }
+
 /** Forget the reads of one project (something changed), or of every project (sign-out, tests). */
 export function forgetProjectFacts(projectId?: string): void {
   if (!projectId) { reads.clear(); return; }
@@ -119,6 +143,7 @@ export function readState(projectId: string, opts: ReadOptions = {}): Promise<Pr
     if (data == null) return null;
     const d = data as unknown as { signals: unknown; context?: Partial<ProjectContext> | null; answers?: Answers | null; graph?: GraphCounts; rules?: unknown };
     applyRuleRows(d.rules ?? []); // the admin's edits to the rules (Admin › Path), laid over the shipped ones
+    if (d.rules !== undefined) noteRulesRead(); // a server without `rules` in the answer applied nothing: the list still asks
     return {
       signals: d.signals,
       context: { ...EMPTY_CONTEXT, ...(d.context ?? {}) },
