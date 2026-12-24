@@ -20,6 +20,7 @@ import { useStudio } from '../StudioContext';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { crewDoc } from '@/lib/studio/crew-print';
 import { ToolHeader } from '../ToolHeader';
+import { LinkedRecords, useLinkedRecordCounts } from './LinkedRecords';
 import s from '../studio.module.css';
 
 export type CrewRow = { id: string; user_id: string; role: string; craft?: string | null; status?: string | null; profiles?: { username?: string | null; avatar_url?: string | null } | null };
@@ -47,6 +48,7 @@ export function CrewView({ crew, pending, onChanged }: { crew: CrewRow[]; /** Se
     return () => { alive = false; };
   }, [isOwner, project.id, rightsTick, crew.length]);
   const [recruiting, setRecruiting] = useState(false);
+  const named = useLinkedRecordCounts('person_id');
   // Those who plan the production see when people are away (dates only).
   const canShape = useCanShape(project.id, isOwner);
   const signals = useProgressContext()?.signals;
@@ -94,6 +96,7 @@ export function CrewView({ crew, pending, onChanged }: { crew: CrewRow[]; /** Se
             <Button variant="quiet" size="sm" onClick={() => setRightsTick((t) => t + 1)}>Try again</Button>
           </p>
         )}
+        {named.failed && crew.length > 0 && <p className={s.hint} role="alert" style={{ color: 'var(--warn)' }}>Could not read the production records, so the records naming each person are not shown.</p>}
         {pending === 'loading' ? (
           <PanelLoading label="Loading the crew" minHeight={160} />
         ) : pending ? null : crew.length ? (
@@ -115,6 +118,7 @@ export function CrewView({ crew, pending, onChanged }: { crew: CrewRow[]; /** Se
                     onChanged={() => setRightsTick((n) => n + 1)} status={m.status}
                   />
                 ) : undefined}
+                records={<LinkedRecords name={m.profiles?.username || 'this person'} counts={named.byId.get(m.user_id)} />}
               />
             ))}
           </div>

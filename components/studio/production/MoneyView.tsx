@@ -26,6 +26,7 @@ import { budgetSpreadsheetXml, budgetSpreadsheetName } from '@/lib/studio/budget
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
 import { CashFlowSection } from './CashFlowSection';
+import { LinkedRecords, useLinkedRecordCounts } from './LinkedRecords';
 import { LabourSection } from './LabourSection';
 import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
@@ -284,6 +285,7 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
   const [busy, setBusy] = useState(false);
   const lineName = new Map(lines.map((l) => [l.id, l.description ? `${l.category} — ${l.description}` : l.category]));
   const vendorName = new Map(vendors.map((v) => [v.id, v.name]));
+  const named = useLinkedRecordCounts('vendor_id');
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -375,6 +377,17 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
             </PillZone>
           ))}
         </RecordList>
+      )}
+      {named.failed && vendors.length > 0 && <p className={s.hint} role="alert" style={{ color: 'var(--warn)' }}>Could not read the production records, so the records naming each vendor are not shown.</p>}
+      {vendors.some((v) => named.byId.has(v.id)) && (
+        <ul aria-label="Vendors named in the production records" className={s.stack} style={{ gap: 6, listStyle: 'none', margin: 0, padding: 0 }}>
+          {vendors.filter((v) => named.byId.has(v.id)).map((v) => (
+            <li key={v.id} className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{v.name}</span>
+              <LinkedRecords name={v.name} counts={named.byId.get(v.id)} />
+            </li>
+          ))}
+        </ul>
       )}
     </Section>
   );

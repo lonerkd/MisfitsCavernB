@@ -183,6 +183,32 @@ export function queuedResponse(e: QueuedWrite): Response {
   return new Response(JSON.stringify(out), { status: e.method === 'POST' ? 201 : 200, headers: mark });
 }
 
+// ── The server's clock ───────────────────────────────────────────
+// The guard compares the moment a change was made with the server's `updated_at`, so a device clock that is out by
+// minutes refuses good edits (slow) or overwrites newer ones (fast). The difference is read from the `Date` header of
+// ordinary online requests and remembered on this device.
+
+const SKEW_KEY = 'mc:clock-skew';
+/** A difference smaller than this is left alone: `Date` is whole seconds and a request takes time. */
+export const SKEW_TOLERANCE_MS = 30_000;
+/** A reply slower than this says too little about when the server stamped it. */
+const MAX_ROUND_TRIP_MS = 10_000;
+
+/** Remember how far the server's clock is from this one, from a reply's `Date` header (absent: nothing changes). */
+export function noteServerTime(res: Response, sentAt: number, receivedAt: number): void {
+  const server = Date.parse(res.headers.get('date') ?? '');
+  if (!Number.isFinite(server) || receivedAt - sentAt > MAX_ROUND_TRIP_MS) return;
+  const skew = server + 500 - (sentAt + receivedAt) / 2;
+  try {
+    if (Math.abs(skew) > SKEW_TOLERANCE_MS) localStorage.setItem(SKEW_KEY, String(Math.round(skew)));
+    else localStorage.removeItem(SKEW_KEY);
+  } catch { /* blocked: the device's own clock is used */ }
+}
+
+const clockSkew = (): number => { try { return Number(localStorage.getItem(SKEW_KEY)) || 0; } catch { return 0; } };
+/** Now, as the server would say it. */
+const serverNow = (): string => new Date(Date.now() + clockSkew()).toISOString();
+
 // ── On this device ───────────────────────────────────────────────
 
 function readList<T>(key: string): T[] {
@@ -204,7 +230,7 @@ export const clearRefused = (userId: string) => { writeList(REFUSED_KEY(userId),
 export async function reapplyRefused(userId: string, at: string, table: string, lock: QueueLock = withQueueLock): Promise<boolean> {
   const r = loadRefused(userId).find((x) => x.at === at && x.table === table);
   if (!r?.retry) return false;
-  const entry: QueuedWrite = { id: newId(), userId, at: r.at, guardAt: new Date().toISOString(), table: r.table, ...r.retry };
+  const entry: QueuedWrite = { id: newId(), userId, at: r.at, guardAt: serverNow(), table: r.table, ...r.retry };
   if (!(await enqueueWriteLocked(entry, lock))) return false;
   dismissRefused(userId, at, table);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(WRITES_RETRY_EVENT));
@@ -593,7 +619,7 @@ export async function flushWrites(
       // row's `updated_at`, so later queued changes to the same row get their guard moment moved past it —
       // they are the same chain of offline edits, not stale against each other.
       const keys = new Set(outcome.kind === 'sent' ? chainKeys(next) : []);
-      const now = new Date().toISOString();
+      const now = serverNow();
       writeList(KEY(userId), loadWrites(userId)
         .filter((w) => w.id !== next.id)
         .map((w) => (keys.size && chainKeys(w).some((k) => keys.has(k)) ? { ...w, guardAt: now } : w)));
@@ -631,13 +657,21 @@ export function createQueuedFetch(d: QueuedFetchDeps): typeof fetch {
   return async (input, init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : null;
     const method = (init?.method ?? 'GET').toUpperCase();
-    if (!url || d.online()) return d.base(input, init);
+    if (!url) return d.base(input, init);
+    if (d.online()) {
+      const sentAt = Date.now();
+      const res = await d.base(input, init);
+      if (url.startsWith(`${d.restBase}/`)) noteServerTime(res, sentAt, Date.now());
+      return res;
+    }
     const table = queueableTable(method, url, d.restBase);
     const body = init?.body ?? null;
     if (!table || (body !== null && typeof body !== 'string')) return d.base(input, init);
     const uid = await d.userId();
     if (!uid) return d.base(input, init);
     const entry = makeEntry({ method, url, headers: init?.headers, body }, table, uid);
+    // `at` stays as this device saw it (it is shown, and fills `created_at`); only the guard is corrected.
+    if (clockSkew()) entry.guardAt = new Date(Date.parse(entry.at) + clockSkew()).toISOString();
     return (await enqueueWriteLocked(entry, d.lock)) ? queuedResponse(entry) : d.base(input, init);
   };
 }
