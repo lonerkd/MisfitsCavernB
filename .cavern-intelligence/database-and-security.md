@@ -154,7 +154,7 @@ the three guest-review RPCs (anon-callable too), the two case-study RPCs and
 
 Callable by **anyone** (anon + signed in) — public pages:
 
-`tests/integration/anon-surface.test.ts` lists every function a logged-out visitor can call and probes the link-token ones with guessed, empty and wrong-kind tokens: a new anon function fails it until it is listed there.
+`tests/integration/anon-surface.test.ts` lists, by name, every `public` function a logged-out visitor can call and probes the link-token ones against working links with guessed, empty and other links' tokens: a new anon function name fails it until it is listed there. Overloads, table grants, API routes and storage are not covered by it.
 
 | Function | Gate |
 |---|---|

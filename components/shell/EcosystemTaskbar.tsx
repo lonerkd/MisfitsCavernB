@@ -237,6 +237,8 @@ export default function EcosystemTaskbar() {
   // button inside that scroller is clipped by it on both axes, so those widths take the sheet too.
   const narrowDeck = useMediaQuery('(max-width: 900px)');
   const sheet = compact || landscape || narrowDeck;
+  // A sideways phone is wider than the compact width, but it is still the phone in someone's hand.
+  const hasCapture = compact || landscape;
 
   // On a phone the island carries Capture beside it — the one thing people do
   // on set, a single tap away (it lived on the tab bar's pill before the
@@ -246,7 +248,7 @@ export default function EcosystemTaskbar() {
   const [captureStart, setCaptureStart] = useState<CaptureStart | null>(null);
   const waiting = useOutbox().length;
   const search = useLocationSearch();
-  const shared = useMemo(() => (compact && status === 'authed' && (pathname === '/' || pathname === '/community') ? fromShare(new URLSearchParams(search)) : null), [compact, status, pathname, search]);
+  const shared = useMemo(() => (hasCapture && status === 'authed' && (pathname === '/' || pathname === '/community') ? fromShare(new URLSearchParams(search)) : null), [hasCapture, status, pathname, search]);
   const sharedKey = shared ? search : '';
   const [handledShare, setHandledShare] = useState('');
   if (sharedKey && shared && sharedKey !== handledShare) {
@@ -258,13 +260,13 @@ export default function EcosystemTaskbar() {
   }
   useEffect(() => { if (sharedKey) history.replaceState(history.state, '', '/'); }, [sharedKey]);
   useOnChange(pathname, () => setCapturing(false));
-  // The island's Stop on a recording opens Capture (a compact dock has it), where the memo goes into the chosen project.
+  // The island's Stop on a recording opens Capture (a phone's dock has it), where the memo goes into the chosen project.
   useEffect(() => {
-    if (!compact) return;
+    if (!hasCapture) return;
     const open = () => { setCaptureStart(null); setCapturing(true); };
     window.addEventListener(CAPTURE_OPEN_EVENT, open);
     return () => window.removeEventListener(CAPTURE_OPEN_EVENT, open);
-  }, [compact]);
+  }, [hasCapture]);
   // Its size is this device's choice (Settings › Island size); it follows the slider as it moves.
   const [scale, setScale] = useState(() => readIslandScale());
   useEffect(() => {
@@ -1174,7 +1176,7 @@ export default function EcosystemTaskbar() {
             )}
 
             {/* Capture, beside the island on a phone — the pill's button, moved here with the surface. */}
-            {compact && (
+            {hasCapture && (
               <button type="button" data-capture className={s.captureBtn} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setCaptureStart(null); setCapturing(true); }}>
                 <Plus size={20} strokeWidth={2} aria-hidden />
                 {waiting > 0 && <span className={s.captureWaiting}>{waiting}</span>}
@@ -1203,7 +1205,7 @@ export default function EcosystemTaskbar() {
           )}
         </motion.div>
       </motion.div>
-      {capturing && compact && <CaptureSheet start={captureStart} onClose={() => setCapturing(false)} />}
+      {capturing && hasCapture && <CaptureSheet start={captureStart} onClose={() => setCapturing(false)} />}
     </nav>
   );
 }
