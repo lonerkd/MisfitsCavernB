@@ -27,7 +27,7 @@ function sceneBlock(scene: SceneDiff, filter: ChangeFilter): PrintBlock {
   const status = scene.status === 'moved' ? moved : scene.status === 'added' ? 'added' : scene.status === 'removed' ? 'cut' : scene.moved ? `changed, ${moved}` : 'changed';
   const rows = scene.rows
     .filter((r) => effectiveKind(r, filter) !== 'same')
-    .map((r) => ({ change: KIND[r.kind], line: TYPE_NAME[r.category], before: r.left, after: r.right }));
+    .map((r) => ({ change: r.shifted ? (r.kind === 'added' ? 'Moved here' : 'Moved from') : KIND[r.kind], line: TYPE_NAME[r.category], before: r.left, after: r.right }));
   const blocks: PrintBlock[] = [];
   if (scene.status === 'moved') blocks.push({ type: 'text', text: 'The scene is word for word the same; it sits in a different place in the order.' });
   else blocks.push({ type: 'table', columns: [
@@ -47,7 +47,7 @@ export function compareDoc(i: CompareReportInput): PrintDoc {
     items: [
       ['Scenes added', stats.scenes.added], ['Scenes cut', stats.scenes.removed], ['Scenes changed', stats.scenes.changed], ['Scenes moved', stats.scenes.moved],
       ['Dialogue lines changed', stats.lines.dialogue], ['Action lines changed', stats.lines.action], ['Scene headings changed', stats.lines.heading],
-      ['Words added', stats.words.added], ['Words cut', stats.words.removed], ['Pages changed', `${stats.pages.changed} of ${stats.pages.after}`],
+      ...(stats.movedLines ? [['Lines moved', stats.movedLines] as [string, number]] : []), ['Words added', stats.words.added], ['Words cut', stats.words.removed], ['Pages changed', `${stats.pages.changed} of ${stats.pages.after}`],
     ],
   }];
   if (renames.length) blocks.push({ type: 'section', title: 'Renamed characters', blocks: [{ type: 'list', items: renames.map((r) => `${r.from} became ${r.to} (${r.cues} cue${r.cues === 1 ? '' : 's'} in ${r.scenes} scene${r.scenes === 1 ? '' : 's'})`) }] });
