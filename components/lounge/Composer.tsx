@@ -6,6 +6,8 @@ import { motion } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { IconButton } from '@/components/ui/IconButton';
+import { Textarea } from '@/components/ui/Textarea';
+import s from './composer.module.css';
 
 export function Composer({ l }: { l: Lounge }) {
   const { activeChannel, dmTarget, input, setInput, showEmoji, setShowEmoji, typingUsers, canPost, broadcastTyping, handleSend } = l;
@@ -55,29 +57,15 @@ export function Composer({ l }: { l: Lounge }) {
           )}
         </div>
 
-        <textarea
+        <Textarea
+          className={compact ? `${s.box} ${s.slim}` : s.box}
+          autoResize={false}
           value={input}
           disabled={!dmTarget && !canPost}
           onChange={e => { setInput(e.target.value); if (e.target.value.trim()) broadcastTyping(); }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
           placeholder={dmTarget ? `Message @${dmTarget.name}...` : !canPost ? `You don't have permission to post in #${activeChannel?.name || ''}` : `Message #${activeChannel?.name || ''}...`}
           rows={1}
-          style={{
-            flex: 1,
-            padding: compact ? '7px 12px' : '12px 16px',
-            background: 'rgba(var(--ink-rgb), 0.03)',
-            border: '1px solid rgba(var(--ink-rgb), 0.08)',
-            borderRadius: 'var(--radius-sm)',
-            color: 'var(--fg)',
-            fontFamily: 'var(--serif)',
-            fontSize: 14,
-            resize: 'none',
-            outline: 'none',
-            transition: 'border-color 0.3s',
-            lineHeight: 1.5,
-          }}
-          onFocus={e => (e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.35)')}
-          onBlur={e => (e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.08)')}
         />
 
         <motion.button

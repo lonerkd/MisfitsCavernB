@@ -86,6 +86,16 @@ export function journeyZones(journey: Journey, length: number, origin: number): 
   return journey.sections.map((s) => ({ start: origin + s.from * length, end: origin + s.to * length, kind: s.zone }));
 }
 
+/** A scene's heading, cut into the rock where its section begins. */
+export interface Carving { x: number; text: string }
+
+/** How far into its section a heading is carved, in screen heights: past the join, so it reads as this scene's. */
+export const CARVE_INSET = 0.3;
+
+export function journeyCarvings(journey: Journey, length: number, origin: number): Carving[] {
+  return journey.sections.flatMap((s) => (s.heading.trim() ? [{ x: origin + s.from * length + CARVE_INSET, text: s.heading.trim() }] : []));
+}
+
 /** The x the song's progress says the cave should be at. */
 export const journeyTarget = (fraction: number, length: number, origin: number) => origin + fraction * length;
 

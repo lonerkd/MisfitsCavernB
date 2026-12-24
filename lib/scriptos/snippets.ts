@@ -73,6 +73,14 @@ export function expandSnippet(content: string, caret: number, snippets: readonly
   return { next, caret: hit.start + (filled.cursor ?? filled.text.length), trigger: hit.snippet.trigger! };
 }
 
+/** The same expansion as a replacement: swap `from..to` for `insert`, the caret `at` characters into it (several carets at once). */
+export function expansionAt(content: string, caret: number, snippets: readonly Snippet[], ctx?: MacroContext): { from: number; to: number; insert: string; at: number } | null {
+  const hit = snippetAt(content, caret, snippets);
+  if (!hit) return null;
+  const filled = fillMacros(hit.snippet.text, ctx);
+  return { from: hit.start, to: caret, insert: filled.text, at: filled.cursor ?? filled.text.length };
+}
+
 /**
  * The list under the caret once `;` is typed: every trigger that starts with what follows it, as `;word`. `start..end` is
  * the `;word` being typed, so accepting one replaces exactly that. Same word-start rule as `snippetAt`.
