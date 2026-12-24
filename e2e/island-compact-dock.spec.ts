@@ -9,6 +9,7 @@ const PASSWORD = randomUUID();
 const TAG = Date.now().toString(36);
 const NARROW_DESK = { viewport: { width: 700, height: 800 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const SIDEWAYS_PHONE = { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true };
 
 test.describe('Compact dock (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
@@ -54,5 +55,18 @@ test.describe('Compact dock (local Supabase)', () => {
     await expect(page.locator('[data-mobile-tabbar]')).toHaveCount(0);
     await expect(dock.getByRole('button', { name: 'Capture' })).toBeVisible();
     await expect.poll(async () => { const b = (await dock.boundingBox())!; return b.x >= 0 && b.x + b.width <= 390; }).toBe(true);
+  });
+
+  // Wider than 760 px, so it gets the desk dock: it is still a phone, and Capture comes with it.
+  test('a phone held sideways keeps Capture beside the island, at rest and open', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const page = await open(browser, SIDEWAYS_PHONE);
+    const dock = page.locator('[data-taskbar] .mc-taskbar');
+    const capture = dock.getByRole('button', { name: 'Capture' });
+    await expect(capture).toBeInViewport({ timeout: 30_000 });
+    await dock.locator('[class*="handle"]').first().tap();
+    await expect(page.locator('[data-deck="true"]')).toBeVisible({ timeout: 10_000 });
+    await capture.tap();
+    await expect(page.getByRole('dialog', { name: 'Capture' })).toBeInViewport({ timeout: 10_000 });
   });
 });

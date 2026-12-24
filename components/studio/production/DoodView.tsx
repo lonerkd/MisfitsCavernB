@@ -18,7 +18,7 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 /**
  * Day out of days as its own view: the SAME engine and table as the Stripboard's "Day out of days" (`dayOutOfDays`, the
- * film graph's scene-to-character links, S / W / H / F / SF), not a second calculation.
+ * film graph's scene-to-character links, SW / W / WF / SWF / H), not a second calculation.
  */
 export function DoodView() {
   const { project, scenes, castOf } = useStudio();

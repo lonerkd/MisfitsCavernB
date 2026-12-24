@@ -1,6 +1,10 @@
 // The printed day out of days: each cast member against each shoot day (SW start, W work, H hold, WF finish, SWF start and finish the
 // same day), with how many days they work. Built on the print kit; landscape. Pure: the view hands over what the stripboard engine computed.
+import { DERIVED_DOOD_CODES, DOOD_CODES } from '@/lib/industry/rules';
 import type { PrintColumn, PrintDoc } from '@/lib/print/kit';
+
+// Only the codes a schedule can produce, in the shared words.
+const LEGEND = DERIVED_DOOD_CODES.map((c) => `${c} ${DOOD_CODES[c].toLowerCase()}${c === 'H' ? ' (between work days, still on the payroll)' : ''}`).join(' · ') + '.';
 
 export interface DoodPrintInput {
   project: string;
@@ -32,7 +36,7 @@ export function doodDoc(i: DoodPrintInput): PrintDoc {
         rows: i.rows.map((r) => ({ name: r.name, ...Object.fromEntries(i.days.map((d, idx) => [`d${d}`, r.cells[idx] || null])), worked: r.worked })),
         empty: 'Nobody is scheduled yet.',
       },
-      { type: 'note', text: 'SW start · W work · WF finish · SWF start and finish (single day) · H hold (between work days, still on the payroll).' },
+      { type: 'note', text: LEGEND },
     ],
     footer: i.project,
     generated: i.generated,
