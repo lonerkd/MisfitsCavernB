@@ -13,7 +13,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
-import { renameCharacterInOtherScripts } from '@/lib/film/rename-in-other-scripts';
+import { renameCharacterInOtherScripts, renamePlaceInOtherScripts, type OtherScriptsRename } from '@/lib/film/rename-in-other-scripts';
 import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
@@ -124,6 +124,7 @@ import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
+import { acceptEach } from '@/lib/scriptos/multicursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
 import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
@@ -192,7 +193,11 @@ export default function EditorPage() {
       else setContent(next);
     },
   );
-  const multi = useMultiCursor({ textareaRef, content, setContent });
+  // A multi-caret key never fires the box's own change event, so the suggestion list is offered from here (set below,
+  // where the suggestion state lives).
+  const multiSuggestRef = useRef<(text: string | null, caret: number) => void>(() => {});
+  const offerAfterMultiEdit = useCallback((text: string | null, caret: number) => multiSuggestRef.current(text, caret), []);
+  const multi = useMultiCursor({ textareaRef, content, setContent, afterEdit: offerAfterMultiEdit });
   useLayoutEffect(() => {
     const caret = caretAfterRemote.current;
     const ta = textareaRef.current;
@@ -492,6 +497,13 @@ export default function EditorPage() {
     }, 0);
   };
 
+  // What a rename says about the project's other scripts.
+  const alsoIn = (others: OtherScriptsRename | null) => (others?.renamed ? `, and ${others.renamed} other ${others.renamed === 1 ? 'script' : 'scripts'}` : '');
+  const reportUnchanged = (others: OtherScriptsRename | null, from: string) => {
+    if (!others || others.failed?.length === 0) return;
+    toast(`${others.failed ? others.failed.map((t) => `“${t}”`).join(', ') : 'The other scripts'} could not be changed. Rename ${from} there too, or the old name comes back.`, 'error');
+  };
+
   // Rename a character: the graph row first (castings and calls follow by id), then every cue in the text as one edit through the shared
   // text, so a co-writer's typing merges with it and the next scene sync keeps the new name.
   const renameCharacter = async (from: string, to: string): Promise<string | null> => {
@@ -511,11 +523,8 @@ export default function EditorPage() {
     // The project's other scripts hold the name in their words too; one left behind brings the old character back.
     const others = currentScript?.project_id ? await renameCharacterInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
     const cues = `${out.changed} ${out.changed === 1 ? 'cue' : 'cues'}`;
-    const more = others?.renamed ? `, and ${others.renamed} other ${others.renamed === 1 ? 'script' : 'scripts'}` : '';
-    toast(`${from} is now ${next} (${cues}${more})`, 'success');
-    if (others && (!others.failed || others.failed.length)) {
-      toast(`${others.failed ? others.failed.map((t) => `“${t}”`).join(', ') : 'The other scripts'} could not be changed. Rename ${from} there too, or the old name comes back.`, 'error');
-    }
+    toast(`${from} is now ${next} (${cues}${alsoIn(others)})`, 'success');
+    reportUnchanged(others, from);
     return null;
   };
 
@@ -534,10 +543,12 @@ export default function EditorPage() {
       if (res.change.action === 'choose') chose = res.change;
     }
     setContent(out.text);
-    const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}`;
+    const others = currentScript?.project_id ? await renamePlaceInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
+    const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}${alsoIn(others)}`;
     toast(chose
       ? `${from} is now ${chose.existing} (${n}).${chose.leftBehind ? ` The record “${chose.leftBehind}” is still in Locations: merge or delete it there.` : ''}`
       : `${from} is now ${next} (${n})`, 'success');
+    reportUnchanged(others, from);
     return null;
   };
 
@@ -580,6 +591,13 @@ export default function EditorPage() {
   const acceptAutocomplete = (item: string) => {
     const editor = textareaRef.current;
     if (!editor) return;
+    // Several carets: each takes the suggestion where it is on offer (a `;trigger` is put in as typed, not expanded).
+    if (multi.active) {
+      const out = acceptEach(content, multi.ranges, item, suggestFor);
+      multi.apply(out.text, out.ranges);
+      setShowAutocomplete(false);
+      return;
+    }
     const edit = acceptCompletion(content, completionRange, item);
     // A trigger picked from the list expands at once, however much of its word was typed.
     if (item.startsWith(';') && expandAt(editor, edit.next, completionRange.start + item.length)) { setShowAutocomplete(false); return; }
@@ -589,7 +607,9 @@ export default function EditorPage() {
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!showAutocomplete && multi.onKeyDown(e)) return;
+    // With several carets the keys are theirs, except the ones the open suggestion list uses.
+    const listKey = showAutocomplete && autocompleteItems.length > 0 && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key);
+    if ((multi.active || !showAutocomplete) && !listKey && multi.onKeyDown(e)) return;
     if (e.key === 'Tab' && tabLeavesScript.current) { tabLeavesScript.current = false; return; }
     tabLeavesScript.current = e.key === 'Escape' && !showAutocomplete;
     if (showAutocomplete && autocompleteItems.length > 0) {
@@ -678,6 +698,25 @@ export default function EditorPage() {
     placeCaret(editor, edit.caret);
   };
 
+  /** What the suggestion list offers with the caret here: a stash trigger, a place, a character or a transition. */
+  const suggestFor = (val: string, caretAt: number) => triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
+    slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
+    characters: chars,
+    transitions: TRANSITIONS,
+  });
+  useLayoutEffect(() => {
+    multiSuggestRef.current = (text, caret) => {
+      const found = text === null ? null : suggestFor(text, caret);
+      if (!found) { setShowAutocomplete(false); return; }
+      setAutocompleteItems(found.items);
+      setAutocompleteIdx(0);
+      setCompletionRange({ start: found.start, end: found.end });
+      // The new text reaches the box a frame later; the menu sits under the caret of the box's own range.
+      requestAnimationFrame(() => { const ta = textareaRef.current; if (ta) setCursorPos(caretCoords(ta, found.end)); });
+      setShowAutocomplete(true);
+    };
+  });
+
   const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const gap = blankBeforeHeading(content, e.target.value, e.target.selectionStart);
     const val = gap ? gap.next : e.target.value;
@@ -690,11 +729,7 @@ export default function EditorPage() {
     broadcastCursor(caretAt);
 
     const ta = e.target;
-    const found = triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
-      slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
-      characters: chars,
-      transitions: TRANSITIONS,
-    });
+    const found = suggestFor(val, caretAt);
     if (found) {
       setAutocompleteItems(found.items);
       setAutocompleteIdx(0);

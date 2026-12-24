@@ -23,6 +23,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { budgetDoc } from '@/lib/studio/budget-print';
 import { budgetSpreadsheetXml, budgetSpreadsheetName } from '@/lib/studio/budget-sheet';
+import { accountFor } from '@/lib/industry/accounts';
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
 import { CashFlowSection } from './CashFlowSection';
@@ -96,7 +97,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
       fileName: budgetSpreadsheetName(project.title),
       xml: budgetSpreadsheetXml({
         project: project.title, totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned,
-        lines: summary.lines.map((l) => ({ category: byId.get(l.id)?.category ?? l.label, description: byId.get(l.id)?.description, planned: l.planned, base: l.base, fringe: l.fringe, committed: l.committed, paid: l.paid, left: l.left, above: aboveIds.has(l.id) })),
+        lines: summary.lines.map((l) => { const src = byId.get(l.id); const cat = src?.category ?? l.label; const desc = src?.description; return { category: cat, description: desc, planned: l.planned, base: l.base, fringe: l.fringe, committed: l.committed, paid: l.paid, left: l.left, above: aboveIds.has(l.id), account: accountFor({ category: cat, description: desc }) }; }),
         generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
       }),
     };

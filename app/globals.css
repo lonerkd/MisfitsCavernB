@@ -1219,7 +1219,7 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
 
 
 /* Rainbow: clear glass over a slowly flowing spectrum. `--mc-hue` turns once every 14 s (a registered property, so it can be
-   animated); the accent and every accent outline follow it (text colours at 72% lightness, so blue, the darkest hue, still reads), and the page behind the translucent surfaces is a moving wash of
+   animated); the accent and every accent outline follow it (text colours at 76% lightness over a 14% tint, so blue, the darkest hue, still reads), and the page behind the translucent surfaces is a moving wash of
    the same colours. A reader who asks for less motion gets a still rainbow. */
 @property --mc-hue { syntax: '<number>'; inherits: true; initial-value: 0; }
 @keyframes mc-hue-turn { to { --mc-hue: 360; } }
@@ -1237,9 +1237,9 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
   color-scheme: dark;
 }
 [data-theme="rainbow"] {
-  --accent: hsl(var(--mc-hue) 92% 72%); --accent-dim: hsl(var(--mc-hue) 92% 64% / 0.2); --accent-glow: hsl(var(--mc-hue) 92% 64% / 0.14);
-  --secondary: hsl(calc(var(--mc-hue) + 140) 90% 72%);
-  --border: rgba(255, 255, 255, 0.12); --border-2: hsl(var(--mc-hue) 90% 66% / 0.45); --border-accent: hsl(var(--mc-hue) 92% 66% / 0.75); --studio-color: hsl(calc(var(--mc-hue) + 120) 90% 72%); --jobs-color: hsl(calc(var(--mc-hue) + 240) 90% 72%);
+  --accent: hsl(var(--mc-hue) 92% 76%); --accent-dim: hsl(var(--mc-hue) 92% 76% / 0.14); --accent-glow: hsl(var(--mc-hue) 92% 76% / 0.14);
+  --secondary: hsl(calc(var(--mc-hue) + 140) 90% 76%);
+  --border: rgba(255, 255, 255, 0.12); --border-2: hsl(var(--mc-hue) 90% 66% / 0.45); --border-accent: hsl(var(--mc-hue) 92% 66% / 0.75); --studio-color: hsl(calc(var(--mc-hue) + 120) 90% 76%); --jobs-color: hsl(calc(var(--mc-hue) + 240) 90% 76%);
 }
 [data-theme="rainbow"] body {
   background-image:

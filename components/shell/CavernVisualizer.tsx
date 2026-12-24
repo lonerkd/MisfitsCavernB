@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/Toast';
 import { makeSpores, stepSpores, type Spore } from '@/lib/cavern/spores';
 import { BURST_LIFE, drawScene, RUNNER_AT, type BurstMote } from './cavernScene';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
+import { IconButton } from '@/components/ui/IconButton';
 import v from './visualizer.module.css';
 
 const mmss = (ms: number) => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -334,10 +335,10 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       />
       {mini ? (
         <div className={v.miniBar}>
-          <button type="button" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={v.miniBtn}>{isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}</button>
+          <IconButton label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={v.miniBtn}>{isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}</IconButton>
           <span className={v.miniTitle}><ScrollingTitle text={trackLine} /><span ref={miniText} className={v.miniTally} /></span>
-          {onExpand && <button type="button" aria-label="Open the cavern full screen" title="Full screen" onClick={onExpand} className={v.miniBtn}><Maximize2 size={14} /></button>}
-          <button type="button" aria-label="Close the cavern" title="Close" onClick={onClose} className={v.miniBtn}><X size={14} /></button>
+          {onExpand && <IconButton label="Open the cavern full screen" title="Full screen" onClick={onExpand} className={v.miniBtn}><Maximize2 size={14} /></IconButton>}
+          <IconButton label="Close the cavern" title="Close" onClick={onClose} className={v.miniBtn}><X size={14} /></IconButton>
         </div>
       ) : (
         <>
@@ -350,10 +351,10 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
             </label>
           )}
           <div className={`${v.corner} ${fade}`}>
-            {canFullscreen && <button type="button" aria-label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>}
-            {captureSupported() && <button type="button" aria-label={listening ? 'Stop listening to the music' : 'Let the cave hear the music'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Share a tab or the screen with audio, and the cave moves to the beat'} onClick={toggleListening} className={v.btn}><AudioLines size={20} /></button>}
-            {onMinimise && <button type="button" aria-label="Minimise to the corner" title="Keep it in the corner while you work (Esc)" onClick={onMinimise} className={v.btn}><PictureInPicture2 size={20} /></button>}
-            <button type="button" aria-label="Close the visualizer" title="Close" onClick={onClose} className={v.btn}><X size={20} /></button>
+            {canFullscreen && <IconButton label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</IconButton>}
+            {captureSupported() && <IconButton label={listening ? 'Stop listening to the music' : 'Let the cave hear the music'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Share a tab or the screen with audio, and the cave moves to the beat'} onClick={toggleListening} className={v.btn}><AudioLines size={20} /></IconButton>}
+            {onMinimise && <IconButton label="Minimise to the corner" title="Keep it in the corner while you work (Esc)" onClick={onMinimise} className={v.btn}><PictureInPicture2 size={20} /></IconButton>}
+            <IconButton label="Close the visualizer" title="Close" onClick={onClose} className={v.btn}><X size={20} /></IconButton>
           </div>
           <div className={`${v.bar} ${fade}`}>
             <div className={v.row}>
@@ -362,9 +363,9 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
                 <ScrollingTitle text={trackLine} className={v.title} />
                 <div className={v.artist}>{currentTrack?.artists.map((a) => a.name).join(', ') ?? 'Start a song from the player or Spotify.'}</div>
               </div>
-              <button type="button" aria-label="Previous track" onClick={prevTrack} className={v.btn}><SkipBack size={20} /></button>
-              <button type="button" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={`${v.btn} ${v.btnMain}`}>{isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>
-              <button type="button" aria-label="Next track" onClick={nextTrack} className={v.btn}><SkipForward size={20} /></button>
+              <IconButton label="Previous track" onClick={prevTrack} className={v.btn}><SkipBack size={20} /></IconButton>
+              <IconButton label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={`${v.btn} ${v.btnMain}`}>{isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</IconButton>
+              <IconButton label="Next track" onClick={nextTrack} className={v.btn}><SkipForward size={20} /></IconButton>
             </div>
             <div className={v.seek}>
               <span>{mmss(progressMs)}</span>
