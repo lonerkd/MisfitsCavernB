@@ -2,8 +2,13 @@
 
 import React, { useMemo } from 'react';
 import { money } from '@/lib/studio';
+import { useProject } from '@/lib/os';
+import { patchProjectSettings } from '@/lib/supabase/progress';
+import type { ProjectSettings } from '@/lib/types/settings';
+import { Select } from '@/components/ui/Select';
+import { useToast } from '@/components/ui/Toast';
 import type { BudgetLine, MoneySummary } from '@/lib/studio/money';
-import { CHART_OF_ACCOUNTS, groupByAccount, type AccountedLine } from '@/lib/industry/accounts';
+import { CHART_OF_ACCOUNTS, groupByAccount, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from '@/lib/industry/accounts';
 import { accountsDoc } from '@/lib/studio/accounts-print';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { useStudio } from '../StudioContext';
@@ -18,12 +23,28 @@ const cell = { padding: 6, textAlign: 'right' } as const;
  * one place its lines are listed until someone asks for the by-account view.
  */
 export function AccountsSection({ lines, summary }: { lines: BudgetLine[]; summary: MoneySummary }) {
-  const { project } = useStudio();
+  const { project, isOwner } = useStudio();
+  const { refreshProject } = useProject();
+  const { toast } = useToast();
+  const overrides = useMemo(() => parseOverrides((project.settings as ProjectSettings | null)?.accountOverrides), [project.settings]);
   const chart = useMemo(() => {
     const byId = new Map(lines.map((l) => [l.id, l]));
     const rows: AccountedLine[] = summary.lines.map((l) => ({ id: l.id, category: byId.get(l.id)?.category ?? l.label, description: byId.get(l.id)?.description, planned: l.planned, committed: l.committed, paid: l.paid, left: l.left }));
-    return groupByAccount(rows);
-  }, [lines, summary.lines]);
+    return groupByAccount(rows, overrides);
+  }, [lines, summary.lines, overrides]);
+  const overridden = useMemo(() => new Set(chart.overridden), [chart.overridden]);
+
+  /** `value` is an account number, or '' for the default (the reset). Owner only: the settings write is the owner's. */
+  const file = async (id: string, value: string) => {
+    const next = pruneOverrides(value ? withOverride(overrides, id, Number(value)) : withoutOverride(overrides, id), lines.map((l) => l.id));
+    try {
+      await patchProjectSettings(project.id, { accountOverrides: next });
+      await refreshProject(project.id);
+      toast(value ? 'Filed under that account' : 'Back to the default account', 'success');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not save the account', 'error');
+    }
+  };
   const dash = (v: number) => (v ? money(v) : '—');
   const left = (v: number) => (v < 0 ? <span style={{ color: 'var(--danger)' }}>{money(-v)} over</span> : money(v));
   const name = (l: AccountedLine) => (l.description ? `${l.category} — ${l.description}` : l.category);
@@ -50,24 +71,33 @@ export function AccountsSection({ lines, summary }: { lines: BudgetLine[]; summa
             <th scope="col" style={{ padding: 6, fontWeight: 400, width: 70 }}>Account</th>
             <th scope="col" style={{ padding: 6, fontWeight: 400 }}>Line</th>
             {['Planned', 'Committed', 'Paid', 'Left'].map((h) => <th key={h} scope="col" style={{ padding: 6, fontWeight: 400, textAlign: 'right' }}>{h}</th>)}
+            <th scope="col" style={{ padding: 6, fontWeight: 400, width: 190 }}>Filed under</th>
           </tr>
         </thead>
         {[...chart.accounts.map((g) => ({ key: String(g.account.number), number: String(g.account.number), title: g.account.name, lines: g.lines, subtotal: g.subtotal })),
           ...(chart.unmapped.length ? [{ key: 'none', number: '', title: 'No account', lines: chart.unmapped, subtotal: chart.unmappedSubtotal }] : [])].map((g) => (
           <tbody key={g.key} aria-label={`${g.number} ${g.title}`.trim()}>
             <tr style={{ borderTop: '1px solid var(--hairline)' }}>
-              <th scope="colgroup" colSpan={6} style={{ padding: '10px 6px 4px', textAlign: 'left', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--fg-muted)' }}>{g.number ? `${g.number} · ${g.title}` : g.title}</th>
+              <th scope="colgroup" colSpan={7} style={{ padding: '10px 6px 4px', textAlign: 'left', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--fg-muted)' }}>{g.number ? `${g.number} · ${g.title}` : g.title}</th>
             </tr>
             {g.lines.map((l) => (
               <tr key={l.id} style={{ borderTop: '1px solid var(--hairline)' }}>
                 <td style={{ padding: 6 }}>{g.number || ''}</td>
                 <td style={{ padding: 6 }}>{name(l)}</td>
                 <td style={cell}>{money(l.planned)}</td><td style={cell}>{dash(l.committed)}</td><td style={cell}>{dash(l.paid)}</td><td style={cell}>{left(l.left)}</td>
+                <td style={{ padding: 6 }}>
+                  {isOwner ? (
+                    <Select size="sm" aria-label={`Account for ${l.category}`} value={overridden.has(l.id) ? String(g.number) : ''} onChange={(e) => void file(l.id, e.target.value)}>
+                      <option value="">{overridden.has(l.id) ? 'Back to the default' : 'Default'}</option>
+                      {CHART_OF_ACCOUNTS.map((a) => <option key={a.number} value={a.number}>{a.number} · {a.name}</option>)}
+                    </Select>
+                  ) : (overridden.has(l.id) ? <span className={s.hint}>Set by the owner</span> : null)}
+                </td>
               </tr>
             ))}
             <tr style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.12)', fontWeight: 600 }}>
               <th scope="row" colSpan={2} style={{ padding: 6, textAlign: 'left', fontWeight: 600 }}>{g.title} subtotal</th>
-              <td style={cell}>{money(g.subtotal.planned)}</td><td style={cell}>{dash(g.subtotal.committed)}</td><td style={cell}>{dash(g.subtotal.paid)}</td><td style={cell}>{left(g.subtotal.left)}</td>
+              <td style={cell}>{money(g.subtotal.planned)}</td><td style={cell}>{dash(g.subtotal.committed)}</td><td style={cell}>{dash(g.subtotal.paid)}</td><td style={cell}>{left(g.subtotal.left)}</td><td />
             </tr>
           </tbody>
         ))}

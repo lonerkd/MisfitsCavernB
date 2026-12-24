@@ -2,7 +2,7 @@
 // the caret, and returns the new text and where the caret goes. The editor page
 // applies the result to its textarea; nothing here touches the DOM.
 
-import { slugPlace } from './rename';
+import { HEADING_PREFIX, slugPlace } from './rename';
 import type { LineType } from './types';
 
 export interface Edit { next: string; caret: number }
@@ -116,8 +116,10 @@ export function suggestionsAt(
   const currentLine = text.substring(lineStart, cursor);
   const trimmed = currentLine.trim();
 
-  if (/^(INT\.|EXT\.)\s/.test(currentLine)) {
-    const afterPrefix = currentLine.replace(/^(INT\.|EXT\.)\s*/, '');
+  // Capitals only: a heading is typed that way, and a sentence that starts "Int " is not one.
+  const prefix = new RegExp(String.raw`^${HEADING_PREFIX}\s+`).exec(currentLine);
+  if (prefix) {
+    const afterPrefix = currentLine.slice(prefix[0].length);
     const typed = afterPrefix.trim().toUpperCase();
     // The place as a heading names it: a hyphen inside it ("DRIVE-IN") is part of the name, only " - " starts the time.
     // A forced heading (".SOMEWHERE") has no INT./EXT. to take off.
