@@ -8,12 +8,11 @@ import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_PROJECT_PATH, toProjectPath, withProjectPath, type ProjectPath } from '@/lib/os/project-path';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
-import { applyRuleRows } from '@/lib/os/rules/live';
 import { guideDayFacts, type GuideAck, type GuideSheet } from '@/lib/guides/shoot-day-facts';
 import { todayLocal } from '@/lib/studio/day-path';
 import { dealList, dealWatch, deliverySummary } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
-import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
+import { PROGRESS_EVENT, readPathRules, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
 /** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
 export { PROGRESS_EVENT };
@@ -222,12 +221,6 @@ async function readOwnPaths(batches: string[][]): Promise<Map<string, OwnPath>> 
     if (!error) for (const row of data ?? []) out.set(row.id, toOwnPath(row.settings));
   }));
   return out;
-}
-
-/** The admin's edits to the rules, so the list counts with the same rules as a project's page. Unread, the rules in force stay. */
-async function readPathRules(): Promise<void> {
-  const { data, error } = await supabase.from('path_rules').select('key, patch, off');
-  if (!error && data) applyRuleRows(data);
 }
 
 /** Owner only (RLS): shelve the project, or bring it back. */
