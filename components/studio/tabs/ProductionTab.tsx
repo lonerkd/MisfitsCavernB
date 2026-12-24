@@ -206,7 +206,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       {!lock && view === 'locations' && <LocationsView />}
       {!lock && view === 'continuity' && <ContinuityView />}
       {!lock && view === 'money' && <MoneyView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew' }))} />}
-      {!lock && view === 'paperwork' && <PaperworkView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
+      {!lock && view === 'paperwork' && <PaperworkView crewUnknown={!crewRead.known} crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
       {!lock && view === 'onset' && <OnSetView onNavigate={onNavigate ?? ((p) => { if (p.kind === 'studio' && p.tab === 'production' && p.view) { onView(p.view); return true; } return false; })} />}
       {!lock && view === 'shots' && <ShotListView />}
       {!lock && view === 'weather' && <WeatherView />}
@@ -220,7 +220,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       {!lock && view === 'mediaoffload' && <MediaOffloadView />}
       {!lock && view === 'po' && <PoView />}
       {!lock && view === 'scriptsup' && <ScriptSupView />}
-      {!lock && view === 'permit' && <PermitView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
+      {!lock && view === 'permit' && <PermitView crewUnknown={!crewRead.known} crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
       {!lock && view === 'costume' && <CostumeView />}
       {!lock && view === 'sound' && <SoundReportView />}
       {!lock && view === 'camera' && <CameraReportView />}
@@ -232,7 +232,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       {!lock && view === 'gear' && <GearView />}
       {!lock && view === 'dood' && <DoodView />}
       {!lock && view === 'comms' && <CommsView />}
-      {!lock && view === 'cast' && <CastBreakdownView crew={crew} />}
+      {!lock && view === 'cast' && <CastBreakdownView crew={crew} crewUnknown={!crewRead.known} />}
       {!lock && view === 'transport' && <TransportView />}
       {!lock && view === 'reports' && <ProductionReportView />}
       {!lock && view === 'schedule' && <ScheduleView crew={crew.map((c) => ({ ...c, username: c.profiles?.username ?? undefined }))} />}

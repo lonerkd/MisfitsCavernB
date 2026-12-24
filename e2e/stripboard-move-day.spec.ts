@@ -98,3 +98,44 @@ test.describe('Move a shoot day (local Supabase)', () => {
     await expect(page.getByRole('list', { name: 'Day 2 scenes' })).not.toContainText(/KITCHEN|ROOF|HALL|PARK/);
   });
 });
+
+// The first board a script offers reads places as the board does: a room kept as its own location is its own place.
+test.describe('First board from a script (local Supabase)', () => {
+  test.skip(!stackEnabled, stackSkipReason);
+
+  let admin: SupabaseClient;
+  const owner = { id: '', email: `fb-owner.${TAG}@journey.test` };
+  let projectId = '';
+
+  test.beforeAll(async ({ stack }) => {
+    admin = stack.admin;
+    owner.id = (await stack.createUser({ email: owner.email, password: PASSWORD, username: `fbowner${TAG}` })).id;
+    projectId = (await admin.from('projects').insert({ title: `First board ${TAG}`, creator_id: owner.id, status: 'pre-production' }).select('id').single()).data!.id;
+    const places = ['HOUSE - KITCHEN', 'STREET', 'HOUSE - BEDROOM', 'HOUSE - KITCHEN'];
+    // About two pages a scene, two to a standard day: the Studio measures length from the script's own text.
+    const content = places.map((place) => `INT. ${place} - DAY\n\n${'Someone waits.\n\n'.repeat(52)}`).join('');
+    const scriptId = (await admin.from('scripts').insert({ title: 'Rooms', content, project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single()).data!.id;
+    expect((await admin.from('project_locations').insert([{ project_id: projectId, name: 'HOUSE' }, { project_id: projectId, name: 'HOUSE - KITCHEN' }])).error).toBeNull();
+    expect((await admin.from('scenes').insert(places.map((location, i) => ({ project_id: projectId, script_id: scriptId, ordinal: i, scene_number: i + 1, title: `INT. ${location} - DAY`, heading: `INT. ${location} - DAY`, location, time_of_day: 'DAY', est_duration: '16/8', shoot_day: 1 })))).error).toBeNull();
+  });
+
+  test.afterAll(async () => {
+    if (!admin) return;
+    await admin.from('projects').delete().eq('id', projectId);
+    if (owner.id) await admin.auth.admin.deleteUser(owner.id);
+  });
+
+  test('the kept room shoots as one block, apart from the rest of the house', async ({ page }) => {
+    test.setTimeout(150_000);
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/studio?tab=production&view=schedule');
+    await chooseProject(page, projectId);
+
+    const offer = page.getByRole('region', { name: 'A first board from your script' });
+    await expect(offer).toContainText('3 locations', { timeout: 30_000 });
+    await offer.getByRole('button', { name: 'Use this board' }).click();
+    const byScene = async () => (await admin.from('scenes').select('scene_number, shoot_day').eq('project_id', projectId).order('scene_number')).data!.map((r) => r.shoot_day);
+    // Day 1 is the kitchen (scenes 1 and 4); Day 2 the street and the rest of the house.
+    await expect.poll(byScene).toEqual([1, 2, 2, 1]);
+  });
+});

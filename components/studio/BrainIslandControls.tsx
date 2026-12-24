@@ -98,7 +98,7 @@ export function BrainIslandControls({ shownTabs, onControls }: {
   const lane = useMemo(() => {
     const out: BrainSuggestion[] = [];
     if (assembly && !assembly.strip.started) {
-      const offer = stripboardSuggestion(proposeBoard(assembly.strip.scenes));
+      const offer = stripboardSuggestion(proposeBoard(assembly.strip.scenes, undefined, assembly.strip.placeOf));
       if (offer) out.push(offer);
     }
     if (bd.status === 'ready' && scenes.status === 'ready') {

@@ -154,7 +154,7 @@ export function EditorLeftNav({
             ))}
             <Button variant="ghost" size="sm" role="menuitem" style={menuRow}
               onClick={() => { setNewOpen(false); onImportScript(); }}>
-              Import… <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>.fountain .txt .fdx .pdf .highland</span>
+              Import… <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>.fountain .txt .fdx .pdf .highland .celtx</span>
             </Button>
             <Button variant="ghost" size="sm" role="menuitem" style={menuRow}
               onClick={() => { setNewOpen(false); onTitlePage(); }}>
@@ -162,7 +162,7 @@ export function EditorLeftNav({
             </Button>
           </div>
         )}
-        <input ref={fileInputRef} type="file" accept=".fountain,.txt,.fdx,.pdf,.highland" onChange={handleImportFile} style={{ display: 'none' }} />
+        <input ref={fileInputRef} type="file" accept=".fountain,.txt,.fdx,.pdf,.highland,.celtx" onChange={handleImportFile} style={{ display: 'none' }} />
 
         {scenesList.length > 2 && (
           <div role="group" aria-label="Filter scenes" style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center', marginTop: 10 }}>

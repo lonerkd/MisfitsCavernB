@@ -48,14 +48,18 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
 
   const [photos, setPhotos] = useState<Record<string, CandidatePhoto[]>>({});
   const [library, setLibrary] = useState<Array<{ id: string; title: string | null }>>([]);
+  // Which library reads failed: an unread library is not one with nothing in it.
+  const [imagesFailed, setImagesFailed] = useState(false);
+  const [videosFailed, setVideosFailed] = useState(false);
+  const [libraryTry, setLibraryTry] = useState(0);
   const loadPhotos = useCallback(() => listCandidatePhotos(projectId).then(setPhotos, (e) => { setPhotos({}); toast(e instanceof Error ? e.message : 'Could not load candidate photos', 'error'); }), [projectId, toast]);
   useEffect(() => { void loadPhotos(); }, [loadPhotos]);
   useEffect(() => {
     if (!canEdit) return;
     let active = true;
-    void listLibraryImages(projectId).then((l) => { if (active) setLibrary(l); }, () => { if (active) setLibrary([]); });
+    void listLibraryImages(projectId).then((l) => { if (active) { setLibrary(l); setImagesFailed(false); } }, () => { if (active) { setLibrary([]); setImagesFailed(true); } });
     return () => { active = false; };
-  }, [projectId, canEdit]);
+  }, [projectId, canEdit, libraryTry]);
   const [tapes, setTapes] = useState<Record<string, CandidateTape[]>>({});
   const [libraryTapes, setLibraryTapes] = useState<Array<{ id: string; title: string | null }>>([]);
   const loadTapes = useCallback(() => listCandidateTapes(projectId).then(setTapes, (e) => { setTapes({}); toast(e instanceof Error ? e.message : 'Could not load candidate tapes', 'error'); }), [projectId, toast]);
@@ -63,9 +67,9 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
   useEffect(() => {
     if (!canEdit) return;
     let active = true;
-    void listLibraryTapes(projectId).then((l) => { if (active) setLibraryTapes(l); }, () => { if (active) setLibraryTapes([]); });
+    void listLibraryTapes(projectId).then((l) => { if (active) { setLibraryTapes(l); setVideosFailed(false); } }, () => { if (active) { setLibraryTapes([]); setVideosFailed(true); } });
     return () => { active = false; };
-  }, [projectId, canEdit]);
+  }, [projectId, canEdit, libraryTry]);
   const attachTape = async (c: CastingCandidate, mediaId: string) => {
     if (!mediaId) return;
     try { await attachCandidateTape(projectId, c.id, mediaId); await loadTapes(); onChanged?.(); }
@@ -128,6 +132,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
     <div style={{ marginBottom: 24 }}>
       <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Candidates</div>
       {failedFor === role && <div style={{ marginBottom: 8 }}><ErrorBar message="Could not read the shortlist for this role." onRetry={() => void load()} /></div>}
+      {canEdit && (imagesFailed || videosFailed) && <div style={{ marginBottom: 8 }}><ErrorBar message="Could not read the library, so its photos and videos are not offered." onRetry={() => setLibraryTry((n) => n + 1)} /></div>}
       {known && rows.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginBottom: 8 }}>No one shortlisted for this role yet.</div>}
       {rows.length > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, fontSize: 11, color: 'var(--fg-muted)' }}>
@@ -167,7 +172,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
               )}
               {canEdit && (
                 <select value="" onChange={(e) => void attach(c, e.target.value)} aria-label={`Add a photo to ${c.name}`} style={field}>
-                  <option value="">{library.length ? 'Add photo from library…' : 'No images in the library'}</option>
+                  <option value="">{library.length ? 'Add photo from library…' : imagesFailed ? 'The library could not be read' : 'No images in the library'}</option>
                   {library.filter((l) => !(photos[c.id] ?? []).some((x) => x.media_id === l.id)).map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled image'}</option>)}
                 </select>
               )}
@@ -183,7 +188,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
               )}
               {canEdit && (
                 <select value="" onChange={(e) => void attachTape(c, e.target.value)} aria-label={`Add a self-tape to ${c.name}`} style={field}>
-                  <option value="">{libraryTapes.length ? 'Add self-tape from library…' : 'No videos or links in the library'}</option>
+                  <option value="">{libraryTapes.length ? 'Add self-tape from library…' : videosFailed ? 'The library could not be read' : 'No videos or links in the library'}</option>
                   {libraryTapes.filter((l) => !(tapes[c.id] ?? []).some((x) => x.media_id === l.id)).map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled video'}</option>)}
                 </select>
               )}
