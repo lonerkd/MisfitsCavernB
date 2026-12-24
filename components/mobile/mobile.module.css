@@ -62,6 +62,7 @@
 .grip { width: 40px; height: 5px; border-radius: 4px; background: rgba(var(--ink-rgb), 0.2); margin: 4px auto 12px; }
 .sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .sheetTitle { font-family: var(--display); font-size: 22px; letter-spacing: -0.02em; margin: 0; color: var(--fg-strong); font-weight: 400; }
+.close { width: 44px; height: 44px; border-radius: 14px; border: 0; background: var(--fill); color: var(--fg); display: grid; place-items: center; cursor: pointer; }
 
 .section { margin: 14px 0 6px; font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 /* Home and Projects, the deck's left cluster: two wide tiles, Search below. */
