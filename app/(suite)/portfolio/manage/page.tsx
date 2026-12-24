@@ -8,6 +8,7 @@ import { arrange, move, placements, togglePin, MAX_PINNED } from '@/lib/portfoli
 import { removedNote } from '@/lib/moderation/moderation';
 import { hasLiveLink, VISIBILITIES, VISIBILITY_LABEL, VISIBILITY_NOTE, visibilityOf, type PortfolioVisibility } from '@/lib/portfolio/visibility';
 import { isCoverUrl } from '@/lib/portfolio/header';
+import { LoadFailed } from '@/components/portfolio/LoadFailed';
 import { LaurelsEditor } from '@/components/portfolio/LaurelsEditor';
 import { CoverField } from '@/components/portfolio/CoverPicker';
 import { PagePublishSetting } from '@/components/portfolio/PagePublishSetting';
@@ -56,13 +57,19 @@ export default function ManagePortfolioPage() {
   const [projects, setProjects] = useState<PortfolioProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [showNew, setShowNew] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const { formats } = useFormats();
   const [newProject, setNewProject] = useState({ title: '', category: '', year: '', role: '', description: '', cover: '', visibility: 'private' as PortfolioVisibility });
   const [mediaForm, setMediaForm] = useState<Record<string, { title: string; url: string; media_type: string }>>({});
 
   const load = async (userId: string) => {
-    const data = await getPortfolioProjects(userId);
-    setProjects((data as PortfolioProject[]) || []);
+    try {
+      const data = await getPortfolioProjects(userId);
+      setProjects((data as PortfolioProject[]) || []);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    }
   };
 
   useEffect(() => {
@@ -92,6 +99,8 @@ export default function ManagePortfolioPage() {
       setNewProject({ title: '', category: '', year: '', role: '', description: '', cover: '', visibility: 'private' });
       setShowNew(false);
       toast('Project added', 'success');
+      // The list never arrived: read it now, or the new piece stays hidden behind the error.
+      if (loadFailed) await load(user.id);
     } catch (err: any) {
       toast(err.message || 'Failed to create project', 'error');
     }
@@ -234,6 +243,8 @@ export default function ManagePortfolioPage() {
               </div>
             ))}
           </div>
+        ) : loadFailed ? (
+          <LoadFailed what="your portfolio" onRetry={() => { if (user) { setLoading(true); void load(user.id).finally(() => setLoading(false)); } }} />
         ) : projects.length === 0 && !showNew ? (
           <EmptyState icon={<Film size={28} />} title="No portfolio projects yet"
             subtitle="Add a short, a reel or a music video, with a link."

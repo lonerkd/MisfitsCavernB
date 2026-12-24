@@ -203,11 +203,18 @@ describe('a person’s page setting and whether someone has one', () => {
     expect(await getMyPortfolioPage()).toBe('off');
   });
 
+  it('getMyPortfolioPage throws when the read fails, so a published page is never shown as off', async () => {
+    useFake({}, { get_my_portfolio_page: { data: null, error: boom } });
+    await expect(getMyPortfolioPage()).rejects.toBe(boom);
+  });
+
   it('setMyPortfolioPage updates the person’s own profile and says so when the database refuses', async () => {
-    const f = useFake({ profiles: { data: null } });
+    const f = useFake({ profiles: { data: [{ id: 'u1' }] } });
     await setMyPortfolioPage('u1', 'public');
     expect(f.argsOf('profiles', 'update')).toEqual([[{ portfolio_page: 'public' }]]);
     useFake({ profiles: { data: null, error: boom } });
     await expect(setMyPortfolioPage('u1', 'public')).rejects.toThrow('nope');
+    useFake({ profiles: { data: [] } });
+    await expect(setMyPortfolioPage('u1', 'public')).rejects.toThrow('Could not change your page');
   });
 });

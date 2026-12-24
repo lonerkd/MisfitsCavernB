@@ -62,11 +62,12 @@ export interface PortfolioPageData {
   verified_laurels: Array<{ film: string; share_token: string; name: string }>;
 }
 
-/** A person's page by handle (their username), for the public /u/<handle> page; null when there is none or it is off. */
+/** A person's page by handle (their username), for the public /u/<handle> page; null when there is none or it is off. Throws when the read fails. */
 export async function getPortfolioPage(db: PublicClient | null, handle: string): Promise<PortfolioPageData | null> {
   if (!db || !handle.trim()) return null;
   const { data, error } = await db.rpc('get_portfolio_page', { p_handle: handle });
-  if (error || !data) return null;
+  if (error) throw new Error(error.message);
+  if (!data) return null;
   const d = data as Partial<PortfolioPageData>;
   if (!d.profile || (d.page !== 'public' && d.page !== 'unlisted')) return null;
   const pieces = (Array.isArray(d.pieces) ? d.pieces : []).map((p) => ({ ...p, laurels: Array.isArray(p.laurels) ? p.laurels : [] }));
@@ -78,11 +79,12 @@ export interface PublicPortfolioCard {
   status: string | null; pieces: number; cover_url: string | null;
 }
 
-/** People whose portfolio page is public, for the public directory; empty when there is no client or the read fails. */
+/** People whose portfolio page is public, for the public directory; empty when there is no client. Throws when the read fails. */
 export async function listPublicPortfolios(db: PublicClient | null, opts: { q?: string; limit: number; offset: number }): Promise<PublicPortfolioCard[]> {
   if (!db) return [];
   const { data, error } = await db.rpc('list_public_portfolios', { p_query: opts.q || undefined, p_limit: opts.limit, p_offset: opts.offset });
-  if (error || !Array.isArray(data)) return [];
+  if (error) throw new Error(error.message);
+  if (!Array.isArray(data)) return [];
   return data as PublicPortfolioCard[];
 }
 

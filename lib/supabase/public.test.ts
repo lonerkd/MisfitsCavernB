@@ -61,9 +61,11 @@ describe('getPortfolioPage', () => {
     expect(f.argsOf('rpc:get_portfolio_page', 'rpc')).toEqual([[{ p_handle: 'maya' }]]);
     expect(f.calls.filter((c) => c.table === 'profiles')).toEqual([]);
   });
-  it('is null when there is no page (unknown name, page off) or the read fails', async () => {
+  it('is null when there is no page (unknown name, page off)', async () => {
     expect(await getPortfolioPage(dbPage(null), 'maya')).toBeNull();
-    expect(await getPortfolioPage(dbPage(page, { message: 'x' }), 'maya')).toBeNull();
+  });
+  it('throws when the read fails, so an outage is never a not-found', async () => {
+    await expect(getPortfolioPage(dbPage(page, { message: 'x' }), 'maya')).rejects.toThrow('x');
   });
   it('trusts only the two published settings, and always gives pieces as an array', async () => {
     expect(await getPortfolioPage(dbPage({ ...page, page: 'off' }), 'maya')).toBeNull();
@@ -77,9 +79,11 @@ describe('getPortfolioPage', () => {
 
 describe('listPublicPortfolios', () => {
   const dbList = (data: unknown, error: { message: string } | null = null) => createFakeSupabase({}, { list_public_portfolios: { data, error } }).client as unknown as Db;
-  it('is empty without a client, and when the read fails or returns something else', async () => {
+  it('throws when the read fails, so an outage is never an empty directory', async () => {
+    await expect(listPublicPortfolios(dbList([{ username: 'a' }], { message: 'x' }), { limit: 5, offset: 0 })).rejects.toThrow('x');
+  });
+  it('is empty without a client, or when something else comes back', async () => {
     expect(await listPublicPortfolios(null, { limit: 5, offset: 0 })).toEqual([]);
-    expect(await listPublicPortfolios(dbList([{ username: 'a' }], { message: 'x' }), { limit: 5, offset: 0 })).toEqual([]);
     expect(await listPublicPortfolios(dbList(null), { limit: 5, offset: 0 })).toEqual([]);
   });
   it('asks the directory function (never the profiles table), with the search, limit and offset', async () => {

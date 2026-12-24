@@ -312,6 +312,48 @@ export function rowKey(e: QueuedWrite): string | null {
   return null;
 }
 
+/** A record named by columns other than `id`, written the same way by an upsert and by a filtered edit or delete. */
+const columnKey = (table: string, record: Record<string, unknown>) =>
+  `${table}|${Object.keys(record).sort().map((c) => `${c}=${encodeURIComponent(String(record[c]))}`).join('&')}`;
+
+/**
+ * An upsert matched on columns other than `id` (a production record: project, kind, item), with the rows it names.
+ * Null when it is not one, or a row lacks a value for one of those columns.
+ */
+function keyedUpsert(e: QueuedWrite): { columns: string[]; rows: Record<string, unknown>[] } | null {
+  if (e.method !== 'POST' || e.table.startsWith('rpc/') || !e.body) return null;
+  if (!/resolution=merge-duplicates/.test(e.headers.prefer ?? '')) return null;
+  const conflict = new URLSearchParams(e.url.split('?')[1] ?? '').get('on_conflict');
+  if (!conflict || conflict === 'id') return null;
+  const columns = conflict.split(',');
+  try {
+    const parsed = JSON.parse(e.body) as unknown;
+    const rows = (Array.isArray(parsed) ? parsed : [parsed]) as Record<string, unknown>[];
+    const named = (r: Record<string, unknown>) => !!r && columns.every((c) => ['string', 'number'].includes(typeof r[c]));
+    return rows.length && rows.every(named) ? { columns, rows } : null;
+  } catch { return null; }
+}
+
+const pick = (row: Record<string, unknown>, columns: string[]) => Object.fromEntries(columns.map((c) => [c, row[c]]));
+
+/** The most records one filtered write is expanded into for chaining. */
+const MAX_FILTER_KEYS = 500;
+
+/** The records an `eq.` / `in.()` filtered edit or delete names, as `columnKey`s. Empty for any other kind of filter. */
+function filterKeys(table: string, url: string): string[] {
+  let records: Record<string, string>[] = [{}];
+  for (const [column, filter] of new URLSearchParams(url.split('?')[1] ?? '')) {
+    if (['select', 'order', 'limit', 'offset', 'columns'].includes(column)) continue;
+    let values: string[];
+    if (filter.startsWith('eq.')) values = [filter.slice(3)];
+    else if (filter.startsWith('in.(')) values = (filter.slice(4, -1).match(/"(?:\\.|[^"\\])*"|[^,]+/g) ?? []).map((v) => (v.startsWith('"') ? v.slice(1, -1).replace(/\\(.)/g, '$1') : v));
+    else return [];
+    if (records.length * values.length > MAX_FILTER_KEYS) return [];
+    records = records.flatMap((r) => values.map((v) => ({ ...r, [column]: v })));
+  }
+  return records.filter((r) => Object.keys(r).length).map((r) => columnKey(table, r));
+}
+
 /**
  * Every key a write's send bumps, so the later queued changes it shares one with are moved past it: they are the same
  * chain of offline edits, not stale against each other. The row (`rowKey`); each row of a multi-row upsert; each beat a
@@ -319,7 +361,9 @@ export function rowKey(e: QueuedWrite): string | null {
  * edit or delete by filter, the table and its filters.
  */
 export function chainKeys(e: QueuedWrite): string[] {
+  const keyed = keyedUpsert(e);
   const one = rowKey(e);
+  if (keyed) return [...(one ? [one] : []), ...keyed.rows.map((r) => columnKey(e.table, pick(r, keyed.columns)))];
   if (one) return [one];
   let body: unknown = null;
   try { body = e.body ? JSON.parse(e.body) : null; } catch { /* not JSON */ }
@@ -337,7 +381,7 @@ export function chainKeys(e: QueuedWrite): string[] {
   }
   if (e.method === 'PATCH' || e.method === 'DELETE') {
     const filters = (e.url.split('?')[1] ?? '').split('&').filter((pair) => pair && !/^(select|order|limit|offset)=/.test(pair)).sort().join('&');
-    return filters ? [`${e.table}?${filters}`] : [];
+    return filters ? [`${e.table}?${filters}`, ...filterKeys(e.table, e.url)] : [];
   }
   return [];
 }
@@ -411,6 +455,29 @@ async function skippedRows(res: Response, probeUrl: string, guardAt: string, cal
   return left.filter((r) => r.id && !touched.has(r.id) && r.updated_at && Date.parse(r.updated_at) > at).length;
 }
 
+/** `replayWrite` for a `keyedUpsert`: the newer rows are left out, matched on every conflict column together. */
+async function replayKeyed(e: QueuedWrite, { columns, rows }: { columns: string[]; rows: Record<string, unknown>[] }, headers: Record<string, string>, call: ReplayFetch): Promise<SendOutcome> {
+  const send = async (body: string | null) => judge(await call(e.url, e.method, headers, body), e.method);
+  const quoted = (v: unknown) => `"${String(v).replace(/["\\]/g, '\\$&')}"`;
+  const filters = columns.map((c) => `${c}=in.(${encodeURIComponent([...new Set(rows.map((r) => quoted(r[c])))].join(','))})`);
+  const probe = await call(`${e.url.split('?')[0]}?${filters.join('&')}&select=${[...columns, 'updated_at'].join(',')}`, 'GET', { accept: 'application/json' }, null);
+  if (!probe.ok) {
+    // A probe the server will not answer (no `updated_at` column, too long an address) must not cost the change.
+    const outcome = await judge(probe, 'GET');
+    return outcome.kind === 'refused' ? send(e.body) : outcome;
+  }
+  const seen = await probe.json().catch(() => []) as Record<string, unknown>[];
+  const at = Date.parse(e.guardAt ?? e.at);
+  const newer = new Set((Array.isArray(seen) ? seen : [])
+    .filter((r) => typeof r.updated_at === 'string' && Date.parse(r.updated_at) > at)
+    .map((r) => columnKey(e.table, pick(r, columns))));
+  const kept = rows.filter((r) => !newer.has(columnKey(e.table, pick(r, columns))));
+  if (kept.length === rows.length) return send(e.body);
+  if (!kept.length) return { kind: 'refused', message: STALE_MESSAGE };
+  const outcome = await send(JSON.stringify(kept));
+  return outcome.kind === 'sent' ? { kind: 'sent', skipped: partlyStale(rows.length - kept.length) } : outcome;
+}
+
 /**
  * Send one queued write, refusing to overwrite a row changed online after the change was made offline.
  * An edit or delete carries the guard in its address, so the check and the write are one step on the server;
@@ -420,6 +487,8 @@ async function skippedRows(res: Response, probeUrl: string, guardAt: string, cal
  */
 export async function replayWrite(e: QueuedWrite, call: ReplayFetch): Promise<SendOutcome> {
   const headers = sendHeaders(e);
+  const keyed = keyedUpsert(e);
+  if (keyed) return replayKeyed(e, keyed, headers, call);
   const many = upsertRowsById(e);
   if (many) {
     // A multi-row upsert (a reorder, a batch save): read each row's updated_at first, leave out the rows changed online
