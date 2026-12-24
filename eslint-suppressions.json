@@ -148,11 +148,6 @@
       "count": 1
     }
   },
-  "components/lounge/ChatHeader.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "components/lounge/useLounge.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 12

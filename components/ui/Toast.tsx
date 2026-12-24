@@ -39,7 +39,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   };
 
   const colors = {
-    success: '#00cc66',
+    success: 'var(--ok)',
     error: 'var(--accent)',
     info: 'rgba(var(--fg-rgb), 0.6)',
   };
