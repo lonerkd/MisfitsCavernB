@@ -18,7 +18,7 @@ Deep docs only when the task touches them — the map is RULES.md's
 
 ## Search first, read second
 
-- [`bible/inventory.md`](bible/inventory.md) maps every route to the files it
+- `bible/inventory.md` (not committed: `npm run bible`, seconds) maps every route to the files it
   touches — grep it; don't browse folders.
 - `*.test.ts` files are **executable documentation** — the fastest true
   statement of intended behaviour, and they can't rot like prose can.
