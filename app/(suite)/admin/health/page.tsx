@@ -13,12 +13,12 @@ function Meter({ label, used, limit, show }: { label: string; used: number; limi
   const g = gauge(used, limit);
   return (
     <div className={h.box}>
-      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800 }}>{show(used)} <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--fg-muted)' }}>of {show(limit)}</span></div>
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(g.fraction * 100))} style={{ marginTop: 8, height: 8, borderRadius: 4, background: 'rgba(var(--ink-rgb), 0.08)', overflow: 'hidden' }}>
-        <div style={{ width: `${Math.min(100, g.fraction * 100)}%`, height: '100%', background: COLOR[g.level] }} />
+      <div className={h.label}>{label}</div>
+      <div className={h.figure}>{show(used)} <span className={h.limit}>of {show(limit)}</span></div>
+      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(g.fraction * 100))} className={h.track}>
+        <div className={h.fill} style={{ width: `${Math.min(100, g.fraction * 100)}%`, background: COLOR[g.level] }} />
       </div>
-      <div style={{ marginTop: 4, fontSize: 12, color: 'var(--fg-muted)' }}>{Math.round(g.fraction * 100)}% of the free plan{g.level === 'over' ? ' — over' : g.level === 'warn' ? ' — close' : ''}</div>
+      <div className={h.share}>{Math.round(g.fraction * 100)}% of the free plan{g.level === 'over' ? ' — over' : g.level === 'warn' ? ' — close' : ''}</div>
     </div>
   );
 }
@@ -28,17 +28,17 @@ export default function AdminHealthPage() {
   const waiting = useLoadingHold(loading);
   return (
     <>
-      <p style={{ color: 'var(--fg-muted)', margin: '0 0 24px', maxWidth: '60ch' }}>What the database can say about its own size, set against the Supabase free plan, so trimming or moving to Pro is decided on figures.</p>
+      <p className={h.intro}>What the database can say about its own size, set against the Supabase free plan, so trimming or moving to Pro is decided on figures.</p>
       {waiting ? <SkeletonList label="Loading usage" rows={3} height={64} /> : error || !data ? (
-        <div role="alert" style={{ color: 'var(--danger)' }}>Could not load usage.</div>
+        <div role="alert" className={h.failed}>Could not load usage.</div>
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16, marginBottom: 24 }}>
+          <div className={h.meters}>
             <Meter label="Database size" used={data.database_bytes} limit={FREE_PLAN.databaseBytes} show={formatBytes} />
             <Meter label="File storage" used={data.storage_bytes} limit={FREE_PLAN.storageBytes} show={formatBytes} />
             <Meter label="Accounts (monthly active limit)" used={data.users} limit={FREE_PLAN.monthlyActiveUsers} show={(n) => n.toLocaleString()} />
           </div>
-          <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.1rem', margin: '0 0 8px' }}>Largest tables</h2>
+          <h2 className={h.heading}>Largest tables</h2>
           <ul className={h.tables}>
             {data.largest_tables.map((t) => <li key={t.name}><code>{t.name}</code> · {formatBytes(t.bytes)}</li>)}
           </ul>
