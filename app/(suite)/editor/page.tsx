@@ -794,7 +794,9 @@ export default function EditorPage() {
     multiTabRef.current = (text, ranges, reverse) => {
       const expanded = reverse ? null : expandEach(text, ranges, expansionFor);
       if (expanded && expanded.text !== text) return expanded;
-      return cycleEach(text, ranges, (i) => lines[i]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType);
+      // An empty line starts a scene, as one caret's Tab does.
+      const fresh = insertSnippet('', 0, 0, 'scene');
+      return cycleEach(text, ranges, (i) => lines[i]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType, { insert: fresh.next, at: fresh.caret });
     };
   });
 

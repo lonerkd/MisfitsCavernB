@@ -105,8 +105,8 @@ export function mapThroughChange(oldText: string, newText: string, ranges: Range
 
 /**
  * Tab at every caret: the line each caret is on takes the next element type in the cycle (Shift: the previous), as it
- * does for one caret. `typeOf` says what a line (0-based) is now; `transform` rewrites it as the new type. Two carets on
- * one line cycle it once; an empty line is left alone (one caret starts a fresh element there; here nothing is added).
+ * does for one caret (an empty line starts `onEmpty`, as one caret's Tab starts a scene). `typeOf` says what a line (0-based) is now; `transform` rewrites it as the new type. Two carets on
+ * one line cycle it once; an empty line starts `onEmpty` when given, else it is left alone.
  * Every caret lands at the end of its line.
  */
 export function cycleEach<T extends string>(
@@ -116,6 +116,8 @@ export function cycleEach<T extends string>(
   reverse: boolean,
   cycle: readonly T[],
   transform: (line: string, type: T) => string,
+  /** What a caret on an empty line starts (the caret lands `at` characters into it); without it the line is left alone. */
+  onEmpty?: { insert: string; at: number },
 ): { text: string; ranges: Range[] } {
   const starts = lineStarts(text);
   const done = new Set<number>();
@@ -127,7 +129,7 @@ export function cycleEach<T extends string>(
     const trailing = to === t.length && from > 0;
     if (done.has(index)) return { from: to, to, insert: '' };
     done.add(index);
-    if (!line.trim() && !trailing) return { from: to, to, insert: '' };
+    if (!line.trim() && !trailing) return onEmpty ? { from: lo(r), to: hi(r), insert: onEmpty.insert, at: onEmpty.at } : { from: to, to, insert: '' };
     const at = cycle.indexOf(typeOf(index) as T);
     const base = at === -1 ? 0 : at;
     const nextType = cycle[(base + (reverse ? -1 : 1) + cycle.length) % cycle.length];

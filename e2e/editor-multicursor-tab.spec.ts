@@ -50,6 +50,7 @@ test.describe('Tab and triggers with several carets (local Supabase)', () => {
     await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(first, { timeout: 30_000 });
+    await page.waitForTimeout(1500); // the stash's triggers load a moment after the text
 
     // Tab with a caret after each `;cold`.
     await editor.focus();
@@ -73,6 +74,7 @@ test.describe('Tab and triggers with several carets (local Supabase)', () => {
     await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(typed, { timeout: 30_000 });
+    await page.waitForTimeout(1500); // the stash's triggers load a moment after the text
 
     await editor.focus();
     await editor.evaluate((el: HTMLTextAreaElement) => { const at = el.value.indexOf('a ;col') + 'a ;col'.length; el.setSelectionRange(at, at); });
@@ -82,5 +84,29 @@ test.describe('Tab and triggers with several carets (local Supabase)', () => {
     await expect(page.getByRole('option', { name: ';cold' })).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(editor).toHaveValue(`${start}a EXT. HARBOUR - NIGHT\nb EXT. HARBOUR - NIGHT`);
+  });
+
+  test('Tab on empty lines starts a scene at every caret, as it does for one', async ({ page, stack }) => {
+    test.setTimeout(120_000);
+    const owner = await stack.createUser({ label: 'multi-tab-empty' });
+    const project = await stack.createProject(owner, { title: `MultiTabEmpty ${stack.tag}` });
+    const base = 'Maya waits.\n\n\nBen nods.';
+    const script = (await stack.insert('scripts', { title: 'TabEmpty', content: base, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+
+    await signInAs(page, owner);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(`/editor?view=write&script=${script}`);
+    const editor = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(editor).toHaveValue(base, { timeout: 30_000 });
+
+    // Carets on the two empty lines between the paragraphs.
+    await editor.focus();
+    await editor.evaluate((el: HTMLTextAreaElement) => { const at = el.value.indexOf('\n') + 1; el.setSelectionRange(at, at); });
+    await page.keyboard.press('Control+Alt+ArrowDown');
+    await expect(page.getByTestId('multi-carets')).toBeVisible();
+
+    await page.keyboard.press('Tab');
+    const scene = '\n\nINT. LOCATION - DAY\n\n';
+    await expect(editor).toHaveValue(`Maya waits.\n${scene}\n${scene}\nBen nods.`);
   });
 });
