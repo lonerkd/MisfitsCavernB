@@ -13,6 +13,7 @@ vi.mock('@/lib/island/useSyncActivity', () => ({ useSyncActivity: () => { calls.
 vi.mock('@/lib/island/useWriteActivity', () => ({ useWriteActivity: () => { calls.push('writes'); } }));
 vi.mock('@/lib/island/useCallActivity', () => ({ useCallActivity: () => { calls.push('call'); } }));
 vi.mock('@/lib/island/useMusicActivity', () => ({ useMusicActivity: () => { calls.push('music'); } }));
+vi.mock('@/lib/island/useOnSetActivity', () => ({ useOnSetActivity: () => { calls.push('onset'); } }));
 import { ActivityBridges } from './ActivityBridges';
 
 describe('ActivityBridges', () => {
@@ -39,10 +40,10 @@ describe('ActivityBridges', () => {
     expect(clear).toHaveBeenCalledTimes(1);
   });
 
-  it('watches the queue, the call and the music, and draws nothing itself', () => {
+  it('watches the queue, the call, the music and the shoot day, and draws nothing itself', () => {
     calls.length = 0;
     const { container } = render(<ActivityBridges />);
     expect(container.innerHTML).toBe('');
-    expect(calls).toEqual(['sync', 'writes', 'call', 'music']);
+    expect(calls).toEqual(['sync', 'writes', 'call', 'music', 'onset']);
   });
 });
