@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { IconButton } from '@/components/ui/IconButton';
 
 /**
  * A sheet that rises from the bottom of the screen: the phone's replacement for a side panel or a menu. It keeps clear of the
@@ -31,7 +32,7 @@ export function BottomSheet({ open, onClose, title, children, keyboard = 0, full
       }}>
         <div style={{ display: 'flex', alignItems: 'center', padding: '12px 8px 4px 20px', flexShrink: 0 }}>
           <h2 style={{ margin: 0, flex: 1, fontSize: 16, fontWeight: 600 }}>{title}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}><X size={20} /></button>
+          <IconButton label="Close" size="lg" onClick={onClose}><X size={20} aria-hidden /></IconButton>
         </div>
         <div style={{ overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch', padding: '4px 16px 16px', flex: 1, minHeight: 0 }}>{children}</div>
       </div>
