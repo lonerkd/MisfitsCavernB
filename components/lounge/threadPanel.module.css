@@ -1,0 +1,5 @@
+/* The reply box keeps its own quiet skin on the shared Input; `.reply input` outranks the primitive's single-class rules.
+   Hover and focus are left to the primitive, so the box shows the suite's focus ring. */
+.reply { flex: 1; min-width: 0; display: flex; }
+.reply input { height: auto; padding: 10px 12px; background: rgba(var(--ink-rgb), 0.03); border-radius: 8px; font-family: var(--serif); }
+.reply input:not(:hover):not(:focus) { border-color: rgba(var(--ink-rgb), 0.08); }
