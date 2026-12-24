@@ -176,6 +176,14 @@ describe('Tab at every caret', () => {
     expect(cycleEach(text, [at(1), at(6)], (i) => types[i], true, CYCLE, transform).text).toBe('maya\nBEN');
   });
 
+  it('starts the given element at a caret on an empty line, as one caret does', () => {
+    const text = 'maya\n\n\nben';
+    // Carets: on "maya", on the first empty line, on the second empty line.
+    const out = cycleEach(text, [at(2), at(5), at(6)], () => 'action', false, CYCLE, transform, { insert: '[NEW]', at: 4 });
+    expect(out.text).toBe('MAYA\n[NEW]\n[NEW]\nben');
+    expect(out.ranges).toEqual([at(4), at(9), at(15)]);
+  });
+
   it('cycles a line once when two carets are on it, and leaves an empty line alone', () => {
     const text = 'maya\n\nben';
     const out = cycleEach(text, [at(1), at(3), at(5)], () => 'action', false, CYCLE, transform);

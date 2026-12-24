@@ -22,6 +22,8 @@ test.describe('Suggestions with several carets (local Supabase)', () => {
     await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(BASE, { timeout: 30_000 });
+    // The names the list offers come from reading the script, which lands a moment after its text does.
+    await page.waitForTimeout(1500);
 
     // The caret at the end of the first "MA", then a caret on each line below it.
     const first = HEAD.length + 2;
@@ -56,6 +58,8 @@ test.describe('Suggestions with several carets (local Supabase)', () => {
     await page.goto(`/editor?view=write&script=${script}`);
     const editor = page.getByRole('textbox', { name: 'Script', exact: true });
     await expect(editor).toHaveValue(BASE, { timeout: 30_000 });
+    // The names the list offers come from reading the script, which lands a moment after its text does.
+    await page.waitForTimeout(1500);
 
     await editor.focus();
     await editor.evaluate((el: HTMLTextAreaElement, at) => el.setSelectionRange(at, at), HEAD.length + 2);
