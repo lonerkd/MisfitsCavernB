@@ -19,6 +19,7 @@ import { useSwitchProject } from '@/lib/os/project-switch';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
 import { useTransientContext } from '@/lib/island/transientContext';
 import { islandMode, isDeck, isEditable, isTypingKey, isTypingTarget } from '@/lib/island/mode';
+import { afterPress } from '@/lib/island/after-press';
 import { ON_SET_HREF } from '@/lib/island/onset';
 import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
 import { useOnSet } from '@/lib/island/useOnSet';
@@ -542,10 +543,13 @@ export default function EcosystemTaskbar() {
   // IME composition, dictation, autofill and phone keyboards (key
   // "Unidentified") all land as input/composition events — so those count
   // too. The dot holds through a thinking pause (6s idle) and lets go at
-  // once when focus leaves the field, instead of flapping back mid-sentence.
+  // once when focus leaves the field, instead of flapping back mid-sentence
+  // (after the press that took focus is released: see lib/island/after-press).
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const release = afterPress(window);
     const hold = () => {
+      release.cancel();
       setTyping(true);
       if (timer) clearTimeout(timer);
       const idle = dotIdleMs({ dotIdle: statePrefs.dotIdle });
@@ -556,7 +560,7 @@ export default function EcosystemTaskbar() {
     const onFocusOut = (e: FocusEvent) => {
       if (!isTypingTarget(e.target) || isTypingTarget(e.relatedTarget)) return;
       if (timer) clearTimeout(timer);
-      setTyping(false);
+      release.run(() => setTyping(false));
     };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('input', onInput, true);
@@ -568,6 +572,7 @@ export default function EcosystemTaskbar() {
       window.removeEventListener('compositionstart', onInput, true);
       window.removeEventListener('focusout', onFocusOut, true);
       if (timer) clearTimeout(timer);
+      release.dispose();
     };
   }, [statePrefs.dotIdle]);
 
