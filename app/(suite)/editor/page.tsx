@@ -25,7 +25,7 @@ import { lineOffset, type GoToTarget } from '@/lib/scriptos/goto';
 import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } from '@/lib/scriptos/history';
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
-import { expandSnippet, triggerSuggestions } from '@/lib/scriptos/snippets';
+import { expandSnippet, expansionAt, triggerSuggestions } from '@/lib/scriptos/snippets';
 import { insertSnippet, startElement, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
@@ -124,7 +124,7 @@ import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
-import { acceptEach } from '@/lib/scriptos/multicursor';
+import { acceptEach, cycleEach, expandEach, type Range } from '@/lib/scriptos/multicursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
 import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
@@ -197,7 +197,9 @@ export default function EditorPage() {
   // where the suggestion state lives).
   const multiSuggestRef = useRef<(text: string | null, caret: number) => void>(() => {});
   const offerAfterMultiEdit = useCallback((text: string | null, caret: number) => multiSuggestRef.current(text, caret), []);
-  const multi = useMultiCursor({ textareaRef, content, setContent, afterEdit: offerAfterMultiEdit });
+  const multiTabRef = useRef<(text: string, ranges: Range[], reverse: boolean) => { text: string; ranges: Range[] } | null>(() => null);
+  const tabWithMultiCaret = useCallback((text: string, ranges: Range[], reverse: boolean) => multiTabRef.current(text, ranges, reverse), []);
+  const multi = useMultiCursor({ textareaRef, content, setContent, afterEdit: offerAfterMultiEdit, onTab: tabWithMultiCaret });
   useLayoutEffect(() => {
     const caret = caretAfterRemote.current;
     const ta = textareaRef.current;
@@ -591,9 +593,11 @@ export default function EditorPage() {
   const acceptAutocomplete = (item: string) => {
     const editor = textareaRef.current;
     if (!editor) return;
-    // Several carets: each takes the suggestion where it is on offer (a `;trigger` is put in as typed, not expanded).
+    // Several carets: each takes the suggestion where it is on offer.
     if (multi.active) {
-      const out = acceptEach(content, multi.ranges, item, suggestFor);
+      let out = acceptEach(content, multi.ranges, item, suggestFor);
+      // A trigger picked from the list expands at once at every caret, as it does for one.
+      if (item.startsWith(';')) out = expandEach(out.text, out.ranges, expansionFor);
       multi.apply(out.text, out.ranges);
       setShowAutocomplete(false);
       return;
@@ -779,6 +783,20 @@ export default function EditorPage() {
 
   const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
   const sceneHeading = scenesList[currentSceneIdx]?.text;
+
+  /** The stash snippet a `;trigger` before this caret expands to; its macros read the scene this caret is in. */
+  const expansionFor = (text: string, caret: number) => {
+    const lineIdx = text.slice(0, caret).split('\n').length - 1;
+    return expansionAt(text, caret, stash.rows, { title: currentScript?.title, scene: scenesList[sceneAtCaret(lines, scenesList, lineIdx)]?.text });
+  };
+  useLayoutEffect(() => {
+    // Tab with several carets: a trigger before any caret expands (those carets only); otherwise every caret's line takes the next element.
+    multiTabRef.current = (text, ranges, reverse) => {
+      const expanded = reverse ? null : expandEach(text, ranges, expansionFor);
+      if (expanded && expanded.text !== text) return expanded;
+      return cycleEach(text, ranges, (i) => lines[i]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType);
+    };
+  });
 
 
   // Heading offsets are computed at jump/reorder time, not per keystroke:

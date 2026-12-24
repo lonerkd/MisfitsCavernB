@@ -6,10 +6,10 @@ import { useMultiCursor } from './useMultiCursor';
 
 afterEach(cleanup);
 
-function Box({ initial, onAfter }: { initial: string; onAfter?: (text: string | null, caret: number) => void }) {
+function Box({ initial, onAfter, onTab }: { initial: string; onAfter?: (text: string | null, caret: number) => void; onTab?: (text: string, ranges: { anchor: number; head: number }[], reverse: boolean) => { text: string; ranges: { anchor: number; head: number }[] } | null }) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [content, setContent] = useState(initial);
-  const multi = useMultiCursor({ textareaRef: ref, content, setContent, afterEdit: onAfter });
+  const multi = useMultiCursor({ textareaRef: ref, content, setContent, afterEdit: onAfter, onTab });
   return (
     <>
       <textarea aria-label="Script" ref={ref} value={content} onChange={(e) => setContent(e.target.value)} onKeyDown={(e) => { multi.onKeyDown(e); }} />
@@ -72,6 +72,28 @@ describe('useMultiCursor', () => {
     expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('2');
     fireEvent.click(screen.getByText('cowrite delete'));
     // One caret is left: back to the box's own.
+    expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('1');
+  });
+
+  it('hands Tab to the editor with every caret, and keeps them when it answers', () => {
+    const tab = (text: string, ranges: { anchor: number; head: number }[], reverse: boolean) => ({ text: text.toUpperCase() + (reverse ? 'r' : ''), ranges: ranges.map((r) => ({ anchor: r.anchor, head: r.head })) });
+    render(<Box initial={'ma\nma'} onTab={tab} />);
+    const ta = screen.getByRole('textbox', { name: 'Script' }) as HTMLTextAreaElement;
+    ta.focus();
+    ta.setSelectionRange(2, 2);
+    fireEvent.keyDown(ta, { key: 'ArrowDown', ctrlKey: true, altKey: true });
+    fireEvent.keyDown(ta, { key: 'Tab' });
+    expect(ta.value).toBe('MA\nMA');
+    expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('2');
+  });
+
+  it('with no answer from the editor, Tab ends multi-caret mode as before', () => {
+    render(<Box initial={'ma\nma'} onTab={() => null} />);
+    const ta = screen.getByRole('textbox', { name: 'Script' }) as HTMLTextAreaElement;
+    ta.focus();
+    ta.setSelectionRange(2, 2);
+    fireEvent.keyDown(ta, { key: 'ArrowDown', ctrlKey: true, altKey: true });
+    fireEvent.keyDown(ta, { key: 'Tab' });
     expect(screen.getByRole('status', { name: 'carets' }).textContent).toBe('1');
   });
 });

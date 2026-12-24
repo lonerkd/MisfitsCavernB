@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { evaluate, LIMITS } from '../../scripts/pr-gate.mjs';
 
@@ -188,9 +189,32 @@ describe('the merge gate', () => {
   });
 
   describe('session-note', () => {
-    it('source without a new note fails; docs-only and tests-only changes do not need one', () => {
+    it('source without a new note fails, whatever the title says', () => {
       expect(run([file('lib/x/x.ts', 'M', 5)]).failed).toContain('session-note');
-      expect(run([file('.cavern-intelligence/BACKLOG.md', 'M')]).byId['session-note'].ok).toBe(true);
+      expect(run([file('lib/x/x.ts', 'M', 5)], { title: 'docs: x' }).failed).toContain('session-note');
+    });
+    // main's `check-sessions` wants a note from every PR whose title is not docs or a dependency bump.
+    it('a tests-only or CI-only change needs one too, or main goes red after the merge', () => {
+      expect(run([TEST], { title: 'fix(e2e): x' }).failed).toContain('session-note');
+      expect(run([file('.github/workflows/ci.yml')], { title: 'ci: x' }).failed).toContain('session-note');
+      expect(run([TEST, file('.cavern-intelligence/sessions/2026-11-07-x.md', 'M')], { title: 'fix(e2e): x' }).byId['session-note'].ok).toBe(true);
+      expect(run([TEST], { title: 'fix(e2e): x', body: '' }).byId['session-note'].message).toContain('sessions/');
+    });
+    it('a one-commit pull request is squashed under its commit subject, so that must be exempt too', () => {
+      const run1 = (commits: string[]) => evaluate({ ...base, title: 'docs: x', files: [TEST], commits }).find((r: { id: string }) => r.id === 'session-note') as { ok: boolean };
+      expect(run1(['fix(e2e): x']).ok).toBe(false);
+      expect(run1(['docs: x']).ok).toBe(true);
+      expect(run1(['fix(e2e): x', 'fix(e2e): y']).ok).toBe(true);
+    });
+    it('docs and dependency bumps need none', () => {
+      for (const title of ['docs: x', 'docs(e2e): x', 'chore(deps): x', 'build(deps-dev): x']) {
+        expect(run([file('.cavern-intelligence/BACKLOG.md')], { title }).byId['session-note'].ok, title).toBe(true);
+      }
+    });
+    it('exempts exactly the titles main exempts', () => {
+      const rule = (path: string) => /\/\^\(docs\|[^/]+\//.exec(readFileSync(path, 'utf8'))?.[0];
+      expect(rule('scripts/pr-gate.mjs')).toBeDefined();
+      expect(rule('scripts/pr-gate.mjs')).toBe(rule('scripts/check-sessions.js'));
     });
   });
 
