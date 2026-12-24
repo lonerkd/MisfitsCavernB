@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { BottomSheet } from './BottomSheet';
@@ -29,7 +30,9 @@ describe('BottomSheet', () => {
   it('the close button is a thumb target (44 px)', () => {
     render(<BottomSheet open onClose={() => {}} title="T">b</BottomSheet>);
     const b = screen.getByRole('button', { name: 'Close' });
-    expect(b.style.width).toBe('44px');
-    expect(b.style.height).toBe('44px');
+    // IconButton's `lg` is the 44 px size: the class is on the button, and the scale says what it is.
+    expect(b.className.split(' ').some((c) => /(^|_)lg(_|$)/.test(c))).toBe(true);
+    expect(readFileSync('components/ui/iconButton.module.css', 'utf8')).toMatch(/\.lg \{ composes: btnIconLg /);
+    expect(readFileSync('components/ui/primitives.module.css', 'utf8')).toContain('.btnIconLg { width: 44px; height: 44px;');
   });
 });
