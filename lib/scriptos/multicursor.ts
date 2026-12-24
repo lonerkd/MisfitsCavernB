@@ -81,6 +81,25 @@ export function deleteForward(text: string, ranges: Range[]) {
   return replaceEach(text, ranges, (r, t) => (lo(r) !== hi(r) ? { from: lo(r), to: hi(r), insert: '' } : { from: r.head, to: Math.min(t.length, r.head + 1), insert: '' }));
 }
 
+/** What the editor would offer at a caret: the items, and the span an accepted one replaces. */
+export interface Offer { items: string[]; start: number; end: number }
+
+/**
+ * Accept a suggestion at every caret that is being offered it (Enter or Tab on the suggestion list, wishlist 4.7).
+ * Each caret is asked on its own (`offerAt`, the same reading the single caret uses), so "MA|", "MAY|" and "MAYA|"
+ * each get the whole word replaced by the item, and a caret the item is not on offer at is left where it is. Only a
+ * bare caret takes a suggestion; a selection stays as it is. Every caret lands after the item it took.
+ */
+export function acceptEach(text: string, ranges: Range[], item: string, offerAt: (text: string, caret: number) => Offer | null): { text: string; ranges: Range[] } {
+  return replaceEach(text, ranges, (r, t) => {
+    if (lo(r) === hi(r)) {
+      const offer = offerAt(t, r.head);
+      if (offer && offer.end === r.head && offer.items.includes(item)) return { from: offer.start, to: offer.end, insert: item };
+    }
+    return { from: lo(r), to: hi(r), insert: t.slice(lo(r), hi(r)) };
+  });
+}
+
 export type Move = 'left' | 'right' | 'up' | 'down' | 'home' | 'end';
 
 /** Move every caret; with `extend`, each selection grows from its anchor instead. */
