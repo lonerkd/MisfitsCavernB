@@ -18,7 +18,7 @@
 | `app/(suite)/crew/page.tsx` | stage | Crew | `On this project (conditional)` · `Shown (conditional)` · `Open to work (conditional)` | — | — | — |
 | `app/(suite)/editor/page.tsx` | stage | (computed) | `Scene` · `Words` · `Pages` · `Save` | — | — | — |
 | `app/(suite)/jobs/page.tsx` | stage | (computed) | `Open` · `Shown (conditional)` · `Mine (conditional)` | — | — | — |
-| `app/(suite)/portfolio/page.tsx` | stage | (computed) | `Works` | — | — | — |
+| `app/(suite)/portfolio/page.tsx` | stage | (computed) | `Works (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | zone | (computed) | `Role` · `Year (conditional)` | — | — | **2** `open-work-…` (computed) · **6** `share-work-…` Open link (conditional) |
 | `app/(suite)/profile/page.tsx` | zone | (computed) | `Script` | — | — | **3** `open-script-…` → Open in Write |
 | `app/(suite)/profile/page.tsx` | zone | (computed) | `Project` | — | — | **2** `open-project-…` → Open project |

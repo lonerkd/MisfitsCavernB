@@ -35,13 +35,35 @@ describe('reporting', () => {
   });
 
   it('trims oversized fields and ignores junk without failing the caller', async () => {
-    expect((await report(cast.riley.client, `${TAG} ${'x'.repeat(3000)}`, { p_path: '/' + 'p'.repeat(900) })).error).toBeNull();
-    const [row] = await logged(`${TAG} xxx`);
+    expect((await report(cast.riley.client, `${TAG} ${'x '.repeat(1500)}`, { p_path: '/' + 'p'.repeat(900) })).error).toBeNull();
+    const [row] = await logged(`${TAG} x x x`);
     expect(row.message).toHaveLength(1000);
     expect(row.path).toHaveLength(300);
     expect((await report(cast.riley.client, `bad kind ${TAG}`, { p_kind: 'drop table' })).error).toBeNull();
     expect((await report(cast.riley.client, '   ')).error).toBeNull();
     expect(await logged(`bad kind ${TAG}`)).toEqual([]);
+  });
+
+  it('stores a share page without its token, and the message redacted too', async () => {
+    const link = '0f8b6c1e-2a4d-4c3b-9e7f-5a1d2c3b4e5f';
+    const sent = await report(cast.jordan.client, `message ${TAG} for jo@example.com at https://app.example.com/shared/${link}`, { p_path: `/review/${link}` });
+    expect(sent.error).toBeNull();
+    const [row] = await adminClient().from('client_errors').select('message, path').like('message', `message ${TAG}%`).then((r) => r.data ?? []);
+    expect(row).toEqual({ message: `message ${TAG} for [email] at [origin]/[token]`, path: '/review/[token]' });
+  });
+
+  it('redacts for a caller that skips the app: a query in the path, a calendar link, a message of only a query', async () => {
+    const link = '0f8b6c1e-2a4d-4c3b-9e7f-5a1d2c3b4e5f';
+    const message = `calendar ${TAG} https://app.example.com/api/calendar/${link}.ics on production_elements_project_id_kind_name_key`;
+    expect((await report(cast.jordan.client, message, { p_path: `/studio?code=secret#frag` })).error).toBeNull();
+    const [row] = await logged(`calendar ${TAG}`);
+    expect(row).toMatchObject({ message: `calendar ${TAG} [origin]/[token].ics on production_elements_project_id_kind_name_key`, path: '/studio' });
+    expect((await report(cast.jordan.client, `query ${TAG} GET /x?download&code=abc and x?.name`, {})).error).toBeNull();
+    expect((await logged(`query ${TAG}`))[0].message).toBe(`query ${TAG} GET /x and x?.name`);
+    expect((await report(cast.jordan.client, '?a=1', { p_path: `/only-${TAG}` })).error).toBeNull();
+    const only = await adminClient().from('client_errors').select('message').eq('path', `/only-${TAG}`);
+    expect(only.data).toEqual([{ message: '[redacted]' }]);
+    await adminClient().from('client_errors').delete().eq('path', `/only-${TAG}`);
   });
 
   it('stores the stack redacted: no origin, path, query string, token or email', async () => {

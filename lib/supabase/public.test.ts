@@ -112,11 +112,11 @@ describe('listPublicPortfolios', () => {
 });
 
 describe('listCraftNames', () => {
-  it('is the craft names in suite order, and empty without a client or when the read fails', async () => {
+  it('is the craft names in suite order, empty without a client, and null (not empty) when the read fails', async () => {
     expect(await listCraftNames(null)).toEqual([]);
     const ok = createFakeSupabase({ crafts: { data: [{ name: 'Director' }, { name: 'Editor' }] } }).client as unknown as Db;
     expect(await listCraftNames(ok)).toEqual(['Director', 'Editor']);
     const bad = createFakeSupabase({ crafts: { data: null, error: { message: 'x' } } }).client as unknown as Db;
-    expect(await listCraftNames(bad)).toEqual([]);
+    expect(await listCraftNames(bad)).toBeNull();
   });
 });

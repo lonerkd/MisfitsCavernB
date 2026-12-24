@@ -10,7 +10,8 @@ vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(s
 vi.mock('@/lib/supabase/portfolio', () => ({ getPortfolioProjects: () => pieces(), getPortfolioOwner: () => owner() }));
 vi.mock('@/lib/supabase/campaigns', () => ({ listReleases: () => releases() }));
 vi.mock('@/lib/os', () => ({ awaitOSUser: async () => ({ id: 'u1' }), ProtectedPage: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock('@/lib/os/PillContext', () => ({ usePillStage: () => {} }));
+const stage = vi.fn();
+vi.mock('@/lib/os/PillContext', () => ({ usePillStage: (s: unknown) => stage(s) }));
 vi.mock('@/lib/os/usePhone', () => ({ usePhoneLayout: () => ({ phone: false }) }));
 vi.mock('@/components/portfolio/PortfolioLinks', () => ({ PortfolioLinks: () => null }));
 vi.mock('@/components/island/PillZone', () => ({ PillZone: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
@@ -50,6 +51,8 @@ describe('/portfolio', () => {
     render(<PortfolioPage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'maya' })).toBeTruthy();
     expect(await screen.findByText(/could not load your portfolio/i)).toBeTruthy();
+    expect(screen.queryByText(/0 Projects/)).toBeNull();
+    expect(stage.mock.lastCall?.[0].fields).toEqual([]);
   });
 
   it('a failed profile read is said, and does not ask the person to write what may be there', async () => {
