@@ -609,6 +609,7 @@ A full redesign of the Lounge plus a platform-wide hub: *What's new*, *Learn*, *
 
 ### 3.64 Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
 Full reports: [archive/2026-12-05-alignment-audit/](archive/2026-12-05-alignment-audit/README.md); summaries in `sessions/2026-12-05-alignment-audit.md` and `sessions/2026-12-05-backlog-vs-code.md`. Each is small and confirmed in the code unless it says otherwise:
+- Meal plans are one object in `projects.settings`, written whole (`components/studio/production/CateringView.tsx`): writes are queued in one tab, but two devices can still overwrite each other. Done-when: a database function sets or removes one day's plan (a migration; size S; found 2026-12-24).
 - The shared confirm dialog (`components/ui/Confirm.tsx`) has no `role="alertdialog"` or label, so a screen reader is not told a question opened (found 2026-12-24; done-when: it has both and the specs that find dialogs still pass).
 - ~~`lib/roles/toolkit.ts:93` Actor line~~ — fixed 2026-12-06: it now says Learn my lines exists and only self-tape is missing (`lib/roles/toolkit.test.ts` pins it).
 - ~~3.60: the hub's task and milestone deletes~~ — undoable 2026-12-07 (`undoableDelete`); crew and festival removes undoable 2026-12-12.

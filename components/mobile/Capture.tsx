@@ -150,8 +150,11 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   const drop = async (c: Capture) => {
     if (!(await confirm({ title: 'Discard this capture?', message: `${describe(c)} has not been sent. It is only on this phone, so it cannot be brought back.`, confirmLabel: 'Discard', danger: true }))) return;
     // The question can sit open while the connection returns and the capture goes.
-    if ((await listOutbox()).some((x) => x.id === c.id)) await discard(c.id);
-    else toast('It had already been sent, so it is in the library.', 'info');
+    try {
+      const outcome = await discard(c.id);
+      if (outcome === 'gone') toast('It had already been sent, so it is in the library.', 'info');
+      if (outcome === 'sending') toast('Too late to discard: it is being sent now.', 'info');
+    } catch { toast('Could not discard it: this phone’s storage did not answer.', 'error'); }
   };
   const { userId } = useSession();
   const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
