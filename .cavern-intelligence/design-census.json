@@ -1,11 +1,11 @@
 {
-  "literalColoursTsx": 176,
+  "literalColoursTsx": 166,
   "literalColoursCss": 110,
   "literalColoursLib": 212,
   "accentLiterals": 32,
   "scrimLiterals": 21,
-  "offScaleSpacing": 305,
-  "rawButton": 596,
+  "offScaleSpacing": 303,
+  "rawButton": 591,
   "rawInput": 177,
   "rawSelect": 51,
   "rawTextarea": 33,
@@ -27,6 +27,6 @@
   "easeLiterals": 4,
   "framerDurations": 11,
   "iconStrokeLiterals": 1,
-  "designSuppressions": 32,
-  "suppressionsTotal": 240
+  "designSuppressions": 28,
+  "suppressionsTotal": 236
 }

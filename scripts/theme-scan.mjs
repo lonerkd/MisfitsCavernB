@@ -10,7 +10,7 @@
 //   PHONE=1 npm run theme:scan               at phone width
 //   SCAN_EMAIL=… SCAN_PASSWORD=… npm run theme:scan   another local account than the demo one
 //   npm run theme:scan -- /jobs /                only these routes
-//   npm run theme:scan -- --states               what opens on a click or is not there: the job modal, notifications, search, the island (the menu sheet with PHONE=1), empty searches, a 404, the New Project and New channel dialogs, Delete account
+//   npm run theme:scan -- --states               what opens on a click or is not there: the job modal, notifications, search, the island (the menu sheet with PHONE=1), empty searches, a 404, the New Project and New channel dialogs, Delete account, keyboard shortcuts, the tool map, the Lounge's search, pinned and emoji panels
 //
 // Needs the local stack and the demo account (npm run stack:up -- build, then npm run bible:shots once). Local only.
 import { chromium } from '@playwright/test';
@@ -136,7 +136,7 @@ const STATES = [
   { name: '/ › Notifications panel', route: '/', desktopOnly: true, open: async () => {
     const bell = page.getByRole('button', { name: /^Notifications/i }).first();
     // The bell lives in the island's dock (the phone's menu sheet has it as Updates): open that first when it is not on show.
-    if (!(await bell.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^Menu\./ : /^Open the island/ }).first().click({ timeout: 8000 });
+    if (!(await bell.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
     await bell.click({ timeout: 8000 });
   } },
   { name: '/ › Search everything', route: '/', open: async () => {
@@ -145,7 +145,7 @@ const STATES = [
     else await page.keyboard.press('Control+k');
   } },
   { name: PHONE ? '/ › the menu sheet' : '/ › the island, open', route: '/', open: async () => {
-    await page.getByRole('button', { name: PHONE ? /^Menu\./ : /^Open the island/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
   } },
   // Empty and error states: what a screen says when there is nothing to show or nothing there.
   { name: '/jobs › no position matches the search', route: '/jobs', open: async () => {
@@ -165,6 +165,32 @@ const STATES = [
   } },
   { name: '/settings › Delete account (the plan, the danger zone)', route: '/settings', open: async () => {
     await page.getByRole('button', { name: /DELETE ACCOUNT/ }).first().click({ timeout: 8000 });
+  } },
+  // The overlays a key or a button opens over any screen, and the Lounge's side panels. None writes anything.
+  { name: '/ › keyboard shortcuts', route: '/', desktopOnly: true, open: async () => {
+    await page.keyboard.press('Shift+?');
+    await page.getByRole('button', { name: 'Close' }).first().waitFor({ timeout: 8000 });
+  } },
+  { name: '/ › the tool map', route: '/', desktopOnly: true, open: async () => {
+    const map = page.getByRole('button', { name: /^Tool map/ });
+    if (!(await map.isVisible().catch(() => false))) await page.getByRole('button', { name: /^Open the island/ }).first().click({ timeout: 8000 });
+    await map.click({ timeout: 8000 });
+    await page.getByRole('dialog').first().waitFor({ timeout: 8000 });
+  } },
+  { name: '/lounge › search messages', route: '/lounge', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Search messages' }).click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Close search' }).waitFor({ timeout: 8000 });
+  } },
+  { name: '/lounge › pinned messages', route: '/lounge', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: /pinned/i }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Close pinned messages' }).waitFor({ timeout: 8000 });
+  } },
+  { name: '/lounge › emoji picker', route: '/lounge', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'emoji', exact: true }).click({ timeout: 8000 });
+    await page.getByRole('button', { name: '🎬' }).waitFor({ timeout: 8000 });
   } },
 ];
 let stateCount = 0;
