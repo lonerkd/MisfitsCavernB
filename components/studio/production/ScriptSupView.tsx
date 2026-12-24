@@ -215,7 +215,7 @@ export function ScriptSupView() {
                     : `Not covered by a selected take: ${cover.uncovered.map((r) => (r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`)).join(', ')}.`}
                 </p>
               )}
-              <div role="table" aria-label={`Lined script, scene ${sceneLabel(linedScene)}`} style={{ display: 'grid', gridTemplateColumns: `36px repeat(${sceneTakes.length}, 28px) 1fr`, fontSize: 13, lineHeight: 1.5 }}>
+              <div role="table" aria-label={`Lined script, scene ${sceneLabel(linedScene)}`} style={{ display: 'grid', gridTemplateColumns: `36px ${'28px '.repeat(sceneTakes.length)}1fr`, fontSize: 13, lineHeight: 1.5 }}>
                 <div role="row" style={{ display: 'contents' }}>
                   <span role="columnheader" aria-label="Line" />
                   {sceneTakes.map((k) => <span key={k.id} role="columnheader" title={`${k.shot_id ? `Shot ${shotName(k.shot_id) ?? '?'} · ` : ''}Take ${k.take}${k.circle ? ' (circled)' : ''}`} style={{ fontSize: 'var(--text-2xs)', textAlign: 'center', color: k.circle ? 'var(--warn)' : 'var(--fg-muted)' }}>{k.take}</span>)}
