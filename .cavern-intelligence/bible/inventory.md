@@ -14,7 +14,7 @@
 | `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (149) | 3 files · components: legal · lib: legal | legal |
 | `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (63) | 86 files · components: brand, ui · lib: ad, auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, review, scriptos, studio, supabase, types, ui, util, validation, writing | review-audiences |
 | `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (179) | 78 files · components: brand, ui · lib: auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | **none** |
-| `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (217) | 95 files · components: brand, landing, ui · lib: auth, brief, credits, film, formats, guides, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, keyboard-audit, portfolio-page |
+| `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (217) | 95 files · components: brand, landing, ui · lib: auth, brief, credits, film, formats, guides, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, csp-report-only, keyboard-audit, portfolio-page |
 | `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 8 files · components: — · lib: offline, supabase | **none** |
 | `/terms` | open (page checks) | `app/(public)/terms/page.tsx` (116) | 3 files · components: legal · lib: legal | legal |
 | `/u/[handle]` | open (page checks) | `app/(public)/u/[handle]/page.tsx` (136) | 89 files · components: brand, portfolio, ui · lib: auth, brief, credits, formats, guides, moderation, notifications, offline, os, portfolio, print, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | portfolio-page, report-links, task-mention-person |
@@ -69,7 +69,7 @@
 | `/today` | signed in | `app/(suite)/today/page.tsx` (12) | 1 files · components: — · lib: — | community-page, home-routing, island-onset-clock, phone-core-surfaces |
 | `/welcome` | signed in | `app/(suite)/welcome/page.tsx` (297) | 135 files · components: brand, brief, crafts, formats, guides, island, progress, ui · lib: audio, auth, brief, crafts, film, formats, guides, hooks, island, lounge, notifications, offline, onboarding, os, pocket, projects, push, pwa, scriptos, split, studio, supabase, themes, types, ui, util, validation, writing | accessibility, auth-journey, keyboard-audit, onboarding |
 | `/api/calendar/[token]` (api) | public | `app/api/calendar/[token]/route.ts` (21) | 2 files · components: — · lib: calendar | **none** |
-| `/api/csp-report` (api) | open (page checks) | `app/api/csp-report/route.ts` (38) | 3 files · components: — · lib: security, util | **none** |
+| `/api/csp-report` (api) | open (page checks) | `app/api/csp-report/route.ts` (38) | 3 files · components: — · lib: security, util | csp-report-only |
 | `/api/discord/notify` (api) | public | `app/api/discord/notify/route.ts` (94) | 5 files · components: — · lib: supabase, util, validation | **none** |
 | `/api/discord/test` (api) | public | `app/api/discord/test/route.ts` (65) | 3 files · components: — · lib: util, validation | **none** |
 | `/api/google/callback` (api) | open (page checks) | `app/api/google/callback/route.ts` (45) | 7 files · components: — · lib: google, supabase | **none** |
@@ -828,7 +828,7 @@
 | `crew-craft.spec.ts` | `/studio` |
 | `crew-invitations.spec.ts` | `/community` |
 | `crew-records.spec.ts` | `/studio` |
-| `csp-report-only.spec.ts` | `/`, `/auth`, `/crew`, `/editor`, `/jobs`, `/lounge`, `/portfolio`, `/projects`, `/projects/*`, `/settings`, `/showcase`, `/split`, `/studio` |
+| `csp-report-only.spec.ts` | `/`, `/api/csp-report`, `/auth`, `/crew`, `/editor`, `/jobs`, `/lounge`, `/pdf.worker.min.mjs`, `/portfolio`, `/projects`, `/projects/*`, `/settings`, `/shared/*`, `/showcase`, `/split`, `/studio` |
 | `cut-notes.spec.ts` | `/editor`, `/studio` |
 | `daylight.spec.ts` | `/studio` |
 | `director-day.spec.ts` | `/community` |
