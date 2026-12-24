@@ -55,6 +55,10 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await expect(stat('Scenes moved')).toContainText('1');
     await expect(stat('Scenes changed')).toContainText('1');
     await expect(stat('Dialogue changed')).toContainText('1'); // "Good morning." -> "Good evening." only; MAYA -> MIA is one rename
+    // The same changes as shares of the script: a whole percent beside the count, never a bare number for nothing measured.
+    await expect(stat('Scenes that differ')).toContainText(/\d+%\s*of the scenes/);
+    await expect(stat('Dialogue changed')).toContainText(/\d+%/);
+    await expect(stat('Pages changed')).toContainText(/\d+%/);
     await expect(dialog.getByText(/MAYA\s*→\s*MIA/)).toBeVisible();
     await expect(dialog.getByRole('button', { name: /INT\. ATTIC - NIGHT/ })).toContainText('Added');
     // One of the hall and the pier changed places (either order is the same move): exactly one scene reads Moved, and none is cut.

@@ -442,6 +442,38 @@ export function compareScripts(before: string, after: string): Comparison {
   return { scenes, renames, stats, identical };
 }
 
+/** `part` of `whole` as a whole percent; at least 1 when something changed, null when there is nothing to measure. */
+export function sharePercent(part: number, whole: number): number | null {
+  if (whole <= 0) return null;
+  if (part <= 0) return 0;
+  return Math.min(100, Math.max(1, Math.round((part / whole) * 100)));
+}
+
+export interface CompareShares { scenes: number | null; pages: number | null; dialogue: number | null; action: number | null; heading: number | null }
+
+/**
+ * How much of the script differs, as percents: scenes added, cut, changed or moved of the scenes in either version;
+ * pages touched of the later version's pages; and, per kind of line, the lines that differ of the lines compared
+ * (a renamed-only line is not a difference). Null where the kind has no lines at all.
+ */
+export function compareShares(c: Comparison): CompareShares {
+  const { pages } = c.stats;
+  const total: Record<ChangeCategory, number> = { dialogue: 0, action: 0, heading: 0 };
+  let sceneCount = 0;
+  let differing = 0;
+  for (const s of c.scenes) {
+    if (!s.preamble) { sceneCount++; if (s.status !== 'same') differing++; }
+    for (const r of s.rows) if (!r.renamed) total[r.category]++;
+  }
+  return {
+    scenes: sharePercent(differing, sceneCount),
+    pages: sharePercent(pages.changed, pages.after),
+    dialogue: sharePercent(c.stats.lines.dialogue, total.dialogue),
+    action: sharePercent(c.stats.lines.action, total.action),
+    heading: sharePercent(c.stats.lines.heading, total.heading),
+  };
+}
+
 /** "p. 3", or "p. 3 → 4" when the scene now starts on another page; '' for the part before the first scene. */
 export function pageNote(s: Pick<SceneDiff, 'pageBefore' | 'pageAfter'>): string {
   const a = s.pageBefore;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changeRefs, collapseRows, compareScripts, pageNote, cueName, groupScenes, headingKey, sceneVisible, typeLines } from './compare';
+import { compareShares, sharePercent, changeRefs, collapseRows, compareScripts, pageNote, cueName, groupScenes, headingKey, sceneVisible, typeLines } from './compare';
 
 const S1 = `INT. KITCHEN - DAY
 
@@ -199,5 +199,35 @@ describe('page each scene starts on', () => {
     expect(pageNote(two)).toBe(`p. 1 → ${two.pageAfter}`);
     expect(pageNote({ pageBefore: null, pageAfter: 2 })).toBe('p. 2');
     expect(pageNote({ pageBefore: null, pageAfter: null })).toBe('');
+  });
+});
+
+describe('shares of the script that differ (percentages)', () => {
+  it('sharePercent: whole percents, never 0 for something that changed, null for nothing to measure', () => {
+    expect(sharePercent(1, 4)).toBe(25);
+    expect(sharePercent(1, 1000)).toBe(1);
+    expect(sharePercent(0, 10)).toBe(0);
+    expect(sharePercent(10, 10)).toBe(100);
+    expect(sharePercent(0, 0)).toBeNull();
+  });
+
+  it('one word changed: a third of the scenes, the one dialogue line of the dialogue lines compared', () => {
+    const c = compareScripts(S1, S1.replace('Good morning.', 'Good evening.'));
+    const sh = compareShares(c);
+    expect(sh.scenes).toBe(33);
+    expect(sh.pages).toBe(sharePercent(c.stats.pages.changed, c.stats.pages.after));
+    expect(sh.dialogue).not.toBeNull();
+    expect(sh.dialogue!).toBeGreaterThan(0);
+    expect(sh.heading).toBe(0);
+  });
+
+  it('identical texts: 0% everywhere there is something to measure', () => {
+    const sh = compareShares(compareScripts(S1, S1));
+    expect(sh.scenes).toBe(0);
+    expect(sh.pages).toBe(0);
+  });
+
+  it('empty on both sides: no scene or line to measure, so no percentage (the blank page itself counts 0%)', () => {
+    expect(compareShares(compareScripts('', ''))).toEqual({ scenes: null, pages: 0, dialogue: null, action: null, heading: null });
   });
 });

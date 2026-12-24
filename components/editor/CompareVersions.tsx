@@ -19,7 +19,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import {
-  changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
+  changeRefs, compareShares, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
   type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
 } from '@/lib/scriptos/compare';
 import { compareDoc } from '@/lib/studio/compare-print';
@@ -176,29 +176,32 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
   );
 }
 
-function Stat({ label, value, mark }: { label: string; value: React.ReactNode; mark?: string }) {
+function Stat({ label, value, mark, note }: { label: string; value: React.ReactNode; mark?: string; note?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <dt style={{ fontSize: 11, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>{label}</dt>
-      <dd style={{ margin: 0, fontSize: 15, fontFamily: 'var(--mono)', color: 'var(--fg-strong)' }}>{mark ? <span aria-hidden>{mark} </span> : null}{value}</dd>
+      <dd style={{ margin: 0, fontSize: 15, fontFamily: 'var(--mono)', color: 'var(--fg-strong)' }}>{mark ? <span aria-hidden>{mark} </span> : null}{value}{note ? <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}> {note}</span> : null}</dd>
     </div>
   );
 }
 
 function Stats({ c }: { c: Comparison }) {
   const { scenes, lines, words, pages } = c.stats;
+  const share = compareShares(c);
+  const pct = (n: number | null) => (n === null ? undefined : `${n}%`);
   return (
     <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '8px 12px' }}>
         <Stat label="Scenes added" value={scenes.added} mark="+" />
         <Stat label="Scenes cut" value={scenes.removed} mark="−" />
         <Stat label="Scenes changed" value={scenes.changed} mark="~" />
+        <Stat label="Scenes that differ" value={pct(share.scenes) ?? '—'} note={pct(share.scenes) ? 'of the scenes' : undefined} />
         <Stat label="Scenes moved" value={scenes.moved} mark="↕" />
-        <Stat label="Dialogue changed" value={lines.dialogue} />
-        <Stat label="Action changed" value={lines.action} />
-        <Stat label="Headings changed" value={lines.heading} />
+        <Stat label="Dialogue changed" value={lines.dialogue} note={pct(share.dialogue)} />
+        <Stat label="Action changed" value={lines.action} note={pct(share.action)} />
+        <Stat label="Headings changed" value={lines.heading} note={pct(share.heading)} />
         <Stat label="Words" value={`+${words.added} −${words.removed}`} />
-        <Stat label="Pages changed" value={`${pages.changed} of ${pages.after}`} />
+        <Stat label="Pages changed" value={`${pages.changed} of ${pages.after}`} note={pct(share.pages)} />
       </dl>
       {c.renames.length > 0 && (
         <p style={{ margin: 0, fontSize: 12, color: 'var(--fg)' }}>
