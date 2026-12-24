@@ -46,8 +46,11 @@ export function renameCharacterInText(text: string, lines: ScriptLine[], from: s
 
 // ── Locations ────────────────────────────────────────────────────────────────────────────────────────
 
-/** A scene heading's pieces: the INT./EXT. prefix, the place, and what follows it (" - NIGHT"). */
-const SLUG = /^(\s*\.?\s*(?:INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\s*\/\s*E\.?|INT\.?|EXT\.?)\s+)(.+?)(\s+-\s+.*|\s*)$/i;
+/** The INT./EXT. words a heading opens with, combined forms first. */
+export const HEADING_PREFIX = String.raw`(?:INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\s*\/\s*E\.?|INT\.?|EXT\.?)`;
+
+/** A scene heading's pieces: that prefix, the place, and what follows it (" - NIGHT"). */
+const SLUG = new RegExp(String.raw`^(\s*\.?\s*${HEADING_PREFIX}\s+)(.+?)(\s+-\s+.*|\s*)$`, 'i');
 
 /** The place a scene heading names ("KITCHEN" for "INT. KITCHEN - NIGHT"), or null when the line is not a heading of this shape. */
 export function slugPlace(raw: string): string | null {
