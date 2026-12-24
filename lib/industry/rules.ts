@@ -43,6 +43,9 @@ export const DOOD_CODES: Record<string, string> = {
   WT: 'Work, travel',
 };
 
+/** The codes `doodCode` can derive from a schedule; R, T and WT would need data the schedule does not hold. */
+export const DERIVED_DOOD_CODES = ['SW', 'W', 'WF', 'SWF', 'H'] as const;
+
 /**
  * The DOOD code for one day, derived purely from the person's position in the schedule.
  * SW first working day, WF last, SWF single day, W interior, H hold between first and last.
