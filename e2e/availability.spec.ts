@@ -78,6 +78,14 @@ test.describe('Crew availability (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('unavailability').select('starts_on, ends_on').eq('user_id', crew.id)).data)
       .toEqual([{ starts_on: iso(9), ends_on: iso(11) }]);
 
+    // BACKLOG 3.60: removing dates is taken back with Ctrl Z, note and all.
+    const mine = async () => (await admin.from('unavailability').select('note').eq('user_id', crew.id)).data;
+    await section.getByRole('button', { name: `Remove ${range}` }).click();
+    await expect.poll(mine).toEqual([]);
+    await gaffer.keyboard.press('Control+z');
+    await expect.poll(mine).toEqual([{ note: 'Another shoot in Banff' }]);
+    await expect(section.getByRole('button', { name: `Remove ${range}` })).toBeVisible();
+
     const sam = await signIn(browser, owner);
     await openStudio(sam, 'schedule');
     const note = sam.getByRole('note').filter({ hasText: 'Away that day' });

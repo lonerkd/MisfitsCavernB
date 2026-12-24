@@ -5,6 +5,7 @@
 // away (project_availability(), dates only).
 
 import { useCallback, useEffect, useState } from 'react';
+import { undoableDelete } from '@/lib/os/undo-rows';
 import { supabase } from '@/lib/supabase/client';
 import type { Away } from './core';
 
@@ -37,10 +38,17 @@ export function useMyUnavailability(userId: string | null | undefined) {
   }, [userId]);
 
   const remove = useCallback(async (id: string) => {
-    const { error: e } = await supabase.from('unavailability').delete().eq('id', id);
-    if (e) throw new Error(e.message);
+    await undoableDelete({
+      label: 'Removed dates you’re away',
+      sources: [{ table: 'unavailability', column: 'id', value: id }],
+      remove: async () => {
+        const { error: e } = await supabase.from('unavailability').delete().eq('id', id);
+        if (e) throw new Error(e.message);
+      },
+      after: load,
+    });
     setRows((xs) => xs.filter((x) => x.id !== id));
-  }, []);
+  }, [load]);
 
   return { rows, loaded, error, add, remove };
 }
