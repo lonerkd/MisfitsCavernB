@@ -13,6 +13,11 @@ fn as (
   where n.nspname in ('public', 'internal')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
 ),
+-- Whose table and column privileges are listed. PUBLIC is grantee 0, which is no row in pg_roles.
+api_roles as (
+  select oid, rolname::text as rolname from pg_roles where rolname in ('anon', 'authenticated')
+  union all select 0::oid, 'PUBLIC'
+),
 lines as (
   select 'column ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
          || coalesce(' default ' || pg_get_expr(ad.adbin, ad.adrelid), '')
@@ -51,24 +56,24 @@ lines as (
                       from aclexplode(p.proacl) g where g.privilege_type = 'EXECUTE') grantees), '<default>')
   from fn join pg_proc p on p.oid = fn.oid
   union all
-  -- Table and column privileges for the two roles the API serves (a column grant is only listed where it differs from nothing:
+  -- Table and column privileges for the roles the API serves, and PUBLIC, on public tables and storage.objects (a column grant is only listed where it differs from nothing:
   -- the whole-table grant is its own line). MAINTAIN (Postgres 17 only) is left out so a 15 or 16 database reads the same. Table grants are what stand between a signed-out visitor and a table when a policy
   -- is missing; a table that drifts here is invisible to every other line.
-  select 'grant table ' || c.relname || ' ' || r.rolname || ' '
+  select 'grant table ' || case when c.relnamespace = 'public'::regnamespace then '' else 'storage.' end || c.relname || ' ' || r.rolname || ' '
          || (select string_agg(g.privilege_type, ',' order by g.privilege_type collate "C")
              from aclexplode(c.relacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
   from pg_class c
-  join pg_roles r on r.rolname in ('anon', 'authenticated')
-  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')
+  join api_roles r on true
+  where (c.relnamespace = 'public'::regnamespace or c.oid = 'storage.objects'::regclass) and c.relkind in ('r', 'v', 'm', 'p')
     and exists (select 1 from aclexplode(c.relacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
   union all
-  select 'grant column ' || c.relname || '.' || a.attname || ' ' || r.rolname || ' '
+  select 'grant column ' || case when c.relnamespace = 'public'::regnamespace then '' else 'storage.' end || c.relname || '.' || a.attname || ' ' || r.rolname || ' '
          || (select string_agg(g.privilege_type, ',' order by g.privilege_type collate "C")
              from aclexplode(a.attacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
   from pg_attribute a
   join pg_class c on c.oid = a.attrelid
-  join pg_roles r on r.rolname in ('anon', 'authenticated')
-  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p') and a.attnum > 0 and not a.attisdropped
+  join api_roles r on true
+  where (c.relnamespace = 'public'::regnamespace or c.oid = 'storage.objects'::regclass) and c.relkind in ('r', 'v', 'm', 'p') and a.attnum > 0 and not a.attisdropped
     and exists (select 1 from aclexplode(a.attacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
   union all
   select 'view ' || viewname || ' ' || md5(definition) from pg_views where schemaname = 'public'

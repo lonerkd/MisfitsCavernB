@@ -2880,6 +2880,8 @@ grant table shots authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
 grant table signing_requests authenticated INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
 grant table spotify_connections anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table spotify_connections authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table storage.objects anon DELETE,INSERT,SELECT,UPDATE
+grant table storage.objects authenticated DELETE,INSERT,SELECT,UPDATE
 grant table story_interviews anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table story_interviews authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table support_case_messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
