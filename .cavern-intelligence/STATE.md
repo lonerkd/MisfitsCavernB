@@ -4,7 +4,9 @@
 > session only. Every open task, scoped: [BACKLOG.md](BACKLOG.md). Older
 > sessions: [STATE-history.md](STATE-history.md).
 
-## Resume here (handoff, 2026-12-20)
+## Resume here (handoff, 2026-12-24)
+
+0000. **Handoff, 2026-12-24 (main `5330c93`, #1420).** Merged on 2026-12-23/24 and noted in `sessions/`: the loading hold (#1412), report-only script policy checks (#1418, #1421), intake's first slices and its table (#1410, #1417, #1420), Next press reasons (#1416). The editor's Next card (#1423) lands with this handoff. Open: #1424, #1415, #1407, draft #1216 (owner). **Migrations waiting on the owner:** `20261221120000`, `20261222120000`, `20261223120000`, `20261223130000` are on `main` and on neither production nor staging (both histories end at `20261220140000`, read 2026-12-24). **Open issues:** #1374 (`e2e-red`) and #1405 (nightly review) come before the backlog.
 
 000. **Handoff, 2026-12-23 (main `f54e605d`, #1394).** Merged since #1381: everything up to #1401 that was opened by the parallel lanes, including #1393, #1394, #1397, #1400 and #1401. Only the draft #1216 (owner) was open when this was written. Recorded reviews: #1384 (the authoring session's own), #1386, #1396 and #1400 (independent). Left from those: a push send deadline, route tests for the Discord refusals if #1396 did not cover them, and `lib/audit/export.ts` missing a dash followed by a line break. `supabase/migrations/20261221120000_call_sheet_reminder_dates.sql` and `20261222120000_report_script_review_links.sql` are on `main` and **neither production nor staging has them** (migration history read 2026-12-23; both end at `20261220140000`). Apply from the files, production then staging, then dispatch the drift check.
 
