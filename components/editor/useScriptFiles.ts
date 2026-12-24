@@ -7,6 +7,7 @@
 import { useCallback } from 'react';
 import { importScriptFromText, type StoredScript } from '@/lib/scriptos/storage';
 import { importDoubts, importMessage } from '@/lib/scriptos/import-report';
+import { readScriptFile } from '@/lib/scriptos/read-file';
 import { exportScriptAsText, exportScriptAsFdx, exportScriptAsPdf, fileBase } from '@/lib/scriptos/export';
 import type { TitlePage } from '@/lib/scriptos/titlepage';
 
@@ -23,78 +24,16 @@ export function useScriptImport({ setScripts, setCurrentScript, setContent, toas
     if (!file) return;
     e.target.value = '';
 
-    const title = file.name.replace(/\.(fountain|txt|fdx|pdf|highland|celtx)$/i, '');
-
-    const finish = async (text: string, also = '') => {
+    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') toast('Extracting PDF…', 'success');
+    void readScriptFile(file).then(async ({ title, text, note }) => {
       const imported = await importScriptFromText(text, title);
       if (imported) {
         setScripts((prev) => [...prev, imported]);
         setCurrentScript(imported);
         setContent(text);
-        toast(importMessage(title, importDoubts(text)) + also, 'success');
+        toast(importMessage(title, importDoubts(text)) + note, 'success');
       }
-    };
-
-    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
-      toast('Extracting PDF…', 'success');
-      import('@/lib/scriptos/pdfImport')
-        .then(({ extractTextFromPdf }) => extractTextFromPdf(file))
-        .then((raw) => {
-          // A scan or a picture of a page has no text to read: say so, don't import an empty script.
-          if (!raw.trim()) { toast('That PDF has no text to read — it looks like a scan. Export the script as a text PDF, or import a Fountain or Final Draft file.', 'error'); return; }
-          finish(raw);
-        })
-        .catch((err) => {
-          console.error(err);
-          toast('Could not read that PDF.', 'error');
-        });
-      return;
-    }
-
-    if (/\.highland$/i.test(file.name)) {
-      // A Zip of a TextBundle: its text.fountain is the script (lib/scriptos/highland.ts).
-      Promise.all([file.arrayBuffer(), import('@/lib/scriptos/highland'), import('@/lib/scriptos/import')])
-        .then(async ([buf, { highlandText }, { importToContent }]) => importToContent(await highlandText(new Uint8Array(buf)), `${title}.fountain`))
-        .then(({ content }) => finish(content))
-        .catch((err: Error) => {
-          console.error(err);
-          toast(`Could not read that Highland file: ${err.message}.`, 'error');
-        });
-      return;
-    }
-
-    if (/\.celtx$/i.test(file.name)) {
-      // A Zip holding the script as HTML (lib/scriptos/celtx.ts).
-      Promise.all([file.arrayBuffer(), import('@/lib/scriptos/celtx')])
-        .then(([buf, { celtxScript }]) => celtxScript(new Uint8Array(buf)))
-        // One script is opened here: say so when the project held more, so none is thought to be imported.
-        .then(({ text, others }) => finish(text, others ? ` The file holds ${others + 1} scripts; only the longest was imported.` : ''))
-        .catch((err: Error) => {
-          console.error(err);
-          toast(`Could not read that Celtx file: ${err.message}.`, 'error');
-        });
-      return;
-    }
-
-    if (/\.(fdx|fountain)$/i.test(file.name)) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const raw = ev.target?.result as string;
-        import('@/lib/scriptos/import')
-          .then(({ importToContent }) => importToContent(raw, file.name))
-          .then(({ content }) => finish(content))
-          .catch((err) => {
-            console.error(err);
-            toast(`Could not read that ${file.name.split('.').pop()} file.`, 'error');
-          });
-      };
-      reader.readAsText(file);
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (ev) => { finish(ev.target?.result as string); };
-    reader.readAsText(file);
+    }).catch((err: Error) => toast(err.message, 'error'));
   }, [setScripts, setCurrentScript, setContent, toast]);
 }
 

@@ -22,12 +22,15 @@ import {
   changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
   type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
 } from '@/lib/scriptos/compare';
+import { readScriptFile } from '@/lib/scriptos/read-file';
 import { compareDoc } from '@/lib/studio/compare-print';
 import { ReviewChanges } from './ReviewChanges';
 import type { Revision } from '@/lib/scriptos/revisions';
 
 const DRAFT = 'draft';
 const OTHER = 'script:';
+/** A file opened only to compare against: nothing is imported or saved. */
+const FILE = 'file';
 type OtherScript = { id: string; title: string; content: string };
 
 const FILTERS: { id: ChangeFilter; label: string }[] = [
@@ -277,9 +280,30 @@ export function CompareVersions({
   const chosen = useRef(false);
   useEffect(() => { if (!chosen.current && versions[0]) setFromId(versions[0].id); }, [versions]);
 
+  const [file, setFile] = useState<{ name: string; content: string } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const openFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
+    if (!picked) return;
+    e.target.value = '';
+    setOpening(true);
+    try {
+      const { text, note } = await readScriptFile(picked);
+      setFile({ name: picked.name, content: text });
+      // Draft to file, so the marks read as what the file would change (Swap turns it round).
+      chosen.current = true; setFromId(DRAFT); setToId(FILE); resetView();
+      if (note) toast(note.trim(), 'info');
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    } finally {
+      setOpening(false);
+    }
+  };
+
   const otherOf = (id: string) => (id.startsWith(OTHER) ? others.find((o) => OTHER + o.id === id) : undefined);
-  const nameOf = (id: string) => (id === DRAFT ? 'Current draft' : otherOf(id)?.title ?? versions.find((v) => v.id === id)?.label ?? 'That revision');
-  const textOf = (id: string) => (id === DRAFT ? draft : otherOf(id)?.content ?? revisions.find((r) => r.id === id)?.snapshot ?? '');
+  const nameOf = (id: string) => (id === DRAFT ? 'Current draft' : id === FILE && file ? file.name : otherOf(id)?.title ?? versions.find((v) => v.id === id)?.label ?? 'That revision');
+  const textOf = (id: string) => (id === DRAFT ? draft : id === FILE && file ? file.content : otherOf(id)?.content ?? revisions.find((r) => r.id === id)?.snapshot ?? '');
   const fromText = textOf(fromId);
   const toText = textOf(toId);
   const gone = [fromId, toId].some((id) => id.startsWith(OTHER) && !otherOf(id));
@@ -349,6 +373,7 @@ export function CompareVersions({
       >
         <option value={DRAFT}>Current draft</option>
         {versions.map((v) => <option key={v.id} value={v.id}>{v.label}{v.date ? ` · ${when(v.date)}` : ''}</option>)}
+        {file && <option value={FILE}>{file.name} (file)</option>}
         {others.length > 0 && (
           <optgroup label="Other scripts">
             {others.map((o) => <option key={o.id} value={OTHER + o.id}>{o.title || 'Untitled'}</option>)}
@@ -361,6 +386,9 @@ export function CompareVersions({
   const reading = loading || (revisions.length === 0 && read.state === 'loading');
   const nothingToCompare = revisions.length === 0 && read.state === 'ready' && others.length === 0;
   const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
+  const fileButton = (
+    <button onClick={() => picker.current?.click()} disabled={opening} style={BTN}>{opening ? 'Reading the file…' : 'Compare a file…'}</button>
+  );
 
   return (
     <>
@@ -379,9 +407,16 @@ export function CompareVersions({
           <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm"><X size={16} aria-hidden /></Button>
         </div>
 
+        <input ref={picker} type="file" aria-label="File to compare" accept=".fountain,.txt,.fdx,.pdf,.highland,.celtx" onChange={openFile} style={{ display: 'none' }} />
+
         {reading ? message('Reading the versions…', 'status')
           : revisions.length === 0 && read.state === 'error' ? message('The other scripts could not be read. Check your connection, then open Compare again.', 'status')
-          : nothingToCompare ? message('Only one version so far — lock a revision or save a draft to compare.')
+          : nothingToCompare && !file ? (
+            <div style={{ textAlign: 'center', paddingBottom: 24 }}>
+              {message('Only one version so far. Lock a revision, or compare the draft with a file.')}
+              {fileButton}
+            </div>
+          )
           : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
@@ -389,6 +424,7 @@ export function CompareVersions({
                 <button aria-label="Swap A and B" title="Swap A and B" onClick={() => { chosen.current = true; setFromId(toId); setToId(fromId); resetView(); }} style={{ ...BTN, padding: '6px 8px' }}><ArrowLeftRight size={14} aria-hidden /></button>
                 <ArrowRight size={14} aria-hidden style={{ color: 'var(--fg-dim)', display: stacked ? 'none' : undefined }} />
                 {select(toId, setToId, 'Version B')}
+                {fileButton}
               </div>
 
               {comparison && <Stats c={comparison} />}
