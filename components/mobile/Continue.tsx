@@ -19,6 +19,7 @@ import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useHydrated } from '@/lib/hooks/useSearchParam';
 import m from './mobile.module.css';
+import { IconButton } from '@/components/ui/IconButton';
 
 const COARSE_QUERY = '(pointer: coarse)';
 const DISMISSED = 'mc-continue-dismissed';
@@ -135,7 +136,7 @@ export function ContinueOffer({ inline = false, className = '' }: { inline?: boo
         <span className={m.continueLabel}>{offer.place.label}</span>
       </button>
       <ArrowRight size={16} className={m.continueIcon} aria-hidden />
-      <button type="button" className={m.continueX} onClick={() => dismiss(offer.place)} aria-label="Not now"><X size={15} /></button>
+      <IconButton label="Not now" onClick={() => dismiss(offer.place)}><X size={15} aria-hidden /></IconButton>
     </aside>
   );
 }
