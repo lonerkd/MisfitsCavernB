@@ -39,7 +39,7 @@ exports[`print kit branding > output with no accent and no logo is unchanged 1`]
   @media print{footer.foot{display:none}}
   @media screen{body{max-width:820px;margin:24px auto;padding:0 28px 60px}}
   </style></head><body>
-  <header class="top"><p class="kind">Call sheet</p><h1>Call sheet</h1><p class="sub">The Pier</p>
+  <header class="top"><p class="kind" dir="auto">Call sheet</p><h1 dir="auto">Call sheet</h1><p class="sub">The Pier</p>
   <dl class="meta"><div><dt>Date</dt><dd>12 March</dd></div></dl></header>
   <main><table><thead><tr><th class="left">A</th></tr></thead><tbody><tr><td class="left">1</td></tr></tbody><tfoot><tr><td class="left">1</td></tr></tfoot></table></main>
   <footer class="foot"><span>The Pier</span><span>Made with The Cavern · 8 Nov 2026</span></footer>

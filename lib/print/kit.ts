@@ -170,7 +170,7 @@ export function printHtml(doc: PrintDoc): string {
   @media print{footer.foot{display:none}}
   @media screen{body{max-width:820px;margin:24px auto;padding:0 28px 60px}}
   </style></head><body>
-  <header class="top">${logo ? `<div class="brand"><img class="logo" src="${esc(logo)}" alt=""><div>` : ''}<p class="kind">${esc(doc.kind)}</p><h1>${esc(doc.title)}</h1>${doc.subtitle ? `<p class="sub">${esc(doc.subtitle)}</p>` : ''}${logo ? '</div></div>' : ''}
+  <header class="top">${logo ? `<div class="brand"><img class="logo" src="${esc(logo)}" alt=""><div>` : ''}<p class="kind" dir="auto">${esc(doc.kind)}</p><h1 dir="auto">${esc(doc.title)}</h1>${doc.subtitle ? `<p class="sub">${esc(doc.subtitle)}</p>` : ''}${logo ? '</div></div>' : ''}
   ${meta.length ? `<dl class="meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}</header>
   <main>${doc.blocks.map(block).join('')}</main>
   <footer class="foot"><span>${esc(doc.footer ?? '')}</span><span>${esc(doc.generated ? `Made with The Cavern · ${doc.generated}` : 'Made with The Cavern')}</span></footer>

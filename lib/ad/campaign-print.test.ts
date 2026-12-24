@@ -24,6 +24,7 @@ describe('campaignDoc', () => {
     expect(html).toContain('مرحبا بك في الميناء');
     expect(html).toMatch(/<p dir="auto" class="text">مرحبا بك في الميناء<\/p>/);
     expect(html).toMatch(/<h2 dir="auto">إعلان<\/h2>/);
+    expect(html).toMatch(/<h1 dir="auto">إعلان<\/h1>/);
   });
   it('a single piece is titled by the piece, a set by the campaign; none says so', () => {
     expect(campaignDoc({ campaign: 'Harbour', views: [view('Spot A', 'x')], generated: 'x' }).title).toBe('Spot A');
