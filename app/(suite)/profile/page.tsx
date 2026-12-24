@@ -15,19 +15,10 @@ import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { AwayEditor } from '@/components/availability/AwayEditor';
 import ProfileLoading from './loading';
 import { PillZone } from '@/components/island/PillZone';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
+import s from './profile.module.css';
 
-
-const fieldStyle: React.CSSProperties = {
-  width: '100%',
-  padding: 12,
-  background: 'rgba(var(--ink-rgb), 0.05)',
-  border: '1px solid var(--line)',
-  color: 'var(--fg)',
-  fontFamily: 'var(--mono)',
-  fontSize: 11,
-  boxSizing: 'border-box',
-  outline: 'none',
-};
 
 export default function ProfilePage() {
   const confirm = useConfirm();
@@ -301,13 +292,13 @@ export default function ProfilePage() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>USERNAME</label>
-              <input type="text" value={profile.username || ''} onChange={e => setProfile({ ...profile, username: e.target.value })}
-                placeholder="your_handle" style={fieldStyle} />
+              <Input className={s.field} type="text" value={profile.username || ''} onChange={e => setProfile({ ...profile, username: e.target.value })}
+                placeholder="your_handle" />
             </div>
             <div>
               <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>LOCATION</label>
-              <input type="text" value={profile.location || ''} onChange={e => setProfile({ ...profile, location: e.target.value })}
-                placeholder="Los Angeles, CA" style={fieldStyle} />
+              <Input className={s.field} type="text" value={profile.location || ''} onChange={e => setProfile({ ...profile, location: e.target.value })}
+                placeholder="Los Angeles, CA" />
             </div>
           </div>
 
@@ -318,21 +309,20 @@ export default function ProfilePage() {
 
           <div>
             <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>BIO</label>
-            <textarea value={profile.bio || ''} onChange={e => setProfile({ ...profile, bio: e.target.value })}
-              placeholder="Tell the community about yourself, your style, what you're looking for..."
-              style={{ ...fieldStyle, height: 100, resize: 'vertical' }} />
+            <Textarea className={`${s.field} ${s.bio}`} autoResize={false} value={profile.bio || ''} onChange={e => setProfile({ ...profile, bio: e.target.value })}
+              placeholder="Tell the community about yourself, your style, what you're looking for..." />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>DISCORD USERNAME</label>
-              <input type="text" value={profile.discord_username || ''} onChange={e => setProfile({ ...profile, discord_username: e.target.value })}
-                placeholder="handle#0000" style={fieldStyle} />
+              <Input className={s.field} type="text" value={profile.discord_username || ''} onChange={e => setProfile({ ...profile, discord_username: e.target.value })}
+                placeholder="handle#0000" />
             </div>
             <div>
               <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>AVATAR URL</label>
-              <input type="url" value={profile.avatar_url || ''} onChange={e => setProfile({ ...profile, avatar_url: e.target.value })}
-                placeholder="https://..." style={fieldStyle} />
+              <Input className={s.field} type="url" value={profile.avatar_url || ''} onChange={e => setProfile({ ...profile, avatar_url: e.target.value })}
+                placeholder="https://..." />
             </div>
           </div>
 
