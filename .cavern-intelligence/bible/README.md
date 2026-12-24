@@ -15,7 +15,7 @@ system, rule and connection, with a picture of each screen. Written
   states it can be in, the rules that govern it and how it connects to the
   rest. They link to the deep docs in `..` for the engineering detail rather
   than repeat it.
-- **[inventory.md](inventory.md)** is generated from the code: every route,
+- **`inventory.md`** is generated from the code and not committed (`npm run bible`): every route,
   its access tier, the files it's built from, the tables, functions, buckets
   and realtime channels it touches, and the e2e specs that open it. Trust it
   over the chapters for *what touches what*.
@@ -36,7 +36,7 @@ npm run bible:shots                 # every screen again (≈4 min; local only)
 npm run bible:shots -- lounge editor   # just these slugs
 ```
 
-Rebuild the inventory after adding, moving or rewiring a page; retake the
+Run `npm run bible` before reading the inventory; retake the
 shots after a visible change; edit the chapter that owns the part in the same
 PR (the hub contract in `../INDEX.md`).
 

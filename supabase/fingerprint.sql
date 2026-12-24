@@ -51,6 +51,26 @@ lines as (
                       from aclexplode(p.proacl) g where g.privilege_type = 'EXECUTE') grantees), '<default>')
   from fn join pg_proc p on p.oid = fn.oid
   union all
+  -- Table and column privileges for the two roles the API serves (a column grant is only listed where it differs from nothing:
+  -- the whole-table grant is its own line). MAINTAIN (Postgres 17 only) is left out so a 15 or 16 database reads the same. Table grants are what stand between a signed-out visitor and a table when a policy
+  -- is missing; a table that drifts here is invisible to every other line.
+  select 'grant table ' || c.relname || ' ' || r.rolname || ' '
+         || (select string_agg(g.privilege_type, ',' order by g.privilege_type collate "C")
+             from aclexplode(c.relacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
+  from pg_class c
+  join pg_roles r on r.rolname in ('anon', 'authenticated')
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p')
+    and exists (select 1 from aclexplode(c.relacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
+  union all
+  select 'grant column ' || c.relname || '.' || a.attname || ' ' || r.rolname || ' '
+         || (select string_agg(g.privilege_type, ',' order by g.privilege_type collate "C")
+             from aclexplode(a.attacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
+  from pg_attribute a
+  join pg_class c on c.oid = a.attrelid
+  join pg_roles r on r.rolname in ('anon', 'authenticated')
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'p') and a.attnum > 0 and not a.attisdropped
+    and exists (select 1 from aclexplode(a.attacl) g where g.grantee = r.oid and g.privilege_type <> 'MAINTAIN')
+  union all
   select 'view ' || viewname || ' ' || md5(definition) from pg_views where schemaname = 'public'
   union all
   select 'view-options ' || relname || ' ' || coalesce(reloptions::text, '-')
