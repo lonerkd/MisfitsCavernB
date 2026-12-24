@@ -5,6 +5,7 @@ import { Lock, Send, Smile } from 'lucide-react';
 import { motion } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { usePhoneLayout } from '@/lib/os/usePhone';
+import { IconButton } from '@/components/ui/IconButton';
 
 export function Composer({ l }: { l: Lounge }) {
   const { activeChannel, dmTarget, input, setInput, showEmoji, setShowEmoji, typingUsers, canPost, broadcastTyping, handleSend } = l;
@@ -42,10 +43,9 @@ export function Composer({ l }: { l: Lounge }) {
       </div>
       <div style={{ maxWidth: 'var(--w-reading)', margin: '0 auto', display: 'flex', gap: 10, alignItems: 'flex-end' }}>
         <div style={{ position: 'relative', alignSelf: 'center' }}>
-          <button style={{ background: 'none', border: 'none', color: showEmoji ? 'var(--fg)' : 'var(--fg-muted)', padding: 10, cursor: 'pointer', transition: 'color 0.2s' }}
-            onClick={() => setShowEmoji(v => !v)} aria-label="emoji">
+          <IconButton label="emoji" title="Emoji" tone={showEmoji ? 'ink' : 'muted'} onClick={() => setShowEmoji(v => !v)}>
             <Smile size={16} />
-          </button>
+          </IconButton>
           {showEmoji && (
             <div style={{ position: 'absolute', bottom: '100%', left: 0, marginBottom: 8, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, padding: 8, display: 'flex', gap: 4, flexWrap: 'wrap', width: 180, boxShadow: '0 12px 30px rgba(var(--scrim-rgb), 0.6)' }}>
               {['😀','😂','🔥','❤️','👍','🎬','🎥','✨','💡','🎉','😮','🙏'].map(e => (
