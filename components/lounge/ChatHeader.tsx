@@ -13,7 +13,7 @@ export function ChatHeader({ l }: { l: Lounge }) {
            <>
              <span style={{ fontSize: 11, color: 'var(--ok)', fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', background: 'rgba(var(--ok-rgb), 0.12)', padding: '2px 6px', borderRadius: 9999, flexShrink: 0 }}>DIRECT</span>
              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--fg-strong)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>@{dmTarget.name}</span>
-             {onlineIds.has(dmTarget.id) && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#00cc66', boxShadow: '0 0 8px rgba(var(--ok-rgb), 0.8)' }} />}
+             {onlineIds.has(dmTarget.id) && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--ok)', boxShadow: '0 0 8px rgba(var(--ok-rgb), 0.8)' }} />}
            </>
          ) : activeChannel ? (
            <>

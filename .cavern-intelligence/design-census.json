@@ -1,5 +1,5 @@
 {
-  "literalColoursTsx": 195,
+  "literalColoursTsx": 186,
   "literalColoursCss": 110,
   "literalColoursLib": 212,
   "accentLiterals": 33,
@@ -27,6 +27,6 @@
   "easeLiterals": 4,
   "framerDurations": 11,
   "iconStrokeLiterals": 1,
-  "designSuppressions": 33,
-  "suppressionsTotal": 241
+  "designSuppressions": 32,
+  "suppressionsTotal": 240
 }
