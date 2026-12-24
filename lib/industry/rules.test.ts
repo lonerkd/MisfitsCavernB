@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOD_CODES, hoursText, INDUSTRY_RULES, mealDueBy, restHours, turnaroundCheck } from './rules';
+import { DOOD_CODES, hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, restHours, stampTime, turnaroundCheck } from './rules';
 
 const day1 = { date: '2026-03-02', call: '07:00', wrap: '19:30' };
 
@@ -24,6 +24,39 @@ describe('industry rules', () => {
     expect(mealDueBy('07:00')).toBe('13:00');
     expect(mealDueBy('19:30')).toBe('01:30');
     expect(mealDueBy(null)).toBeNull();
+  });
+  it('charges no meal penalty on time, and one unit a minute past the deadline', () => {
+    expect(mealPenalty('07:00', '12:30')).toMatchObject({ minutesLate: 0, units: 0, amountPerPerson: 0 });
+    expect(mealPenalty('07:00', '13:00')).toMatchObject({ minutesLate: 0, units: 0 });
+    expect(mealPenalty('07:00', '13:01')).toMatchObject({ minutesLate: 1, units: 1, amountPerPerson: INDUSTRY_RULES.mealPenaltyAmount });
+  });
+  it('allows the grace to its last minute, then counts from the deadline', () => {
+    const rules = { ...INDUSTRY_RULES, mealPenaltyGraceMinutes: 12 };
+    expect(mealPenalty('07:00', '13:12', rules)).toMatchObject({ minutesLate: 12, units: 0 });
+    expect(mealPenalty('07:00', '13:13', rules)).toMatchObject({ minutesLate: 13, units: 1 });
+  });
+  it('counts every started half-hour', () => {
+    expect(mealPenalty('07:00', '13:30')?.units).toBe(1);
+    expect(mealPenalty('07:00', '13:31')?.units).toBe(2);
+    expect(mealPenalty('07:00', '14:40')).toMatchObject({ minutesLate: 100, units: 4, amountPerPerson: 4 * INDUSTRY_RULES.mealPenaltyAmount });
+  });
+  it('reads a meal earlier on the clock than the call as after midnight', () => {
+    expect(mealPenalty('18:00', '00:40')).toMatchObject({ minutesLate: 40, units: 2 });
+    expect(mealPenalty('18:00', '23:50')?.units).toBe(0);
+  });
+  it('gives no penalty figure when a time is missing', () => {
+    expect(mealPenalty(null, '13:00')).toBeNull();
+    expect(mealPenalty('07:00', null)).toBeNull();
+    expect(mealPenalty('', '')).toBeNull();
+  });
+  it('reads a stamp only when it belongs to the shoot day', () => {
+    const at = (s: string) => new Date(s).toISOString();
+    expect(stampTime('2026-03-02', '07:00:00', at('2026-03-02T13:40:00'))).toBe('13:40');
+    expect(stampTime('2026-03-02', '18:00', at('2026-03-03T00:40:00'))).toBe('00:40');
+    expect(stampTime('2026-03-02', '07:00', at('2026-03-02T06:50:00'))).toBeNull();
+    expect(stampTime('2026-03-02', '07:00', at('2026-03-05T13:00:00'))).toBeNull();
+    expect(stampTime(null, '07:00', at('2026-03-02T13:00:00'))).toBeNull();
+    expect(stampTime('2026-03-02', '07:00', null)).toBeNull();
   });
   it('words a duration and names the DOOD codes', () => {
     expect(hoursText(9.5)).toBe('9 h 30 min');

@@ -11,9 +11,10 @@ import { useCanShape } from '@/lib/brief';
 import { dayConflicts, describeRange, useProjectAvailability } from '@/lib/availability';
 import { placeResolver } from '@/lib/film/places';
 import {
-  EMERGENCY_FIELDS, callTextBody, findCall, issueState, issuedCallFor, locationKey, smsHref, studio, toSnapshot, useCallSheetAcks, useCastings, useCallSheets, useCallSheetCalls, useProjectLocations, useShootDays,
+  EMERGENCY_FIELDS, callTextBody, findCall, issueState, issuedCallFor, locationKey, smsHref, studio, toSnapshot, useCallSheetAcks, useCastings, useCallSheets, useCallSheetCalls, useProjectLocations, useSetLog, useShootDays,
   type CallSheet, type CallSheetAck, type CallSheetCall, type CallSheetPatch, type CallTarget, type IssueState, type SceneRow, issueTally,
 } from '@/lib/studio';
+import { dayClock, type DayClock } from '@/lib/studio/onset';
 import { lightLine, lightNoteText, type FilmDay } from '@/lib/film/days';
 import { lightNoteBrief } from '@/lib/film/sky';
 import { buildSides } from '@/lib/film/sides';
@@ -39,7 +40,7 @@ import { sceneLabel } from '@/lib/studio/scene-label';
 import { Section, StatStrip } from '../blocks';
 
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
-import { hoursText, INDUSTRY_RULES, mealDueBy, turnaroundCheck } from '@/lib/industry/rules';
+import { hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
 const NearestHelp = dynamic(() => import('./NearestHelp').then((m) => m.NearestHelp), { ssr: false });
 
 type CrewMember = { user_id: string; role: string; username?: string };
@@ -83,6 +84,8 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
   const acks = useCallSheetAcks(project.id);
   const locations = useProjectLocations(project.id);
   const shootDays = useShootDays(project.id);
+  // The crew's lunch and wrap stamps from On set: what the meal penalty is measured from.
+  const log = useSetLog(project.id);
   // Each day's light, from where it shoots and its date (the film graph).
   const film = useMemo(
     () => new Map(filmDays({ scenes, days: shootDays.rows, places: locations.rows, sheets: sheets.rows, viewerZone: deviceZone() }).map((d) => [d.number, d])),
@@ -177,7 +180,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
         tally.changed > 0 && { value: tally.changed, label: 'Changed' },
       ]} />
       {unsplitCallSheetNote(scenes) && <div className={s.hint} data-testid="unsplit-note">{unsplitCallSheetNote(scenes)}</div>}
-      {(sheets.status === 'error' || calls.status === 'error') && <div className={s.hint} style={{ color: 'var(--danger)' }}>{sheets.error || calls.error}</div>}
+      {(sheets.status === 'error' || calls.status === 'error' || log.status === 'error') && <div className={s.hint} style={{ color: 'var(--danger)' }}>{sheets.error || calls.error || log.error}</div>}
       <div className={c.list}>
         {days.map((day) => {
           const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
@@ -191,6 +194,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
               {open ? (
                 <DayEditor
                   looksToday={looksFor(day)}
+                  clock={dayClock(log.rows.filter((r) => r.call_sheet_id === sheet?.id))}
                   day={day} sheet={sheet} previous={previousSheet(day)} facts={d} crew={crew} state={state} film={film.get(day)}
                   addresses={d.locations.map((name) => ({ name, address: addressOf.get(locationKey(name)) })).filter((x): x is { name: string; address: string } => !!x.address)}
                   acks={acks.rows.filter((a) => a.call_sheet_id === sheet?.id)}
@@ -307,13 +311,15 @@ const STRIP_COLOR: Record<StripKind, string> = {
   'int-day': 'var(--strip-int-day)', 'ext-day': 'var(--strip-ext-day)', 'int-night': 'var(--strip-int-night)', 'ext-night': 'var(--strip-ext-night)',
 };
 
-function DayEditor({ defaults, day, looksToday, sheet, previous, facts, crew, calls, state, acks, addresses, film, onIssued, onSheet, onCall, onPrint, onCsv, onPrintSides, onClose }: {
+function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, crew, calls, state, acks, addresses, film, onIssued, onSheet, onCall, onPrint, onCsv, onPrintSides, onClose }: {
   /** The emergency details a brand-new sheet copies (from the latest sheet), given the address it starts with. */
   defaults: (address: string | null | undefined) => CallSheetPatch;
   /** The day as the film graph has it: its light and what in the plan fights it. */
   film: FilmDay | undefined;
   /** Look changes the day touches (Continuity), worded for the sheet. */
   looksToday: string[];
+  /** The day's clock as stamped on set. */
+  clock: DayClock;
   /** The nearest earlier shoot day's sheet, for the turnaround rule (Industry rules, BACKLOG 3.79). */
   previous: CallSheet | undefined;
   day: number; sheet: CallSheet | undefined; facts: ReturnType<typeof dayFacts>; crew: CrewMember[]; calls: CallSheetCall[];
@@ -441,6 +447,9 @@ function DayEditor({ defaults, day, looksToday, sheet, previous, facts, crew, ca
     { date: sheet?.shoot_date, call: sheet?.general_call, wrap: null },
   ) : null;
   const mealBy = mealDueBy(sheet?.general_call);
+  // Measured from the Lunch stamp; with none, from the Wrap stamp (and worded as conditional). Never from the planned wrap.
+  const mealEnd = stampTime(sheet?.shoot_date, sheet?.general_call, clock.lunch ?? clock.wrap);
+  const penalty = mealPenalty(sheet?.general_call, mealEnd);
   const stamp = state.status === 'draft' ? <Stamp onSky role="status">Draft</Stamp>
     : state.status === 'issued' ? <Stamp onSky tone="ok" role="status">Issued v{state.version}</Stamp>
     : <Stamp onSky>Changed</Stamp>;
@@ -484,6 +493,10 @@ function DayEditor({ defaults, day, looksToday, sheet, previous, facts, crew, ca
               ? <p className={c.limit} data-testid="turnaround-note">Only {hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap; the turnaround rule is {rest.required} h.</p>
               : <p className={c.quiet} data-testid="turnaround-note">{hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap (rule: {rest.required} h).</p>)}
             {mealBy && <p className={c.quiet} data-testid="meal-note">First meal due by {mealBy}, {INDUSTRY_RULES.mealAfterHours} h after call.</p>}
+            {!!penalty?.units && <p className={c.limit} data-testid="meal-penalty-note">
+              {clock.lunch ? `Meal penalty: lunch logged at ${mealEnd}` : `No lunch logged by the ${mealEnd} wrap. If no meal was served, meal penalty`}
+              {`, ${penalty.minutesLate} min late: ${penalty.units} ${penalty.units === 1 ? 'unit' : 'units'}, $${penalty.amountPerPerson} per person at a default $${penalty.basis.perUnit} per started ${penalty.basis.periodMinutes} min (not a union's terms).`}
+            </p>}
           </div>
         )}
 
