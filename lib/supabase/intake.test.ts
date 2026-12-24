@@ -7,6 +7,7 @@ import { addIntake, listMyIntakeKeys, removeIntake } from './intake';
 import { intakeKey } from '@/lib/intake/keys';
 
 const boom = { message: 'nope' };
+const taken = { message: 'duplicate key', code: '23505' };
 
 describe('listMyIntakeKeys', () => {
   it('reads my keys on the project', async () => {
@@ -41,9 +42,36 @@ describe('addIntake', () => {
     expect(f.argsOf('intake_items', 'insert')).toHaveLength(0);
   });
 
-  it('throws when the write fails', async () => {
-    useFake({ intake_items: { error: boom } });
+  it('throws when the write fails (the read succeeds first)', async () => {
+    useFake({ intake_items: [{ data: [] }, { error: boom }] });
     await expect(addIntake('p1', 'me', ['x'])).rejects.toBe(boom);
+  });
+
+  it('a too-long entry is reported, not stored, and does not stop the rest', async () => {
+    const f = useFake({ intake_items: [{ data: [] }, { data: null }] });
+    const r = await addIntake('p1', 'me', ['x'.repeat(20001), 'ok']);
+    expect(r.tooLong.map((e) => e.raw.length)).toEqual([20001]);
+    expect(r.added.map((e) => e.raw)).toEqual(['ok']);
+    expect(f.argsOf('intake_items', 'insert')[0][0]).toHaveLength(1);
+  });
+
+  it('counts code points, so 20000 astral characters still fit', async () => {
+    useFake({ intake_items: [{ data: [] }, { data: null }] });
+    const r = await addIntake('p1', 'me', ['😀'.repeat(20000)]);
+    expect(r.tooLong).toEqual([]);
+    expect(r.added).toHaveLength(1);
+  });
+
+  it('after a 23505 on the batch, keeps the new ones one by one and counts the taken one as a repeat', async () => {
+    useFake({ intake_items: [{ data: [] }, { error: taken }, { data: null }, { error: taken }] });
+    const r = await addIntake('p1', 'me', ['a', 'b']);
+    expect(r.added.map((e) => e.raw)).toEqual(['a']);
+    expect(r.repeats.map((e) => e.raw)).toEqual(['b']);
+  });
+
+  it('after a 23505 on the batch, any other error still throws', async () => {
+    useFake({ intake_items: [{ data: [] }, { error: taken }, { error: boom }] });
+    await expect(addIntake('p1', 'me', ['a', 'b'])).rejects.toBe(boom);
   });
 });
 
