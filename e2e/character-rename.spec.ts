@@ -15,6 +15,9 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     const project = await stack.createProject(owner, { title: `Rename ${stack.tag}`, status: 'pre-production' });
     const script = (await stack.insert('scripts', { title: 'Kitchen', content: SCRIPT, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
 
+    // The project's other script names MAYA too: the rename reaches it, or its next sync would make MAYA again.
+    const second = (await stack.insert('scripts', { title: 'Pier', content: 'EXT. PIER - DAWN\n\nMAYA\nAgain.\n', project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+
     await signInAs(page, owner);
     await page.setViewportSize({ width: 1600, height: 900 });
     await page.goto(`/editor?view=write&script=${script}`);
@@ -48,6 +51,8 @@ test.describe('Renaming a character in the editor (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('scripts').select('content').eq('id', script).single()).data?.content, { timeout: 30_000 }).toContain('MIA (V.O.)');
     await page.waitForTimeout(3000);
     expect((await admin.from('characters').select('name').eq('project_id', project.id).order('name')).data?.map((c) => c.name)).toEqual(['BEN', 'MIA']);
+
+    await expect.poll(async () => (await admin.from('scripts').select('content').eq('id', second).single()).data?.content, { timeout: 30_000 }).toContain('\nMIA\n');
 
     // A name already taken is refused with a sentence, and nothing changes.
     await page.getByRole('button', { name: 'BEN details' }).click();
