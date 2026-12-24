@@ -192,4 +192,15 @@ describe('BriefQuestionRow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit Shoot days?' }));
     expect(screen.queryByLabelText('Answer is')).toBeNull();
   });
+
+  // The guide reads `structure` as one string, and the look and score read only a first pick.
+  it('offers no kind change for a question the suite reads as one answer', () => {
+    for (const key of ['structure', 'aspect', 'music']) {
+      const locked: BriefQuestion = { ...goal, key };
+      setup({ q: locked, all: [locked] });
+      fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));
+      expect(screen.queryByLabelText('Answer is'), key).toBeNull();
+      cleanup();
+    }
+  });
 });

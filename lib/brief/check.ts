@@ -3,6 +3,8 @@
 
 export const BRIEF_PHASES = ['development', 'pre-production', 'production', 'post-production', 'delivery'] as const;
 export const BRIEF_KINDS = ['one', 'many', 'number'] as const;
+/** Built-in questions the suite reads as one answer (the guide's structure; the look and score's first pick). */
+export const ONE_ANSWER_KEYS: readonly string[] = ['structure', 'aspect', 'music'];
 
 export interface QuestionInput {
   key: string;

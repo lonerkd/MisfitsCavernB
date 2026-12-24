@@ -9,7 +9,7 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { BriefOption, BriefQuestion } from '@/lib/brief/core';
-import { BRIEF_PHASES } from '@/lib/brief/check';
+import { BRIEF_PHASES, ONE_ANSWER_KEYS } from '@/lib/brief/check';
 import {
   checkAskWhen, checkOptionLabel, checkOptionRules, checkWords, draftFromAskWhen, draftFromOption, newOptionId,
   type AskWhenDraft, type OptionRulesDraft, type RuleVocab,
@@ -109,7 +109,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
         </div>
         <IconButton label={`Move ${q.label} up`} disabled={first || moving} onClick={() => onMove(-1)} size="sm" tone="outline"><ArrowUp size={14} aria-hidden /></IconButton>
         <IconButton label={`Move ${q.label} down`} disabled={last || moving} onClick={() => onMove(1)} size="sm" tone="outline"><ArrowDown size={14} aria-hidden /></IconButton>
-        <IconButton label={`Edit ${q.label}`} aria-expanded={open} onClick={() => { if (open) reset(); setOpen(!open); }} size="sm" tone="outline"><Pencil size={14} aria-hidden /></IconButton>
+        <IconButton label={`Edit ${q.label}`} aria-expanded={open} onClick={() => { reset(); setOpen(!open); }} size="sm" tone="outline"><Pencil size={14} aria-hidden /></IconButton>
         <Button type="button" variant="danger" size="sm" aria-label={`Remove ${q.label}`} onClick={onRemove}><Trash2 size={14} aria-hidden /> Remove</Button>
       </div>
 
@@ -125,7 +125,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
             <label style={labelStyle}>Phase
               <Select value={phase} onChange={(e) => setPhase(e.target.value)} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
             </label>
-            {choice && (
+            {choice && !ONE_ANSWER_KEYS.includes(q.key) && (
               <label style={labelStyle}>Answer is
                 <Select value={kind} onChange={(e) => setKind(e.target.value as 'one' | 'many')} size="sm">
                   <option value="one">one choice</option>
