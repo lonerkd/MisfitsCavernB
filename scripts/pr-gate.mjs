@@ -185,10 +185,13 @@ export function evaluate(ctx) {
   add('new-components-tested', untested.length === 0 || newTestFiles >= needed || !!noTests,
     `${untested.length} new component(s) no test names (${untested.slice(0, 8).join(', ')}${untested.length > 8 ? ', …' : ''}) and only ${newTestFiles} new test file(s) (need ${needed}). Add tests that render or drive them, or waive with "No tests needed: <why>".`);
 
-  // 6. A session note per source change (RULES.md rule 8): a new file in .cavern-intelligence/sessions/.
+  // 6. A session note (RULES.md rule 8). Source changes add a new file in .cavern-intelligence/sessions/. Any other change needs
+  // one too unless its title is exempt, because main's scripts/check-sessions.js asks that of every merged pull request.
   const touchesSource = files.some((f) => (SRC.test(f.path) || MIGRATION.test(f.path)) && !TEST.test(f.path) && !GENERATED.test(f.path));
   const note = files.some((f) => SESSIONS.test(f.path) && f.status === 'A');
-  add('session-note', isDeps || !touchesSource || note, 'Source changed but no new note in .cavern-intelligence/sessions/ (YYYY-MM-DD-slug.md): what it does, what was verified, what is left.');
+  const anyNote = files.some((f) => SESSIONS.test(f.path) && f.status !== 'D');
+  const noteExempt = /^(docs|chore\(deps|build\(deps)/.test(ctx.title ?? '');
+  add('session-note', isDeps || (touchesSource ? note : noteExempt || anyNote), 'No note in .cavern-intelligence/sessions/ (YYYY-MM-DD-slug.md, a new file for a source change): what it does, what was verified, what is left.');
 
   // 7. The size of the change matches a reviewable change (a 3,000-line PR titled for four things cannot be reviewed).
   const counted = files.filter((f) => !GENERATED.test(f.path) && !TEST.test(f.path));
