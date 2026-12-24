@@ -67,7 +67,7 @@
   },
   "app/(suite)/portfolio/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 5
     }
   },
   "app/(suite)/profile/page.tsx": {

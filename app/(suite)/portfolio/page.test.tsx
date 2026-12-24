@@ -49,6 +49,7 @@ describe('/portfolio', () => {
     pieces.mockRejectedValue(new Error('down'));
     render(<PortfolioPage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'maya' })).toBeTruthy();
+    expect(await screen.findByText(/could not load your portfolio/i)).toBeTruthy();
   });
 
   it('a failed profile read is said, and does not ask the person to write what may be there', async () => {

@@ -350,8 +350,9 @@ export default function PortfolioPage() {
           };
         });
         setVideosList(fetchedVideos);
-      } catch (err: any) {
-        setLoadError(err?.message || 'Could not load your portfolio');
+      } catch (err) {
+        console.error('Could not load the portfolio:', err);
+        setLoadError('Could not load your portfolio. Reload to try again.');
       } finally {
         setLoading(false);
       }
