@@ -85,7 +85,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.56** The plan-versus-code audit of 2026-11-28: what the plans say is open and the code confirms — M (cheap read-only agents; found by reading the code, not by running it)
 - **3.39** The 2026-11-07 audit: fix what it found, in order — M/L (owner request, 2026-11-07)
 - **3.40** Governance that cannot go stale — M (owner request, 2026-11-07)
-- **3.1** Dev-toolchain advisories — watch, S when upstream moves
 - **3.33** Conflict-free co-writing (ADR 0008) — M/L (accepted by the owner, 2026-10-14)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
 - **3.32** Ad writing and copywriting — a format and an editor — L (owner, 2026-10-27: "probably the main one")
