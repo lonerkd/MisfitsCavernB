@@ -40,6 +40,12 @@ export function exportChoiceLabel(choice: string): string {
   }
 }
 
+/** A download's file name from a title: letters, marks and digits of any language stay, the rest become "_". */
+export function fileBase(title: string): string {
+  const base = title.replace(/[^\p{L}\p{M}\p{N}]/gu, '_');
+  return /[\p{L}\p{N}]/u.test(base) ? base : 'script';
+}
+
 /** Fountain is a screenplay notation: only a screenplay-read script is re-emitted through it. */
 export function reemitsAsFountain(format: string | null | undefined): boolean {
   return readingFormat(format) === 'screenplay';
@@ -55,7 +61,7 @@ export function exportScriptAsText(script: StoredScript, format: 'txt' | 'founta
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${script.title.replace(/[^a-z0-9]/gi, '_')}.${format}`;
+  a.download = `${fileBase(script.title)}.${format}`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -70,7 +76,7 @@ export async function exportScriptAsFdx(script: StoredScript): Promise<void> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${script.title.replace(/[^a-z0-9]/gi, '_')}.fdx`;
+  a.download = `${fileBase(script.title)}.fdx`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -167,5 +173,5 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
     }
   });
 
-  doc.save(`${script.title.replace(/[^a-z0-9]/gi, '_')}.pdf`);
+  doc.save(`${fileBase(script.title)}.pdf`);
 }
