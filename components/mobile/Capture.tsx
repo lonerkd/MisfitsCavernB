@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { Camera, Video, Mic, StickyNote, Link2, Upload, X, Square, CloudOff, RotateCw, Trash2, Check } from 'lucide-react';
 import { useProject, useSession } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/Confirm';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { ACCEPTED_UPLOAD_TYPES, uploadProblem } from '@/lib/studio/media-kind';
 import { describe, recClock, voiceMemoName, type Capture } from '@/lib/pocket/capture';
@@ -144,6 +145,11 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   useOverlayLayer(true, requestClose);
   const router = useRouter();
   const { toast } = useToast();
+  const confirm = useConfirm();
+  // An unsent capture exists only on this phone, so there is nothing to bring it back from: ask.
+  const drop = async (c: Capture) => {
+    if (await confirm({ title: 'Discard this capture?', message: `${describe(c)} has not been sent. It is only on this phone, so it cannot be brought back.`, confirmLabel: 'Discard', danger: true })) await discard(c.id);
+  };
   const { userId } = useSession();
   const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
   const [projectId, setProjectId] = useState(activeProject?.id ?? projects[0]?.id ?? '');
@@ -315,7 +321,7 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
                   <span className={m.captureWaitName}>{describe(c)}</span>
                   <span className={m.rowMeta}>{c.error ? 'Not sent' : 'Waiting'}</span>
                   {c.error && <IconButton label={`Try again: ${describe(c)}`} onClick={() => { if (userId) void flush(userId, true); }}><RotateCw size={14} aria-hidden /></IconButton>}
-                  <IconButton label={`Discard: ${describe(c)}`} onClick={() => void discard(c.id)}><Trash2 size={14} aria-hidden /></IconButton>
+                  <IconButton label={`Discard: ${describe(c)}`} onClick={() => void drop(c)}><Trash2 size={14} aria-hidden /></IconButton>
                 </div>
               ))}
             </div>

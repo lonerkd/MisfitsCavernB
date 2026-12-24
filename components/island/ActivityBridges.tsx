@@ -6,6 +6,7 @@ import { useSyncActivity } from '@/lib/island/useSyncActivity';
 import { useWriteActivity } from '@/lib/island/useWriteActivity';
 import { useCallActivity } from '@/lib/island/useCallActivity';
 import { useMusicActivity } from '@/lib/island/useMusicActivity';
+import { useOnSetActivity } from '@/lib/island/useOnSetActivity';
 
 /**
  * What is running (the offline queue, a voice call, the music) is held on the island by hooks that watch things
@@ -19,7 +20,18 @@ export function ActivityBridges() {
   useWriteActivity();
   useCallActivity();
   useMusicActivity();
-  return <Suspense fallback={null}><ForgetReadsOnNavigation /></Suspense>;
+  return (
+    <Suspense fallback={null}>
+      <OnSetBridge />
+      <ForgetReadsOnNavigation />
+    </Suspense>
+  );
+}
+
+/** Reads the query too (is this the On set page?), so it sits in the same Suspense boundary. */
+function OnSetBridge(): null {
+  useOnSetActivity();
+  return null;
 }
 
 /**
