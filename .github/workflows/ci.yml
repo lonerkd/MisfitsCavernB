@@ -59,7 +59,7 @@ jobs:
           if echo "$CHANGED" | grep -qE '^(app|components|lib|public|e2e|supabase)/|^proxy\.ts$|^(next|playwright|tailwind|postcss)\.config|^package(-lock)?\.json$|^\.github/workflows/(ci|e2e-scheduled)\.yml$'; then APP=$APP_ON; else APP=false; fi
           { echo "code=$CODE"; echo "db=$DB"; echo "app=$APP"; } | tee -a "$GITHUB_OUTPUT"
 
-  # The generated-file guards (agent files, bible inventory, session notes) always run; typecheck,
+  # The generated-file guards (agent files, the inventory generator, session notes) always run; typecheck,
   # lint, tests, build and the size budget only when the change can affect the app (`code`).
   checks:
     needs: changes
@@ -85,12 +85,9 @@ jobs:
       # Hand-written facts vs the repo: an undocumented workflow fails; a stale
       # "through <migration>" claim or route count only warns (scripts/check-state-facts.mjs).
       - run: node scripts/check-state-facts.mjs
-      # The bible inventory is generated from the code (`npm run bible`); fail
-      # if a change moved routes or tables without rebuilding the map — the
-      # same pattern as db:types:check. (bible.mjs normalizes Windows paths,
-      # so this reproduces on the owner's machine as well as on Linux.)
+      # The bible inventory is generated from the code and not committed (a committed copy
+      # went stale when two green pull requests merged). This only proves the generator runs.
       - run: npm run bible
-      - run: git diff --exit-code -- .cavern-intelligence/bible/inventory.md
       # A merged PR with no session note fails (history is shallow, so fetch
       # what the check reads). Runs on main only.
       - if: github.ref == 'refs/heads/main'
