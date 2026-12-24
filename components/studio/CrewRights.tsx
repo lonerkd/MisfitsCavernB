@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useToast } from '@/components/ui/Toast';
+import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import {
   addCrewCraft, capabilitySource, groupByArea, loadCapabilityCatalog, removeCrewCraft, setCapabilityOverride,
@@ -57,6 +58,17 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
     try { await fn(); onChanged(); } catch (e) { toast((e as { message?: string } | null)?.message || 'Could not save that', 'error'); } finally { setBusy(false); }
   };
 
+  const removeCraft = (c: string) => {
+    const origin = undoOrigin();
+    return run(async () => {
+      await removeCrewCraft(projectId, userId, c, currentUserId);
+      pushUndo(`Removed ${c} from ${name}`, async () => {
+        await addCrewCraft(projectId, userId, c, currentUserId);
+        onChanged();
+      }, origin);
+    });
+  };
+
   return (
     <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }} onClick={(e) => e.stopPropagation()}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
@@ -64,7 +76,7 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
         {extraCrafts.map((c) => (
           <span key={c} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: '3px 4px 3px 8px', borderRadius: 9999, background: 'var(--surface-2)', color: 'var(--fg-strong)' }}>
             {c}
-            <Button type="button" disabled={busy} aria-label={`Remove ${c} from ${name}`} onClick={() => void run(() => removeCrewCraft(projectId, userId, c, currentUserId))}
+            <Button type="button" disabled={busy} aria-label={`Remove ${c} from ${name}`} onClick={() => void removeCraft(c)}
               variant="ghost" size="sm" style={{ display: 'inline-flex' }}><X size={12} aria-hidden /></Button>
           </span>
         ))}
