@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/Button';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 import { ToolHeader } from './ToolHeader';
+import { ErrorBar } from './ui';
+import { useToast } from '@/components/ui/Toast';
 import s from './pitchDeck.module.css';
 import type { Beat, Project } from '@/lib/os';
 
@@ -20,6 +22,9 @@ export interface PitchImage { id: string; image_url: string; title: string | nul
 /** Live pitch deck: logline, look (library images), characters, story beats. */
 export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { project: Project; concepts: PitchImage[]; beats: Beat[]; scriptId: string | null }) {
   const [characters, setCharacters] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { toast } = useToast();
   const [present, setPresent] = useState(false);
   const [idx, setIdx] = useState(0);
 
@@ -30,13 +35,14 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
       const [content, saved] = await Promise.all([fetchScriptContent(scriptId), listScriptCharacters(scriptId)]);
       let names = saved.map((r) => r.full_name || r.name);
       if (names.length === 0 && content) names = parseScript(content).characters.map((c) => c.name).filter(Boolean);
-      if (alive) setCharacters(names.slice(0, 12));
-    })().catch(() => { if (alive) setCharacters([]); });
+      if (alive) { setCharacters(names.slice(0, 12)); setFailed(false); }
+    })().catch(() => { if (alive) { setCharacters([]); setFailed(true); } });
     return () => { alive = false; };
-  }, [scriptId]);
+  }, [scriptId, attempt]);
 
   const visual = concepts[0]?.image_url;
   const printDeck = () => {
+    if (failed) { toast('The characters could not be read, so the deck would print without them. Retry first.', 'error'); return; }
     printDocument(pitchDoc({
       title: project.title,
       accent: project.accent_color, logo: project.logo_url,
@@ -65,7 +71,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
         <h4 className={s.title}>The characters</h4>
         {characters.length > 0
           ? <p className={s.cast}>{characters.join(' · ')}</p>
-          : <span className={s.note}>Develop the Character Bible to populate the cast.</span>}
+          : <span className={s.note}>{failed ? 'The characters could not be read.' : 'Develop the Character Bible to populate the cast.'}</span>}
       </>
     ) },
     { label: 'Story Engine', bg: undefined, body: (
@@ -107,6 +113,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
           </>
         }
       />
+      {failed && <ErrorBar message="Could not read the characters for the deck." onRetry={() => setAttempt((n) => n + 1)} />}
       <div className={s.slides}>
         {slides.map((x, i) => <div key={x.label} className={s.slide}>{slide(i)}</div>)}
       </div>

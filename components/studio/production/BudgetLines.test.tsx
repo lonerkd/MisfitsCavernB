@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
   setBudgetAboveTheLine: vi.fn(async () => undefined),
 }));
 const tpl = (id: string, name: string, amount: number) => ({ id, name, description: `${name} blurb`, sort_order: 0, lines: [{ category: 'Cast', name: 'Lead', amount, above_the_line: true }, { category: 'Crew', name: 'DP', amount: 50, above_the_line: false }] });
+const fringes = vi.hoisted(() => ({ listFringes: vi.fn(async () => []), listFringeLinks: vi.fn(async () => []) }));
+vi.mock('@/lib/supabase/budget-fringes', () => fringes);
 vi.mock('@/lib/supabase/project-hub', () => ({ addBudgetItem: api.addBudgetItem, deleteBudgetItem: api.deleteBudgetItem }));
 vi.mock('@/lib/supabase/budget-templates', () => ({ listBudgetTemplates: api.listBudgetTemplates, applyBudgetTemplate: api.applyBudgetTemplate, setBudgetAboveTheLine: api.setBudgetAboveTheLine }));
 vi.mock('@/lib/supabase/jobs', () => ({ createJob: api.createJob, getBudgetItemIdsWithJobs: api.getBudgetItemIdsWithJobs }));
@@ -102,5 +104,23 @@ describe('BudgetLines (the one budget, in Studio › Money)', () => {
     expect(api.listBudgetTemplates).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('switch', { name: 'Camera is above the line' }));
     await waitFor(() => expect(api.setBudgetAboveTheLine).toHaveBeenCalledWith('b1', true));
+  });
+});
+
+describe('BudgetLines when a read fails', () => {
+  it('says the templates were not read, and Retry offers them', async () => {
+    api.listBudgetTemplates.mockRejectedValueOnce(new Error('offline'));
+    render(<BudgetLines projectId="p1" userId="u1" lines={[]} onChange={() => {}} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the starting templates.');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('group', { name: 'Start from a template' })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('says the fringes were not read, and Retry clears it', async () => {
+    fringes.listFringes.mockRejectedValueOnce(new Error('offline'));
+    render(<BudgetLines projectId="p1" userId="u1" lines={[line('b1', 'Camera', 1000)]} onChange={() => {}} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the fringes');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });
