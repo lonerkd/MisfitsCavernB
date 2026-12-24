@@ -195,7 +195,7 @@ Six read-only agents compared all 30 plans in `plans/` and the wishlist and upgr
 - **Editor (plan 2):** `app/(suite)/editor/page.tsx` is 1,314 lines and has none of the planned hooks (`useScriptDocument`, `useScriptSelection`, `useEditorPanels`, `useFilm`); the CRDT is only the `scripts.yjs_state` column; the rename-ripple spec (E0) is a fixme.
 - **Dynamic step config (plan 5):** nothing built (JSON step files, schema, `autoWhen`): three owner decisions first.
 - **Phone (3.41):** no landscape stripboard view, no Studio tab sheet, the real iPhone pass is the owner's.
-- **Sound (plans 17, 18):** no "Read from here" (the editor reads `?scene=`: `app/(suite)/editor/page.tsx`); the Sound rooms and the timeline have a desktop spec (`e2e/sound-desktop.spec.ts`, `sessions/2026-12-24-sound-desktop-spec.md`).
+- **Sound (plans 17, 18):** "Read from here" is built (a scene's detail opens the editor reading aloud from it, `sessions/2026-12-24-read-from-here.md`); the Sound rooms and the timeline have a desktop spec (`e2e/sound-desktop.spec.ts`, `sessions/2026-12-24-sound-desktop-spec.md`).
 - **Cavern (3.43):** carved scene headings, fireflies, tagged-track colouring, tempo-following pace and remembered settings are not built (the script chooser is built and remembered on the device, and `e2e/cavern.spec.ts` opens `/cavern`, `sessions/2026-12-24-cavern-script-choice-spec.md`).
 - **Notifications (3.53):** the other slice-3 checks, timing from behaviour with a minimum gap and a daily cap, "Why this?", the digest and email.
 - **Play (3.54):** slices 2 to 6 (a general canvas, tangents, context search, the phase map, a practitioner run).

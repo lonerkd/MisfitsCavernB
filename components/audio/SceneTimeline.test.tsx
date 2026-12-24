@@ -62,6 +62,13 @@ describe('SceneTimeline', () => {
     expect(link.getAttribute('href')).toBe('/editor?script=sc&scene=s2');
   });
 
+  it('offers a table read from that scene', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: /^Scene 2,/ }));
+    const link = within(screen.getByRole('region', { name: 'Scene 2' })).getByRole('link', { name: /Read from here/ });
+    expect(link.getAttribute('href')).toMatch(/^\/editor\?script=.+&scene=.+&panel=audio&read=1$/);
+  });
+
   it('says so when a scene has no music', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: /^Scene 2,/ }));

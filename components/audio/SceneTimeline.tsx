@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as KeyEvent, type MouseEvent as ClickEvent } from 'react';
 import Link from 'next/link';
-import { PenLine, Play, Search, Trash } from 'lucide-react';
-import { editorSceneHref } from '@/lib/audio/links';
+import { Mic2, PenLine, Play, Search, Trash } from 'lucide-react';
+import { editorReadHref, editorSceneHref } from '@/lib/audio/links';
 import { Button } from '@/components/ui/Button';
 import { LoadingText, Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -333,6 +333,11 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                   {editorSceneHref(ready?.scriptId, scene.id) && (
                     <Link href={editorSceneHref(ready?.scriptId, scene.id)!} className="mc-text text-xs inline-flex items-center gap-2 rounded-full border border-[rgba(var(--ink-rgb),0.14)] px-4 min-h-[44px] text-[var(--fg)] hover:text-[var(--fg-strong)]">
                       <PenLine size={14} aria-hidden /> Open in the script
+                    </Link>
+                  )}
+                  {editorReadHref(ready?.scriptId, scene.id) && (
+                    <Link href={editorReadHref(ready?.scriptId, scene.id)!} className="mc-text text-xs inline-flex items-center gap-2 rounded-full border border-[rgba(var(--ink-rgb),0.14)] px-4 min-h-[44px] text-[var(--fg)] hover:text-[var(--fg-strong)]">
+                      <Mic2 className="h-3.5 w-3.5" aria-hidden /> Read from here
                     </Link>
                   )}
                   <Button variant="outline" className="gap-2" onClick={() => findMusic(moodQuery(scene.mood), scene.id)}><Search size={14} /> Find music for this scene</Button>
