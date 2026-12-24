@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { useConfirm } from '@/components/ui/Confirm';
 import type { Tables } from '@/lib/supabase/database.types';
-import { redactStack } from '@/lib/errors/redactStack';
+import { redactPath, redactStack } from '@/lib/errors/redactStack';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 import { IconButton } from '@/components/ui/IconButton';
@@ -43,7 +43,9 @@ export default function AdminErrorsPage() {
 
   const groups = useMemo(() => {
     const map = new Map<string, Group>();
-    for (const r of rows ?? []) {
+    for (const raw of rows ?? []) {
+      // Rows kept from before reports were redacted are shown redacted too.
+      const r = { ...raw, message: redactStack(raw.message), path: raw.path && redactPath(raw.path) };
       const key = `${r.message}|${r.path ?? ''}`;
       const g = map.get(key) ?? { key, message: r.message, path: r.path, kinds: new Set<string>(), count: 0, users: new Set<string>(), last: r.created_at, first: r.created_at, sample: r, ids: [] };
       g.count++; g.kinds.add(r.kind); g.ids.push(r.id); g.first = r.created_at;
