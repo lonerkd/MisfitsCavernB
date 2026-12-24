@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOD_CODES, hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, restHours, stampTime, turnaroundCheck } from './rules';
+import { DOOD_CODES, doodCode, hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, restHours, stampTime, turnaroundCheck } from './rules';
 
 const day1 = { date: '2026-03-02', call: '07:00', wrap: '19:30' };
 
@@ -62,5 +62,18 @@ describe('industry rules', () => {
     expect(hoursText(9.5)).toBe('9 h 30 min');
     expect(hoursText(10)).toBe('10 h');
     expect(DOOD_CODES.SWF).toBe('Start, work, finish');
+  });
+  it('derives the DOOD code from day position: SW first, WF last, SWF single, W interior, H hold, blank outside', () => {
+    // 5-day shoot: days 0-4, person works days 0, 2, 4; hold on days 1 and 3; blank before 0 or after 4
+    expect(doodCode(true, 0, 0, 4)).toBe('SW');
+    expect(doodCode(false, 1, 0, 4)).toBe('H');
+    expect(doodCode(true, 2, 0, 4)).toBe('W');
+    expect(doodCode(false, 3, 0, 4)).toBe('H');
+    expect(doodCode(true, 4, 0, 4)).toBe('WF');
+  });
+  it('doodCode: single working day is SWF; blank before first and after last', () => {
+    expect(doodCode(true, 2, 2, 2)).toBe('SWF');
+    expect(doodCode(false, 0, 2, 4)).toBe('');
+    expect(doodCode(false, 5, 2, 4)).toBe('');
   });
 });

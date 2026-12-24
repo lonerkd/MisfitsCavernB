@@ -31,6 +31,19 @@ export const DOOD_CODES: Record<string, string> = {
   WT: 'Work, travel',
 };
 
+/**
+ * The DOOD code for one day, derived purely from the person's position in the schedule.
+ * SW first working day, WF last, SWF single day, W interior, H hold between first and last.
+ * R, T and WT require explicit flags not modelled here and are never inferred.
+ */
+export function doodCode(working: boolean, idx: number, firstIdx: number, lastIdx: number): keyof typeof DOOD_CODES | '' {
+  if (!working) return idx > firstIdx && idx < lastIdx ? 'H' : '';
+  if (idx === firstIdx && idx === lastIdx) return 'SWF';
+  if (idx === firstIdx) return 'SW';
+  if (idx === lastIdx) return 'WF';
+  return 'W';
+}
+
 const toMinutes = (hhmm: string): number | null => {
   const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
