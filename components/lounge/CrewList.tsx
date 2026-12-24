@@ -54,7 +54,7 @@ export function CrewList({ l }: { l: Lounge }) {
               position: 'absolute', bottom: -1, right: -1,
               width: 8, height: 8, borderRadius: '50%',
               border: '1.5px solid var(--bg)',
-              background: isOnline ? '#00cc66' : '#444',
+              background: isOnline ? 'var(--ok)' : '#444',
               boxShadow: isOnline ? '0 0 6px rgba(var(--ok-rgb), 0.8)' : 'none',
             }} />
           </div>

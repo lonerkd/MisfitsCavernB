@@ -42,7 +42,7 @@ export function VoiceRoom({ channel, me }: { channel: Channel; me: { id: string;
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>{joined ? (live ? 'Waiting for others to join…' : 'Connecting…') : `Nobody is in ${channel.name} yet. Join and anyone who opens this room can drop in.`}</div>
       )}
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <button onClick={() => { if (joined) call.leave(); else if (me) call.join({ id: channel.id, name: channel.name }, me); }} style={{ padding: '12px 24px', borderRadius: 9999, border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 600, background: joined ? 'rgba(var(--accent-rgb), 0.15)' : 'var(--ok)', color: joined ? '#ff7a4d' : '#031a12', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <button onClick={() => { if (joined) call.leave(); else if (me) call.join({ id: channel.id, name: channel.name }, me); }} style={{ padding: '12px 24px', borderRadius: 9999, border: 'none', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 600, background: joined ? 'rgba(var(--accent-rgb), 0.15)' : 'var(--ok)', color: joined ? 'var(--accent)' : 'var(--bg)', display: 'flex', alignItems: 'center', gap: 8 }}>
           <Volume2 size={14} /> {joined ? 'LEAVE VOICE' : elsewhere ? `MOVE HERE FROM ${elsewhere.toUpperCase()}` : 'JOIN VOICE'}
         </button>
         {joined && (
