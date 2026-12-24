@@ -4,7 +4,9 @@
 > session only. Every open task, scoped: [BACKLOG.md](BACKLOG.md). Older
 > sessions: [STATE-history.md](STATE-history.md).
 
-## Resume here (handoff, 2026-12-20)
+## Resume here (handoff, 2026-12-24)
+
+0000. **Handoff, 2026-12-24 (main `5330c93`, #1422).** Merged since #1401, among others: #1409, #1419 (icon buttons, BACKLOG 3.73), #1416 (Next press says why), #1410, #1417 and #1420 (intake, BACKLOG 3.87), #1411, #1418 and #1421 (report-only script policy, 3.81). Open: #1415 (portfolio), #1423, #1424, #1407 (held for the owner's read of the security pass) and the draft #1216 (owner). Migrations `20261221120000`, `20261222120000` and `20261223120000` are on `main` and owner-gated; production and staging were not re-read for this entry, so take 00 below as the last checked state.
 
 000. **Handoff, 2026-12-23 (main `f54e605d`, #1394).** Merged since #1381: everything up to #1401 that was opened by the parallel lanes, including #1393, #1394, #1397, #1400 and #1401. Only the draft #1216 (owner) was open when this was written. Recorded reviews: #1384 (the authoring session's own), #1386, #1396 and #1400 (independent). Left from those: a push send deadline, route tests for the Discord refusals if #1396 did not cover them, and `lib/audit/export.ts` missing a dash followed by a line break. `supabase/migrations/20261221120000_call_sheet_reminder_dates.sql` and `20261222120000_report_script_review_links.sql` are on `main` and **neither production nor staging has them** (migration history read 2026-12-23; both end at `20261220140000`). Apply from the files, production then staging, then dispatch the drift check.
 
