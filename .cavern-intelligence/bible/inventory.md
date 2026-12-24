@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**59 pages · 24 API routes · 135 tables · 101 database functions · 220 e2e specs**
+**59 pages · 24 API routes · 135 tables · 101 database functions · 221 e2e specs**
 
 ## Routes
 
@@ -12,7 +12,7 @@
 | `/p/[token]` | open (page checks) | `app/(public)/p/[token]/page.tsx` (49) | 88 files · components: brand, portfolio, ui · lib: auth, brief, formats, guides, hooks, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, portfolio-page, share-pages, split |
 | `/portfolios` | open (page checks) | `app/(public)/portfolios/page.tsx` (132) | 10 files · components: ui · lib: portfolio, supabase | phone-core-surfaces, portfolio-page |
 | `/privacy` | open (page checks) | `app/(public)/privacy/page.tsx` (149) | 3 files · components: legal · lib: legal | legal |
-| `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (63) | 86 files · components: brand, ui · lib: ad, auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, review, scriptos, studio, supabase, types, ui, util, validation, writing | review-audiences |
+| `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (63) | 86 files · components: brand, ui · lib: ad, auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, review, scriptos, studio, supabase, types, ui, util, validation, writing | errors, review-audiences |
 | `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (179) | 78 files · components: brand, ui · lib: auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | **none** |
 | `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (219) | 95 files · components: brand, landing, ui · lib: auth, brief, credits, film, formats, guides, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, csp-report-only, keyboard-audit, portfolio-page |
 | `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 8 files · components: — · lib: offline, supabase | sign-link |
@@ -25,14 +25,14 @@
 | `/admin/channel-presets` | admin | `app/(suite)/admin/channel-presets/page.tsx` (111) | 19 files · components: admin, ui · lib: hooks, lounge, offline, supabase, ui, util | accessibility, admin-actions, admin-channel-presets, admin-sweep |
 | `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (104) | 21 files · components: admin, ui · lib: crafts, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-crafts, admin-sweep |
 | `/admin/departments` | admin | `app/(suite)/admin/departments/page.tsx` (85) | 19 files · components: ui · lib: admin, crafts, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-catalogue-screens, admin-sweep |
-| `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (125) | 15 files · components: ui · lib: errors, hooks, offline, supabase, ui, util | admin-actions, admin-sweep, errors |
+| `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (127) | 15 files · components: ui · lib: errors, hooks, offline, supabase, ui, util | admin-actions, admin-sweep, errors |
 | `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (240) | 45 files · components: admin, formats, ui · lib: brief, formats, guides, hooks, offline, os, projects, supabase, types, ui, util, writing | accessibility, admin-actions, admin-formats, admin-sweep |
 | `/admin/health` | admin | `app/(suite)/admin/health/page.tsx` (52) | 10 files · components: ui · lib: admin, hooks, offline, supabase | admin-health, admin-sweep |
 | `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (182) | 21 files · components: hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-sweep |
 | `/admin` | admin | `app/(suite)/admin/page.tsx` (100) | 24 files · components: island, ui · lib: hooks, hub, island, moderation, offline, os, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
 | `/admin/path` | admin | `app/(suite)/admin/path/page.tsx` (202) | 91 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, pwa, roles, scriptos, studio, supabase, types, ui, util, validation, writing | admin-path, admin-sweep |
 | `/admin/reports` | admin | `app/(suite)/admin/reports/page.tsx` (210) | 74 files · components: brand, ui · lib: auth, brief, formats, guides, hooks, moderation, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, admin-actions, admin-sweep, hide-message, report-links, reports |
-| `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (94) | 18 files · components: admin, hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-audit-search-support-context, admin-support-analytics, admin-sweep |
+| `/admin/support` | admin | `app/(suite)/admin/support/page.tsx` (94) | 19 files · components: admin, hub, ui · lib: errors, hooks, hub, offline, supabase, ui, util | admin-actions, admin-audit-search-support-context, admin-support-analytics, admin-sweep |
 | `/admin/users` | admin | `app/(suite)/admin/users/page.tsx` (179) | 70 files · components: brand, ui · lib: auth, brief, formats, guides, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, admin-actions, admin-sweep, suspend-user |
 | `/auth/callback` | public | `app/(suite)/auth/callback/page.tsx` (137) | 73 files · components: brand, ui · lib: auth, brief, formats, guides, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | auth-validation |
 | `/auth` | public | `app/(suite)/auth/page.tsx` (537) | 83 files · components: auth, brand, ui · lib: account, auth, brief, formats, guides, hooks, logging, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, auth-journey, auth-validation, casting-tape-requests, community-page, csp-report-only, install, island, keyboard-audit, legal, login-smoke, password-recovery, route-smoke, split, suspend-user, theme-default |
@@ -853,7 +853,7 @@
 | `editor-snippets.spec.ts` | `/editor` |
 | `editor-undo.spec.ts` | `/editor`, `/studio` |
 | `emphasis.spec.ts` | `/editor` |
-| `errors.spec.ts` | `/`, `/admin/errors` |
+| `errors.spec.ts` | `/`, `/admin/errors`, `/review/*`, `/review/[token]` |
 | `fdx-export.spec.ts` | `/editor` |
 | `finishing-path.spec.ts` | `/projects/*`, `/studio` |
 | `format-publish.spec.ts` | `/editor` |

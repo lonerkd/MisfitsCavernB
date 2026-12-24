@@ -23,7 +23,7 @@ describe('toReport', () => {
   });
 
   it('keeps fields within the log’s limits', () => {
-    const r = toReport('render', new Error('x'.repeat(5000)), { ...where, path: '/' + 'p'.repeat(500), digest: 'd'.repeat(200) })!;
+    const r = toReport('render', new Error('x '.repeat(2500)), { ...where, path: '/' + 'p'.repeat(500), digest: 'd'.repeat(200) })!;
     expect(r.message).toHaveLength(1000);
     expect(r.path).toHaveLength(300);
     expect(r.digest).toHaveLength(100);
@@ -39,5 +39,14 @@ describe('createGate', () => {
     expect(pass(r('b'))).toBe(true);
     expect(pass(r('c'))).toBe(true);
     expect(pass(r('d'))).toBe(false);
+  });
+});
+
+describe('toReport redaction', () => {
+  it('sends a share page without its token, and the message redacted', () => {
+    const link = '0f8b6c1e-2a4d-4c3b-9e7f-5a1d2c3b4e5f';
+    const r = toReport('window', new Error(`no jo@example.com at https://app.example.com/shared/${link}`), { ...where, path: `/sign/${link}?x=1` })!;
+    expect(r.path).toBe('/sign/[token]');
+    expect(r.message).toBe('no [email] at [origin]/[token]');
   });
 });
