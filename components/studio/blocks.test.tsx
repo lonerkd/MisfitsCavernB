@@ -32,6 +32,13 @@ describe('Studio blocks', () => {
     expect(row.textContent).toContain('$120.00');
   });
 
+  it('RecordCard keeps what is below the row inside the same list item', () => {
+    render(<RecordList><RecordCard title="Permit" below={<p>editor</p>}><button type="button">Edit</button></RecordCard></RecordList>);
+    const row = screen.getByRole('listitem');
+    expect(row.textContent).toContain('Permit');
+    expect(row.lastElementChild?.textContent).toBe('editor');
+  });
+
   it('InlineAdd is a labelled form that submits', () => {
     const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
     render(<InlineAdd onSubmit={onSubmit} label="Add spend"><button type="submit">Add</button></InlineAdd>);
