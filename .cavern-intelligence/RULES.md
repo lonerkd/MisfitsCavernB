@@ -121,7 +121,8 @@ The owner wants this run semi-automated and affordable: **do not end a turn with
 ## The change cycle
 
 1. **Explore** — the files involved; the owning doc (see *Where to look*);
-   `bible/inventory.md` for what a route touches. **Search `origin/main`, not
+   `bible/inventory.md` for what a route touches
+   (`npm run bible` first: it is not committed). **Search `origin/main`, not
    only this checkout, before building** (`git grep -il <word> origin/main`,
    the newest notes in `sessions/` on main): a checkout that is far behind
    hides what already exists (a feature was once built twice that way). More
