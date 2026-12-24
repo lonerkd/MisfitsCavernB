@@ -10,6 +10,7 @@ import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
 import { islandRoute } from '@/lib/island/routes';
 import { ShareScriptButton } from './ShareScriptButton';
 import { saveScript, listScriptChoices, type ScriptChoice } from '@/lib/scriptos/storage';
+import { DocSyncTag } from '@/components/editor/SyncStatusChip';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
@@ -303,6 +304,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                         <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)' }}>
                           {[c.format, c.updatedAt ? `edited ${new Date(c.updatedAt).toLocaleDateString()}` : ''].filter(Boolean).join(' · ')}
                         </span>
+                        <DocSyncTag id={c.id} />
                       </span>
                       {current && <Check size={14} aria-hidden />}
                     </Button>
