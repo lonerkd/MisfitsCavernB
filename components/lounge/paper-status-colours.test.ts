@@ -20,4 +20,11 @@ describe('Paper: status colours', () => {
   it('the voice join label reads on its fill', () => {
     expect(ratio(hex('bg'), hex('ok'))).toBeGreaterThanOrEqual(4.5);
   });
+  // Accent text on an accent tint falls under 4.5:1, so selected states write in the strong ink.
+  it.each([['MessageParts', 'reacted'], ['VoiceRoom', 'joined']])('%s writes its %s state in --fg-strong', (file, state) => {
+    expect(readFileSync(`components/lounge/${file}.tsx`, 'utf8')).toContain(`color: ${state} ? 'var(--fg-strong)'`);
+  });
+  it('the crew profile names no fixed green', () => {
+    expect(readFileSync('app/(suite)/crew/[id]/page.tsx', 'utf8')).not.toMatch(/#00c850/i);
+  });
 });
