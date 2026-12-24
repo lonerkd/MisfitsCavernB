@@ -288,6 +288,8 @@
   .dock .title { max-width: 34vw; }
   .dock .onsetLink { max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
   .dock .island[data-deck='true'] .inline { max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; }
+  .dock .island[data-deck='true'] .main { --capture-room: 68px; padding-right: var(--capture-room); }
+  .dock .island[data-deck='true'] .captureBtn { position: absolute; right: 12px; bottom: calc(8px * var(--island-scale)); margin-left: 0; z-index: 2; }
 }
 
 .condition { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(var(--ink-rgb), 0.08); color: var(--fg); white-space: nowrap; }

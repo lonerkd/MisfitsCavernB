@@ -17,23 +17,22 @@ test.describe('Day-out-of-days codes (local Supabase)', () => {
     email = `dood.${tag}@journey.test`;
     const userId = (await stack.createUser({ email, password: PASSWORD, username: `dood${tag}` })).id;
     projectId = (await stack.insert('projects', { title: 'DOOD codes', creator_id: userId, status: 'production' })).id as string;
-    const script = await stack.insert<{ id: string }>('scripts', { title: 'DOOD codes', content: SCRIPT, project_id: projectId, created_by: userId, last_edited_by: userId });
-    // Schedule scenes across three shoot days so the DOOD table has multi-day cast data.
-    const { data: scenes, error } = await stack.admin.from('scenes').select('id').eq('script_id', script.id).order('scene_number');
-    if (error || !scenes?.length) return;
-    for (const [i, sc] of scenes.entries()) {
-      await stack.admin.from('scenes').update({ shoot_day: i + 1 }).eq('id', sc.id);
-    }
+    await stack.insert('scripts', { title: 'DOOD codes', content: SCRIPT, project_id: projectId, created_by: userId, last_edited_by: userId });
   });
 
-  test('DOOD view shows SW, H, WF codes for a cast member across three shoot days', async ({ page }, info) => {
+  test('DOOD view shows SW, H, WF codes for a cast member across three shoot days', async ({ page, stack }, info) => {
     await signInAs(page, { email, password: PASSWORD });
     await page.goto(`/studio?project=${projectId}&tab=production&view=dood`);
+    // The app makes the scene rows from the script when the project is first read: wait for them, then give each its own day.
+    const scenesOf = async () => (await stack.admin.from('scenes').select('id').eq('project_id', projectId).order('scene_number')).data ?? [];
+    await expect.poll(async () => (await scenesOf()).length, { timeout: 30_000 }).toBe(3);
+    for (const [i, sc] of (await scenesOf()).entries()) {
+      const { error } = await stack.admin.from('scenes').update({ shoot_day: i + 1 }).eq('id', sc.id);
+      expect(error).toBeNull();
+    }
+    await page.reload();
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
     await page.waitForTimeout(800);
-
-    const screenshot = await page.screenshot({ fullPage: false });
-    await info.attach('dood-cast.png', { body: screenshot, contentType: 'image/png' });
 
     // MAYA is on days 1 and 3, so: SW on day 1, H on day 2, WF on day 3
     const rows = page.locator('table').locator('tr');
@@ -48,5 +47,9 @@ test.describe('Day-out-of-days codes (local Supabase)', () => {
     const joRow = rows.filter({ hasText: 'JO' });
     await expect(joRow).toBeVisible();
     await expect(joRow.locator('td').nth(1)).toHaveText('SWF');
+
+    const screenshot = await page.screenshot({ fullPage: false });
+    await info.attach('dood-cast.png', { body: screenshot, contentType: 'image/png' });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dood.png` });
   });
 });
