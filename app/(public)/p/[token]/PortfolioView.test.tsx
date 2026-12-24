@@ -40,4 +40,16 @@ describe('/p/[token]', () => {
     expect(screen.queryByText(/open media/i)).toBeNull();
     expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
   });
+
+  it('a card is never blank: an image without an extension is its own thumbnail, and another link says what it is', async () => {
+    read.mockResolvedValue({ id: 'x', title: 'Stills', portfolio_blocks: [], profiles: null, portfolio_media: [
+      { id: 'a', title: '', media_type: 'image', url: 'https://cdn.x/abc123' },
+      { id: 'b', title: '', media_type: 'gdrive', url: 'https://x/file.pdf' },
+    ] });
+    render(<PortfolioView token="t" />);
+    await screen.findByText('2 PIECES');
+
+    expect(document.querySelector('img[src="https://cdn.x/abc123"]')).toBeTruthy();
+    expect(screen.getByText('MEDIA LINK')).toBeTruthy();
+  });
 });

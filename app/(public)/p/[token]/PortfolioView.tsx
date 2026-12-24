@@ -642,7 +642,7 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
 
   const thumb = media.thumbnail_url
     ?? videoEmbed(media.url)?.thumbnail
-    ?? (/\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(media.url) ? media.url : null);
+    ?? (isImage(media) ? media.url : null);
 
   return (
     <div
@@ -684,6 +684,10 @@ function VideoCard({ media, onClick }: { media: MediaItem; onClick: () => void }
         }}
         loading="lazy"
       />
+      )}
+
+      {!thumb && !videoEmbed(media.url) && (
+        <div style={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--media-fg)' }}>MEDIA LINK</div>
       )}
 
       {videoEmbed(media.url) && (

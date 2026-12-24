@@ -72,8 +72,10 @@ export async function getPortfolioPage(db: PublicClient | null, handle: string):
   const d = data as Partial<PortfolioPageData>;
   if (!d.profile || (d.page !== 'public' && d.page !== 'unlisted')) return null;
   // One copy of each piece, decided here, so the page, one-sheet, link preview and share card all count the same.
-  const listed = (Array.isArray(d.pieces) ? d.pieces : []).map((p) => ({ ...p, id: p.share_token }));
-  const pieces = withoutRepeats(listed).map(({ id: _id, ...p }) => ({ ...p, laurels: Array.isArray(p.laurels) ? p.laurels : [] }));
+  const listed = (Array.isArray(d.pieces) ? d.pieces : []).map((p) => ({ ...p, id: p.share_token, laurels: Array.isArray(p.laurels) ? p.laurels : [] }));
+  // The copy that is left out keeps its say: its festivals and awards move to the one shown.
+  const pieces = withoutRepeats(listed, (kept, left) => ({ ...kept, laurels: [...new Map([...kept.laurels, ...left.laurels].map((l) => [`${l.kind}|${l.name}|${l.year}`, l])).values()] }))
+    .map(({ id: _id, ...p }) => p);
   return { page: d.page, profile: d.profile, pieces, credits: Array.isArray(d.credits) ? d.credits : [], verified_laurels: Array.isArray(d.verified_laurels) ? d.verified_laurels : [] };
 }
 

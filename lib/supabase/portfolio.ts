@@ -156,7 +156,7 @@ export async function updatePortfolioBlock(id: string, patch: Partial<PortfolioB
 export async function deletePortfolioBlock(id: string) {
   const { data, error } = await supabase.from('portfolio_blocks').delete().eq('id', id).select('id');
   if (error) throw error;
-  if (!data?.length) throw new Error('Could not delete that block: nothing was removed.');
+  if (!data?.length) throw new Error('Could not delete that block: nothing was removed. It may already be gone; reload to check.');
 }
 
 export async function reorderPortfolioBlocks(orderedIds: string[]): Promise<void> {

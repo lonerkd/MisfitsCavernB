@@ -149,6 +149,7 @@ export default function ManagePortfolioPage() {
       toast('Project removed', 'success');
     } catch (err: any) {
       toast(err.message || 'Failed to delete project', 'error');
+      if (user) await load(user.id);
     }
   };
 
@@ -178,6 +179,7 @@ export default function ManagePortfolioPage() {
       setProjects(prev => prev.map(p => p.id === projectId ? { ...p, portfolio_media: p.portfolio_media.filter(m => m.id !== mediaId) } : p));
     } catch (err: any) {
       toast(err.message || 'Failed to remove media', 'error');
+      if (user) await load(user.id);
     }
   };
 
