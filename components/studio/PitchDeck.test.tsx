@@ -36,7 +36,7 @@ describe('ProjectPitchDeck', () => {
     const dialog = screen.getByRole('dialog', { name: 'Pitch deck presentation' });
     expect(document.activeElement).toBe(dialog);
     expect(screen.getByRole('status').textContent).toBe('1 / 4');
-    expect((screen.getByRole('button', { name: 'Previous slide' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Previous slide' }).getAttribute('aria-disabled')).toBe('true');
     fireEvent.keyDown(document, { key: 'ArrowRight' });
     expect(screen.getByRole('status').textContent).toBe('2 / 4');
     fireEvent.keyDown(document, { key: 'ArrowLeft' });

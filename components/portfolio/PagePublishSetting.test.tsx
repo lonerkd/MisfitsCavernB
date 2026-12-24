@@ -49,4 +49,16 @@ describe('PagePublishSetting', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith('permission denied', 'error'));
     expect((screen.getByLabelText('Your page') as HTMLSelectElement).value).toBe('off');
   });
+
+  it('says the link was copied only when it was', async () => {
+    current = 'public';
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    render(<PagePublishSetting userId="u1" />);
+    fireEvent.click(await screen.findByLabelText('Copy page link'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/could not copy/i), 'error'));
+    expect(toast).not.toHaveBeenCalledWith('Page link copied', 'success');
+    fireEvent.click(screen.getByLabelText('Copy page link'));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Page link copied', 'success'));
+  });
 });
