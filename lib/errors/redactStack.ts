@@ -18,7 +18,7 @@ const RULES: ReadonlyArray<readonly [RegExp, string]> = [
   // an origin: scheme://host[:port] (https://app.example.com, webpack-internal://, file://)
   [/[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/\s)]*/g, '[origin]'],
   // a query string, up to a colon (so `:line:col` after it survives) or a space or paren
-  [/\?(?=[A-Za-z0-9_%.~+-]*=)[A-Za-z0-9_=&%.~+\/,;@-]*/g, ''],
+  [/\?(?=[^\s()'"?]*=)[^\s()'":]*/g, ''],
   // the token in a share link (SHARE_ROUTES below): before the path rule, which would keep it as the file name
   [/\/(b|p|review|s|shared|sign|cast|api\/calendar)\/[A-Za-z0-9_-]{16,}/g, '/$1/[token]'],
   // a long hex run (a key, a hash, a session id)

@@ -138,7 +138,7 @@ export default function CrewMemberPage() {
         <span style={{
           fontSize: 11, padding: '4px 10px',
           border: `1px solid ${profile.status === 'OPEN' ? 'rgba(var(--ok-rgb), 0.6)' : 'rgba(var(--ink-rgb), 0.15)'}`,
-          color: profile.status === 'OPEN' ? '#00c850' : 'var(--fg-dim)',
+          color: profile.status === 'OPEN' ? 'var(--ok)' : 'var(--fg-dim)',
           fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)'
         }}>
           {profile.status}
@@ -188,7 +188,7 @@ export default function CrewMemberPage() {
               <span style={{
                 fontSize: 11, padding: '2px 8px',
                 border: `1px solid ${profile.status === 'OPEN' ? 'rgba(var(--ok-rgb), 0.5)' : 'rgba(var(--ink-rgb), 0.12)'}`,
-                color: profile.status === 'OPEN' ? '#00c850' : 'var(--fg-dim)',
+                color: profile.status === 'OPEN' ? 'var(--ok)' : 'var(--fg-dim)',
                 fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)'
               }}>
                 {profile.status}

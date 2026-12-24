@@ -70,6 +70,13 @@ describe('redactStack', () => {
     expect(redactStack(message)).toBe(message);
   });
 
+  it('strips a whole query even when its first part has no equals sign', () => {
+    for (const query of ['?download&code=SplxlOBeZQQYbYS6WxSbIA', '?filter[id]=1&code=SplxlOBeZQQYbYS6WxSbIA', '?&code=abc', '?select=*&id=eq.5']) {
+      expect(redactStack(`GET /x${query} failed`), query).toBe('GET /x failed');
+    }
+    expect(redactStack('at /static/app.js?v=1:2:3')).toBe('at /app.js:2:3');
+  });
+
   it('leaves an ordinary stack alone', () => {
     const plain = 'TypeError: x is undefined\n    at Object.run (page.js:10:5)\n    at async Promise.all (index 0)';
     expect(redactStack(plain)).toBe(plain);

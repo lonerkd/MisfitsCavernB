@@ -76,6 +76,25 @@ function titlePageLines(xml: string): string[] {
   return out;
 }
 
+/**
+ * Final Draft nests paragraphs of their own inside a paragraph (a script note, a scene's summary). They come out
+ * first, or the paragraph pattern would end at the nested one and read it in place of the line. Each leaves a mark
+ * where it stood: a note is kept as a Fountain [[note]], a summary as a synopsis.
+ */
+function liftNested(xml: string): { xml: string; asides: string[] } {
+  const asides: string[] = [];
+  const lift = (inner: string | undefined, wrap: (text: string) => string) => {
+    const text = [...(inner || '').matchAll(new RegExp(PARA, 'g'))].map((p) => textOf(p[2] || '')).join(' ').replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    asides.push(wrap(text));
+    return `<cavern-aside n="${asides.length - 1}"/>`;
+  };
+  const out = xml
+    .replace(/<ScriptNote\b[^>]*?(?:\/>|>([\s\S]*?)<\/ScriptNote>)/g, (_, inner) => lift(inner, (t) => `[[${t.replace(/\]\]/g, '] ]')}]]`))
+    .replace(/<SceneProperties\b[^>]*?(?:\/>|>([\s\S]*?)<\/SceneProperties>)/g, (_, inner) => lift(inner, (t) => `= ${t}`));
+  return { xml: out, asides };
+}
+
 export function parseFdx(xml: string): string {
   const blocks: Block[] = [];
   const title = titlePageLines(xml);
@@ -83,10 +102,22 @@ export function parseFdx(xml: string): string {
   const generatedNumbers = /<!--cavern:autonumbered-->/.test(xml);
   // The title page is not body text: its keys go to the top of the script (above), the paragraphs never into the body.
   xml = xml.replace(/<TitlePage\b[\s\S]*?<\/TitlePage>/g, '');
+  // Nor are the running header and footer: they are paragraphs too, and would arrive as lines ("Draft 3", a lone ".").
+  xml = xml.replace(/<HeaderAndFooter\b[^>]*?(?:\/>|>[\s\S]*?<\/HeaderAndFooter>)/g, '');
+  const lifted = liftNested(xml);
+  xml = lifted.xml;
+  // Held until the element (or the whole speech) they belong to has ended, so none lands between a cue and its lines.
+  let waiting: string[] = [];
+  const flush = () => {
+    for (const text of waiting) blocks.push({ id: newBlockId(), type: 'action', text: '' }, { id: newBlockId(), type: 'action', text }, { id: newBlockId(), type: 'action', text: '' });
+    waiting = [];
+  };
   const tokenRe = new RegExp(String.raw`<DualDialogue\b[^>]*>([\s\S]*?)<\/DualDialogue>|` + PARA, 'g');
   const push = (attrs: string, inner: string, dualSecond: { on: boolean }) => {
     const typeName = (attrs.match(/\bType="([^"]*)"/) || [, 'General'])[1] as string;
     const type = FDX_TYPE_MAP[typeName] || 'action';
+    if (type !== 'dialogue' && type !== 'parenthetical') flush();
+    waiting.push(...[...inner.matchAll(/<cavern-aside n="(\d+)"\/>/g)].map((a) => lifted.asides[Number(a[1])]));
     let text = textOf(inner).replace(/[\r\n\t]+/g, ' ').trim();
     if (!text) return;
     // A scene number Final Draft holds apart from the heading (Number="12A") is written back as a typed number (#12A#).
@@ -115,6 +146,7 @@ export function parseFdx(xml: string): string {
       push(m[2] || '', m[3] || '', { on: false });
     }
   }
+  flush();
   const bodyText = blocks.length ? serializeBlocks(blocks) : '';
   if (!title.length) return bodyText;
   return `${title.join('\n')}\n${bodyText ? '\n' + bodyText : ''}`;

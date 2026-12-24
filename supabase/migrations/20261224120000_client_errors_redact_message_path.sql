@@ -35,7 +35,7 @@ begin
   stk := regexp_replace(stk, '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '[email]', 'g');
   stk := regexp_replace(stk, 'eyJ[A-Za-z0-9_-]{5,}(?:\.[A-Za-z0-9_-]+){1,2}', '[token]', 'g');
   stk := regexp_replace(stk, '[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/\s)]*', '[origin]', 'g');
-  stk := regexp_replace(stk, '\?(?=[A-Za-z0-9_%.~+-]*=)[A-Za-z0-9_=&%.~+\/,;@-]*', '', 'g');
+  stk := regexp_replace(stk, '\?(?=[^\s()''"?]*=)[^\s()'':"]*', '', 'g');
   stk := regexp_replace(stk, '\/(b|p|review|s|shared|sign|cast|api\/calendar)\/[A-Za-z0-9_-]{16,}', '/\1/[token]', 'g');
   stk := regexp_replace(stk, '[0-9A-Fa-f]{32,}', '[token]', 'g');
   stk := regexp_replace(stk, '(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{40,}', '[token]', 'g');
@@ -44,7 +44,7 @@ begin
   msg := regexp_replace(msg, '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '[email]', 'g');
   msg := regexp_replace(msg, 'eyJ[A-Za-z0-9_-]{5,}(?:\.[A-Za-z0-9_-]+){1,2}', '[token]', 'g');
   msg := regexp_replace(msg, '[A-Za-z][A-Za-z0-9+.-]*:\/\/[^\/\s)]*', '[origin]', 'g');
-  msg := regexp_replace(msg, '\?(?=[A-Za-z0-9_%.~+-]*=)[A-Za-z0-9_=&%.~+\/,;@-]*', '', 'g');
+  msg := regexp_replace(msg, '\?(?=[^\s()''"?]*=)[^\s()'':"]*', '', 'g');
   msg := regexp_replace(msg, '\/(b|p|review|s|shared|sign|cast|api\/calendar)\/[A-Za-z0-9_-]{16,}', '/\1/[token]', 'g');
   msg := regexp_replace(msg, '[0-9A-Fa-f]{32,}', '[token]', 'g');
   msg := regexp_replace(msg, '(?=[A-Za-z0-9_-]*[0-9])[A-Za-z0-9_-]{40,}', '[token]', 'g');

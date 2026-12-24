@@ -58,6 +58,8 @@ describe('reporting', () => {
     expect((await report(cast.jordan.client, message, { p_path: `/studio?code=secret#frag` })).error).toBeNull();
     const [row] = await logged(`calendar ${TAG}`);
     expect(row).toMatchObject({ message: `calendar ${TAG} [origin]/[token].ics on production_elements_project_id_kind_name_key`, path: '/studio' });
+    expect((await report(cast.jordan.client, `query ${TAG} GET /x?download&code=abc and x?.name`, {})).error).toBeNull();
+    expect((await logged(`query ${TAG}`))[0].message).toBe(`query ${TAG} GET /x and x?.name`);
     expect((await report(cast.jordan.client, '?a=1', { p_path: `/only-${TAG}` })).error).toBeNull();
     const only = await adminClient().from('client_errors').select('message').eq('path', `/only-${TAG}`);
     expect(only.data).toEqual([{ message: '[redacted]' }]);
