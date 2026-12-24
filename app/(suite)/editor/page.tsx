@@ -86,6 +86,7 @@ const DiffModal = dynamic(() => import('@/components/editor/DiffModal').then((m)
 const ScriptBranches = dynamic(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches), { ssr: false });
 // Phone only: kept out of the desktop bundle, fetched as soon as the page knows it is on a phone (below), so it is
 // there before the first tap into the script.
+const EditorNextCard = dynamic(() => import('@/components/editor/EditorNextCard').then((m) => m.EditorNextCard), { ssr: false });
 const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').then((m) => m.PhoneToolStrip);
 const PhoneToolStrip = dynamic(loadPhoneToolStrip, { ssr: false });
 const CompareVersions = dynamic(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { ssr: false });
@@ -1112,6 +1113,9 @@ export default function EditorPage() {
     />
   );
 
+  // The open script's own project (the header's active project may be another one).
+  const scriptProject = projects.find((p) => p.id === currentScript?.project_id) ?? null;
+
   const rightPanelsEl = (
     <EditorErrorBoundary onCrash={() => {
       try { localStorage.setItem(`mc_crash_backup_${currentScript?.id || 'draft'}`, content); } catch {}
@@ -1120,6 +1124,7 @@ export default function EditorPage() {
         onRenamePlace={renamePlace}
         loadPlaceNames={() => (currentScript?.project_id ? placeNames(currentScript.project_id) : Promise.resolve([]))}
         showBreakdown={tools.breakdown}
+        nextStep={scriptProject ? <EditorNextCard project={scriptProject} signals={editorProgress.signals} /> : null}
         currentStory={gutter.find((g) => g.line === parsedScenes[currentSceneIdx]?.startIndex) ?? null}
         rightPanel={rightPanel} setRightPanel={setRightPanel}
         activeView={activeView} currentSceneIdx={currentSceneIdx} scenesList={scenesList}

@@ -68,6 +68,9 @@ test.describe('Guides (local Supabase)', () => {
     await guide.getByRole('radio', { name: /^Walk me through it/ }).click();
     await guide.getByRole('button', { name: 'Show my guide' }).click();
 
+    // The Next press headlines the guide's step, and says why it is next.
+    await expect(page.getByRole('link', { name: /^Next press ·/ })).toContainText(/(First of \d+ steps|The last step) left in /);
+
     // The short-film guide: the logline is written, so the brief comes first.
     await expect(guide.getByText('Your guide · Short film')).toBeVisible();
     // Inside the Path panel the guide has no title of its own (one Path panel, 2026-12-12): the next step leads This week.
@@ -109,6 +112,16 @@ test.describe('Guides (local Supabase)', () => {
     await page.reload();
     await guide.getByRole('button', { name: 'Show the guide' }).click({ timeout: 30_000 });
     await expect(guide.getByText('Your guide · Feature film')).toBeVisible();
+
+    // The writing room leads with the same step (One Path).
+    // (The project page leaves its own card out while "Next press" above already names the step.)
+    const week2 = (await guide.getByRole('list', { name: 'This week' }).locator(':scope > li').first().textContent())!;
+    const script = (await admin.from('scripts').insert({ title: 'Keeper', content: 'INT. LAMP ROOM - NIGHT\n\nShe listens.', project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single()).data!.id;
+    await page.goto(`/editor?view=write&script=${script}`);
+    const card = page.getByTestId('next-card').getByRole('heading');
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    expect(week2).toContain((await card.textContent())!);
+    await page.screenshot({ path: 'test-results/editor-next.png' });
   });
 
   test('an actor on the crew gets the crew guide for their craft', async ({ page }) => {

@@ -21,6 +21,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, width: '100%' };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -90,7 +91,8 @@ export default function AdminHubPage() {
   };
 
   const current = editing && editing !== 'new' ? posts.find((p) => p.id === editing) ?? null : null;
-  const state = loaded.error ? 'error' : loaded.loading && !loaded.data ? 'loading' : 'ready';
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
+  const state = loaded.error ? 'error' : waiting ? 'loading' : 'ready';
 
   return (
     <>

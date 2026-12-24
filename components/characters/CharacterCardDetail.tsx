@@ -17,6 +17,7 @@ import {
 import type { ScriptCharacter, SavedCharacter } from '@/components/studio/production/useScriptCharacters';
 import { cx } from '@/components/studio/ui';
 import s from '@/components/studio/studio.module.css';
+import { IconButton } from '@/components/ui/IconButton';
 
 export interface CharacterDepth {
   cards: CharacterCard[];
@@ -151,9 +152,9 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
                   <div className={s.row} style={{ justifyContent: 'space-between', gap: 4 }}>
                     <span style={{ color: 'var(--fg)' }}>{b.label}{b.scene_ref ? <span className={s.dim}> · {b.scene_ref}</span> : null}</span>
                     {canShape && <span className={s.row} style={{ gap: 2 }}>
-                      <button type="button" className={s.iconBtn} disabled={busy || i === 0} onClick={() => void move(b, -1)} aria-label={`Move ${b.label} earlier`}><ArrowUp size={11} /></button>
-                      <button type="button" className={s.iconBtn} disabled={busy || i === beats.length - 1} onClick={() => void move(b, 1)} aria-label={`Move ${b.label} later`}><ArrowDown size={11} /></button>
-                      <button type="button" className={s.iconBtn} onClick={() => void removeBeat(b)} aria-label={`Remove ${b.label}`}><Trash2 size={11} /></button>
+                      <IconButton label={`Move ${b.label} earlier`} size="sm" disabled={busy || i === 0} onClick={() => void move(b, -1)}><ArrowUp size={11} /></IconButton>
+                      <IconButton label={`Move ${b.label} later`} size="sm" disabled={busy || i === beats.length - 1} onClick={() => void move(b, 1)}><ArrowDown size={11} /></IconButton>
+                      <IconButton label={`Remove ${b.label}`} size="sm" onClick={() => void removeBeat(b)}><Trash2 size={11} /></IconButton>
                     </span>}
                   </div>
                   {b.note && <div style={{ color: 'var(--fg-muted)', fontSize: 11 }}>{b.note}</div>}
@@ -180,7 +181,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
               {rels.map(({ rel, otherId, outgoing }) => (
                 <li key={rel.id} data-testid="named-relationship" className={s.row} style={{ justifyContent: 'space-between' }}>
                   <span style={{ color: 'var(--fg)' }}>{outgoing ? `${rel.kind} · ` : 'Named by '}{nameOf(otherId)}{outgoing ? '' : ` as ${rel.kind.toLowerCase()}`}</span>
-                  {canShape && <button type="button" className={s.iconBtn} onClick={() => void removeRel(rel)} aria-label={`Remove ${rel.kind} with ${nameOf(otherId)}`}><Trash2 size={11} /></button>}
+                  {canShape && <IconButton label={`Remove ${rel.kind} with ${nameOf(otherId)}`} size="sm" onClick={() => void removeRel(rel)}><Trash2 size={11} /></IconButton>}
                 </li>
               ))}
             </ul>

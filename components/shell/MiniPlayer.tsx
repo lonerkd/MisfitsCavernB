@@ -6,6 +6,7 @@ import { Disc, Maximize2, Pause, Play, SkipBack, SkipForward } from 'lucide-reac
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { soundHref } from '@/lib/audio/links';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
+import { IconButton } from '@/components/ui/IconButton';
 
 /**
  * The corner player's panel: what is playing, the transport, a thin progress line, the full-screen cavern and a way to the Sound
@@ -17,7 +18,6 @@ export function MiniPlayer({ onFull, onNavigate }: { onFull: () => void; onNavig
   const track = s.currentTrack;
   const art = track?.album?.images?.[0]?.url;
   const pct = s.durationMs ? Math.min(100, (s.progressMs / s.durationMs) * 100) : 0;
-  const ctl = { background: 'none', border: 'none', color: 'var(--fg)', cursor: 'pointer', minWidth: 44, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 14 } as const;
 
   return (
     <div style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -30,7 +30,7 @@ export function MiniPlayer({ onFull, onNavigate }: { onFull: () => void; onNavig
             {track ? (s.elsewhere ? `on ${s.elsewhere.name}` : track.artists?.map((a) => a.name).join(', ')) : 'Find something in Sound'}
           </div>
         </div>
-        <button type="button" aria-label="Full screen cavern" title="Full screen" onClick={onFull} style={ctl}><Maximize2 size={16} /></button>
+        <IconButton label="Full screen cavern" title="Full screen" size="lg" tone="ink" onClick={onFull}><Maximize2 size={16} /></IconButton>
       </div>
       {track && (
         <>
@@ -38,11 +38,11 @@ export function MiniPlayer({ onFull, onNavigate }: { onFull: () => void; onNavig
             <div style={{ width: `${pct}%`, height: '100%', background: 'var(--ok)', transition: 'width 1s linear' }} />
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <button type="button" aria-label="Previous track" onClick={s.prevTrack} style={ctl}><SkipBack size={16} /></button>
-            <button type="button" aria-label={s.isPlaying ? 'Pause' : 'Play'} onClick={s.togglePlay} style={{ ...ctl, background: 'var(--fg)', color: 'var(--bg)', borderRadius: 28, minWidth: 48, minHeight: 48 }}>
+            <IconButton label="Previous track" size="lg" tone="ink" onClick={s.prevTrack}><SkipBack size={16} /></IconButton>
+            <IconButton label={s.isPlaying ? 'Pause' : 'Play'} size="xl" tone="solid" round onClick={s.togglePlay}>
               {s.isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" style={{ marginLeft: 2 }} />}
-            </button>
-            <button type="button" aria-label="Next track" onClick={s.nextTrack} style={ctl}><SkipForward size={16} /></button>
+            </IconButton>
+            <IconButton label="Next track" size="lg" tone="ink" onClick={s.nextTrack}><SkipForward size={16} /></IconButton>
           </div>
         </>
       )}

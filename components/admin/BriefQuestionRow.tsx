@@ -20,10 +20,10 @@ import { Button } from '@/components/ui/Button';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
+import { IconButton } from '@/components/ui/IconButton';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
-const iconBtn: React.CSSProperties = { display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 };
 
 export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown> };
 
@@ -106,9 +106,9 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
           <div style={{ fontSize: 14 }}>{q.label} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {q.key} · {q.kind === 'number' ? `${q.min_value}–${q.max_value}${q.unit ? ` ${q.unit}` : ''}` : `${q.options.length} options`}</span></div>
           {q.hint && <div style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{q.hint}</div>}
         </div>
-        <button type="button" aria-label={`Move ${q.label} up`} disabled={first || moving} onClick={() => onMove(-1)} style={{ ...iconBtn, opacity: first ? 0.35 : 1 }}><ArrowUp size={14} aria-hidden /></button>
-        <button type="button" aria-label={`Move ${q.label} down`} disabled={last || moving} onClick={() => onMove(1)} style={{ ...iconBtn, opacity: last ? 0.35 : 1 }}><ArrowDown size={14} aria-hidden /></button>
-        <button type="button" aria-label={`Edit ${q.label}`} aria-expanded={open} onClick={() => { if (open) reset(); setOpen(!open); }} style={iconBtn}><Pencil size={14} aria-hidden /></button>
+        <IconButton label={`Move ${q.label} up`} disabled={first || moving} onClick={() => onMove(-1)} size="sm" tone="outline"><ArrowUp size={14} aria-hidden /></IconButton>
+        <IconButton label={`Move ${q.label} down`} disabled={last || moving} onClick={() => onMove(1)} size="sm" tone="outline"><ArrowDown size={14} aria-hidden /></IconButton>
+        <IconButton label={`Edit ${q.label}`} aria-expanded={open} onClick={() => { if (open) reset(); setOpen(!open); }} size="sm" tone="outline"><Pencil size={14} aria-hidden /></IconButton>
         <Button type="button" variant="danger" size="sm" aria-label={`Remove ${q.label}`} onClick={onRemove}><Trash2 size={14} aria-hidden /> Remove</Button>
       </div>
 
@@ -191,7 +191,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
                   <label style={labelStyle}>New option
                     <input value={a.label} onChange={(e) => setAdded((list) => list.map((x) => (x.tid === a.tid ? { ...x, label: e.target.value } : x)))} maxLength={80} style={{ ...field, minWidth: 200 }} />
                   </label>
-                  <button type="button" aria-label="Discard new option" onClick={() => setAdded((list) => list.filter((x) => x.tid !== a.tid))} style={iconBtn}><X size={14} aria-hidden /></button>
+                  <IconButton label="Discard new option" onClick={() => setAdded((list) => list.filter((x) => x.tid !== a.tid))} size="sm" tone="outline"><X size={14} aria-hidden /></IconButton>
                 </div>
               ))}
               <div><Button type="button" variant="ghost" onClick={() => { setAdded((list) => [...list, { tid: nextTid, label: '' }]); setNextTid(nextTid + 1); }}><Plus size={14} aria-hidden /> Add option</Button></div>

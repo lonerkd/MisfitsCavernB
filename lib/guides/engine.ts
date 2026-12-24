@@ -95,6 +95,18 @@ function withStructure(step: StepDef, structure: string | null | undefined): Ste
   return { ...step, title: `Outline the ${s.name}`, text: { ...step.text, how: s.beats } };
 }
 
+/** Why the Path's current step is the current one, from the same ordering that picked it (BACKLOG 3.57, support). */
+export function whyNow(view: Pick<GuideView, 'phases' | 'currentIndex' | 'next'>): string | null {
+  const { next, phases, currentIndex } = view;
+  if (!next) return null;
+  const phase = phases[next.phaseIndex];
+  const current = phases[currentIndex]?.label ?? phase.label;
+  if (next.phaseIndex < currentIndex) return `Left open from ${phase.label}, before ${current}.`;
+  if (next.phaseIndex > currentIndex) return `Nothing is open up to ${current}, so ${phase.label} starts here.`;
+  const left = phase.total - phase.done;
+  return left === 1 ? `The last step left in ${phase.label}.` : `First of ${left} steps left in ${phase.label}.`;
+}
+
 export function computeGuide(input: GuideInput): GuideView {
   const { workflow, profile, signals: s } = input;
   const depth = depthOf(profile);

@@ -2758,6 +2758,45 @@ export type Database = {
           },
         ];
       };
+      intake_items: {
+        Row: {
+          created_at: string;
+          flags: string[];
+          id: string;
+          key: string;
+          project_id: string;
+          raw: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          flags?: string[];
+          id?: string;
+          key: string;
+          project_id: string;
+          raw: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          flags?: string[];
+          id?: string;
+          key?: string;
+          project_id?: string;
+          raw?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "intake_items_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       item_versions: {
         Row: {
           board_id: string | null;
