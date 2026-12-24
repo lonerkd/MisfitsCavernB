@@ -96,7 +96,12 @@ test.describe('The island holds a voice call (local Supabase)', () => {
       });
       await test.step('open the deck', async () => {
         // Open the island: the deck comes out, and the call is still on it, with its controls (it must not look dropped).
-        await island(page).getByRole('button', { name: /^Open the island/ }).click();
+        // Pointing at the handle already brings the deck out and renames it "Keep the island open", so a click that
+        // waits for "Open the island" can wait out the whole test. Point first, then press it under either name.
+        const handle = island(page).getByRole('button', { name: /^(Open the island|Keep the island open)/ });
+        await handle.hover();
+        await handle.click();
+        await expect(island(page).getByRole('button', { name: /^Close the island/ })).toBeVisible();
         await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible();
         await expect(island(page).getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
         await expect(island(page).getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
