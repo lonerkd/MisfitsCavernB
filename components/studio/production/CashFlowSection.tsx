@@ -36,7 +36,7 @@ export function CashFlowSection({ lines, expenses, timesheets, projectCurrency =
     <section aria-label="Cash flow" className={s.stack} style={{ gap: 12 }}>
       <ToolHeader icon={<TrendingUp size={16} />} eyebrow="Money" title="Cash flow" purpose="Money out week by week, against the planned budget."
         next={flow.overBy > 0 ? { text: `Spend is ${money(flow.overBy)} over the plan${flow.crossingWeek ? `, from the week of ${short(flow.crossingWeek)}` : ''}.` } : null}
-        actions={<PrintButton label="the cash flow" build={() => cashFlowDoc({ project: project.title, accent: project.accent_color, logo: project.logo_url, flow, format: money, date: long, generated: long(new Date().toISOString().slice(0, 10)) })} />} />
+        actions={<PrintButton label="the cash flow" build={() => cashFlowDoc({ project: project.title, accent: project.accent_color, logo: project.logo_url, flow, byDay, format: money, date: long, generated: long(new Date().toISOString().slice(0, 10)) })} />} />
       {empty ? (
         <p className={s.hint}>Nothing spent or committed yet. Add spend below and it lands here on its date.</p>
       ) : (
