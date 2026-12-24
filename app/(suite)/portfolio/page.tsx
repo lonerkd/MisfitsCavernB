@@ -128,7 +128,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
           transition: 'border-color var(--dur-slow), background var(--dur-slow)',
         }}
       >
-        <Play size={16} fill={hover ? '#e8431a' : '#fff'} color={hover ? 'var(--accent)' : '#fff'} style={{ marginLeft: 2 }} />
+        <Play size={16} fill={hover ? 'var(--accent)' : 'var(--media-fg)'} color={hover ? 'var(--accent)' : 'var(--media-fg)'} style={{ marginLeft: 2 }} />
       </motion.div>
       )}
 
@@ -262,7 +262,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
 }
 
 const FEST_COLOR: Record<string, string> = {
-  planned: '#6b7280',
+  planned: 'var(--fg-dim)',
   submitted: 'var(--warn)',
   accepted: 'var(--ok)',
   rejected: 'var(--danger)',
@@ -370,7 +370,7 @@ export default function PortfolioPage() {
     {
       module: 'portfolio',
       title: header.name,
-      accent: '#f59e0b',
+      accent: 'var(--warn)',
       fields: [
         { label: 'Works', value: `${videosList.length}`, color: 'var(--warn)' },
       ],
@@ -430,7 +430,7 @@ export default function PortfolioPage() {
           return (
             <button key={key} onClick={() => setView(key)} style={{
               padding: '16px 20px', background: 'transparent', border: 'none', cursor: 'pointer',
-              borderBottom: active ? '2px solid #f59e0b' : '2px solid transparent', marginBottom: -2,
+              borderBottom: active ? '2px solid var(--warn)' : '2px solid transparent', marginBottom: -2,
               color: active ? 'var(--fg)' : 'var(--fg-dim)', fontFamily: 'var(--mono)',
               fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', transition: 'color var(--dur)',
             }}
@@ -459,7 +459,7 @@ export default function PortfolioPage() {
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, marginBottom: 48 }}>
               {festivals.map(f => {
-                const col = FEST_COLOR[f.status] || '#6b7280';
+                const col = FEST_COLOR[f.status] || 'var(--fg-dim)';
                 return (
                   <div key={f.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${col}`, borderRadius: 8, padding: 16 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>

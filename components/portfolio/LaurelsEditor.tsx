@@ -31,6 +31,7 @@ export function LaurelsEditor({ pieceId, title }: { pieceId: string; title: stri
 
   const add = async () => {
     if (!name.trim() || busy) return;
+    if (year.trim() && parseYear(year) === null) { toast('Use a year from 1888 to 2100, or leave it empty.', 'error'); return; }
     setBusy(true);
     try {
       const row = await addLaurel(pieceId, { name, kind, year: parseYear(year) });
