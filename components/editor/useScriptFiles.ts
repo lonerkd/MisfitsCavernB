@@ -23,15 +23,15 @@ export function useScriptImport({ setScripts, setCurrentScript, setContent, toas
     if (!file) return;
     e.target.value = '';
 
-    const title = file.name.replace(/\.(fountain|txt|fdx|pdf|highland)$/i, '');
+    const title = file.name.replace(/\.(fountain|txt|fdx|pdf|highland|celtx)$/i, '');
 
-    const finish = async (text: string) => {
+    const finish = async (text: string, also = '') => {
       const imported = await importScriptFromText(text, title);
       if (imported) {
         setScripts((prev) => [...prev, imported]);
         setCurrentScript(imported);
         setContent(text);
-        toast(importMessage(title, importDoubts(text)), 'success');
+        toast(importMessage(title, importDoubts(text)) + also, 'success');
       }
     };
 
@@ -59,6 +59,19 @@ export function useScriptImport({ setScripts, setCurrentScript, setContent, toas
         .catch((err: Error) => {
           console.error(err);
           toast(`Could not read that Highland file: ${err.message}.`, 'error');
+        });
+      return;
+    }
+
+    if (/\.celtx$/i.test(file.name)) {
+      // A Zip holding the script as HTML (lib/scriptos/celtx.ts).
+      Promise.all([file.arrayBuffer(), import('@/lib/scriptos/celtx')])
+        .then(([buf, { celtxScript }]) => celtxScript(new Uint8Array(buf)))
+        // One script is opened here: say so when the project held more, so none is thought to be imported.
+        .then(({ text, others }) => finish(text, others ? ` The file holds ${others + 1} scripts; only the longest was imported.` : ''))
+        .catch((err: Error) => {
+          console.error(err);
+          toast(`Could not read that Celtx file: ${err.message}.`, 'error');
         });
       return;
     }
