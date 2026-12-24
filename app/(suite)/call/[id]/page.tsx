@@ -7,6 +7,7 @@
 
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
 import React, { useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Check, MapPin, Printer } from 'lucide-react';
@@ -42,7 +43,7 @@ export default function CallSheetPage() {
   const [learn, setLearn] = useState(false);
   const [shown, setShown] = useState<Set<string>>(new Set());
   const [calls, setCalls] = useState<CallSheetCall[]>([]);
-  const [project, setProject] = useState<{ id: string; title: string; creator_id: string } | null>(null);
+  const [project, setProject] = useState<{ id: string; title: string; creator_id: string; logo_url?: string | null } | null>(null);
   const [scenes, setScenes] = useState<SceneLite[]>([]);
   const [people, setPeople] = useState<Map<string, Person>>(new Map());
   const [castAs, setCastAs] = useState<string[]>([]);
@@ -175,6 +176,8 @@ export default function CallSheetPage() {
   return (
     <div className={c.page}>
       <div className={c.frame}>
+        {/* The project's logo, as on its printed tools. An address the column accepts (https), shown as the owner linked it. */}
+        {project?.logo_url && <Image className={c.logo} src={project.logo_url} alt="" width={160} height={56} unoptimized />}
         <p className={c.eyebrow}>{project?.title} · call sheet{version ? ` · v${version}` : ''}</p>
         <h1 className={c.title}>Day {sheet.shoot_day}</h1>
         {snap.shoot_date && <p className={c.lead}>{longDate(snap.shoot_date)}</p>}
