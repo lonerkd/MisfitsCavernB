@@ -111,7 +111,7 @@ export function useProjectBrain(
   const suggestions = useMemo(() => {
     const assembly = mine?.assembly ?? null;
     if (!assembly || assembly.strip.started) return [];
-    const offer = stripboardSuggestion(proposeBoard(assembly.strip.scenes));
+    const offer = stripboardSuggestion(proposeBoard(assembly.strip.scenes, undefined, assembly.strip.placeOf));
     return offer ? rankSuggestions([offer], { dismissed: memory.dismissed }) : [];
   }, [mine, memory.dismissed]);
 

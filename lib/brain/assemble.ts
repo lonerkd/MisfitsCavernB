@@ -58,7 +58,8 @@ export interface BrainAssembly {
    * spread over more than one day, or a call sheet already sent. The
    * proposal is only ever offered while no board has started.
    */
-  strip: { scenes: StripScene[]; started: boolean };
+  /** `placeOf` is the board's own reading of each scene's place; absent when the locations could not be read. */
+  strip: { scenes: StripScene[]; started: boolean; placeOf?: (scene: StripScene) => string };
   /** The project's own row, when it loaded (the budget's approval reads it): a surface that needs its settings takes them from here instead of reading the row again. */
   project?: { settings: unknown } | null;
 }
@@ -373,6 +374,7 @@ async function assemble(
       est_duration: s.est_duration, shoot_day: s.shoot_day, status: s.status,
     })),
     started: new Set(scenes.map((s) => s.shoot_day ?? 1)).size > 1 || sheets.some((sh) => sh.issued_at != null),
+    placeOf: locations ? placeResolver(locations) : undefined,
   };
 
   return { scenes, input, strip, project: projectRow };

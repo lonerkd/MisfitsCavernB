@@ -33,11 +33,17 @@ export interface ProposedDay {
 /** A standard indie day: seven pages. */
 export const DEFAULT_DAY_CAPACITY_EIGHTHS = 56;
 
-// Grouped by place, not room: a house's kitchen and bedroom shoot on the same days.
-const locationKey = (s: StripScene) => placeName(s.location);
-const locationLabel = (s: StripScene) => placeLabel(s.location);
-
-export function proposeBoard(scenes: StripScene[], capacityEighths: number = DEFAULT_DAY_CAPACITY_EIGHTHS): ProposedDay[] {
+/**
+ * Grouped by place, not room: a house's kitchen and bedroom shoot on the same days. `placeFor` is the board's own reading
+ * (`placeResolver`), so a renamed place and a room kept as its own record count here as they do there.
+ */
+export function proposeBoard(
+  scenes: StripScene[],
+  capacityEighths: number = DEFAULT_DAY_CAPACITY_EIGHTHS,
+  placeFor?: (s: StripScene) => string,
+): ProposedDay[] {
+  const locationKey = (s: StripScene) => placeFor?.(s) || placeName(s.location);
+  const locationLabel = (s: StripScene) => placeFor?.(s) || placeLabel(s.location);
   const ordered = [...scenes].sort((a, b) => a.scene_number - b.scene_number);
   // Location groups in first-appearance order; day work before night work inside each.
   const groups = new Map<string, StripScene[]>();
@@ -55,6 +61,7 @@ export function proposeBoard(scenes: StripScene[], capacityEighths: number = DEF
   const days: ProposedDay[] = [];
   let current: ProposedDay | null = null;
   let currentEndsNight = false;
+  let dayPlaces = new Set<string>();
   for (const s of stream) {
     const night = stripKind(s).endsWith('night');
     const e = eighthsOf(s.est_duration);
@@ -64,12 +71,14 @@ export function proposeBoard(scenes: StripScene[], capacityEighths: number = DEF
       current = { day: days.length + 1, sceneIds: [], locations: [], eighths: 0, night, over: false };
       days.push(current);
       currentEndsNight = false;
+      dayPlaces = new Set();
     }
     current.sceneIds.push(s.id);
     current.eighths += e;
     if (night) { current.night = true; currentEndsNight = true; }
-    const label = locationLabel(s);
-    if (!current.locations.some((l) => placeName(l) === placeName(label))) current.locations.push(label);
+    // By key, not by label: a kept room's own name would read as the room of another place.
+    const key = locationKey(s);
+    if (!dayPlaces.has(key)) { dayPlaces.add(key); current.locations.push(locationLabel(s)); }
     if (current.eighths > capacityEighths) current.over = true;
   }
   return days;
