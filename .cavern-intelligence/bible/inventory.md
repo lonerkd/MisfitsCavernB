@@ -2,7 +2,7 @@
 
 > Built by `npm run bible` from the code — don't edit by hand. What each part is *for* is in the chapters (see [README](README.md)).
 
-**59 pages · 24 API routes · 135 tables · 101 database functions · 220 e2e specs**
+**59 pages · 24 API routes · 135 tables · 101 database functions · 221 e2e specs**
 
 ## Routes
 
@@ -15,7 +15,7 @@
 | `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (63) | 87 files · components: brand, ui · lib: ad, auth, brief, formats, guides, moderation, notifications, offline, os, portfolio, projects, push, pwa, review, scriptos, studio, supabase, types, ui, util, validation, writing | review-audiences |
 | `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (179) | 79 files · components: brand, ui · lib: auth, brief, formats, guides, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | **none** |
 | `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (219) | 96 files · components: brand, landing, ui · lib: auth, brief, credits, film, formats, guides, island, moderation, notifications, offline, os, portfolio, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, csp-report-only, keyboard-audit, portfolio-page |
-| `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 9 files · components: — · lib: offline, portfolio, supabase | **none** |
+| `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 9 files · components: — · lib: offline, portfolio, supabase | sign-link |
 | `/terms` | open (page checks) | `app/(public)/terms/page.tsx` (116) | 3 files · components: legal · lib: legal | legal |
 | `/u/[handle]` | open (page checks) | `app/(public)/u/[handle]/page.tsx` (135) | 89 files · components: brand, portfolio, ui · lib: auth, brief, credits, formats, guides, moderation, notifications, offline, os, portfolio, print, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | portfolio-page, report-links, task-mention-person |
 | `/admin/analytics` | admin | `app/(suite)/admin/analytics/page.tsx` (140) | 11 files · components: ui · lib: hooks, offline, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep |
@@ -27,7 +27,7 @@
 | `/admin/departments` | admin | `app/(suite)/admin/departments/page.tsx` (85) | 19 files · components: ui · lib: admin, crafts, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-catalogue-screens, admin-sweep |
 | `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (125) | 15 files · components: ui · lib: errors, hooks, offline, supabase, ui, util | admin-actions, admin-sweep, errors |
 | `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (240) | 45 files · components: admin, formats, ui · lib: brief, formats, guides, hooks, offline, os, projects, supabase, types, ui, util, writing | accessibility, admin-actions, admin-formats, admin-sweep |
-| `/admin/health` | admin | `app/(suite)/admin/health/page.tsx` (52) | 10 files · components: ui · lib: admin, hooks, offline, supabase | admin-health, admin-sweep |
+| `/admin/health` | admin | `app/(suite)/admin/health/page.tsx` (53) | 10 files · components: ui · lib: admin, hooks, offline, supabase | admin-health, admin-sweep |
 | `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (182) | 21 files · components: hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-sweep |
 | `/admin` | admin | `app/(suite)/admin/page.tsx` (100) | 24 files · components: island, ui · lib: hooks, hub, island, moderation, offline, os, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |
 | `/admin/path` | admin | `app/(suite)/admin/path/page.tsx` (202) | 91 files · components: admin, brand, ui · lib: auth, brief, formats, guides, hooks, offline, os, projects, push, pwa, roles, scriptos, studio, supabase, types, ui, util, validation, writing | admin-path, admin-sweep |
@@ -954,6 +954,7 @@
 | `shortcut-search.spec.ts` | `/community` |
 | `shot-designer.spec.ts` | `/studio` |
 | `sign-in-methods.spec.ts` | `/settings` |
+| `sign-link.spec.ts` | `/sign/*`, `/sign/no-such-token` |
 | `sound-phone.spec.ts` | `/editor`, `/soundtrack`, `/studio` |
 | `split-phone.spec.ts` | `/editor`, `/projects/*`, `/split`, `/studio` |
 | `split.spec.ts` | `/auth`, `/editor`, `/lounge`, `/p/not-a-token`, `/projects/*`, `/split`, `/studio` |
