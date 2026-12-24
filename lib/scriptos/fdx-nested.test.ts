@@ -29,4 +29,10 @@ describe('an .fdx with paragraphs nested inside a paragraph', () => {
     expect(out.indexOf('[[Check')).toBeGreaterThan(out.indexOf('Not tonight.'));
     expect(out.indexOf('[[Check')).toBeLessThan(out.indexOf('She leaves.'));
   });
+
+  it('does not import the page header or footer as script lines', () => {
+    const chrome = '<HeaderAndFooter HeaderVisible="Yes"><Header><Paragraph Alignment="Right"><DynamicLabel Type="Page #"/><Text>.</Text></Paragraph></Header><Footer><Paragraph><Text>Draft 3</Text></Paragraph></Footer></HeaderAndFooter>';
+    const out = parseFdx(`<FinalDraft><Content>${p('Action', 'Rain.')}</Content>${chrome}</FinalDraft>`);
+    expect(out.trim()).toBe('Rain.');
+  });
 });
