@@ -12,7 +12,12 @@ export interface IntakeResult {
   added: IntakeKey[];
   /** Already kept, or earlier in this batch. */
   repeats: IntakeKey[];
+  /** Longer than the table allows; not stored, and they do not stop the rest. */
+  tooLong: IntakeKey[];
 }
+
+/** The table's `char_length(raw)` ceiling; it counts code points, not UTF-16 units. */
+export const INTAKE_MAX_CHARS = 20000;
 
 /** The keys I already keep on this project. */
 export async function listMyIntakeKeys(projectId: string, userId: string): Promise<string[]> {
@@ -39,18 +44,20 @@ const row = (projectId: string, userId: string, e: IntakeKey) => ({
  */
 export async function addIntake(projectId: string, userId: string, raws: readonly string[]): Promise<IntakeResult> {
   const batch = await dedupeIntake(raws, await listMyIntakeKeys(projectId, userId));
-  const result: IntakeResult = { added: [], repeats: [...batch.repeats] };
-  if (!batch.items.length) return result;
+  const tooLong = batch.items.filter((e) => [...e.raw].length > INTAKE_MAX_CHARS);
+  const items = batch.items.filter((e) => !tooLong.includes(e));
+  const result: IntakeResult = { added: [], repeats: [...batch.repeats], tooLong };
+  if (!items.length) return result;
 
-  const all = await supabase.from('intake_items').insert(batch.items.map((e) => row(projectId, userId, e)));
+  const all = await supabase.from('intake_items').insert(items.map((e) => row(projectId, userId, e)));
   if (!all.error) {
-    result.added = batch.items;
+    result.added = items;
     return result;
   }
   if (all.error.code !== '23505') throw all.error;
 
   // A race: the whole batch was refused. Keep what is new, one by one.
-  for (const e of batch.items) {
+  for (const e of items) {
     const one = await supabase.from('intake_items').insert(row(projectId, userId, e));
     if (!one.error) result.added.push(e);
     else if (one.error.code === '23505') result.repeats.push(e);

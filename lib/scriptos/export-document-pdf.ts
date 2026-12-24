@@ -1,3 +1,4 @@
+import { fileBase } from './export';
 import { parseScript } from './parser';
 import { readingFormat } from './reading-format';
 import type { StoredScript } from './storage';
@@ -39,5 +40,5 @@ export async function exportDocumentPdf(script: StoredScript, titlePage?: { titl
     else write(t, M, W, 11, false, 0.1);
   }
   foot();
-  doc.save(`${script.title.replace(/[^a-z0-9]/gi, '_')}.pdf`);
+  doc.save(`${fileBase(script.title)}.pdf`);
 }

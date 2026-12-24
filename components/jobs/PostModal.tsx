@@ -170,8 +170,8 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
                       onClick={() => setForm(f => ({ ...f, rateType: o.value }))}
                       style={{
                         padding: '8px 12px', borderRadius: 4, border: 'none', cursor: 'pointer',
-                        background: active ? 'var(--jobs-color)' : 'transparent',
-                        color: active ? '#fff' : 'var(--fg-dim)',
+                        background: active ? 'var(--violet)' : 'transparent',
+                        color: active ? 'var(--on-violet)' : 'var(--fg-dim)',
                         fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
                         textTransform: 'var(--caps)', fontWeight: active ? 600 : 400,
                         transition: 'background 0.2s, color 0.2s',

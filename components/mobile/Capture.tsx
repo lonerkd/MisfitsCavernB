@@ -22,6 +22,7 @@ import m from './mobile.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 import { shouldDismiss } from './sheetDrag';
+import { IconButton } from '@/components/ui/IconButton';
 
 type Mode = 'pick' | 'voice' | 'note' | 'link';
 
@@ -238,7 +239,7 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
           <div className={m.grip} aria-hidden />
           <div className={m.sheetHead}>
             <h2 id="mc-capture-title" className={m.sheetTitle}>Capture</h2>
-            <button type="button" className={m.close} onClick={requestClose} aria-label="Close"><X size={18} aria-hidden /></button>
+            <IconButton label="Close" size="lg" tone="filled" onClick={requestClose}><X size={18} aria-hidden /></IconButton>
           </div>
         </div>
 
@@ -313,8 +314,8 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
                 <div key={c.id} className={m.row}>
                   <span className={m.captureWaitName}>{describe(c)}</span>
                   <span className={m.rowMeta}>{c.error ? 'Not sent' : 'Waiting'}</span>
-                  {c.error && <button type="button" className={m.continueX} aria-label={`Try again: ${describe(c)}`} onClick={() => { if (userId) void flush(userId, true); }}><RotateCw size={14} /></button>}
-                  <button type="button" className={m.continueX} aria-label={`Discard: ${describe(c)}`} onClick={() => void discard(c.id)}><Trash2 size={14} /></button>
+                  {c.error && <IconButton label={`Try again: ${describe(c)}`} onClick={() => { if (userId) void flush(userId, true); }}><RotateCw size={14} aria-hidden /></IconButton>}
+                  <IconButton label={`Discard: ${describe(c)}`} onClick={() => void discard(c.id)}><Trash2 size={14} aria-hidden /></IconButton>
                 </div>
               ))}
             </div>

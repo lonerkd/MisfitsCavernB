@@ -11,6 +11,7 @@ import { installHint, type InstallHint as Hint } from '@/lib/pwa/install';
 import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { useHydrated } from '@/lib/hooks/useSearchParam';
 import m from './mobile.module.css';
+import { IconButton } from '@/components/ui/IconButton';
 
 const DISMISSED = 'mc_install_hint_dismissed';
 
@@ -65,7 +66,7 @@ export function InstallHint({ className = '' }: { className?: string }) {
           <span className={m.continueLabel}>Install The Cavern</span>
         </button>
       )}
-      <button type="button" className={m.continueX} onClick={() => writeDeviceValue(DISMISSED, '1')} aria-label="Not now"><X size={15} /></button>
+      <IconButton label="Not now" onClick={() => writeDeviceValue(DISMISSED, '1')}><X size={15} aria-hidden /></IconButton>
     </aside>
   );
 }

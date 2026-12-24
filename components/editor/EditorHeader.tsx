@@ -323,7 +323,7 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
                   </Button>
                 ))}
                 <Button variant="ghost" size="sm" role="menuitem" style={row} onClick={() => { setMenu(null); onImportScript?.(); }}>
-                  Import… <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>.fountain .txt .fdx .pdf .highland</span>
+                  Import… <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>.fountain .txt .fdx .pdf .highland .celtx</span>
                 </Button>
                 <Button variant="ghost" size="sm" role="menuitem" style={row} onClick={() => { setMenu(null); setRenaming(scriptName); }}>
                   <Pencil size={14} aria-hidden /> Rename script…

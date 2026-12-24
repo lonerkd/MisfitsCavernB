@@ -16,6 +16,7 @@ import { money, type BudgetItem } from '@/lib/studio';
 import { fxRateOf, plannedInProject } from '@/lib/studio/money';
 import { lineCost, perDiemAmount } from '@/lib/studio/fringes';
 import { addFringe, addPerDiem, deleteFringe, listFringeLinks, listFringes, setLineFringe, type BudgetFringe } from '@/lib/supabase/budget-fringes';
+import { useLoad } from '@/lib/hooks/useLoad';
 import { templateTotal, type BudgetTemplate } from '@/lib/studio/budget-templates';
 import { applyBudgetTemplate, listBudgetTemplates, setBudgetAboveTheLine } from '@/lib/supabase/budget-templates';
 import s from '../studio.module.css';
@@ -53,12 +54,12 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   const posted = postedRead?.project === projectId ? postedRead.ids : null;
   const [posting, setPosting] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [templates, setTemplates] = useState<BudgetTemplate[] | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
   const empty = lines.length === 0;
   // Fringes (a project's own named rates) and which are applied to which line; per diems (days x rate x people).
   const [fringes, setFringes] = useState<BudgetFringe[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());   // "lineId:fringeId"
+  const [fringesFailed, setFringesFailed] = useState(false);
   const [fName, setFName] = useState('');
   const [fPercent, setFPercent] = useState('');
   const [fCap, setFCap] = useState('');
@@ -71,19 +72,15 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const loadFringes = () => Promise.all([listFringes(projectId), listFringeLinks(projectId)]).then(
-    ([f, links]) => { if (mounted.current) { setFringes(f); setApplied(new Set(links.map((l) => `${l.budget_item_id}:${l.fringe_id}`))); } },
-    () => { if (mounted.current) { setFringes([]); setApplied(new Set()); } },
+    ([f, links]) => { if (mounted.current) { setFringes(f); setApplied(new Set(links.map((l) => `${l.budget_item_id}:${l.fringe_id}`))); setFringesFailed(false); } },
+    () => { if (mounted.current) setFringesFailed(true); },
   );
   useEffect(() => { void loadFringes(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, lines]);
 
   // The starting points are only fetched when the budget is empty (that is the only time they are offered).
-  useEffect(() => {
-    if (!empty) return;
-    let live = true;
-    listBudgetTemplates().then((t) => { if (live) setTemplates(t); }, () => { if (live) setTemplates([]); });
-    return () => { live = false; };
-  }, [empty]);
+  const templateRead = useLoad(empty ? 'budget-templates' : null, listBudgetTemplates);
+  const templates = templateRead.data;
 
   useEffect(() => {
     let live = true;
@@ -224,6 +221,8 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
           </div>
         </div>
       )}
+      {empty && !!templateRead.error && <ErrorBar message="Could not read the starting templates." onRetry={templateRead.reload} />}
+      {fringesFailed && <ErrorBar message="Could not read the fringes, so the ones on these lines may not be shown." onRetry={() => void loadFringes()} />}
       {postedFailed && lines.length > 0 && <ErrorBar message="Could not read which lines are already on the Jobs board, so none can be posted." onRetry={() => setPostedAttempt((n) => n + 1)} />}
       {lines.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
