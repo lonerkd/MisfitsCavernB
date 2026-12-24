@@ -15,7 +15,7 @@
 | `/review/[token]` | open (page checks) | `app/(public)/review/[token]/page.tsx` (63) | 86 files · components: brand, ui · lib: ad, auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, review, scriptos, studio, supabase, types, ui, util, validation, writing | review-audiences |
 | `/s/[token]` | open (page checks) | `app/(public)/s/[token]/page.tsx` (179) | 78 files · components: brand, ui · lib: auth, brief, formats, guides, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | **none** |
 | `/shared/[token]` | open (page checks) | `app/(public)/shared/[token]/page.tsx` (219) | 95 files · components: brand, landing, ui · lib: auth, brief, credits, film, formats, guides, island, moderation, notifications, offline, os, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | accessibility, credit-request, credits, csp-report-only, keyboard-audit, portfolio-page |
-| `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 8 files · components: — · lib: offline, supabase | **none** |
+| `/sign/[token]` | public | `app/(public)/sign/[token]/page.tsx` (37) | 8 files · components: — · lib: offline, supabase | sign-link |
 | `/terms` | open (page checks) | `app/(public)/terms/page.tsx` (116) | 3 files · components: legal · lib: legal | legal |
 | `/u/[handle]` | open (page checks) | `app/(public)/u/[handle]/page.tsx` (136) | 89 files · components: brand, portfolio, ui · lib: auth, brief, credits, formats, guides, moderation, notifications, offline, os, portfolio, print, projects, push, pwa, scriptos, studio, supabase, types, ui, util, validation, writing | portfolio-page, report-links, task-mention-person |
 | `/admin/analytics` | admin | `app/(suite)/admin/analytics/page.tsx` (140) | 11 files · components: ui · lib: hooks, offline, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep |
@@ -954,6 +954,7 @@
 | `shortcut-search.spec.ts` | `/community` |
 | `shot-designer.spec.ts` | `/studio` |
 | `sign-in-methods.spec.ts` | `/settings` |
+| `sign-link.spec.ts` | `/sign/*`, `/sign/no-such-token` |
 | `sound-phone.spec.ts` | `/editor`, `/soundtrack`, `/studio` |
 | `split-phone.spec.ts` | `/editor`, `/projects/*`, `/split`, `/studio` |
 | `split.spec.ts` | `/auth`, `/editor`, `/lounge`, `/p/not-a-token`, `/projects/*`, `/split`, `/studio` |
