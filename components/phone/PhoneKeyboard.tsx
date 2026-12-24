@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
+import { useEffect } from 'react';
+import { keyboardSeen, usePhoneLayout } from '@/lib/os/usePhone';
+import { useBarAside } from '@/lib/os/useBarAside';
 
 /** Is this a thing you type into? */
 export const isTypable = (el: Element | null): boolean => {
@@ -55,16 +56,8 @@ export function PhoneKeyboard() {
   // the keyboard has risen, and waiting for it dragged the bottom bar up with the rise before it dropped
   // behind the keyboard — the drag-then-fall the owner filmed (Nov 26, 2026). The measurement still confirms
   // and releases through the same machine.
-  const [aside, setAside] = useState<BarAside>('off');
   const seen = keyboardSeen(phone);
-  useEffect(() => {
-    if (!phone.phone) return;
-    const read = () => setAside((prev) => barAside(prev, seen, isTypable(document.activeElement)));
-    read();
-    document.addEventListener('focusin', read);
-    document.addEventListener('focusout', read);
-    return () => { document.removeEventListener('focusin', read); document.removeEventListener('focusout', read); };
-  }, [phone.phone, seen]);
+  const aside = useBarAside(seen, isTypable, phone.phone);
 
   useEffect(() => {
     const root = document.documentElement;

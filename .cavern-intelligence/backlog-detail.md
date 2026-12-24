@@ -84,9 +84,8 @@ that removes no row is an error; the literal colours in `portfolio/page.tsx` are
 
 **Built 2026-12-24:** a failed read shows no piece count on `/portfolio`, and `/portfolios` says when its craft filter could not load.
 
-Seen 2026-12-23, not portfolio-only (S): on a 390 px screen, the first tap on "Add project" at the bottom of
-`/portfolio/manage`, while the title field has focus, sends nothing; the second works. Likely the island returning over
-the button mid-tap (unconfirmed). Check on a real iPhone; done when one tap submits.
+**Built 2026-12-24:** the first tap near the foot of a phone screen while a field had focus did nothing: the bottom bar
+returned mid-press and took the release. It now waits for the finger to lift. Not tried on a real iPhone.
 
 Left, needs a migration or a product call: Vimeo and G Drive media (the CHECK allows youtube, gdrive, image); the
 directory card cover ignores pins; unbuilt from the plan: hire/message on `/u`, pinned showreel, Library items as piece
