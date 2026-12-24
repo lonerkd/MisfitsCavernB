@@ -24,6 +24,7 @@ test.describe('Undo close-out (local Supabase)', () => {
   });
 
   test('discarding an unsent capture asks first', async ({ browser, stack }) => {
+    test.setTimeout(150_000);
     const sam = await stack.createUser({ label: 'undocapture' });
     const project = await stack.createProject(sam, { title: `Pocket ${stack.tag}` });
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -46,6 +47,21 @@ test.describe('Undo close-out (local Supabase)', () => {
     await page.getByRole('button', { name: 'Cancel' }).tap();
     await expect(ask).toHaveCount(0);
     await expect(discard).toBeVisible();
+    // The connection returns while the question is open: it is sent, and saying Discard says so instead of doing nothing quietly.
+    await discard.tap();
+    await expect(ask).toBeVisible();
+    await page.unroute('**/rest/v1/media*');
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await expect.poll(async () => (await stack.admin.from('media').select('id').eq('project_id', project.id)).data?.length, { timeout: 20_000 }).toBe(1);
+    await page.getByRole('button', { name: 'Discard', exact: true }).tap();
+    await expect(page.getByText('It had already been sent, so it is in the library.')).toBeVisible();
+    await expect(discard).toHaveCount(0);
+
+    // One that really is unsent goes.
+    await page.route('**/rest/v1/media*', (r) => r.abort('internetdisconnected'));
+    await sheet.getByRole('button', { name: 'Note', exact: true }).tap();
+    await sheet.getByRole('textbox', { name: 'Note', exact: true }).fill('Second thought');
+    await sheet.getByRole('button', { name: 'Save note' }).tap();
     await discard.tap();
     await page.getByRole('button', { name: 'Discard', exact: true }).tap();
     await expect(discard).toHaveCount(0);

@@ -231,3 +231,27 @@ describe('shares of the script that differ (percentages)', () => {
     expect(compareShares(compareScripts('', ''))).toEqual({ scenes: null, pages: 0, dialogue: null, action: null, heading: null });
   });
 });
+
+describe('a line moved inside its scene', () => {
+  const scene = (body: string[]) => `INT. KITCHEN - DAY\n\n${body.join('\n\n')}\n`;
+  const move = 'Rain hammers the window above the sink.';
+  const a = scene([move, 'Mara fills the kettle.', 'The radio mumbles.', 'She waits.']);
+  const b = scene(['Mara fills the kettle.', 'The radio mumbles.', 'She waits.', move]);
+
+  it('is a move: no words added or cut, the scene still reads as changed', () => {
+    const c = compareScripts(a, b);
+    const s = c.scenes[0];
+    expect(s.status).toBe('changed');
+    expect(s.counts).toEqual({ added: 0, removed: 0, changed: 0, moved: 1 });
+    expect(s.rows.filter((r) => r.shifted).map((r) => r.kind)).toEqual(['removed', 'added']);
+    expect(c.stats.movedLines).toBe(1);
+    expect(c.stats.words).toEqual({ added: 0, removed: 0 });
+    expect(c.stats.lines.action).toBe(0);
+    expect(changeRefs(c, 'all').map((r) => r.label)).toContain('INT. KITCHEN - DAY: action moved');
+  });
+  it('does not call a short line a move', () => {
+    const c = compareScripts(scene(['Yes.', 'Mara fills the kettle.', 'The radio mumbles.']), scene(['Mara fills the kettle.', 'The radio mumbles.', 'Yes.']));
+    expect(c.stats.movedLines).toBe(0);
+    expect(c.scenes[0].counts.added + c.scenes[0].counts.removed).toBe(2);
+  });
+});

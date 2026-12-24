@@ -33,6 +33,8 @@ export interface CompareRow {
   rightParts?: WordPart[];
   /** The line differs only by a character rename (shown, but not a change). */
   renamed?: boolean;
+  /** A removed or added line that is the same text put somewhere else in its scene: a move, not a cut and new writing. */
+  shifted?: boolean;
   /** Zero-based line in each text (the position it would sit at, for a line the other side lacks). */
   leftLine: number;
   rightLine: number;
@@ -55,7 +57,7 @@ export interface SceneDiff {
   /** The part before the first heading (title page, FADE IN:). */
   preamble: boolean;
   rows: CompareRow[];
-  counts: { added: number; removed: number; changed: number };
+  counts: { added: number; removed: number; changed: number; moved: number };
 }
 
 export interface Rename { from: string; to: string; cues: number; scenes: number }
@@ -67,6 +69,8 @@ export interface CompareStats {
   words: { added: number; removed: number };
   pages: { before: number; after: number; changed: number };
   renames: number;
+  /** Lines moved within their scene. */
+  movedLines: number;
 }
 
 export interface Comparison {
@@ -303,6 +307,31 @@ function diffScene(a: Seg | null, b: Seg | null): CompareRow[] {
   return rows;
 }
 
+// ── moves inside a scene ───────────────────────────────────────────────────
+
+/** Runs shorter than this many words are not called a move: a lone "Yes." or a cue cut here and typed there is coincidence. */
+const MOVE_WORDS = 4;
+
+/** Mark a block that was cut in one place of a scene and put back, word for word, in another. Longest blocks first. */
+function markMoves(rows: CompareRow[]): void {
+  const found: { i: number; j: number; n: number; size: number }[] = [];
+  const same = (x: CompareRow | undefined, y: CompareRow | undefined) =>
+    x?.kind === 'removed' && y?.kind === 'added' && x.type === y.type && x.left.trim() === y.right.trim();
+  rows.forEach((_, i) => rows.forEach((__, j) => {
+    if (!same(rows[i], rows[j]) || same(rows[i - 1], rows[j - 1])) return;
+    let n = 1;
+    let size = words(rows[i].left).length;
+    while (same(rows[i + n], rows[j + n])) { size += words(rows[i + n].left).length; n++; }
+    if (size >= MOVE_WORDS) found.push({ i, j, n, size });
+  }));
+  found.sort((x, y) => y.size - x.size || x.i - y.i || x.j - y.j);
+  for (const { i, j, n } of found) {
+    const block = Array.from({ length: n }, (_, k) => [rows[i + k], rows[j + k]]);
+    if (block.some(([x, y]) => x.shifted || y.shifted)) continue;
+    for (const [x, y] of block) { x.shifted = true; y.shifted = true; }
+  }
+}
+
 // ── renames ────────────────────────────────────────────────────────────────
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -348,8 +377,12 @@ function applyRenames(text: string, renames: Rename[]): string {
 // ── the comparison ─────────────────────────────────────────────────────────
 
 const countIn = (rows: CompareRow[]) => {
-  const c = { added: 0, removed: 0, changed: 0 };
-  for (const r of rows) if (!r.renamed) { if (r.kind === 'added') c.added++; else if (r.kind === 'removed') c.removed++; else if (r.kind === 'changed') c.changed++; }
+  const c = { added: 0, removed: 0, changed: 0, moved: 0 };
+  for (const r of rows) if (!r.renamed) {
+    // A move has a row where it left and one where it landed; it is counted once, where it landed.
+    if (r.shifted) { if (r.kind === 'added') c.moved++; }
+    else if (r.kind === 'added') c.added++; else if (r.kind === 'removed') c.removed++; else if (r.kind === 'changed') c.changed++;
+  }
   return c;
 };
 
@@ -369,7 +402,7 @@ export function compareScripts(before: string, after: string): Comparison {
   const scenes: SceneDiff[] = [];
   const mkScene = (id: string, a: Seg | null, b: Seg | null, ai: number | null, bi: number | null, preamble = false): SceneDiff => ({
     id, heading: (b ?? a)!.heading, headingBefore: a?.heading ?? '', status: 'same', moved: false,
-    from: ai === null ? null : ai + 1, to: bi === null ? null : bi + 1, pageBefore: null, pageAfter: null, preamble, rows: diffScene(a, b), counts: { added: 0, removed: 0, changed: 0 },
+    from: ai === null ? null : ai + 1, to: bi === null ? null : bi + 1, pageBefore: null, pageAfter: null, preamble, rows: diffScene(a, b), counts: { added: 0, removed: 0, changed: 0, moved: 0 },
   });
 
   if (A.preamble.lines.length || B.preamble.lines.length) scenes.push(mkScene('preamble', A.preamble, B.preamble, null, null, true));
@@ -391,6 +424,8 @@ export function compareScripts(before: string, after: string): Comparison {
   order.sort((x, y) => x.pos - y.pos);
   for (const o of order) scenes.push(o.scene);
 
+  for (const s of scenes) if (s.from !== null && s.to !== null) markMoves(s.rows);
+
   const renames = findRenames(scenes, cueCounts(A.scenes), cueCounts(B.scenes));
   if (renames.length) for (const s of scenes) for (const row of s.rows) {
     if (row.kind === 'changed' && applyRenames(row.left, renames).trim() === row.right.trim()) { row.kind = 'same'; row.renamed = true; row.leftParts = undefined; row.rightParts = undefined; }
@@ -402,6 +437,7 @@ export function compareScripts(before: string, after: string): Comparison {
     words: { added: 0, removed: 0 },
     pages: { before: 0, after: 0, changed: 0 },
     renames: renames.length,
+    movedLines: 0,
   };
   const runsB = printedLineRuns(B.lines.map((text, i) => ({ type: B.types[i], text })));
   const runsA = printedLineRuns(A.lines.map((text, i) => ({ type: A.types[i], text })));
@@ -414,7 +450,7 @@ export function compareScripts(before: string, after: string): Comparison {
     if (s.from !== null) s.pageBefore = pageOf(runsA, A.scenes[s.from - 1].lines[0].at);
     if (s.to !== null) s.pageAfter = pageOf(runsB, B.scenes[s.to - 1].lines[0].at);
     s.counts = countIn(s.rows);
-    const edited = s.counts.added + s.counts.removed + s.counts.changed > 0;
+    const edited = s.counts.added + s.counts.removed + s.counts.changed + s.counts.moved > 0;
     if (s.from === null && !s.preamble) s.status = 'added';
     else if (s.to === null && !s.preamble) s.status = 'removed';
     else if (edited) s.status = 'changed';
@@ -423,8 +459,11 @@ export function compareScripts(before: string, after: string): Comparison {
     if (!s.preamble) stats.scenes[s.status]++;
     if (s.moved && s.status === 'changed') stats.scenes.moved++;
     if (s.moved) touched.add(pageOf(runsB, B.scenes[s.to! - 1] ? B.scenes[s.to! - 1].lines[0]?.at ?? 0 : 0));
+    stats.movedLines += s.counts.moved;
     for (const row of s.rows) {
       if (row.renamed || row.kind === 'same') continue;
+      // A moved line is neither new nor cut words, but both places can sit on a changed page.
+      if (row.shifted) { touched.add(pageOf(runsB, row.rightLine)); continue; }
       stats.lines[row.category]++;
       if (row.kind === 'changed') {
         const p = wordParts(row.left, row.right);
@@ -525,7 +564,7 @@ export function changeRefs(c: Comparison, filter: ChangeFilter): ChangeRef[] {
     s.rows.forEach((row, i) => {
       const kind = effectiveKind(row, filter);
       if (kind === 'same') { inRun = false; return; }
-      if (!inRun) refs.push({ id: `cmp-${s.id}-${i}`, sceneId: s.id, row: i, label: `${name}: ${CATEGORY_WORD[row.category]} ${KIND_WORD[kind]}` });
+      if (!inRun) refs.push({ id: `cmp-${s.id}-${i}`, sceneId: s.id, row: i, label: `${name}: ${CATEGORY_WORD[row.category]} ${row.shifted ? 'moved' : KIND_WORD[kind]}` });
       inRun = true;
     });
   }

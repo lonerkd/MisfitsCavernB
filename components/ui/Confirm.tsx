@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useId, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle } from 'lucide-react';
 
@@ -25,6 +25,9 @@ const ConfirmContext = createContext<ConfirmContextValue>({ confirm: async () =>
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<PendingConfirm | null>(null);
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const messageId = `${uid}-message`;
 
   const confirm = useCallback((opts: ConfirmOptions | string) => {
     const normalized: ConfirmOptions = typeof opts === 'string' ? { message: opts } : opts;
@@ -50,6 +53,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           >
             <motion.div
               initial={{ scale: 0.95, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }}
+              role="alertdialog" aria-modal="true"
+              aria-labelledby={pending.title ? titleId : undefined} aria-label={pending.title ? undefined : 'Confirm'} aria-describedby={messageId}
               onMouseDown={e => e.stopPropagation()}
               style={{ width: 400, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 14, padding: 26 }}
             >
@@ -58,8 +63,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                   <AlertTriangle size={16} />
                 </div>
                 <div>
-                  {pending.title && <div style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em', marginBottom: 6, color: 'var(--fg-strong)' }}>{pending.title}</div>}
-                  <div style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--fg-muted)' }}>{pending.message}</div>
+                  {pending.title && <div id={titleId} style={{ fontFamily: 'var(--display)', fontSize: '1.15rem', letterSpacing: '-0.02em', marginBottom: 6, color: 'var(--fg-strong)' }}>{pending.title}</div>}
+                  <div id={messageId} style={{ fontSize: 13, lineHeight: 1.55, color: 'var(--fg-muted)' }}>{pending.message}</div>
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>

@@ -68,11 +68,12 @@ function Words({ parts, side }: { parts: WordPart[] | undefined; side: 'left' | 
 
 function Cell({ row, side, kind, label }: { row: CompareRow; side: 'left' | 'right'; kind: CompareRow['kind']; label?: string }) {
   const text = side === 'left' ? row.left : row.right;
-  const gone = kind === 'removed' && side === 'left';
-  const came = kind === 'added' && side === 'right';
+  const shifted = row.shifted === true && kind !== 'same';
+  const gone = kind === 'removed' && side === 'left' && !shifted;
+  const came = kind === 'added' && side === 'right' && !shifted;
   const edited = kind === 'changed';
-  const tone = gone || (edited && side === 'left') ? 'var(--danger)' : came || (edited && side === 'right') ? 'var(--ok)' : null;
-  const mark = tone ? (side === 'left' ? '−' : '+') : row.renamed ? '↔' : '';
+  const tone = shifted && text ? 'var(--info)' : gone || (edited && side === 'left') ? 'var(--danger)' : came || (edited && side === 'right') ? 'var(--ok)' : null;
+  const mark = shifted && text ? '↕' : tone ? (side === 'left' ? '−' : '+') : row.renamed ? '↔' : '';
   const empty = !text && !tone;
   const parts = side === 'left' ? row.leftParts : row.rightParts;
   return (
@@ -86,7 +87,7 @@ function Cell({ row, side, kind, label }: { row: CompareRow; side: 'left' | 'rig
       }}
     >
       <span aria-hidden style={{ width: 12, flexShrink: 0, fontFamily: 'var(--mono)', fontWeight: 700, color: 'var(--fg-strong)' }}>{mark}</span>
-      {label && <span style={SR_ONLY}>{label}{kind === 'same' ? '' : kind === 'added' ? ' (added)' : kind === 'removed' ? ' (cut)' : ' (changed)'}: </span>}
+      {label && <span style={SR_ONLY}>{label}{kind === 'same' ? '' : shifted ? ' (moved)' : kind === 'added' ? ' (added)' : kind === 'removed' ? ' (cut)' : ' (changed)'}: </span>}
       <span style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', flex: 1, minWidth: 0, ...(gone ? { textDecoration: 'line-through' } : {}), ...(row.type === 'character' ? { paddingLeft: '12ch' } : row.type === 'dialogue' ? { paddingLeft: '6ch' } : row.type === 'parenthetical' ? { paddingLeft: '9ch' } : {}) }}>
         {edited && parts ? <Words parts={parts} side={side} /> : (text || ' ')}
       </span>
@@ -146,6 +147,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
         {pageNote(scene) && <span title="Page the scene starts on (estimated)" style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>{pageNote(scene)}</span>}
         {scene.counts.added > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>+{scene.counts.added}</span>}
         {scene.counts.removed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>−{scene.counts.removed}</span>}
+        {scene.counts.moved > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>↕{scene.counts.moved}</span>}
         {scene.counts.changed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>~{scene.counts.changed}</span>}
       </button>
       {open && scene.status === 'moved' && (
@@ -200,6 +202,7 @@ function Stats({ c }: { c: Comparison }) {
         <Stat label="Dialogue changed" value={lines.dialogue} note={pct(share.dialogue)} />
         <Stat label="Action changed" value={lines.action} note={pct(share.action)} />
         <Stat label="Headings changed" value={lines.heading} note={pct(share.heading)} />
+        {c.stats.movedLines > 0 && <Stat label="Lines moved" value={c.stats.movedLines} mark="↕" />}
         <Stat label="Words" value={`+${words.added} −${words.removed}`} />
         <Stat label="Pages changed" value={`${pages.changed} of ${pages.after}`} note={pct(share.pages)} />
       </dl>

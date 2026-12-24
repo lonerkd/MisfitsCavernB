@@ -154,6 +154,33 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await expect(editor).toHaveValue(draft);
   });
 
+  test('a paragraph moved inside a scene reads as moved, not cut and written again', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const owner = await stack.createUser({ label: 'cmpmove' });
+    const project = await stack.createProject(owner, { title: `Compare move ${stack.tag}`, status: 'pre-production' });
+    const rain = 'Rain hammers the window above the sink.';
+    const scene = (lines: string[]) => `INT. KITCHEN - DAY\n\n${lines.join('\n\n')}\n`;
+    const before = scene([rain, 'Mara fills the kettle.', 'The radio mumbles.', 'She waits.']);
+    const draft = scene(['Mara fills the kettle.', 'The radio mumbles.', 'She waits.', rain]);
+    const script = (await stack.insert('scripts', { title: 'Kitchen', content: draft, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+    await stack.admin.from('script_revisions').insert({ script_id: script, color_index: 1, label: 'Blue Revision', snapshot: before, created_by: owner.id });
+
+    await signInAs(page, owner);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(`/editor?view=write&script=${script}`);
+    await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(draft, { timeout: 30_000 });
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare script versions' });
+    await expect(dialog.getByText('Lines moved')).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByText('(moved)', { exact: false })).toHaveCount(4); // side by side, the empty halves are labelled too (hidden from readers)
+    await expect(dialog.getByText('(cut)', { exact: false })).toHaveCount(0);
+    await page.screenshot({ path: '/tmp/pw-out/compare-move.png' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(dialog.getByText('(moved)', { exact: false })).toHaveCount(2);
+    await page.screenshot({ path: '/tmp/pw-out/compare-move-phone.png' });
+  });
+
   test('a crew member who can only read the script can compare too, and an outsider cannot read the revisions', async ({ page, stack }) => {
     test.setTimeout(150_000);
     const owner = await stack.createUser({ label: 'cmpown' });

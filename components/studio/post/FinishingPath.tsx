@@ -13,7 +13,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { PlaceLink } from '@/components/progress/Bricks';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { useMyRole } from '@/lib/roles/capabilities';
-import { announceProgressChange, readStepFile } from '@/lib/supabase/progress';
+import { announceProgressChange, putStepFileBack } from '@/lib/supabase/progress';
 import {
   canAddSteps, finishSteps, isMine, lookalikes, missingSteps, nextStep, oneFileNote, pathBadges, pathFor, setUpFailure, tally,
   type DeliverableKey, type FinishStep, type StepState,
@@ -280,9 +280,9 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
     const origin = undoOrigin();
     if (!await save({ asset_url: null, asset_media_id: null })) return;
     pushUndo(`Took the file off ${step.label}`, async () => {
-      const now = await readStepFile(row.id);
-      if (now.asset_url || now.asset_media_id) throw new UndoRefused('That step has another file now.');
-      items.upsertLocal(await studio.updatePostItem(row.id, had, { format }));
+      const back = await putStepFileBack(row.id, had);
+      if (!back) throw new UndoRefused('That step has another file now, or was removed.');
+      items.upsertLocal(back);
       announceProgressChange(project.id);
     }, origin);
   };
