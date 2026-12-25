@@ -117,12 +117,6 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
         fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)',
       }}>
         <span style={{ color: readable(color), textTransform: 'var(--caps)' }}>{job.role}</span>
-        {job.projects?.title && (
-          <>
-            <span aria-hidden>·</span>
-            <span>{job.projects.title}</span>
-          </>
-        )}
         <span aria-hidden>·</span>
         <span>{job.profiles?.username ?? 'creator'}</span>
         <span aria-hidden>·</span>
@@ -133,6 +127,13 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
           </IconButton>
         </span>
       </div>
+
+      {/* The project has its own line: in the meta row a long title squeezed to a narrow column on a phone. */}
+      {job.projects?.title && (
+        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 8, overflowWrap: 'anywhere' }}>
+          {job.projects.title}
+        </div>
+      )}
 
       {job.character_name && (
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 8 }}>

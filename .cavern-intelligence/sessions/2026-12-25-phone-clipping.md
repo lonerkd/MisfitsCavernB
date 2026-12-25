@@ -1,0 +1,13 @@
+# 2026-12-25: phone clipping found by the flaw sweep (BACKLOG 3.89)
+
+Root cause of most of it: `.page section { padding: 0 }` in the Studio stylesheet, left to undo a global `section` rule that no
+longer exists, beat every section's own class. Studio cards (the breakdown's blocking card first) sat flush against their
+borders on both widths. Removed.
+
+Also: the scene colour swatches wrap (two of eight were off a phone screen), Home's "Open <project>" button ends a long title in
+an ellipsis, the job page's "Close the posting" switch wraps instead of running off the right, and a job card gives the project
+its own line.
+
+`e2e/phone-clipping.spec.ts` guards the first four.
+
+**Verified:** see the PR's Verified line.
