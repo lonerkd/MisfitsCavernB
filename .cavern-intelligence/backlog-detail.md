@@ -74,6 +74,7 @@ Last audited: 2026-11-23 (every item checked against `main` by file, migration a
 
 ## 2. To verify
 
+- **Phone feel-check on a real iPhone 15 Pro (3.41, 3.13; owner).** (1) Safari › Share › Add to Home Screen, open the icon: no browser chrome, nothing under the notch or home indicator, both ways up. (2) Turn a Studio tool (Office › Money) sideways: the tool's heading shows without scrolling. (3) Home with your longest project title: the Open button ends in "…". (4) Project page: tap a room card's × without opening the card. (5) Tap a field near the foot of a form: it stays above the keyboard. (6) Airplane mode, open On set: the day still loads. (7) Send yourself a call sheet: it arrives as a notification and the icon shows a count.
 - **`e2e/onset-offline.spec.ts` on Windows with the older local Chromium
   (1228)**: after an offline reload the day stays on "Loading the schedule…".
   Same on plain `main`, passes in CI and in the cloud container. Check on a
@@ -297,14 +298,10 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 **This entry is the ledger.** Add one line per flaw found by the sweep, the copy audit or a person: *route · viewport/state · what is wrong · severity (S1 to S4, scale in `design-language.md`) · batch*. Delete a line when it is fixed and say so in the session note. Severity and batching rules live in `design-language.md`, not here.
 
 **First batch (area: shell and chrome, one pull request, S2 first).**
-
-- **S3 · Raw status slug on the project page.** *Project page · both widths · empty · the four area lines read "Story · not-started" · S3 · copy.*
-- **S3 · A 120-character title fills most of a phone screen.** *Project page · 390 · long · the heading does not scale down or clamp · S3 · shell.*
-- **S3 · Room cards' dismiss button covers their text.** *Project page · both widths · dense and empty · the × sits on the card's second line · S3 · shell.*
-- **S3 · Em dash in the empty logline prompt.** *Project page · empty · "The logline — who wants what…" · S3 · copy.*
+- Nothing open in this batch.
 
 **Phone sweep, 2026-12-25** (iPhone 15 Pro, 393x852 and 852x393; a long project title, long headings, every Studio tool opened).
-- Nothing open from this sweep.
+- *Opened island* · 393x852 · the dock row's icons after Library sit off the right edge with nothing showing the row goes on (not checked whether it scrolls) · S3 · island.
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
