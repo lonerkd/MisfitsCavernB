@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Activity as ActivityIcon, DollarSign } from 'lucide-react';
 import { ActivityList, useProjectActivity } from './RecentActivity';
 import { PhasePanel } from '@/components/progress/PhasePanel';
@@ -13,7 +13,7 @@ import { useStudio } from '../StudioContext';
 import { NotesPanel } from '@/components/notes/NotesPanel';
 import { NotesOverview } from './NotesOverview';
 // Loaded when the Overview opens, not with the page: it is the one part that needs the kinds, the item editor and the intake reader.
-const ThingsPanel = dynamic(() => import('./ThingsPanel').then((m) => m.ThingsPanel), { ssr: false });
+const ThingsPanel = lazyPanel(() => import('./ThingsPanel').then((m) => m.ThingsPanel));
 import { TabHeader } from '../TabHeader';
 import s from '../studio.module.css';
 

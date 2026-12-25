@@ -37,10 +37,10 @@ import { WideView } from '@/components/phone/WideView';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { DoodTable } from './DoodTable';
 import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 
 // Loaded when the Schedule opens, not with every Studio tab.
-const ScheduleVersions = dynamic(() => import('./ScheduleVersions').then((m) => m.ScheduleVersions), { ssr: false });
+const ScheduleVersions = lazyPanel(() => import('./ScheduleVersions').then((m) => m.ScheduleVersions));
 import s from '../studio.module.css';
 import b from './stripboard.module.css';
 import { ProgressBar } from '@/components/ui/ProgressBar';

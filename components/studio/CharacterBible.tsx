@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Pencil, Plus, Users } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
 import { useToast } from '@/components/ui/Toast';
@@ -24,7 +24,7 @@ import s from './studio.module.css';
 import { LoadingText, SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
-const CharacterInsights = dynamic(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { ssr: false, loading: () => <LoadingText label="Loading what the script says" className={s.hint} /> });
+const CharacterInsights = lazyPanel(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { loading: () => <LoadingText label="Loading what the script says" className={s.hint} /> });
 
 type Draft = { full_name: string; age: string; arc: string; description: string };
 
