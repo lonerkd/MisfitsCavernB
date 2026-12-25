@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import Link from 'next/link';
 import { ChefHat, PenLine, Plus, Trash2, Users } from 'lucide-react';
@@ -45,6 +45,9 @@ export function CateringView() {
   const calls = useCallSheetCalls(project.id);
   const { toast } = useToast();
   const [editing, setEditing] = useState<string | null>(null);
+  // Read after a save returns: another day may have been opened while it ran.
+  const openDay = useRef<string | null>(null);
+  useEffect(() => { openDay.current = editing; }, [editing]);
   // What the person was looking at when they started editing: a save only replaces that.
   const [seen, setSeen] = useState<MealPlan | null>(null);
   const [draft, setDraft] = useState<MealPlan>({ headcount: 0, mealTime: '', dietary: '', vendor: '', notes: '', status: 'planned' });
@@ -71,9 +74,10 @@ export function CateringView() {
       const result = await setMealPlan(project.id, dayKey, plan, was);
       await refreshProject(project.id);
       if (result.status !== 'conflict') { toast('Meal plan saved', 'success'); return; }
-      // Keep what was typed: saving again is then a choice to replace the other plan.
-      if (fromForm) { setSeen(result.plan); setEditing(dayKey); }
-      toast(fromForm ? `${CHANGED} Save again to replace it with yours.` : CHANGED, 'error');
+      // Keep what was typed, unless another day is open now: saving again is then a choice to replace the other plan.
+      const reopen = fromForm && openDay.current === null;
+      if (reopen) { setDraft(plan); setSeen(result.plan); setEditing(dayKey); }
+      toast(reopen ? `${CHANGED} Save again to replace it with yours.` : CHANGED, 'error');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save', 'error');
     }
