@@ -41,3 +41,38 @@ WITH named AS (
 )
 UPDATE public.jobs j SET character_id = n.id FROM named n
  WHERE n.project_id = j.project_id AND n.name = upper(btrim(j.character_name));
+
+-- The text stays editable and the app does not write the ids yet: an edit that stops naming the linked row drops the link.
+-- A writer that changes the id itself keeps it.
+CREATE FUNCTION internal.scene_link_follows_text() RETURNS trigger LANGUAGE plpgsql SET search_path TO '' AS $$
+DECLARE
+  old_row jsonb := to_jsonb(OLD);
+  new_row jsonb := to_jsonb(NEW);
+  text_col text := TG_ARGV[0];
+  id_col text := TG_ARGV[1];
+BEGIN
+  IF new_row->>text_col IS DISTINCT FROM old_row->>text_col AND new_row->>id_col IS NOT DISTINCT FROM old_row->>id_col
+     AND NOT EXISTS (SELECT 1 FROM public.scenes s WHERE s.id = (new_row->>id_col)::uuid
+                     AND coalesce(s.scene_label, s.scene_number::text) = btrim(new_row->>text_col)) THEN
+    NEW := jsonb_populate_record(NEW, jsonb_build_object(id_col, NULL));
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE FUNCTION internal.job_character_follows_name() RETURNS trigger LANGUAGE plpgsql SET search_path TO '' AS $$
+BEGIN
+  IF NEW.character_name IS DISTINCT FROM OLD.character_name AND NEW.character_id IS NOT DISTINCT FROM OLD.character_id
+     AND NOT EXISTS (SELECT 1 FROM public.characters c WHERE c.id = NEW.character_id AND upper(c.name) = upper(btrim(NEW.character_name))) THEN
+    NEW.character_id := NULL;
+  END IF;
+  RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION internal.scene_link_follows_text() FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION internal.job_character_follows_name() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER character_arcs_scene_link BEFORE UPDATE ON public.character_arcs
+  FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_ref', 'scene_id');
+CREATE TRIGGER project_beats_scene_link BEFORE UPDATE ON public.project_beats
+  FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_number', 'linked_scene_id');
+CREATE TRIGGER jobs_character_link BEFORE UPDATE ON public.jobs
+  FOR EACH ROW EXECUTE FUNCTION internal.job_character_follows_name();

@@ -2200,6 +2200,7 @@ function internal.is_suspended() body=96c2cea6c81dfd2b96d04837dbec793f
 function internal.item_versions_guard() body=577edf2d6e635fb301989838185d3f96
 function internal.item_versions_keep_draft() body=65352bde508e3f3e29a0f31a8829637b
 function internal.item_versions_prepare() body=208b62f411cc9bfa23a6486b7f7fb7df
+function internal.job_character_follows_name() body=49c01da6144c9354b05a38ad9823f714
 function internal.job_listed(p_creator uuid, p_project uuid) body=ba9899bf9296febceeff1cec4a9ce574
 function internal.jobs_moderation_guard() body=6b13dff2f660d36c48b82aa40b2c2fe7
 function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d2804f35
@@ -2259,6 +2260,7 @@ function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82
 function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
 function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57c0e
+function internal.scene_link_follows_text() body=f18c015c89aa93f1e461f17f8c205794
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
@@ -2515,6 +2517,7 @@ grant function internal.is_suspended() postgres,service_role
 grant function internal.item_versions_guard() postgres
 grant function internal.item_versions_keep_draft() postgres
 grant function internal.item_versions_prepare() postgres
+grant function internal.job_character_follows_name() postgres
 grant function internal.job_listed(p_creator uuid, p_project uuid) anon,authenticated,postgres
 grant function internal.jobs_moderation_guard() postgres,service_role
 grant function internal.line_overrides_check_script() postgres
@@ -2574,6 +2577,7 @@ grant function internal.reading_memory_from_correction() postgres
 grant function internal.reports_notify_outcome() postgres
 grant function internal.review_links_check() postgres
 grant function internal.review_links_stay_revoked() postgres
+grant function internal.scene_link_follows_text() postgres
 grant function internal.scenes_link_place_and_day() postgres
 grant function internal.schedule_versions_immutable() postgres
 grant function internal.scripts_branch_guard() postgres
@@ -4108,6 +4112,7 @@ trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF charac
 trigger CREATE TRIGGER channel_presets_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.channel_presets FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('key')
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
 trigger CREATE TRIGGER character_arcs_keep_author BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.character_arcs_keep_author()
+trigger CREATE TRIGGER character_arcs_scene_link BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_ref', 'scene_id')
 trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER character_cards_touch_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
@@ -4144,6 +4149,7 @@ trigger CREATE TRIGGER hub_posts_touch BEFORE INSERT OR UPDATE ON public.hub_pos
 trigger CREATE TRIGGER item_versions_guard BEFORE UPDATE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_guard()
 trigger CREATE TRIGGER item_versions_keep_draft BEFORE DELETE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_keep_draft()
 trigger CREATE TRIGGER item_versions_prepare BEFORE INSERT ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_prepare()
+trigger CREATE TRIGGER jobs_character_link BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.job_character_follows_name()
 trigger CREATE TRIGGER jobs_moderation_guard BEFORE INSERT OR UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.jobs_moderation_guard()
 trigger CREATE TRIGGER jobs_touch_updated_at BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER media_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_guard()
@@ -4224,6 +4230,7 @@ trigger CREATE TRIGGER production_records_unlink_person AFTER DELETE ON public.p
 trigger CREATE TRIGGER production_records_unlink_scene AFTER DELETE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_scene()
 trigger CREATE TRIGGER profiles_guard BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.profiles_guard()
 trigger CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER project_beats_scene_link BEFORE UPDATE ON public.project_beats FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_number', 'linked_scene_id')
 trigger CREATE TRIGGER project_beats_touch_updated_at BEFORE UPDATE ON public.project_beats FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER project_brief_guard BEFORE INSERT OR UPDATE ON public.project_brief FOR EACH ROW EXECUTE FUNCTION internal.project_brief_guard()
 trigger CREATE TRIGGER project_documents_sync_permit AFTER INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_sync_permit()
