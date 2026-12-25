@@ -38,6 +38,11 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
 export const listOutbox = (): Promise<Capture[]> => tx('readonly', (s) => s.getAll() as IDBRequest<Capture[]>).catch(() => []);
 const put = (c: Capture) => tx('readwrite', (s) => s.put(c));
 const remove = (id: string) => tx('readwrite', (s) => s.delete(id));
+const has = async (id: string) => !!(await tx('readonly', (s) => s.get(id) as IDBRequest<Capture | undefined>));
+
+// An upload cannot be called back, and `flush` walks a list read before anything was discarded: these two keep them honest.
+let inFlight: string | null = null;
+const dropped = new Set<string>();
 
 async function announce() {
   const waiting = await listOutbox();
@@ -73,8 +78,10 @@ export function flush(userId: string, retryFailed = false): Promise<FlushResult>
     const result: FlushResult = { sent: [], waiting: 0, failed: [], offline: false };
     try {
       for (const c of sendOrder(await listOutbox())) {
-        if (c.error && !retryFailed) continue;
+        if ((c.error && !retryFailed) || dropped.has(c.id)) continue;
+        inFlight = c.id; // set before the first await, so a discard from here on is told it is too late
         try {
+          if (!(await has(c.id))) continue;
           await send(c, userId);
           await remove(c.id);
           result.sent.push(c.id);
@@ -83,7 +90,7 @@ export function flush(userId: string, retryFailed = false): Promise<FlushResult>
           const error = err instanceof Error ? err.message : 'Could not send';
           await put({ ...c, error });
           result.failed.push({ id: c.id, error });
-        }
+        } finally { inFlight = null; }
       }
     } finally {
       result.waiting = (await announce()).length;
@@ -94,4 +101,17 @@ export function flush(userId: string, retryFailed = false): Promise<FlushResult>
   return running;
 }
 
-export async function discard(id: string) { await remove(id); await announce(); }
+/** Throws when the device's storage cannot be read or written. */
+export async function discard(id: string): Promise<'removed' | 'sending' | 'gone'> {
+  if (inFlight === id) return 'sending';
+  dropped.add(id);
+  try {
+    if (!(await has(id))) return 'gone';
+    await remove(id);
+    await announce();
+    return 'removed';
+  } catch (e) {
+    dropped.delete(id);
+    throw e;
+  }
+}

@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useToast } from '@/components/ui/Toast';
-import { pushUndo, undoOrigin } from '@/lib/os/undo';
+import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import {
   addCrewCraft, capabilitySource, groupByArea, loadCapabilityCatalog, removeCrewCraft, setCapabilityOverride,
@@ -63,7 +63,11 @@ export function CrewRights({ projectId, userId, name, tier, primaryCraft, extraC
     return run(async () => {
       await removeCrewCraft(projectId, userId, c, currentUserId);
       pushUndo(`Removed ${c} from ${name}`, async () => {
-        await addCrewCraft(projectId, userId, c, currentUserId);
+        try { await addCrewCraft(projectId, userId, c, currentUserId); }
+        catch (e) {
+          if ((e as Error).message === 'They already have that craft.') throw new UndoRefused('They have that craft again already.');
+          throw e;
+        }
         onChanged();
       }, origin);
     });

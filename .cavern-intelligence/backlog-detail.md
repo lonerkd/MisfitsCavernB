@@ -610,6 +610,7 @@ A full redesign of the Lounge plus a platform-wide hub: *What's new*, *Learn*, *
 ### 3.64 Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
 Full reports: [archive/2026-12-05-alignment-audit/](archive/2026-12-05-alignment-audit/README.md); summaries in `sessions/2026-12-05-alignment-audit.md` and `sessions/2026-12-05-backlog-vs-code.md`. Each is small and confirmed in the code unless it says otherwise:
 - ~~The shared confirm dialog has no `role="alertdialog"` or label~~ — fixed 2026-12-24 (`sessions/2026-12-24-confirm-alertdialog.md`).
+- Meal plans are one object in `projects.settings`, written whole (`components/studio/production/CateringView.tsx`): writes are queued in one tab, but two devices can still overwrite each other. Done-when: a database function sets or removes one day's plan (a migration; size S; found 2026-12-24).
 - ~~`lib/roles/toolkit.ts:93` Actor line~~ — fixed 2026-12-06: it now says Learn my lines exists and only self-tape is missing (`lib/roles/toolkit.test.ts` pins it).
 - ~~3.60: the hub's task and milestone deletes~~ — undoable 2026-12-07 (`undoableDelete`); crew and festival removes undoable 2026-12-12.
 - 3.18: confirm with the owner whether `20261129000600_shoot_day_number_freeze.sql` settles the day-renumbering decision (STATE lists it as waiting); `lib/supabase/today.ts` still reads the integer `shoot_day`.
