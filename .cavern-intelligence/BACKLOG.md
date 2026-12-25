@@ -9,6 +9,11 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ---
 
 ## 1. For the owner (outside the code)
+- **Wishlist items that wait on one decision of yours (moved from 4.2, 4.3, 4.4 and 3.27 on 2026-12-25, none closed; nothing in them is buildable until you decide).** Ranking and scope: [wishlist-ranking.md](wishlist-ranking.md) 12 to 14.
+  - **Discord, the mirror and a bot (was 4.2).** Decide which parts of the suite mirror (Lounge channels first?), one-way or two-way posting, who may connect a server (project owner only?), what "project management through an API" means for a first slice (an outbound event log and a small authenticated API for tasks and call sheets?), and who hosts a two-way bot and pays for it (webhooks need no host). Built already: Discord sign-in and posting a channel's messages to a webhook. Still to do once decided: the person's servers and real stats (`guilds` scope), presence on profiles, Discord roles to suite roles (which side is the source of truth), rich embeds for shared scripts, pitches and call sheets.
+  - **Translation (was 4.3).** Choose and pay for a translation service. Then: a script translated side by side with the original with formatting kept, a translation memory and per-project glossary, translator review and credits, flagging lines whose original changed, bilingual export. Built: SRT/VTT from a screenplay's dialogue (estimated times). Also yours: whether the suite's own interface gets other languages (i18n).
+  - **Learning (was 4.4).** Decide who makes the content (video tutorials, lessons, exercises, script analyses with rights cleared, courses, masterclasses) and whether mentor matching and certificates are wanted. Built: in-app guides by workflow and experience (`lib/guides`) and the writing loop's streaks, sprints and badges.
+  - **Open core (was 3.27).** (a) Choose the license with a lawyer (a permissive one, AGPL, or source-available such as BSL: each answers "may a competitor host a fork" differently); the repo is public today under a proprietary `LICENSE`. Then the free / paid boundary is built in order: (b) one entitlements layer (plan limits in the database, RLS-safe, persona-tested; the suite has no plan concept today), (c) the pre-publication pass (personal data in docs and session notes, third-party assets and fonts, a final secret scan: `secret-scan.yml` covers history). Done when the license is committed, a free account hits a real limit through the entitlements layer, and the publication checklist is clean.
 
 - **Rotate the CourtListener token:** the value in `.perch/mcp.json` is still in public git history (Perch's own token; RULES 6 forbids rewriting history). Confirm it was reported for rotation. (Moved from 3.55, 2026-12-25.)
 - **Drop `internal.cast_list_backup`** (made by hand when `scenes.cast_list` was dropped, `20261117200000`; due about 2026-12-17). Check it exists, then `drop table`; no migration file carries it. (From the 2026-11-28 audit.)
@@ -113,9 +118,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 - **4.1** The island: live activities
-- **4.2** Discord
-- **4.3** Translation and localisation
-- **4.4** Learning
 - **4.5** Mood boards
 - **4.6** Budget and money
 - **4.7** Editor: navigation and power editing
@@ -134,7 +136,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.59** The Lounge's phone list is one long scroll — S/M (owner shots, 2026-12-03; design call, not a defect fix)
 - **3.25** Story interview — a guided path from idea to skeleton — S left (owner idea, 2026-10-20)
 - **3.26** Story-structure templates — S/M (owner idea, 2026-10-20)
-- **3.27** Open core: the license and the free / paid boundary — M (owner decision; lawyer review)
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 - **3.73** The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
 - **3.67** Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
