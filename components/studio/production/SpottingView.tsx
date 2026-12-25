@@ -46,7 +46,7 @@ export function SpottingView() {
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} failed={t.scenesFailed} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
+          <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} failed={t.scenesFailed} onRetry={t.reloadScenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '0 0 90px' }}><span className={s.label}>Time</span>
             <Input size="sm" value={draft.tc} onChange={(e) => setDraft({ ...draft, tc: e.target.value })} placeholder="0:42" /></label>
           <label className={s.field} style={{ flex: '0 0 140px' }}><span className={s.label}>Type</span>
