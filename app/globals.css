@@ -1184,8 +1184,11 @@ html[data-input='touch'] .skip-link:focus, html[data-input='mouse'] .skip-link:f
 .mc-legal strong { color: var(--fg); font-weight: 600; }
 .mc-legal article a { color: var(--accent); overflow-wrap: anywhere; }
 
-/* A phone that is typing gives the whole screen to the page: the floating island steps aside (lib/os/usePhone.ts). */
-html[data-typing='true'] [data-taskbar] { display: none !important; }
+/* A phone that is typing gives the whole screen to the page: the floating island steps aside (lib/os/usePhone.ts), all but
+   its dot, which rides just above the keyboard so a swipe on it can step to the next field (lib/island/fieldStep.ts). */
+html[data-typing='true'] [data-taskbar]:not([data-island='dot']) { display: none !important; }
+html[data-typing='true'] [data-taskbar][data-island='dot'] { bottom: calc(var(--kb, 0px) + 8px) !important; }
+html[data-typing='true'] [data-taskbar][data-island='dot'] .mc-taskbar { touch-action: none; }
 html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 
 /* Touch (the phone): a thumb is about 44 pt. Controls are at least that tall (!important: a screen's own compact height must not
