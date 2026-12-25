@@ -1,0 +1,3 @@
+# Session - 2026-12-25: 3.75 triaged, item 10 goes to the owner
+
+Read what 3.75 still names against `main`: item 6's progress dots are already labelled (`StageDot`), items 3b and 7 were built across the 2026-12-20..22 sessions, and the only `var(--violet)` left in the Studio's CSS is the editorial department colour (kept on purpose). Item 10 has no screen to build on, so it moved to the owner's list (section 1). Still open and needing a decision or a browser pass: item 1 (the phone bar; PR #1595 touches the same CSS), 4 (one Home), 8 (speed, 3.76), 9 (the project cards). Docs only, no migration.
