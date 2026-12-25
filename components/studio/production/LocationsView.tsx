@@ -106,11 +106,23 @@ export function LocationsView() {
     return <PanelLoading label="Loading locations" minHeight={160} />;
   }
 
-  if (scenes.status !== 'loading' && rows.length === 0) {
+  // A place the script doesn't name is added by hand, with or without a script.
+  const addForm = (
+    <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
+      <Input size="sm" style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
+        value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
+      <Button type="submit" variant="quiet" size="sm" disabled={!adding.trim()}><Plus size={12} /> Add</Button>
+    </form>
+  );
+
+  if (scenes.status !== 'loading' && records.status !== 'error' && rows.length === 0) {
     return (
       <EmptyState icon={<MapPin size={26} />} title="No locations yet"
-        subtitle="Every location in the script shows up here."
-        action={scriptId ? <Link href={`/editor?script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Open the script</Link> : undefined} />
+        subtitle="Every location in the script shows up here. You can also add one by hand."
+        action={<div className={s.stack} style={{ alignItems: 'center', gap: 12 }}>
+          {scriptId && <Link href={`/editor?script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Open the script</Link>}
+          {addForm}
+        </div>} />
     );
   }
 
@@ -161,11 +173,7 @@ export function LocationsView() {
           </ul>
         </section>
       )}
-      <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
-        <Input size="sm" style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
-          value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
-        <Button type="submit" variant="quiet" size="sm" disabled={!adding.trim()}><Plus size={12} /> Add</Button>
-      </form>
+      {addForm}
       <WorldInsights scenes={scenes.rows} records={records.rows} days={days.rows} />
     </div>
   );
