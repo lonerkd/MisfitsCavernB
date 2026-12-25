@@ -34,6 +34,7 @@ const SENTENCES: Record<string, string> = {
   catalogue_change: 'Edited a catalogue (admin)',
   admin_remove_brief_question: 'Removed a brief question (admin)',
   admin_remove_brief_option: 'Removed an option of a brief question (admin)',
+  admin_edit_brief_question: 'Edited a brief question (admin)',
 };
 
 /** The action a log row records, in words. An unknown action reads as its own name, lower-cased. */
