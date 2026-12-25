@@ -23,6 +23,7 @@ import { kindDefOf, kindsFor } from '@/lib/os/kinds';
 import { SkeletonList } from '@/components/ui/Skeleton';
 const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
+import { BranchedBoards } from '@/components/film/BranchedBoards';
 import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
@@ -161,6 +162,7 @@ export function EntityCardHost() {
           {currentItem && (editing
             ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />
             : <Button type="button" onClick={() => setEditing(true)} variant="ghost" size="sm" style={{ marginTop: 10 }}>Edit details</Button>)}
+          <BranchedBoards projectId={project.id} entityId={card.id} onOpen={(boardId) => { closeCard(); void import('@/lib/studio/canvas-nav').then((m) => m.openBoard(boardId)); }} />
           {[...card.connected, ...card.attached].map((g) => (
             <section key={g.title} aria-label={g.title}>
               <h3 style={groupTitle}>{g.title}</h3>
