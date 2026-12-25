@@ -27,7 +27,7 @@ export function CharacterDialogue({ reading }: { reading: { lines: ScriptLine[];
         <p className={s.hint} style={{ margin: '6px 0 0' }}>No one speaks in this script yet.</p>
       ) : (
         <>
-          <p className={s.hint} style={{ margin: '6px 0 10px' }}>
+          <p className={s.hint} style={{ margin: '6px 0 24px' }}>
             Everything one character says, in script order. {who} has {read.speeches.length} {read.speeches.length === 1 ? 'speech' : 'speeches'} in {read.scenes} {read.scenes === 1 ? 'scene' : 'scenes'}: {read.share}% of the spoken words.
           </p>
           <Select label="Character" size="sm" value={who} onChange={(e) => setPicked(e.target.value)} data-testid="dialogue-picker">
