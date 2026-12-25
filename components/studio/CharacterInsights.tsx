@@ -15,6 +15,8 @@ import { beatsFor, relationshipsOf } from '@/lib/characters/arcs';
 import type { CharacterDepth } from '@/components/characters/CharacterCardDetail';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { CharacterWarnings } from '@/components/editor/CharacterWarnings';
+import { CharacterDialogue } from './CharacterDialogue';
+import { ProjectConsistency } from './ProjectConsistency';
 import { useStudio } from './StudioContext';
 import type { ScriptCharacter } from './production/useScriptCharacters';
 import type { ScriptLine, Scene } from '@/lib/scriptos/types';
@@ -104,6 +106,8 @@ export function CharacterInsights({ chars, reading, depth }: { chars: ScriptChar
         jumpLabel="Open in the editor, line"
         onJump={(line) => { if (scriptId) router.push(`/editor?script=${scriptId}&line=${line}`); }}
       />
+      <ProjectConsistency chars={chars} scenes={scenes} />
+      <CharacterDialogue reading={reading} />
     </div>
   );
 }

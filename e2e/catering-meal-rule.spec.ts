@@ -28,5 +28,14 @@ test.describe('Catering follows the project meal rule (local Supabase)', () => {
     await note.getByRole('button', { name: 'Use these' }).click();
     await expect(page.getByText('1 · 12:00')).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('catering-rule-saved.png') });
+
+    // On the deadline is on time; a minute after it is flagged.
+    const late = page.getByRole('note').filter({ hasText: 'after the first meal deadline' });
+    await expect(late).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByPlaceholder('12:30').fill('12:01');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(late).toContainText('12:01 is after the first meal deadline of 12:00', { timeout: 30_000 });
+    await page.screenshot({ path: test.info().outputPath('catering-late.png') });
   });
 });
