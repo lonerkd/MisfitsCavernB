@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // BACKLOG 3.68: a surface that swaps a placeholder for its own content on a data wait holds the placeholder for the
-// minimum (`useLoadingHold`), so a fast answer never reads as a flicker. `next/dynamic` loaders cannot hold.
+// minimum (`useLoadingHold`), so a fast answer never reads as a flicker. lazy-part loaders cannot hold.
 const admin = readdirSync('app/(suite)/admin', { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('page.tsx'))
   .map((f) => join('app/(suite)/admin', f))

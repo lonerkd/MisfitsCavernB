@@ -44,7 +44,7 @@ import { useProjectBrain } from '@/components/projects/hub/useProjectBrain';
 import { useGuideView } from '@/components/guides/useGuideView';
 import { HubTopBar } from '@/components/projects/hub/HubTopBar';
 import { VisibilityPicker } from '@/components/projects/hub/VisibilityPicker';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { PanelLoading } from '@/components/ui/Loading';
 import { CavernSkeleton, ProjectHubSkeleton } from '@/components/projects/hub/ProjectHubSkeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
@@ -52,21 +52,16 @@ import { whyNow } from '@/lib/guides/engine';
 
 // The island controls are deck furniture, not first paint (the Studio page
 // loads its brain controls the same way).
-const HubIslandControls = dynamic(
-  () => import('@/components/projects/hub/HubIslandControls').then((m) => m.HubIslandControls),
-  { ssr: false },
-);
+const HubIslandControls = lazyPanel(() => import('@/components/projects/hub/HubIslandControls').then((m) => m.HubIslandControls), { silent: true });
 // Production Management sits at the foot of the hub, below the cavern, the
 // panels and the department windows, and it is the heaviest single piece
 // the page used to ship up front (tasks, deals, festivals, mentions). It
 // loads on demand behind a frosted placeholder in its own shape, so the
 // hub's first paint carries the project, not its office.
 // The map (creative core F) sits below the fold, after the Path, so it loads on its own and adds nothing to the first paint.
-const ProjectPathMap = dynamic(() => import('@/components/path/ProjectPathMap').then((m) => m.ProjectPathMap), { ssr: false });
+const ProjectPathMap = lazyPanel(() => import('@/components/path/ProjectPathMap').then((m) => m.ProjectPathMap));
 
-const ProductionManager = dynamic(
-  () => import('@/components/projects/hub/ProductionManager').then((m) => m.ProductionManager),
-  {
+const ProductionManager = lazyPanel(() => import('@/components/projects/hub/ProductionManager').then((m) => m.ProductionManager), {
     loading: () => (
       <div style={{ marginTop: 40 }}>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 12 }}>Production Management</div>
@@ -74,9 +69,8 @@ const ProductionManager = dynamic(
           <PanelLoading label="Loading production management" minHeight={160} />
         </div>
       </div>
-    ),
-  },
-);
+    )
+});
 
 // ─── Main page ───────────────────────────────────────────────────────────────
 

@@ -56,4 +56,15 @@ describe('lazyPanel', () => {
     act(() => { screen.getByRole('button', { name: 'Close' }).click(); });
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('offline, a silent part shows nothing and still arrives on reconnect', async () => {
+    online(false);
+    const load = vi.fn().mockRejectedValueOnce(chunk()).mockResolvedValue(Loaded);
+    const Panel = lazyPanel<typeof Loaded>(load, { silent: true });
+    const { container } = render(<Panel name="Keys" />);
+    await act(async () => {});
+    expect(container.textContent).toBe('');
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(await screen.findByText('search for Keys')).toBeTruthy();
+  });
 });
