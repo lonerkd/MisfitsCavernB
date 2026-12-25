@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
-import { test, expect, stackEnabled, stackSkipReason } from './support/stack';
+import { test, expect, localStack, stackEnabled, stackSkipReason } from './support/stack';
 
 // Password recovery end to end, on the local stack: the reset email lands in
 // the local mail catcher (Mailpit, behind Supabase's `inbucket` port 54324).
@@ -48,7 +48,11 @@ const SAME_ANSWER = /if that address has an account/i;
 test.describe('password recovery', () => {
   test.skip(!stackEnabled, stackSkipReason);
   test.beforeAll(async () => {
-    test.skip(!(await mailCatcherUp()), 'needs the local mail catcher (supabase start)');
+    const up = await mailCatcherUp();
+    // On the local stack the catcher is part of `npm run db:start`: a missing one is a broken setup, not a reason to skip.
+    // These four skipped on every nightly while the start command left it out, and the run stayed green.
+    if (localStack) expect(up, 'the local mail catcher is not answering (npm run db:start)').toBe(true);
+    test.skip(!up, 'needs the local mail catcher (supabase start)');
   });
 
   test('forgot password → email → new password → signs in with it', async ({ browser, stack }, testInfo) => {

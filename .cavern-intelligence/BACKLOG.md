@@ -99,12 +99,13 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.78** Close the red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207; updated 2026-12-19)
 - **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
 - **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
-- **3.84** Code scanning: what a local CodeQL run still reports — S (2026-12-20)
+- **3.84** Code scanning: the `Claude review` workflow's `pull_request_target` — S (owner choice; the CodeQL findings are settled 2026-12-25)
 - **3.83** The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
 - **3.85** The push delivery browser test cannot deliver — S (2026-12-22)
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
 - **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
 - **3.89** The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
+- **3.90** Provenance: where a thing came from, and where it went — M (owner, 2026-12-25)
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
