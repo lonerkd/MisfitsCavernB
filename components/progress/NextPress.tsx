@@ -18,6 +18,9 @@ import p from './progress.module.css';
 
 const SOURCE_WORD = { deadline: 'deadline', guide: 'guide step', lifecycle: 'next press' } as const;
 
+/** A track's state in words: the stored value is a slug (`not-started`). */
+const TRACK_WORD = { 'not-started': 'not started', started: 'started', ready: 'ready' } as const;
+
 export function NextPress({ projectId, signals, progress, accent, onNavigate, guide, brain }: {
   projectId: string;
   signals: ProjectSignals;
@@ -90,7 +93,7 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
       <div className={p.nextPressTracks}>
         {life.tracks.map((t) => (
           <span key={t.id} data-track={t.id} data-state={t.state} className={p.nextPressTrack}>
-            <span className={p.nextPressTrackName}>{t.label} · {t.state}</span>
+            <span className={p.nextPressTrackName}>{t.label} · {TRACK_WORD[t.state]}</span>
             <span className={p.nextPressTrackEvidence}>{t.evidence}</span>
           </span>
         ))}

@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { motion } from 'framer-motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import { useToast } from '@/components/ui/Toast';
+import { titleSize } from '@/lib/ui/title-size';
 import { useInPane, projectPairSearch } from '@/lib/split/pane';
 import { readPartner } from '@/lib/split/pair';
 import { Columns2 } from 'lucide-react';
@@ -225,7 +226,7 @@ export default function ProjectHubPage() {
             )}
             {me?.id && <KeepOffline projectId={id} userId={me.id} />}
           </div>
-          <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.6rem, 7vw, 4.4rem)', fontWeight: 400, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>{project.title}</h1>
+          <h1 style={{ fontFamily: 'var(--display)', fontSize: titleSize(project.title), fontWeight: 400, letterSpacing: '-0.02em', lineHeight: 1.05, overflowWrap: 'anywhere', color: 'var(--fg-strong)', margin: 0 }}>{project.title}</h1>
           <HereLine tool="project" />
           <LoglineEditor
             projectId={id}

@@ -38,7 +38,8 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
       href={placeHref(target, projectId)}
       style={{
         display: 'flex', flexDirection: 'column', gap: 6, minHeight: 96, flex: 1,
-        padding: '12px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',
+        // The dismiss button sits over the bottom right corner: the text stops short of it.
+        padding: blocked && room.top && onDismiss ? '12px 42px 12px 16px' : '12px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',
         border: room.state === 'unlit'
           ? '1px dashed var(--border)'
           : `1px solid color-mix(in srgb, ${tint} 45%, transparent)`,

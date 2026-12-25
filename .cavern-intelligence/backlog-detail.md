@@ -292,12 +292,7 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 ### 3.89 The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
 **This entry is the ledger.** Add one line per flaw found by the sweep, the copy audit or a person: *route · viewport/state · what is wrong · severity (S1 to S4, scale in `design-language.md`) · batch*. Delete a line when it is fixed and say so in the session note. Severity and batching rules live in `design-language.md`, not here.
 
-**First batch (area: shell and chrome, one pull request, S2 first).**
-
-- **S3 · Raw status slug on the project page.** *Project page · both widths · empty · the four area lines read "Story · not-started" · S3 · copy.*
-- **S3 · A 120-character title fills most of a phone screen.** *Project page · 390 · long · the heading does not scale down or clamp · S3 · shell.*
-- **S3 · Room cards' dismiss button covers their text.** *Project page · both widths · dense and empty · the × sits on the card's second line · S3 · shell.*
-- **S3 · Em dash in the empty logline prompt.** *Project page · empty · "The logline — who wants what…" · S3 · copy.*
+**First batch (shell and chrome):** done 2026-12-25 (`sessions/2026-12-25-project-page-flaws.md`).
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
