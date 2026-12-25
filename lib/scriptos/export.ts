@@ -164,7 +164,7 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
       return;
     }
     for (const op of pages[slot.page].ops) {
-      doc.text(op.text, op.x, op.y);
+      if (op.center) doc.text(op.text, op.x, op.y, { align: 'center' }); else doc.text(op.text, op.x, op.y);
       if (op.line !== null && changed.has(op.line)) doc.text('*', 8.0, op.y);
       if (op.sceneNumber) {
         doc.text(op.sceneNumber, PAGE.left - 0.25, op.y, { align: 'right' });
