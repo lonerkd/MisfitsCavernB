@@ -105,6 +105,10 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await expect(lined.getByText(/Add a scene to the project/)).toHaveCount(0);
     // Nor does the Scene field ask for a choice it cannot offer.
     await expect(page.getByLabel('Scene: add a scene').locator('option')).toHaveText(['Scenes could not be read', 'Other (not written yet)…']);
+    // The form's Scene field offers the retry too, without lifting itself off its row.
+    await expect(page.getByRole('alert').filter({ hasText: 'Could not load the scenes.' })).toHaveCount(2);
+    const bottom = async (name: string) => { const b = (await page.getByRole('combobox', { name, exact: true }).boundingBox())!; return Math.round(b.y + b.height); };
+    expect(await bottom('Scene: add a scene')).toBe(await bottom('Shot'));
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await lined.getByRole('button', { name: 'Try again' }).click();
     await expect(lined.getByRole('table', { name: /Lined script, scene 1/ })).toBeVisible({ timeout: 30_000 });
