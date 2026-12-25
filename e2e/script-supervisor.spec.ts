@@ -103,6 +103,8 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await expect(lined.getByRole('alert')).toContainText('Could not load the scenes.', { timeout: 30_000 });
     // A failed read is not an empty project.
     await expect(lined.getByText(/Add a scene to the project/)).toHaveCount(0);
+    // Nor does the Scene field ask for a choice it cannot offer.
+    await expect(page.getByLabel('Scene: add a scene').locator('option')).toHaveText(['Scenes could not be read', 'Other (not written yet)…']);
     await page.unrouteAll({ behavior: 'ignoreErrors' });
     await lined.getByRole('button', { name: 'Try again' }).click();
     await expect(lined.getByRole('table', { name: /Lined script, scene 1/ })).toBeVisible({ timeout: 30_000 });
