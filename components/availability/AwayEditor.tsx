@@ -5,20 +5,13 @@
 // days.
 
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
+import css from './away.module.css';
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { describeRange, localToday, rangeProblem, useMyUnavailability } from '@/lib/availability';
-
-const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 6, color: 'var(--fg-dim)' };
-const field: React.CSSProperties = {
-  width: '100%', padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid var(--line)',
-  color: 'var(--fg)', fontSize: 13, borderRadius: 8, colorScheme: 'dark',
-};
-const btn: React.CSSProperties = {
-  padding: '10px 12px', background: 'transparent', border: '1px solid var(--accent)', color: 'var(--accent)',
-  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', borderRadius: 8,
-};
 
 export function AwayEditor({ userId }: { userId: string | null }) {
   const { toast } = useToast();
@@ -39,9 +32,9 @@ export function AwayEditor({ userId }: { userId: string | null }) {
     try {
       await add({ starts_on: starts, ends_on: last, note: note.trim() || null });
       setStarts(''); setEnds(''); setNote('');
-      toast(`Away ${describeRange(starts, last)} — saved`, 'success');
+      toast(`Saved. You're away ${describeRange(starts, last)}.`, 'success');
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not save those dates', 'error');
+      toast(err instanceof Error ? err.message : "Couldn't save those dates. Try again.", 'error');
     } finally {
       setBusy(false);
     }
@@ -49,47 +42,46 @@ export function AwayEditor({ userId }: { userId: string | null }) {
 
   const drop = async (id: string, text: string) => {
     try { const offered = await remove(id); toast(offered ? `Removed ${text}. Ctrl/⌘ Z brings it back.` : `Removed ${text}`, 'success'); }
-    catch (err) { toast(err instanceof Error ? err.message : 'Could not remove those dates', 'error'); }
+    catch (err) { toast(err instanceof Error ? err.message : "Couldn't remove those dates. Try again.", 'error'); }
   };
 
   return (
     <section aria-labelledby="away-title">
-      <h2 id="away-title" style={{ ...label, fontSize: 11, margin: '0 0 4px' }}>DATES YOU’RE AWAY</h2>
-      <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: '0 0 12px', lineHeight: 1.5 }}>
-        Productions you’re on see these dates when they plan shoot days — never your note.
+      <h2 id="away-title" className={css.title}>Dates you’re away</h2>
+      <p className={css.note}>
+        Productions you’re on see these dates when they plan shoot days. They never see your note.
       </p>
-      {error && <p role="alert" style={{ fontSize: 12, color: 'var(--danger)' }}>{error}</p>}
+      {error && <p role="alert" className={css.error}>{error}</p>}
       {loaded && current.length > 0 && (
-        <ul aria-label="Dates you’re away" style={{ listStyle: 'none', margin: '0 0 12px', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <ul aria-label="Dates you’re away" className={css.list}>
           {current.map((r) => {
             const text = describeRange(r.starts_on, r.ends_on);
             return (
-              <li key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8 }}>
-                <span style={{ fontSize: 13, color: 'var(--fg)' }}>{text}</span>
-                {r.note && <span style={{ fontSize: 12, color: 'var(--fg-muted)', flex: 1 }}>{r.note}</span>}
-                <Button type="button" onClick={() => drop(r.id, text)} aria-label={`Remove ${text}`}
-                  variant="ghost" size="sm" style={{ marginLeft: 'auto', display: 'flex' }}>
-                  <X size={14} aria-hidden />
-                </Button>
+              <li key={r.id} className={css.item}>
+                <span>{text}</span>
+                {r.note && <span className={css.itemNote}>{r.note}</span>}
+                <IconButton label={`Remove ${text}`} className={css.remove} onClick={() => drop(r.id, text)}>
+                  <X size={16} aria-hidden />
+                </IconButton>
               </li>
             );
           })}
         </ul>
       )}
-      <form onSubmit={submit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, alignItems: 'end' }}>
+      <form onSubmit={submit} className={css.form}>
         <div>
-          <label htmlFor="away-from" style={label}>FROM</label>
-          <input id="away-from" type="date" value={starts} min={today} onChange={(e) => setStarts(e.target.value)} style={field} required />
+          <label htmlFor="away-from" className={css.label}>From</label>
+          <Input id="away-from" type="date" value={starts} min={today} onChange={(e) => setStarts(e.target.value)} required />
         </div>
         <div>
-          <label htmlFor="away-to" style={label}>TO (OPTIONAL)</label>
-          <input id="away-to" type="date" value={ends} min={starts || today} onChange={(e) => setEnds(e.target.value)} style={field} />
+          <label htmlFor="away-to" className={css.label}>To (optional)</label>
+          <Input id="away-to" type="date" value={ends} min={starts || today} onChange={(e) => setEnds(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="away-note" style={label}>NOTE (ONLY YOU SEE IT)</label>
-          <input id="away-note" type="text" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. another shoot" style={field} />
+          <label htmlFor="away-note" className={css.label}>Note (only you see it)</label>
+          <Input id="away-note" type="text" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. another shoot" />
         </div>
-        <button type="submit" style={btn} disabled={busy || !userId}>{busy ? '…' : 'ADD DATES'}</button>
+        <Button type="submit" variant="quiet" size="md" isLoading={busy} disabled={!userId}>Add dates</Button>
       </form>
     </section>
   );
