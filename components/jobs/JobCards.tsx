@@ -113,12 +113,19 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
 
       {/* One quiet meta line — role · project · poster · age — with the overflow at its end. */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10,
+        display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, whiteSpace: 'nowrap',
         fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)',
       }}>
         <span style={{ color: readable(color), textTransform: 'var(--caps)' }}>{job.role}</span>
+        {job.projects?.title && (
+          <>
+            <span aria-hidden>·</span>
+            {/* A long title ends in an ellipsis: without it the title squeezed to a tall narrow column on a phone. */}
+            <span title={job.projects.title} style={{ flex: '1 1 0', maxWidth: 'max-content', minWidth: '12ch', overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.projects.title}</span>
+          </>
+        )}
         <span aria-hidden>·</span>
-        <span>{job.profiles?.username ?? 'creator'}</span>
+        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.profiles?.username ?? 'creator'}</span>
         <span aria-hidden>·</span>
         <span>{age}</span>
         <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>
@@ -127,13 +134,6 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
           </IconButton>
         </span>
       </div>
-
-      {/* The project has its own line: in the meta row a long title squeezed to a narrow column on a phone. */}
-      {job.projects?.title && (
-        <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginBottom: 8, overflowWrap: 'anywhere' }}>
-          {job.projects.title}
-        </div>
-      )}
 
       {job.character_name && (
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 8 }}>

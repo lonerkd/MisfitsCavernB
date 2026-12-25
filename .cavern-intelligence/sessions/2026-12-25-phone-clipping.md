@@ -5,8 +5,8 @@ longer exists, beat every section's own class. Studio cards (the breakdown's blo
 borders on both widths. Removed.
 
 Also: the scene colour swatches wrap (two of eight were off a phone screen), Home's "Open <project>" button ends a long title in
-an ellipsis, the job page's "Close the posting" switch wraps instead of running off the right, and a job card gives the project
-its own line.
+an ellipsis, the job page's "Close the posting" switch wraps instead of running off the right, and a job card keeps its one meta line, ending a long
+project title in an ellipsis.
 
 `e2e/phone-clipping.spec.ts` guards the first four.
 
