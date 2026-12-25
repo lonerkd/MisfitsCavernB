@@ -179,3 +179,9 @@
   .frame[data-rail] .content { max-width: none; margin: 0; padding: 32px 0 48px; }
   .toolStrip { display: none; }
 }
+
+/* Sideways on a phone the first screen belongs to the tool (BACKLOG 3.41). */
+@media (pointer: coarse) and (max-height: 500px) {
+  .content { padding-top: 8px; }
+  .toolStrip { margin-bottom: 8px; }
+}
