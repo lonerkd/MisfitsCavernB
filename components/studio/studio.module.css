@@ -1,8 +1,6 @@
 /* Studio — shared styles for the Library, Scenes, Share and media surfaces.
    Built on the global design tokens (app/globals.css). */
 
-/* Undo the marketing-page `section { padding }` in app/globals.css. */
-.page section { padding: 0; }
 
 .page {
   --studio: var(--studio-color, #4f46e5);

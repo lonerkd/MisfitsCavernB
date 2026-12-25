@@ -283,7 +283,7 @@ export default function JobDetailPage() {
         {/* ─── CREATOR VIEW: Applications Panel ─── */}
         {isCreator && (
           <section>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 24 }}>
               <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em', margin: 0 }}>
                 APPLICATIONS
               </h2>
