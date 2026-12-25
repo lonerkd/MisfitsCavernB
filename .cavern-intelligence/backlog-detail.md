@@ -518,7 +518,7 @@ TV; custom element styles; headers/footers with dynamic content.
 ### 4.10 Breakdown and scheduling
 **Day out of days codes (2026-12-24):** the screen and the print list only SW, W, WF, SWF and H, the codes a schedule gives. **Left (S/M, owner call on the schedule's meaning):** R (rehearse) from the rehearsal records' dates, and T / WT (travel), which nothing records.
 **Built 2026-11-23:** the Breakdown tab leads with readiness (phase, milestones, untagged scenes, elements needed or unpriced, cost against budget; `lib/studio/breakdown-focus.ts`) and the Categories & rates sheet fits a phone. **Left:** look at both in a browser and run `e2e/breakdown-categories-phone.spec.ts` against a local stack.
-**Built 2026-11-22:** named schedule versions with compare and restore (`schedule_versions`; a restore saves the live board first). **Left:** compare two versions with each other, a label per restore in the activity feed (S each).
+**Built 2026-11-22:** named schedule versions with compare and restore (`schedule_versions`; a restore saves the live board first). **Left:** (two versions compare with each other since 2026-12-25), a label per restore in the activity feed (S each).
 **Built**: tagging (with suggestions from past projects), categories and
 rates, per-scene sheets, page eighths, scene duration, Day/Night and
 INT/EXT, stripboard with auto-schedule and company moves, Day out of days,

@@ -14,13 +14,14 @@ import b from './stripboard.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 const scheduleVersions = createScheduleVersionsApi(supabase);
 const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const dateText = (d: string | null) => (d ? new Date(`${d}T00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' }) : 'no date');
 
 /**
- * Named versions of the schedule: save the board as it is, compare any version with the live board, restore one. Restoring
+ * Named versions of the schedule: save the board as it is, compare a version with the live board or with another version, restore one. Restoring
  * saves the live board as a version first, then puts each scene and day date back through the ordinary updates.
  */
 export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upsertDay, onAnnounce }: {
@@ -39,6 +40,8 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
   const [comparing, setComparing] = useState<string | null>(null);
+  // The other side of the comparison: '' is the live board, else another version's id.
+  const [against, setAgainst] = useState('');
 
   // A failed load leaves the list unknown (null) and says why: "No versions yet" over versions that did not load is a lie.
   const load = useCallback(async () => {
@@ -52,10 +55,14 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   };
 
   const shown = comparing ? versions?.find((v) => v.id === comparing) ?? null : null;
+  // A deleted or self-picked other side falls back to the live board.
+  const other = shown && against !== shown.id ? versions?.find((v) => v.id === against) ?? null : null;
+  const otherName = other ? `“${other.label}”` : 'live';
   const diff = useMemo(() => {
-    const snap = shown ? parseSnapshot(shown.snapshot) : null;
-    return snap ? diffSchedules(snap, live) : null;
-  }, [shown, live]);
+    const from = shown ? parseSnapshot(shown.snapshot) : null;
+    const to = other ? parseSnapshot(other.snapshot) : live;
+    return from && to ? diffSchedules(from, to) : null;
+  }, [shown, other, live]);
 
   const save = async () => {
     setBusy(true);
@@ -145,7 +152,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
                 <li key={v.id} className={b.versionRow} data-testid="schedule-version">
                   <span className={b.versionName}>{v.label}{v.auto && <em> · auto-saved</em>}</span>
                   <span className={b.hint}>{when(v.created_at)}</span>
-                  <Button type="button" variant="quiet" size="sm" aria-pressed={comparing === v.id} aria-label={`Compare “${v.label}” with the live schedule`} onClick={() => setComparing(comparing === v.id ? null : v.id)}><GitCompare size={12} aria-hidden /> Compare</Button>
+                  <Button type="button" variant="quiet" size="sm" aria-pressed={comparing === v.id} aria-label={`Compare “${v.label}” with the live schedule`} onClick={() => { setAgainst(''); setComparing(comparing === v.id ? null : v.id); }}><GitCompare size={12} aria-hidden /> Compare</Button>
                   {canWrite && <Button type="button" variant="quiet" size="sm" disabled={busy} aria-label={`Restore “${v.label}”`} onClick={() => void restore(v)}><RotateCcw size={12} aria-hidden /> Restore</Button>}
                   {canWrite && <Button type="button" variant="quiet" size="sm" disabled={busy} aria-label={`Delete “${v.label}”`} onClick={() => void remove(v)}><Trash2 size={12} aria-hidden /></Button>}
                 </li>
@@ -153,13 +160,19 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
             </ul>
           )}
           {shown && (
-            <div className={b.versionDiff} role="region" aria-label={`“${shown.label}” compared with the live schedule`}>
-              <strong>“{shown.label}” → live: {diff ? describeDiff(diff) : 'unreadable'}</strong>
+            <div className={b.versionDiff} role="region" aria-label={`“${shown.label}” compared with ${other ? otherName : 'the live schedule'}`}>
+              {versions && versions.length > 1 && (
+                <Select size="sm" aria-label={`Compare “${shown.label}” against`} value={other?.id ?? ''} onChange={(e) => setAgainst(e.target.value)}>
+                  <option value="">The live schedule</option>
+                  {versions.filter((v) => v.id !== shown.id).map((v) => <option key={v.id} value={v.id}>{v.label} · {when(v.created_at)}</option>)}
+                </Select>
+              )}
+              <strong>“{shown.label}” → {otherName}: {diff ? describeDiff(diff) : 'unreadable'}</strong>
               {diff && !diff.same && (
                 <ul>
                   {diff.moved.map((m) => <li key={m.id}>Scene {m.scene_number}: day {m.from} → day {m.to}</li>)}
-                  {diff.added.map((m) => <li key={m.id}>Scene {m.scene_number} is new, on day {m.day}</li>)}
-                  {diff.removed.map((m) => <li key={m.id}>Scene {m.scene_number} (day {m.day}) is gone</li>)}
+                  {diff.added.map((m) => <li key={m.id}>Scene {m.scene_number} is only in {other ? otherName : 'the live schedule'}, on day {m.day}</li>)}
+                  {diff.removed.map((m) => <li key={m.id}>Scene {m.scene_number} (day {m.day}) is only in “{shown.label}”</li>)}
                   {diff.dates.map((d) => <li key={d.day}>Day {d.day} date: {dateText(d.from)} → {dateText(d.to)}</li>)}
                 </ul>
               )}
