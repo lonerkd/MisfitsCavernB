@@ -9,3 +9,8 @@ their two real leftovers (a beat on the scene row, branching templates) moved in
 Checked live afterwards (local stack, production build): `e2e/story-interview.spec.ts` and `e2e/story-structure-apply.spec.ts` pass; 3.25's
 persistence line is asserted in the PR that follows (the spec now reads the database and reloads). 3.47 moved too: its phone spec
 (`e2e/split-phone.spec.ts`) exists, so only the owner's use is left.
+
+3.50 closed because built: its done-when (a persona test per role family, an invite sentence, no cross-department money or casting
+by default) holds in code (`useRoleSentence`, `lib/roles/capabilities.ts`) and in eight persona files run on the local stack
+2026-12-25: `capabilities`, `protected-by-capability`, `crew-craft`, `crew-invitations`, `request-capability`, `role-toolkits`,
+`credits-every-craft`, `crafts` (63 tests, all pass). Its one real leftover, the fuller role-shaped Today, moved to 3.51.

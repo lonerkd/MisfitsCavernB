@@ -68,7 +68,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.53** Notifications that know the project — L (owner, 2026-11-22: "design and build around the deep knowledge we can get from these tools and the context")
 - **3.80** The creative core: every kind of creative project, film as the richest pack — XL (owner, 2026-12-19: "the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind")
 - **3.54** Play, and a suite that is not only film — a direction, L (owner, 2026-11-22)
-- **3.50** The role model: from Sam, Jordan and Riley to every role on a production — L (owner, 2026-11-13)
 - **3.51** Role suites: close the gaps the audit found — L (owner, 2026-11-15: "each role's full suite built, well made and interconnected")
 - **3.52** Phase requirements, by role and for the project — M/L (owner, 2026-11-21: "what each role and the project need to actually and accurately advance, with real assets")
 - **3.43** The Cavern experience — an explorable cave that listens — M/L (owner, 2026-11-08)
