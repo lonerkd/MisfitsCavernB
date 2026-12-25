@@ -80,7 +80,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
       if (!mounted.current) return;
       setData((d) => (d ? { ...d, rates: d.rates.map((r) => (r.user_id === row.userId ? { ...r, day_rate: next } : r)) } : d));
       setDrafts((m) => { const copy = new Map(m); copy.delete(row.userId); return copy; });
-    } catch (err) { toast((err as { message?: string })?.message || 'Could not save the day rate.', 'error'); }
+    } catch (err) { toast((err as { message?: string })?.message || 'Couldn’t save the day rate.', 'error'); }
   };
 
   const sync = async () => {
@@ -94,7 +94,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
         ? 'The labour lines already match the schedule.'
         : `Labour lines: ${r.added} added, ${r.updated} updated, ${r.removed} removed.${r.undo ? ' Ctrl/⌘ Z puts the budget back.' : ''}`, 'success');
       onChange();
-    } catch (err) { toast((err as { message?: string })?.message || 'Could not write the labour lines.', 'error'); }
+    } catch (err) { toast((err as { message?: string })?.message || 'Couldn’t write the labour lines.', 'error'); }
     finally { if (mounted.current) setSyncing(false); }
   };
 
@@ -103,7 +103,7 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
       <ToolHeader icon={<Users size={16} />} eyebrow="Money" title="Labour · rates × days"
         purpose="What the cast and crew cost: a day rate for each person, against the days they work."
         summary={plan ? <>{money(plan.total)} planned{plan.unratedDays ? ` · ${plan.unratedDays} days with no rate` : ''}</> : undefined} />
-      {failed && <p className={s.hint} role="alert">Could not read the crew rates, so no labour is priced here. Reload to try again.</p>}
+      {failed && <p className={s.hint} role="alert">Couldn’t read the crew rates, so no labour is priced here. Reload to try again.</p>}
       {!failed && !plan && <Skeleton label="Loading labour" height={120} radius="md" />}
       {plan && plan.rows.length === 0 && <p className={s.hint}>No confirmed cast or crew yet, so there is no labour to price.</p>}
       {plan && plan.rows.length > 0 && (

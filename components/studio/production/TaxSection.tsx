@@ -43,16 +43,16 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
   const changeCurrency = async (code: string) => {
     if (code === projectCurrency) return;
     try { await setProjectCurrency(project.id, code); onCurrency(code); toast(`Project currency is now ${code}.`, 'success'); }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not change the currency.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t change the currency.', 'error'); }
   };
 
   const adoptTax = async (p: TaxProfile) => {
     setBusy(p.id);
     try {
       await addFringe(project.id, userId, p.name, Number(p.percent), null);
-      toast(`${p.name} is now one of your fringes — tick it on the lines it applies to.`, 'success');
+      toast(`${p.name} is now one of your fringes. Tick it on the lines it applies to.`, 'success');
       onChange();
-    } catch (err) { toast((err as { message?: string })?.message || 'Could not adopt this profile.', 'error'); }
+    } catch (err) { toast((err as { message?: string })?.message || 'Couldn’t adopt this profile.', 'error'); }
     finally { if (mounted.current) setBusy(null); }
   };
 
@@ -69,10 +69,10 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
     try {
       const r = await syncCreditLine(project.id, userId, p.name, credit);
       toast(r === 'none' ? 'The credit line already matches the labour.'
-        : r === 'removed' ? 'The credit line is gone — there is no eligible labour.'
+        : r === 'removed' ? 'The credit line is gone. There’s no eligible labour.'
         : `Credit line ${r}: ${money(credit)} back on the labour.`, 'success');
       onChange();
-    } catch (err) { toast((err as { message?: string })?.message || 'Could not write the credit line.', 'error'); }
+    } catch (err) { toast((err as { message?: string })?.message || 'Couldn’t write the credit line.', 'error'); }
     finally { if (mounted.current) setBusy(null); }
   };
 
@@ -88,7 +88,7 @@ export function TaxSection({ lines, projectCurrency, onCurrency, onChange }: {
         </Select>
         <span className={s.hint} style={{ margin: 0 }}>Every total is read in it. A line written in another currency converts at the rate stored on the line.</span>
       </div>
-      {!!profileRead.error && <ErrorBar message="Could not read the tax profiles." onRetry={profileRead.reload} />}
+      {!!profileRead.error && <ErrorBar message="Couldn’t read the tax profiles." onRetry={profileRead.reload} />}
       {profiles && profiles.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {profiles.map((p) => {

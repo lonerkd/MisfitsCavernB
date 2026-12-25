@@ -55,7 +55,7 @@ export function BudgetApproval({ projectId, isOwner, lines, approvedAt, approved
       await refreshProject(projectId);
       announceProgressChange(projectId);
       toast(approve ? 'Budget approved' : 'Approval withdrawn', 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not save the approval', 'error'); }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Couldn’t save the approval', 'error'); }
     finally { setBusy(false); }
   };
 
