@@ -1,6 +1,6 @@
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import React, { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Users, X } from 'lucide-react';
 import { Textarea } from '@/components/ui/Textarea';
@@ -22,7 +22,7 @@ import type { useScriptCasting } from '@/components/editor/useScriptCasting';
 import type { useReadingCorrections } from '@/lib/studio';
 
 // The character warnings (and their parser) load the first time the bible opens.
-const CharacterWarnings = dynamic(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings), { ssr: false });
+const CharacterWarnings = lazyPanel(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings));
 
 // The Character Bible modal (restructure phase 7 — moved out of the editor
 // page unchanged). Always mounted, like the page's block was, so the
