@@ -18,6 +18,7 @@ import { useProject, useSession } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
 import { useTransientContext } from '@/lib/island/transientContext';
+import { stepField, swipeStep } from '@/lib/island/fieldStep';
 import { islandMode, isDeck, isEditable, isTypingKey, isTypingTarget } from '@/lib/island/mode';
 import { afterPress } from '@/lib/island/after-press';
 import { ON_SET_HREF } from '@/lib/island/onset';
@@ -390,6 +391,7 @@ export default function EcosystemTaskbar() {
   const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arrival = useRef<{ at: number; pill: DOMRect; capture?: DOMRect } | null>(null);
   const swallowClick = useRef(false);
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   const [hover, setHover] = useState(false);
   const [held, setHeld] = useState(false);       // a menu of the island's is open
   const [kbFocus, setKbFocus] = useState(false); // keyboard focus is inside
@@ -835,6 +837,18 @@ export default function EcosystemTaskbar() {
     }
     setPinned(true);
   };
+  // While a field has the keyboard the island is a dot, and a horizontal swipe on it steps to the next or previous field
+  // (the keyboard's up and down arrows, in the app's own bar). The press must not take focus from the field, or the
+  // keyboard would drop and the dot would grow back before the swipe finished.
+  const steppable = mode === 'dot' && typing;
+  const onSwipeDown = (e: React.PointerEvent) => { swipeFrom.current = steppable ? { x: e.clientX, y: e.clientY } : null; };
+  const onSwipeUp = (e: React.PointerEvent) => {
+    const from = swipeFrom.current;
+    swipeFrom.current = null;
+    if (!from || !steppable) return;
+    const step = swipeStep(e.clientX - from.x, e.clientY - from.y);
+    if (step && stepField(document, step)) swallowClick.current = true; // the swipe's click must not open the island
+  };
   const onPressedClick = (e: React.MouseEvent) => {
     if (!swallowClick.current) return;
     swallowClick.current = false;
@@ -1001,6 +1015,9 @@ export default function EcosystemTaskbar() {
           onPointerEnter={onEnter}
           onPointerLeave={onLeave}
           onPointerDownCapture={onPress}
+          onPointerDown={onSwipeDown}
+          onPointerUp={onSwipeUp}
+          onMouseDown={(e) => { if (steppable) e.preventDefault(); }}
           onPointerMove={(e) => {
             if (arrival.current) { arriving(e); return; }
             if (e.pointerType === 'touch' || deck) return;
