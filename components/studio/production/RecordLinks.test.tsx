@@ -35,7 +35,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); sceneRead.status = 'ready'; });
 
 function Scene({ onChange }: { onChange: (v: { ids: string[]; text: string }) => void }) {
   const [v, setV] = useState<{ ids: string[]; text: string }>({ ids: [], text: '' });
-  return <SceneLinkField scenes={SCENES} loading={false} sceneById={sceneById} ids={v.ids} text={v.text} onChange={(n) => { setV(n); onChange(n); }} />;
+  return <SceneLinkField scenes={SCENES} loading={false} failed={false} sceneById={sceneById} ids={v.ids} text={v.text} onChange={(n) => { setV(n); onChange(n); }} />;
 }
 
 describe('SceneLinkField', () => {
@@ -112,7 +112,10 @@ describe('the scene list while the project’s scenes are still being read (3.37
   it('still lets a scene be typed when they cannot be read', async () => {
     sceneRead.status = 'error';
     render(<CostumeView />);
-    fireEvent.change(await screen.findByLabelText('Scene: add a scene'), { target: { value: '__other__' } });
+    const select = await screen.findByLabelText<HTMLSelectElement>('Scene: add a scene');
+    // A read that failed is not a project with no scenes, so the field does not ask for a choice it cannot offer.
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Scenes could not be read', 'Other (not written yet)…']);
+    fireEvent.change(select, { target: { value: '__other__' } });
     expect(screen.getByLabelText('Scene (typed)')).toBeTruthy();
   });
 });
