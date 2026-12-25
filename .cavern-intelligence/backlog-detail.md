@@ -364,6 +364,8 @@ The whole suite was walked live on misfitscavern.com (signed out, and signed in 
 ### 3.87 Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
 Built: the keys (`lib/intake/keys.ts`, #1410), the batch dedupe (`lib/intake/dedupe.ts`, #1417) and the table's migration (`20261223130000_intake_items`, #1420), not yet called by the app. **Owner / migrations lane:** apply that migration to production, then staging, and run the drift check. **Data layer built** (#1451; `lib/supabase/intake.ts`: `listMyIntakeKeys`, `addIntake` through `dedupeIntake` with a `23505` race counted as a repeat, `removeIntake`; unit tests), not called by the app until the migration is applied. **Next:** the UI. **Undecided:** whether any URL forms should merge (default port, trailing slash, host casing, tracking parameters); none do now, and a change needs `ik2`.
 
+**Capture (the phone's one press), left 2026-12-25:** with no project yet it takes a second press after starting one (making a Notes project for the person is the owner's call); voice memos have not been run in a browser.
+
 ### 3.88 The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
 Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-layers.md): the layers, the gap analysis against the suite (screens call Supabase directly, RLS keys on people only, sync designed not proven, no local client), phases 0 to 7 with gates, and eight owner decisions. **Nothing is built.** Not this item: per-project overrides of the Cavern Intelligence docs, and the Studio's DOOD runner. **Next:** phase 0, the owner's answers; then phase 1 (event log and audit) as its own migration PR.
 

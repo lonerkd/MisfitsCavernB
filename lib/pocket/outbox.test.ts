@@ -57,3 +57,15 @@ describe('discarding a capture', () => {
     await expect(discard('c3')).rejects.toThrow('storage is gone');
   });
 });
+
+describe('a shared phone', () => {
+  it('never sends one person’s waiting capture as someone else, and keeps it for its owner', async () => {
+    studio.addNote.mockReset().mockRejectedValueOnce(new Error('Failed to fetch'));
+    await capture(note('mine') as never, 'ana'); // no signal: it waits
+    studio.addNote.mockReset().mockResolvedValue(undefined);
+    const other = await flush('ben');
+    expect(studio.addNote).not.toHaveBeenCalled();
+    expect(other).toMatchObject({ sent: [], waiting: 0 });
+    expect((await flush('ana')).sent).toEqual(['mine']);
+  });
+});
