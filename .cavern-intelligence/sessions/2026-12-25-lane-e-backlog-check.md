@@ -14,3 +14,8 @@ persistence line is asserted in the PR that follows (the spec now reads the data
 by default) holds in code (`useRoleSentence`, `lib/roles/capabilities.ts`) and in eight persona files run on the local stack
 2026-12-25: `capabilities`, `protected-by-capability`, `crew-craft`, `crew-invitations`, `request-capability`, `role-toolkits`,
 `credits-every-craft`, `crafts` (63 tests, all pass). Its one real leftover, the fuller role-shaped Today, moved to 3.51.
+
+3.38 closed because built: its done-when (a crew role saves its own tool's records; items 2 to 5 each hold with a test) was run on
+2026-12-25 against the local stack and a production build: `production-records` and `records-by-department` persona tests (30
+pass), `line-override-boneyard` and `useSettingsList` unit tests (21 pass), `e2e/crew-records.spec.ts` (3 pass). Leftovers moved:
+the department map's change feed and the cast-call seeding to 3.51, the editor's left-bar redesign to the owner list.

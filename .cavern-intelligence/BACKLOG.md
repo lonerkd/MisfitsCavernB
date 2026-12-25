@@ -18,6 +18,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Decisions, 2026-11-29 (do not reopen):** (1) frosted mode is saved to the account (built; 3.48). (2) Only the project owner removes a built-in finishing-path step (built; 3.52). (3) Shoot days renumber until a call sheet is issued, then the numbers freeze (built, per day: a sent sheet fixes its own day, `20261129000600`; still open: deleting a sent sheet frees its number, and moving readers to `shoot_day_id`, 3.18 / plan 8). (4) No SMS for now. (5) Email is sent with Resend. (6) Places come from Google.
 
 - **Moved here 2026-12-25 (lane E: the code is built and checked; only your eye, device or call is left):** (3.68) look at the loading waits on a slow connection (`useLoadingHold`, the census at 0). (3.67) use the split on desktop, and the phone's one-pane split on a real device (keyboard rise in a pane, landscape rail, updated-dot). (3.48) use frosted mode in the themes you care about (all 14 pass the scan on desktop and phone, `sessions/2026-12-24-frosted-recheck.md`). (3.59) choose the Lounge phone list's order: People first, its own stop, or stay stacked. (3.61) say whether "a screenplay's scenes can be its own reference" means attaching a scene to a scene; if yes, a link table keyed by scene ids with RLS through `can_access_project`, shown in the References panel with a jump. (3.71) feel-check Run D on a long project; name the stage names and the Shaping ladder order. (3.47) use the project's Two panes pair and the tool headers; the phone's stacked panes have their spec (`e2e/split-phone.spec.ts`). (3.25) decide whether contributors who co-write may answer the story interview (its table is owner-write only).
+- **Left over from 3.38 (closed 2026-12-25):** whether the editor's left bar should be redesigned is a design call, yours.
 - **Supabase usage** — the dashboard says the free-plan grace period is over
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
@@ -78,7 +79,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.41** The phone experience (iPhone 15 Pro, both orientations) — L (owner, 2026-11-07)
 - **3.36** Community — one page for Today, the Hub, the Lounge, crew discovery and the front door — S (owner, 2026-11-03)
 - **3.35** Paper as the default: what the walk did not cover — S (owner, 2026-11-03)
-- **3.38** The 26 production tools: what review found and is left — M (found 2026-11-07, PR #427)
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
 - **3.65** The 2026-12-10 audit: what is left — M (found by reading the code; the cheap half fixed the same night, session `2026-12-10-audit-rest.md`)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
@@ -100,7 +100,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
 - **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
 - **3.84** Code scanning: the `Claude review` workflow's `pull_request_target` — S (owner choice; the CodeQL findings are settled 2026-12-25)
-- **3.85** The push delivery browser test cannot deliver — S (2026-12-22)
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
 - **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
 - **3.89** The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
