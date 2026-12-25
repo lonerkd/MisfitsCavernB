@@ -27,7 +27,7 @@ const press = async (name: string) => { await act(async () => { fireEvent.click(
 beforeEach(() => {
   Object.assign(state, { projects: [newest, last], active: last, loading: false });
   state.toast.mockReset();
-  state.capture.mockReset().mockImplementation(async (c: { id: string }) => ({ sent: [c.id], waiting: 0, failed: [], offline: false }));
+  state.capture.mockReset().mockImplementation(async (c: { id: string }) => ({ sent: [c.id], repeats: [], waiting: 0, failed: [], offline: false }));
 });
 afterEach(cleanup);
 
@@ -47,6 +47,13 @@ describe('where a capture goes', () => {
     fireEvent.change(picker(), { target: { value: 'p-new' } });
     await press('Save note');
     expect(state.capture.mock.calls[0][0]).toMatchObject({ projectId: 'p-new' });
+  });
+
+  it('says a repeat was already kept instead of claiming it was added', async () => {
+    state.capture.mockImplementationOnce(async (c: { id: string }) => ({ sent: [c.id], repeats: [c.id], waiting: 0, failed: [], offline: false }));
+    render(<CaptureSheet onClose={() => {}} start={{ mode: 'note', text: 'x' }} />);
+    await press('Save note');
+    expect(state.toast).toHaveBeenCalledWith('The note was already in Last used, so it was not added again.', 'info');
   });
 
   it('never says an earlier capture is in a project picked afterwards', async () => {
