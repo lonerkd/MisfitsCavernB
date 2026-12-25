@@ -1,7 +1,8 @@
 name: DB connection test (temporary)
 
 on:
-  pull_request:
+  push:
+    branches: [claude/apply-migrations-on-merge]
 
 permissions:
   contents: read
