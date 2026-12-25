@@ -15,8 +15,10 @@
 //   npm run bible:shots -- --sweep=<folder> [--slice=1/7] [slugs...]
 //
 // It writes <slug>--<state>--<size>.webp to <folder> (outside the repository) and leaves the bible's screens alone.
+// Beside them, report.jsonl holds one line per shot with what can be measured: sideways overflow, em dashes and raw
+// status words in visible text, and page errors. A person still looks at the shots.
 import { execSync } from 'node:child_process';
-import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import pg from 'pg';
@@ -143,6 +145,14 @@ mkdirSync(OUT, { recursive: true });
 if (!SWEEP && !ONLY.length) for (const f of readdirSync(OUT)) rmSync(`${OUT}/${f}`);
 
 const browser = await chromium.launch(process.env.MC_LOCAL_CHROMIUM ? { executablePath: process.env.MC_LOCAL_CHROMIUM } : {});
+const measure = () => {
+  const text = document.body.innerText.split('\n').map((l) => l.trim()).filter(Boolean);
+  return {
+    overflow: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+    dashes: [...new Set(text.filter((l) => l.includes('\u2014') && l !== '\u2014'))].slice(0, 12),
+    raw: [...new Set(text.filter((l) => /\b(not-started|in-progress|[a-z]+_[a-z_]+|undefined|NaN|null|\[object Object\])\b/.test(l)))].slice(0, 12),
+  };
+};
 const shot = async (page, name, size) => {
   const png = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' });
   const img = sharp(png);
@@ -177,6 +187,8 @@ for (const state of STATES) {
   for (const signedIn of state && state !== 'dense' ? [true] : [false, true]) {
     const ctx = await browser.newContext({ ...size, colorScheme: 'dark', reducedMotion: 'reduce' });
     const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message.split('\n')[0]));
     if (signedIn) {
       await page.goto(`${BASE}/auth`);
       await page.fill('input[name="email"]', EMAIL);
@@ -190,9 +202,11 @@ for (const state of STATES) {
       const slug = signedIn || slug0 === 'auth' ? slug0 : `public-${slug0}`;
       if (ONLY.length && !ONLY.includes(slug)) continue;
       try {
+        errors.length = 0;
         await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
         await settle(page);
         await shot(page, state ? `${slug}--${state}` : slug, size.name);
+        if (SWEEP) appendFileSync(`${OUT}/report.jsonl`, `${JSON.stringify({ slug, state, size: size.name, ...await page.evaluate(measure), errors: [...errors] })}\n`);
         taken.push({ slug, path, size: size.name, landed: new URL(page.url()).pathname });
         console.log(`${size.name.padEnd(7)} ${state ? `${state.padEnd(6)}` : ''}${slug}`);
       } catch (e) {
