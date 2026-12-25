@@ -33,7 +33,7 @@ test.describe('Island field stepping (local Supabase)', () => {
     const y = box.y + box.height / 2, x = box.x + box.width / 2;
     // Real touch input (a mouse swipe would hover the island open, which a finger never does).
     const cdp = await ctx.newCDPSession(page);
-    const touch = (type: string, px: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] });
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', px: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] });
     const swipe = async (dx: number) => {
       await touch('touchStart', x); await touch('touchMove', x + dx / 2); await touch('touchMove', x + dx); await touch('touchEnd', x + dx);
       await page.waitForTimeout(200);
