@@ -2135,6 +2135,7 @@ function internal.applied_to(p_job uuid) body=b4ca926169d1b362a9b523b649931545
 function internal.approval_pending(p_project uuid) body=e710b529b87414a1e3c455cc490486ee
 function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) body=af5b4a858367366a701455fcd0d40cc8
 function internal.audio_refs_guard() body=ef569694d0c3833691dde513cf4baecd
+function internal.brief_question_edit_log() body=607c8ae87e85630f59aad42a03eeb964
 function internal.brief_question_guard() body=b1fe0fda5aa5f679ae8c969ec4f29a72
 function internal.budget_check_over(p_project uuid) body=268905067f3a72f7ea17905d0ed83ef8
 function internal.budget_fringe_for(p_item uuid, p_amount numeric) body=a2564ab440c7ad47b5f9fca1342b2cd9
@@ -2449,6 +2450,7 @@ grant function internal.applied_to(p_job uuid) anon,authenticated,postgres
 grant function internal.approval_pending(p_project uuid) postgres
 grant function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) postgres
 grant function internal.audio_refs_guard() postgres
+grant function internal.brief_question_edit_log() postgres
 grant function internal.brief_question_guard() postgres
 grant function internal.budget_check_over(p_project uuid) postgres
 grant function internal.budget_fringe_for(p_item uuid, p_amount numeric) postgres
@@ -4066,6 +4068,7 @@ trigger CREATE TRIGGER brand_rule_entity_delete AFTER DELETE ON public.brand_rul
 trigger CREATE TRIGGER brand_rule_entity_sync AFTER INSERT OR UPDATE OF project_id, kind ON public.brand_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_entity_sync()
 trigger CREATE TRIGGER brand_rules_touch_updated_at BEFORE UPDATE ON public.brand_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER breakdown_elements_updated_at BEFORE UPDATE ON public.breakdown_elements FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER brief_question_edit_log AFTER UPDATE OF label, phase, kind, options ON public.brief_questions FOR EACH ROW EXECUTE FUNCTION internal.brief_question_edit_log()
 trigger CREATE TRIGGER brief_question_guard BEFORE UPDATE OF kind, options ON public.brief_questions FOR EACH ROW EXECUTE FUNCTION internal.brief_question_guard()
 trigger CREATE TRIGGER budget_fringes_retouch AFTER UPDATE OF percent, cap_per_line ON public.budget_fringes FOR EACH ROW EXECUTE FUNCTION internal.budget_fringes_retouch()
 trigger CREATE TRIGGER budget_item_fringes_touch AFTER INSERT OR DELETE ON public.budget_item_fringes FOR EACH ROW EXECUTE FUNCTION internal.budget_item_fringes_touch()

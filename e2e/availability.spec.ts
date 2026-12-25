@@ -71,7 +71,7 @@ test.describe('Crew availability (local Supabase)', () => {
     await section.getByLabel('From').fill(iso(9), { timeout: 30_000 });
     await section.getByLabel('To (optional)').fill(iso(11));
     await section.getByLabel('Note (only you see it)').fill('Another shoot in Banff');
-    await section.getByRole('button', { name: 'ADD DATES' }).click();
+    await section.getByRole('button', { name: 'Add dates' }).click();
     await expect(section.getByRole('button', { name: `Remove ${range}` })).toBeVisible();
     const violations = await axeViolations(gaffer, 'section[aria-labelledby="away-title"]');
     expect(violations, violations.join('\n')).toEqual([]);

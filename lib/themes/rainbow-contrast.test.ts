@@ -52,3 +52,11 @@ describe('Rainbow reads at every hue', () => {
     });
   }
 });
+
+describe('rainbow motion cost', () => {
+  it('turns the hue in steps, not continuously: a continuous turn re-styled the whole tree every frame', () => {
+    const turn = css.match(/\[data-theme="rainbow"\]\s*\{\s*animation:\s*mc-hue-turn\s+([^;]+);/)?.[1] ?? '';
+    expect(turn).toMatch(/steps\(\d+\)/);
+    expect(turn).not.toMatch(/linear/);
+  });
+});

@@ -1,3 +1,4 @@
+import { AUDIT_PRESETS } from './export';
 import { describe, expect, it } from 'vitest';
 import { actionTone, describeAction, describeDetails, resourceHref } from './describe';
 
@@ -9,6 +10,8 @@ describe('describeAction', () => {
     expect(describeAction('admin_unsuspend_user')).toBe('Lifted a suspension (admin)');
     expect(describeAction('admin_remove_brief_question')).toBe('Removed a brief question (admin)');
     expect(describeAction('admin_remove_brief_option')).toBe('Removed an option of a brief question (admin)');
+    expect(describeAction('admin_edit_brief_question')).toBe('Edited a brief question (admin)');
+    expect(AUDIT_PRESETS.find((p) => p.id === 'admin')!.actions).toContain('admin_edit_brief_question');
     expect(describeAction('admin_hide_message')).toBe('Hid a reported message (admin)');
     expect(describeAction('admin_hide_job')).toBe('Hid a reported job (admin)');
     expect(describeAction('admin_moderate_report')).toBe('Settled a report (admin)');
