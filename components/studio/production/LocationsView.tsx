@@ -26,6 +26,8 @@ import { worldLocations, type Appearance, type WorldLocation } from '@/lib/studi
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
+import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui/LongListNav';
+import { findJumpTarget } from '@/lib/ui/long-list';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { useLiveRows } from '@/lib/studio/live';
 import { listRecordLinkSummary, type RecordLinkSummary } from '@/lib/supabase/productionRecords';
@@ -68,11 +70,26 @@ export function LocationsView() {
   const waiting = useLoadingHold(scenes.status === 'loading' && rows.length === 0);
   const world = useMemo(() => new Map(worldLocations(scenes.rows, records.rows, days.rows).map((w) => [w.name, w])), [scenes.rows, records.rows, days.rows]);
   const [busyAdd, setBusyAdd] = useState<string | null>(null);
+  const [density, setDensity] = useLongListChoice('mc_longlist_density', ['comfortable', 'compact'], 'comfortable');
   // Places scenes name that have no record yet: offered as an add, so the list a person fills in is complete.
   const unlisted = rows.filter((r) => !r.record && r.scenes.length > 0);
   const listed = rows.filter((r) => r.record || r.scenes.length === 0);
   const locked = rows.filter((r) => r.scenes.length && locationReadiness(r.name, r.record).ready).length;
   const inScript = rows.filter((r) => r.scenes.length).length;
+
+  // A long list of places gets the shared bar: jump to a place by name, then open and focus it.
+  const jumpToPlace = (query: string): boolean => {
+    const at = findJumpTarget(listed.map((r) => ({ label: r.name, heading: r.name })), query);
+    if (at < 0) return false;
+    const name = listed[at].name;
+    setOpen(name);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const li = document.getElementById('place-' + name.replace(/[^A-Z0-9]+/gi, '-'));
+      li?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      li?.querySelector<HTMLElement>('[data-longlist-row]')?.focus({ preventScroll: true });
+    }));
+    return true;
+  };
 
   const addOther = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,9 +160,13 @@ export function LocationsView() {
         })} /> : undefined} />
       {records.status === 'error' && <p className={s.hint} role="alert" style={{ color: 'var(--danger)' }}>{records.error}</p>}
       {scenes.status === 'error' && <p className={s.hint} role="alert" style={{ color: 'var(--danger)' }}>{scenes.error ?? 'Could not load the scenes, so where each place appears may be incomplete.'}</p>}
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {listed.length >= 8 && (
+        <LongListNav label="Location list" jumpLabel="Jump to location" jumpPlaceholder="Jump to location… (cave)" missLabel="No location matches"
+          onJump={jumpToPlace} density={density} onDensity={setDensity} />
+      )}
+      <ul onKeyDown={longListKeyDown} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: density === 'compact' ? 4 : 8 }}>
         {listed.map((row) => (
-          <LocationItem key={row.name} row={row} linked={row.record ? linkedByPlace.get(row.record.id) : undefined} where={world.get(row.name)} days={days.rows} expanded={open === row.name} onToggle={() => setOpen(open === row.name ? null : row.name)}
+          <LocationItem key={row.name} compact={density === 'compact'} row={row} linked={row.record ? linkedByPlace.get(row.record.id) : undefined} where={world.get(row.name)} days={days.rows} expanded={open === row.name} onToggle={() => setOpen(open === row.name ? null : row.name)}
             onSaved={(r) => records.upsertLocal(r)} onRenamed={(r) => { records.upsertLocal(r); setOpen(r.name); }} onRemoved={(id) => records.removeLocal(id)} />
         ))}
       </ul>
@@ -185,8 +206,8 @@ const setList = (sets: string[]) => {
   return sets.length > 3 ? `${named} +${sets.length - 3}` : named;
 };
 
-function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, onRenamed, onRemoved }: {
-  row: LocationRow; linked?: KindCount[]; where?: WorldLocation; days: ShootDay[]; expanded: boolean; onToggle: () => void; onSaved: (r: ProjectLocation) => void; onRenamed: (r: ProjectLocation) => void; onRemoved: (id: string) => void;
+function LocationItem({ compact, row, linked, where, days, expanded, onToggle, onSaved, onRenamed, onRemoved }: {
+  compact?: boolean; row: LocationRow; linked?: KindCount[]; where?: WorldLocation; days: ShootDay[]; expanded: boolean; onToggle: () => void; onSaved: (r: ProjectLocation) => void; onRenamed: (r: ProjectLocation) => void; onRemoved: (id: string) => void;
 }) {
   const { project } = useStudio();
   const { toast } = useToast();
@@ -244,9 +265,9 @@ function LocationItem({ row, linked, where, days, expanded, onToggle, onSaved, o
   ].filter(Boolean).join(' · ');
 
   return (
-    <li className={s.panel} style={{ padding: 0 }}>
-      <button type="button" onClick={onToggle} aria-expanded={expanded} aria-controls={id}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 12px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
+    <li id={'place-' + row.name.replace(/[^A-Z0-9]+/gi, '-')} className={s.panel} style={{ padding: 0 }}>
+      <button type="button" data-longlist-row onClick={onToggle} aria-expanded={expanded} aria-controls={id}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: compact ? '6px 12px' : '12px 12px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
         <span style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, background: ready.ready ? 'var(--ok)' : rec ? 'var(--warn)' : 'rgba(var(--ink-rgb), 0.25)' }} aria-hidden />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{row.name}</span>
