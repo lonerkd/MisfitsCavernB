@@ -274,6 +274,20 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         (key) => (sheetGroup === 'day' ? (unsplit ? 'Not split into days yet' : `Day ${key}`) : key || 'No location'),
         sheetGroup === 'day' ? (a, b) => Number(a) - Number(b) : (a, b) => a.localeCompare(b),
       );
+  // Category mode: jump to an element by name, open it, and bring its row into view.
+  const jumpToElement = (query: string): boolean => {
+    const list = [...categories].sort((a, b) => a.position - b.position).flatMap((c) => elements.filter((e) => e.category_id === c.id));
+    const at = findJumpTarget(list.map((e) => ({ label: e.name, heading: e.name })), query);
+    if (at < 0) return false;
+    const el = list[at];
+    setQ(''); setStatus('all'); setOpenId(el.id);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>('[data-element-row="' + el.id + '"] button');
+      row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row?.focus({ preventScroll: true });
+    }));
+    return true;
+  };
   const jumpToScene = (query: string): boolean => {
     const at = findJumpTarget(scenes.rows.map((sc) => ({ label: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })), query);
     if (at < 0) return false;
@@ -357,6 +371,10 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
             <Input id="bd-search" size="sm" aria-label="Find an element" className={v.search} placeholder="Find an element…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
 
+          {mode === 'category' && elements.length >= 12 && (
+            <LongListNav className={v.sheetNav} label="Element list" jumpLabel="Jump to element" jumpPlaceholder="Jump to element… (lantern)" missLabel="No element matches"
+              onJump={jumpToElement} density={density} onDensity={setDensity} />
+          )}
           {mode === 'scene' && (
             <LongListNav
               className={v.sheetNav}
@@ -375,7 +393,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
           )}
           <div className={cx(v.layout, open && v.layoutOpen)}>
             {mode === 'category' ? (
-              <div className={v.cats}>
+              <div className={cx(v.cats, density === 'compact' && v.compactCats)} onKeyDown={longListKeyDown}>
                 {[...categories].sort((a, b) => a.position - b.position).map((c) => {
                   const mine = elements.filter((e) => e.category_id === c.id);
                   const shown = mine.filter(visible);
@@ -393,7 +411,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                           const where = scenesOf.get(e.id) ?? [];
                           const owner = crew.find((m) => m.user_id === e.assigned_to)?.username;
                           return (
-                            <li key={e.id}>
+                            <li key={e.id} data-element-row={e.id}>
                               <PillZone descriptor={{ module: 'studio', title: e.name, fields: [{ label: 'Category', value: c.label }, { label: 'Status', value: STATUS_LABEL[e.status] }, { label: 'Scenes', value: where.length ? where.map((x) => sceneLabel(x)).join(' · ') : 'Not in this script' }], actions: [
                                 { id: `open-element-${e.id}`, slot: 'open', label: openId === e.id ? 'Close element' : '→ Open element', onClick: () => toggleElement(e.id) },
                               ] }}>
