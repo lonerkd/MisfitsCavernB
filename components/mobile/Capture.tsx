@@ -214,7 +214,8 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   };
 
   const report = (what: string, r: FlushResult, id: string) => {
-    if (r.sent.includes(id)) { toast(`${what} is in ${project?.title ?? 'the library'}.`, 'success'); setDone((d) => [what, ...d].slice(0, 5)); }
+    if (r.repeats.includes(id)) toast(`${what} was already in ${project?.title ?? 'the library'}, so it was not added again.`, 'info');
+    else if (r.sent.includes(id)) { toast(`${what} is in ${project?.title ?? 'the library'}.`, 'success'); setDone((d) => [what, ...d].slice(0, 5)); }
     else if (r.failed.some((f) => f.id === id)) toast(r.failed.find((f) => f.id === id)!.error, 'error');
     else toast(`${what} is saved on this phone — it goes up when you’re back online.`, 'info');
   };
