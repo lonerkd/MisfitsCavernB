@@ -296,6 +296,12 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 - **S3 · A 120-character title fills most of a phone screen.** *Project page · 390 · long · the heading does not scale down or clamp · S3 · shell.*
 - **S3 · Room cards' dismiss button covers their text.** *Project page · both widths · dense and empty · the × sits on the card's second line · S3 · shell.*
 - **S3 · Em dash in the empty logline prompt.** *Project page · empty · "The logline — who wants what…" · S3 · copy.*
+- **S3 · Pitch deck cover shows a broken-image mark.** *Studio › Library › Pitch · both widths · dense · when the Visual World image fails to load there is no fallback (Library cards have one) · S3 · studio.*
+- **S3 · Locked-tool card's padlock is stranded from its text.** *Studio locked tools · 390 · all states · the description wraps beside a floating lock and touches the card edge · S3 · studio.*
+- **S3 · Audit log search is squeezed to one word.** *Admin › Audit log · 390 · the search field is as narrow as "Search" beside the action filter · S3 · admin.*
+- **S3 · Settings search placeholder is cut.** *Settings · 390 · "island, grain, quiet h" · S3 · shell.*
+- **S3 · Portfolio piece header is squeezed.** *Manage portfolio · 390 · the title, type and role stack into a narrow column beside four icon buttons · S3 · shell.*
+- **S3 · Admin users table hides its last column.** *Admin › Users · 390 · "Joined" is cut at the right edge · S3 · admin.*
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
