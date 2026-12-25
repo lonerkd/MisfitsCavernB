@@ -68,7 +68,7 @@ export function GuideSetup({ initial, onSave, saveLabel = 'Save', onCancel, canc
       <Choice label="How much have you made before?" options={EXPERIENCES} value={experience} onChange={setExperience} disabled={saving} />
       <fieldset className={g.question}>
         <legend className={g.qLabel}>How much time do you have?</legend>
-        <p className={g.qHint}>Hours a week for this — the guide plans each week to fit.</p>
+        <p className={g.qHint}>Hours a week for this. The guide plans each week to fit.</p>
         <div className={g.hoursRow}>
           <div className={g.chips} role="radiogroup" aria-label="Hours a week">
             {HOUR_PRESETS.map((h) => (
