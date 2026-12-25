@@ -3,7 +3,7 @@
 
 import { toCustomKinds, type KindDef } from '@/lib/os/kinds';
 import { PHASES, type FormatStage, type Phase } from '@/lib/os/phases';
-import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
+import { MILESTONE_RULES, type MilestoneRule } from '@/lib/os/rules/milestones';
 import { packShapeRow, packToolList, toPackShape, type PackLayer, type PackWords } from '@/lib/os/studio-sections';
 
 export const FORMAT_ICONS = ['film', 'clapperboard', 'tv', 'globe', 'music', 'video', 'megaphone', 'mic', 'sparkles', 'notebook-pen', 'book-open', 'palette'] as const;
@@ -43,10 +43,11 @@ export const MAX_STAGES = 12;
 /** The database's cap on the column (`project_formats_stages_check`). */
 const MAX_STAGES_BYTES = 6000;
 
-/** The shipped milestones a stage of this format can be closed by: everyone's, plus the format's own pack. */
-export function stageMilestones(formatName: string): readonly { id: string; label: string; stage: Phase }[] {
+/** The milestones a stage of this format can be closed by: everyone's, plus the format's own pack. `rules` are those in
+ * force (Admin › Path edits laid over the shipped ones); left out, the shipped ones. */
+export function stageMilestones(formatName: string, rules: readonly MilestoneRule[] = MILESTONE_RULES): readonly { id: string; label: string; stage: Phase }[] {
   const name = formatName.trim().toLowerCase();
-  return MILESTONE_RULES.filter((m) => !m.formats?.length || m.formats.some((f) => f.toLowerCase() === name)).map((m) => ({ id: m.id, label: m.label, stage: m.stage }));
+  return rules.filter((m) => !m.formats?.length || m.formats.some((f) => f.toLowerCase() === name)).map((m) => ({ id: m.id, label: m.label, stage: m.stage }));
 }
 
 /** An upper bound on `pg_column_size` of a jsonb value: headers, one entry per child, the text itself and alignment. */
@@ -66,10 +67,9 @@ function stageId(label: string, taken: Set<string>): string {
 }
 
 /** The stages as they will be stored. An existing id is kept when the stage is renamed; a new stage gets one from its name. */
-export function checkStages(stages: FormatStage[], format: { name: string; skip_phases: readonly string[]; skip_milestones: readonly string[] }): { ok: true; value: FormatStage[] } | { ok: false; error: string } {
+export function checkStages(stages: FormatStage[], format: { name: string; skip_phases: readonly string[]; skip_milestones: readonly string[] }, rules: readonly MilestoneRule[] = MILESTONE_RULES): { ok: true; value: FormatStage[] } | { ok: false; error: string } {
   if (stages.length > MAX_STAGES) return { ok: false, error: `A format can have at most ${MAX_STAGES} stages.` };
-  const all = new Set<string>(MILESTONE_RULES.map((m) => m.id));
-  const usable = new Set(stageMilestones(format.name).map((m) => m.id).filter((id) => !format.skip_milestones.includes(id)));
+  const usable = new Set(stageMilestones(format.name, rules).map((m) => m.id).filter((id) => !format.skip_milestones.includes(id)));
   const taken = new Set(stages.map((s) => s.id).filter(Boolean));
   const seen = new Set<string>();
   const out: FormatStage[] = [];
@@ -86,8 +86,8 @@ export function checkStages(stages: FormatStage[], format: { name: string; skip_
     seen.add(id);
     const milestones = [...new Set(s.milestones)];
     if (!milestones.length) return { ok: false, error: `Pick at least one milestone that closes “${label}”.` };
-    // Admin-added milestones (`added-…`) are not in the shipped list and are kept as they are.
-    if (!milestones.some((m) => usable.has(m) || !all.has(m))) return { ok: false, error: `None of the milestones of “${label}” apply to this format, so it would never show.` };
+    // One that is switched off or gone stays listed, but cannot be the only thing closing the stage.
+    if (!milestones.some((m) => usable.has(m))) return { ok: false, error: `None of the milestones of “${label}” apply to this format, so it would never show.` };
     out.push({ id, label, phase: s.phase, milestones });
   }
   if (jsonbSize(out) > MAX_STAGES_BYTES) return { ok: false, error: 'The stages are too large to save. Use fewer stages or milestones.' };
@@ -96,7 +96,7 @@ export function checkStages(stages: FormatStage[], format: { name: string; skip_
 
 export type FormatCheck = { ok: true; value: FormatInput } | { ok: false; error: string };
 
-export function checkFormat(input: FormatInput, existing: string[] = []): FormatCheck {
+export function checkFormat(input: FormatInput, existing: string[] = [], rules?: readonly MilestoneRule[]): FormatCheck {
   const name = input.name.trim().replace(/\s+/g, ' ');
   const blurb = input.blurb.trim();
   if (!name) return { ok: false, error: 'Give the format a name.' };
@@ -116,7 +116,7 @@ export function checkFormat(input: FormatInput, existing: string[] = []): Format
   }
   const known = new Set(PACK_MILESTONES.map((m) => m.id));
   const skipMilestones = PACK_MILESTONES.map((m) => m.id).filter((id) => (input.skip_milestones ?? []).includes(id) && known.has(id));
-  const stages = input.stages ? checkStages(input.stages, { name, skip_phases: skip, skip_milestones: skipMilestones }) : null;
+  const stages = input.stages ? checkStages(input.stages, { name, skip_phases: skip, skip_milestones: skipMilestones }, rules) : null;
   if (stages && !stages.ok) return stages;
   return {
     ok: true,

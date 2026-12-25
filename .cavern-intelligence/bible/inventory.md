@@ -26,7 +26,7 @@
 | `/admin/crafts` | admin | `app/(suite)/admin/crafts/page.tsx` (102) | 20 files · components: admin, ui · lib: crafts, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-crafts, admin-sweep |
 | `/admin/departments` | admin | `app/(suite)/admin/departments/page.tsx` (83) | 18 files · components: ui · lib: admin, crafts, hooks, offline, supabase, ui, util | accessibility, admin-actions, admin-catalogue-screens, admin-sweep |
 | `/admin/errors` | admin | `app/(suite)/admin/errors/page.tsx` (123) | 13 files · components: ui · lib: errors, hooks, offline, supabase, ui, util | admin-actions, admin-sweep, errors |
-| `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (238) | 44 files · components: admin, formats, ui · lib: brief, formats, guides, hooks, offline, os, projects, supabase, types, ui, util, writing | accessibility, admin-actions, admin-formats, admin-sweep |
+| `/admin/formats` | admin | `app/(suite)/admin/formats/page.tsx` (241) | 45 files · components: admin, formats, ui · lib: brief, formats, guides, hooks, offline, os, projects, supabase, types, ui, util, writing | accessibility, admin-actions, admin-formats, admin-sweep |
 | `/admin/health` | admin | `app/(suite)/admin/health/page.tsx` (50) | 9 files · components: ui · lib: admin, hooks, offline, supabase | admin-health, admin-sweep |
 | `/admin/hub` | admin | `app/(suite)/admin/hub/page.tsx` (180) | 20 files · components: hub, ui · lib: hooks, hub, offline, supabase, ui, util | admin-actions, admin-sweep |
 | `/admin` | admin | `app/(suite)/admin/page.tsx` (100) | 24 files · components: island, ui · lib: hooks, hub, island, moderation, offline, os, supabase | accessibility, admin-actions, admin-support-analytics, admin-sweep, keyboard-audit |

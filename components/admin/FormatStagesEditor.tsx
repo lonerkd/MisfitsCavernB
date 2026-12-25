@@ -7,21 +7,24 @@
 import React from 'react';
 import { MAX_STAGES, stageMilestones } from '@/lib/formats/check';
 import { PHASES, type FormatStage, type Phase } from '@/lib/os/phases';
+import type { MilestoneRule } from '@/lib/os/rules/milestones';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { useConfirm } from '@/components/ui/Confirm';
 
-export function FormatStagesEditor({ stages, formatName, skipPhases, skipMilestones, onChange }: {
+export function FormatStagesEditor({ stages, formatName, skipPhases, skipMilestones, rules, onChange }: {
   stages: FormatStage[];
   formatName: string;
   skipPhases: readonly string[];
   skipMilestones: readonly string[];
+  /** The milestone rules in force. */
+  rules?: readonly MilestoneRule[];
   onChange: (stages: FormatStage[]) => void;
 }) {
   const confirm = useConfirm();
-  const offered = stageMilestones(formatName);
-  const labelOf = (id: string) => offered.find((m) => m.id === id)?.label ?? id;
+  const offered = stageMilestones(formatName, rules);
+  const labelOf = (id: string) => offered.find((m) => m.id === id)?.label ?? `${id} (switched off or removed)`;
   const set = (i: number, patch: Partial<FormatStage>) => onChange(stages.map((s, n) => (n === i ? { ...s, ...patch } : s)));
   const move = (i: number, by: -1 | 1) => {
     const next = [...stages];

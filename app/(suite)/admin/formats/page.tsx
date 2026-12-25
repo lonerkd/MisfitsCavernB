@@ -11,6 +11,8 @@ import { FormatStagesEditor } from '@/components/admin/FormatStagesEditor';
 import React, { useMemo, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useLoad } from '@/lib/hooks/useLoad';
+import { loadRuleEdits } from '@/lib/supabase/admin-path';
+import { activeMilestoneRules, applyRuleRows } from '@/lib/os/rules/live';
 import { loadFormats } from '@/lib/formats/formats';
 import { addFormat, removeFormat, updateFormat } from '@/lib/supabase/admin-formats';
 import { checkFormat, FORMAT_ICONS, FORMAT_SCRIPTS, GATEABLE_PHASES, PACK_MILESTONES, parseToolWords, SKIPPABLE_PHASES, toolWordsText, type FormatInput } from '@/lib/formats/check';
@@ -52,6 +54,11 @@ export default function AdminFormatsPage() {
   const confirm = useConfirm();
   const loaded = useLoad('formats', () => loadFormats(true));
   const formats = useMemo(() => loaded.data ?? [], [loaded.data]);
+  // The milestones in force, so a stage cannot be closed only by one Admin › Path switched off.
+  const edits = useLoad('format-path-rules', loadRuleEdits);
+  const rules = useMemo(() => { if (!edits.data) return null; applyRuleRows(edits.data); return activeMilestoneRules(); }, [edits.data]);
+  /** Stages are sent only when touched, so a save of something else never rewrites stored ones. */
+  const [stagesTouched, setStagesTouched] = useState(false);
   const [draft, setDraft] = useState<FormatInput>({ ...EMPTY });
   const [busy, setBusy] = useState(false);
   /** The name of the pack being edited, or null when adding a new one. */
@@ -71,7 +78,8 @@ export default function AdminFormatsPage() {
     const toolWords = parseToolWords(toolWordsInput);
     if ('error' in toolWords) { toast(toolWords.error, 'error'); return; }
     input = { ...input, words: { sections: input.words?.sections ?? {}, tools: toolWords.words } };
-    const checked = checkFormat(input, formats.map((f) => f.name).filter((n) => n !== editing));
+    if (!stagesTouched) input = { ...input, stages: undefined };
+    const checked = checkFormat(input, formats.map((f) => f.name).filter((n) => n !== editing), rules ?? undefined);
     if (!checked.ok) { toast(checked.error, 'error'); return; }
     setBusy(true);
     const error = editing ? await updateFormat(editing, checked.value) : await addFormat(checked.value, formats.length + 1);
@@ -82,10 +90,11 @@ export default function AdminFormatsPage() {
     setEditing(null);
     setKindsInput(null);
     setToolWordsInput('');
+    setStagesTouched(false);
     loaded.reload();
   };
-  const startEdit = (f: ProjectFormat) => { setEditing(f.name); setDraft(toInput(f)); setKindsInput(f.kinds.length ? kindsText(f.kinds) : null); setToolWordsInput(toolWordsText((f.shape ?? FULL_SHAPE).words.tools)); window.scrollTo?.({ top: 0 }); };
-  const cancelEdit = () => { setEditing(null); setDraft({ ...EMPTY }); setKindsInput(null); setToolWordsInput(''); };
+  const startEdit = (f: ProjectFormat) => { setStagesTouched(false); setEditing(f.name); setDraft(toInput(f)); setKindsInput(f.kinds.length ? kindsText(f.kinds) : null); setToolWordsInput(toolWordsText((f.shape ?? FULL_SHAPE).words.tools)); window.scrollTo?.({ top: 0 }); };
+  const cancelEdit = () => { setStagesTouched(false); setEditing(null); setDraft({ ...EMPTY }); setKindsInput(null); setToolWordsInput(''); };
 
   // The Studio shape: layers, the tools shown (empty: every tool of the layers) and the section words.
   const layers = draft.layers ?? [...PACK_LAYERS];
@@ -171,7 +180,11 @@ export default function AdminFormatsPage() {
             ))}
           </div>
         </fieldset>
-        <FormatStagesEditor stages={draft.stages ?? []} formatName={draft.name} skipPhases={draft.skip_phases} skipMilestones={draft.skip_milestones ?? []} onChange={(stages) => setDraft((d) => ({ ...d, stages }))} />
+        {rules ? (
+          <FormatStagesEditor stages={draft.stages ?? []} formatName={draft.name} skipPhases={draft.skip_phases} skipMilestones={draft.skip_milestones ?? []} rules={rules} onChange={(stages) => { setStagesTouched(true); setDraft((d) => ({ ...d, stages })); }} />
+        ) : (
+          <p role={edits.error ? 'alert' : undefined} style={{ width: '100%', margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>{edits.error ? 'Could not load the milestone rules, so stages cannot be edited. Reload to try again.' : 'Loading the milestones…'}</p>
+        )}
         <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>The Studio layers this pack takes (a project can add a film pack as a companion to get the set tools){pickedTools.length > 0 ? '. Tools are chosen one by one below, so the layers do not decide them' : ''}</legend>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13 }}>

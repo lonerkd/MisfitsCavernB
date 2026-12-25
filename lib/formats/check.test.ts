@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkFormat, type FormatInput } from './check';
+import { checkFormat, type FormatInput, checkStages } from './check';
+import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
 
 const base: FormatInput = { name: ' Live  Event ', blurb: 'A one-night show.', icon: 'sparkles', script_format: 'treatment', skip_phases: ['post-production'] };
 
@@ -67,7 +68,7 @@ describe('stages', () => {
   });
   it('matches the database’s limits', () => {
     expect(withStages(Array.from({ length: 13 }, () => stage))).toMatchObject({ ok: false, error: 'A format can have at most 12 stages.' });
-    const many = Array.from({ length: 40 }, (_, i) => `added-own-milestone-${i}`);
+    const many = ['wrap-all', ...Array.from({ length: 40 }, (_, i) => `added-own-milestone-${i}`)];
     expect(withStages(Array.from({ length: 12 }, () => ({ ...stage, milestones: many })))).toMatchObject({ ok: false, error: expect.stringContaining('too large') });
   });
   it('refuses what the app would drop or never show', () => {
@@ -79,6 +80,19 @@ describe('stages', () => {
     expect(withStages([{ ...stage, milestones: ['anim-keys'] }])).toMatchObject({ ok: false, error: expect.stringContaining('would never show') });
     expect(withStages([stage], { skip_milestones: ['wrap-all'] })).toMatchObject({ ok: false });
     expect(withStages([{ ...stage, milestones: ['anim-keys'] }], { name: 'Anime' })).toMatchObject({ ok: true });
-    expect(withStages([{ ...stage, milestones: ['added-own'] }])).toMatchObject({ ok: true });
+    expect(withStages([{ ...stage, milestones: ['added-own'] }])).toMatchObject({ ok: false });
+    const added = { ...MILESTONE_RULES.find((m) => m.id === 'wrap-all')!, id: 'added-own' };
+    expect(checkStages([{ ...stage, milestones: ['added-own'] }], { name: 'Feature', skip_phases: [], skip_milestones: [] }, [...MILESTONE_RULES, added])).toMatchObject({ ok: true });
+  });
+});
+
+describe('stages against the milestone rules in force', () => {
+  const stage = [{ id: 'x', label: 'Cut', phase: 'production' as const, milestones: [MILESTONE_RULES[0].id] }];
+  const format = { name: 'Anime', skip_phases: [], skip_milestones: [] };
+  it('refuses a stage whose only milestone is switched off, or does not exist', () => {
+    const off = MILESTONE_RULES.filter((m) => m.id !== MILESTONE_RULES[0].id);
+    expect(checkStages(stage, format, off)).toMatchObject({ ok: false });
+    expect(checkStages([{ ...stage[0], milestones: ['added-nothing'] }], format)).toMatchObject({ ok: false });
+    expect(checkStages(stage, format)).toMatchObject({ ok: true });
   });
 });
