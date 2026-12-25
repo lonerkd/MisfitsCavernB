@@ -6,6 +6,19 @@ export const BRIEF_KINDS = ['one', 'many', 'number'] as const;
 /** Built-in questions the suite reads as one answer (the guide's structure; the look and score's first pick). */
 export const ONE_ANSWER_KEYS: readonly string[] = ['structure', 'aspect', 'music'];
 
+/** Built-in numbers the suite reads as numbers. */
+export const NUMBER_KEYS: readonly string[] = ['target_runtime', 'shoot_days', 'target_words'];
+
+/** May an unanswered choice question become a number? Not one the suite reads by name, one whose options carry rules, or one another question is asked about. */
+export function canBecomeNumber(
+  q: { key: string; options: { implies?: object; detect?: object }[] },
+  all: { ask_when: { answer?: object; not_answer?: object } }[],
+): boolean {
+  return q.key !== 'goal' && !ONE_ANSWER_KEYS.includes(q.key)
+    && !q.options.some((o) => o.implies || o.detect)
+    && !all.some((o) => q.key in (o.ask_when.answer ?? {}) || q.key in (o.ask_when.not_answer ?? {}));
+}
+
 export interface QuestionInput {
   key: string;
   phase: (typeof BRIEF_PHASES)[number];
