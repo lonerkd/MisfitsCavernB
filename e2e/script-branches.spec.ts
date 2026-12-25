@@ -81,3 +81,44 @@ test.describe('Script branches in the editor (local Supabase)', () => {
     await expect(editor).toHaveValue(MERGED);
   });
 });
+
+test.describe('Script branches on a phone (local Supabase)', () => {
+  test.skip(!stackEnabled, stackSkipReason);
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('Branch this script shows the branch, and its row on the script it came from, within the screen', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const owner = await stack.createUser({ label: 'branchphone' });
+    const project = await stack.createProject(owner, { title: `Phone branches ${stack.tag}` });
+    const script = (await stack.insert('scripts', { title: 'Kitchen', content: BASE, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+
+    await signInAs(page, owner);
+    await page.goto(`/editor?view=write&script=${script}`);
+    const editor = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(editor).toHaveValue(BASE, { timeout: 30_000 });
+    const openPanel = async () => {
+      await page.getByRole('button', { name: /^Tools:/ }).click();
+      await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    };
+    await openPanel();
+    const branches = page.getByRole('group', { name: 'Branches' });
+    await expect(branches.getByText(/No branches\./)).toBeVisible({ timeout: 30_000 });
+    await branches.getByRole('button', { name: 'Branch this script' }).click();
+
+    // The branch opens and the panel says what it came from.
+    await expect(branches.getByText('A branch of')).toBeVisible({ timeout: 30_000 });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/branch-390-open.png` });
+    // Back on the source: the branch has its own row, with Open and Merge on screen.
+    await branches.getByRole('button', { name: 'Kitchen', exact: true }).click();
+    await expect(branches.getByTitle('Kitchen (branch 1)')).toBeVisible({ timeout: 30_000 });
+    const merge = branches.getByRole('button', { name: 'Merge Kitchen (branch 1) into this script' });
+    for (const el of [branches.getByRole('button', { name: 'Open', exact: true }), merge]) {
+      await el.scrollIntoViewIfNeeded();
+      const box = (await el.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/branch-390-row.png` });
+  });
+});
