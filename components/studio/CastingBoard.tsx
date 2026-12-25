@@ -28,6 +28,7 @@ import { ErrorBar } from './ui';
 import { CandidateShortlist } from './CandidateShortlist';
 import { AuditionDays } from './AuditionDays';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type CrewRow = { id: string; user_id: string; role: string; craft?: string | null; profiles?: { username?: string | null; avatar_url?: string | null } | null };
 
@@ -46,7 +47,7 @@ function castingCallHref(projectTitle: string, character: string, fp: { sceneNum
 const NOT_IN_HISTORY = 'Its line in the decision history did not save, so it is missing from the list below.';
 
 /** Who plays whom: characters from the selected script, cast from the crew. */
-export function CastingBoard({ crew }: { crew: CrewRow[] }) {
+export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The crew has not been read (still loading, or the read failed). */ crewUnknown?: boolean }) {
   const { project, userId, scriptId, scriptFormat, scenes, mediaById } = useStudio();
   const projectId = project.id;
   // Everyone on the crew sees who is cast; deciding it is `casting.decide` (the database says so).
@@ -56,7 +57,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
   const confirm = useConfirm();
   const { chars: scriptChars, status } = useScriptCharacters(scriptId, userId, scriptFormat);
   const chars = scriptChars.map((c) => ({ id: c.row?.id, name: c.name, color: c.color }));
-  const loading = status === 'loading';
+  const loading = useLoadingHold(status === 'loading');
   const [castings, setCastings] = useState<Record<string, Casting>>({});
   // The project whose castings have been read. Until then (and after a failed read) who is cast is unknown, not nobody:
   // casting over a role that only looks open would replace the real casting, and undoing that would delete it.
@@ -248,7 +249,7 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
       <AuditionDays projectId={projectId} projectTitle={project.title} accent={project.accent_color} logo={project.logo_url} userId={userId ?? null} canEdit={decides} refreshKey={sheetTick} />
       {loading && <SkeletonList label="Loading the casting board" rows={3} height={56} />}
       {!loading && chars.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Write characters in ScriptOS to populate the casting board.</div>}
-      {chars.length > 0 && (
+      {!loading && chars.length > 0 && (
         <div className="mc-collapse" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 24 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {(shownChars as unknown as typeof chars).map(c => {
@@ -313,7 +314,9 @@ export function CastingBoard({ crew }: { crew: CrewRow[] }) {
 
                 {known && assigning && (
                   <div style={{ marginBottom: 24, padding: 12, background: 'var(--sunken)', borderRadius: 8 }}>
-                    {crew.length === 0 ? (
+                    {crewUnknown ? (
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>The crew has not been read, so there is no one to pick yet.</span>
+                    ) : crew.length === 0 ? (
                       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No crew recruited yet — recruit talent in the Crew tab or post the role to Jobs.</span>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

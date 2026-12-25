@@ -9,7 +9,7 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { BriefOption, BriefQuestion } from '@/lib/brief/core';
-import { BRIEF_PHASES } from '@/lib/brief/check';
+import { BRIEF_PHASES, NUMBER_KEYS, ONE_ANSWER_KEYS, canBecomeNumber, checkQuestion } from '@/lib/brief/check';
 import {
   checkAskWhen, checkOptionLabel, checkOptionRules, checkWords, draftFromAskWhen, draftFromOption, newOptionId,
   type AskWhenDraft, type OptionRulesDraft, type RuleVocab,
@@ -20,12 +20,12 @@ import { Button } from '@/components/ui/Button';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
+import { IconButton } from '@/components/ui/IconButton';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
-const iconBtn: React.CSSProperties = { display: 'inline-flex', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', padding: 6 };
 
-export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown> };
+export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown>; kind?: BriefQuestion['kind']; unit?: string | null; min_value?: number | null; max_value?: number | null };
 
 export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, onRemove, onRemoveOption, onSave }: {
   q: BriefQuestion;
@@ -48,18 +48,22 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
   const [hint, setHint] = useState(q.hint);
   const [when, setWhen] = useState<AskWhenDraft>(() => draftFromAskWhen(q.ask_when));
   const [phase, setPhase] = useState<string>(q.phase);
+  const [kind, setKind] = useState(q.kind);
   const [rules, setRules] = useState<Record<string, OptionRulesDraft>>(() => Object.fromEntries(q.options.map((o) => [o.id, draftFromOption(o)])));
   const [optLabels, setOptLabels] = useState<Record<string, string>>(() => Object.fromEntries(q.options.map((o) => [o.id, o.label])));
   // Options typed in this panel and not saved yet; they take their id when saved.
   const [added, setAdded] = useState<{ tid: number; label: string }[]>([]);
   const [nextTid, setNextTid] = useState(1);
-  const choice = q.kind !== 'number';
+  const [range, setRange] = useState({ min: '', max: '', unit: '' });
+  const choice = kind !== 'number';
+  const kindChanges = q.kind === 'number' ? !NUMBER_KEYS.includes(q.key) : !ONE_ANSWER_KEYS.includes(q.key);
+  const numberOffered = q.kind === 'number' || canBecomeNumber(q, all);
 
   const reset = () => {
-    setLabel(q.label); setHint(q.hint); setPhase(q.phase); setWhen(draftFromAskWhen(q.ask_when));
+    setLabel(q.label); setHint(q.hint); setPhase(q.phase); setKind(q.kind); setWhen(draftFromAskWhen(q.ask_when));
     setRules(Object.fromEntries(q.options.map((o) => [o.id, draftFromOption(o)])));
     setOptLabels(Object.fromEntries(q.options.map((o) => [o.id, o.label])));
-    setAdded([]);
+    setAdded([]); setRange({ min: '', max: '', unit: '' });
   };
 
   const save = async () => {
@@ -67,23 +71,32 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
     if (!words.ok) { toast(words.error, 'error'); return; }
     const askWhen = checkAskWhen(when, all, q.key, vocab);
     if (!askWhen.ok) { toast(askWhen.error, 'error'); return; }
+    // A new number needs its range, checked as on the add form; it has no options.
+    let shape: Partial<QuestionPatch> = kind !== q.kind ? { kind } : {};
+    if (kind === 'number' && q.kind !== 'number') {
+      const made = checkQuestion({ key: q.key, phase: q.phase, label: words.value.label, hint: words.value.hint, kind, optionsText: '', ...range });
+      if (!made.ok) { toast(made.error, 'error'); return; }
+      shape = { kind, unit: made.value.unit, min_value: made.value.min_value, max_value: made.value.max_value };
+    }
+    if (kind !== 'number' && q.kind === 'number') shape = { kind, unit: null, min_value: null, max_value: null };
     const options: BriefOption[] = [];
-    for (const o of q.options) {
+    for (const o of choice ? q.options : []) {
       const text = checkOptionLabel(optLabels[o.id] ?? o.label);
       if (!text.ok) { toast(text.error, 'error'); return; }
       const checked = checkOptionRules({ ...o, label: text.value }, rules[o.id] ?? draftFromOption(o), vocab);
       if (!checked.ok) { toast(checked.error, 'error'); return; }
       options.push(checked.value);
     }
-    for (const a of added) {
+    for (const a of choice ? added : []) {
       const text = checkOptionLabel(a.label);
       if (!text.ok) { toast(text.error, 'error'); return; }
       options.push({ id: newOptionId(text.value, options.map((o) => o.id)), label: text.value });
     }
     const dupe = options.find((o, i) => options.findIndex((p) => p.label.toLowerCase() === o.label.toLowerCase()) !== i);
     if (dupe) { toast(`Two options are called “${dupe.label}”: make each one different.`, 'error'); return; }
+    if (choice && q.kind === 'number' && options.length < 2) { toast('Give at least two options.', 'error'); return; }
     setSaving(true);
-    const error = await onSave({ ...words.value, phase, options: choice ? options : q.options, ask_when: askWhen.value });
+    const error = await onSave({ ...words.value, phase, options, ask_when: askWhen.value, ...shape });
     setSaving(false);
     if (error) { toast(`Could not save it: ${error}`, 'error'); return; }
     toast('Question saved', 'success');
@@ -106,9 +119,9 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
           <div style={{ fontSize: 14 }}>{q.label} <span style={{ color: 'var(--fg-muted)', fontSize: 12 }}>· {q.key} · {q.kind === 'number' ? `${q.min_value}–${q.max_value}${q.unit ? ` ${q.unit}` : ''}` : `${q.options.length} options`}</span></div>
           {q.hint && <div style={{ fontSize: 13, color: 'var(--fg-muted)' }}>{q.hint}</div>}
         </div>
-        <button type="button" aria-label={`Move ${q.label} up`} disabled={first || moving} onClick={() => onMove(-1)} style={{ ...iconBtn, opacity: first ? 0.35 : 1 }}><ArrowUp size={14} aria-hidden /></button>
-        <button type="button" aria-label={`Move ${q.label} down`} disabled={last || moving} onClick={() => onMove(1)} style={{ ...iconBtn, opacity: last ? 0.35 : 1 }}><ArrowDown size={14} aria-hidden /></button>
-        <button type="button" aria-label={`Edit ${q.label}`} aria-expanded={open} onClick={() => { if (open) reset(); setOpen(!open); }} style={iconBtn}><Pencil size={14} aria-hidden /></button>
+        <IconButton label={`Move ${q.label} up`} disabled={first || moving} onClick={() => onMove(-1)} size="sm" tone="outline"><ArrowUp size={14} aria-hidden /></IconButton>
+        <IconButton label={`Move ${q.label} down`} disabled={last || moving} onClick={() => onMove(1)} size="sm" tone="outline"><ArrowDown size={14} aria-hidden /></IconButton>
+        <IconButton label={`Edit ${q.label}`} aria-expanded={open} onClick={() => { reset(); setOpen(!open); }} size="sm" tone="outline"><Pencil size={14} aria-hidden /></IconButton>
         <Button type="button" variant="danger" size="sm" aria-label={`Remove ${q.label}`} onClick={onRemove}><Trash2 size={14} aria-hidden /> Remove</Button>
       </div>
 
@@ -124,6 +137,28 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
             <label style={labelStyle}>Phase
               <Select value={phase} onChange={(e) => setPhase(e.target.value)} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
             </label>
+            {kindChanges && (
+              <label style={labelStyle}>Answer is
+                <Select value={kind} onChange={(e) => setKind(e.target.value as BriefQuestion['kind'])} size="sm">
+                  <option value="one">one choice</option>
+                  <option value="many">several choices</option>
+                  {numberOffered && <option value="number">a number</option>}
+                </Select>
+              </label>
+            )}
+            {kind === 'number' && q.kind !== 'number' && (
+              <>
+                <label style={labelStyle}>Lowest
+                  <Input type="number" value={range.min} onChange={(e) => setRange({ ...range, min: e.target.value })} style={{ width: 90 }} />
+                </label>
+                <label style={labelStyle}>Highest
+                  <Input type="number" value={range.max} onChange={(e) => setRange({ ...range, max: e.target.value })} style={{ width: 90 }} />
+                </label>
+                <label style={labelStyle}>Unit (optional)
+                  <Input value={range.unit} onChange={(e) => setRange({ ...range, unit: e.target.value })} maxLength={20} style={{ width: 120 }} />
+                </label>
+              </>
+            )}
           </div>
 
           <fieldset style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 10, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -138,17 +173,17 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
               <textarea value={when.answer} onChange={(e) => setWhen({ ...when, answer: e.target.value })} rows={2} placeholder="goal: festivals" style={{ ...field, minWidth: 260, resize: 'vertical' }} />
             </label>
             <label style={labelStyle}>Only for crafts (the owner sees every question)
-              <Input value={when.roles} onChange={(e) => setWhen({ ...when, roles: e.target.value })} placeholder="Director, Editor" style={{ ...field, minWidth: 200 }} />
+              <Input value={when.roles} onChange={(e) => setWhen({ ...when, roles: e.target.value })} placeholder="Director, Editor" style={{ minWidth: 200 }} />
             </label>
             <label style={labelStyle}>Only when the project has, one line each: characters &gt;= 4
-              <Textarea value={when.facts} onChange={(e) => setWhen({ ...when, facts: e.target.value })} rows={2} placeholder="shoot_days >= 1" style={{ ...field, minWidth: 260 }} />
+              <Textarea value={when.facts} onChange={(e) => setWhen({ ...when, facts: e.target.value })} rows={2} placeholder="shoot_days >= 1" style={{ minWidth: 260 }} />
             </label>
             <label style={labelStyle}>Skip after an earlier answer, one line each: question_key: option, option
-              <Textarea value={when.notAnswer} onChange={(e) => setWhen({ ...when, notAnswer: e.target.value })} rows={2} placeholder="goal: private" style={{ ...field, minWidth: 260 }} />
+              <Textarea value={when.notAnswer} onChange={(e) => setWhen({ ...when, notAnswer: e.target.value })} rows={2} placeholder="goal: private" style={{ minWidth: 260 }} />
             </label>
           </fieldset>
 
-          {q.options.map((o) => {
+          {choice && q.options.map((o) => {
             const d = rules[o.id] ?? draftFromOption(o);
             return (
               <fieldset key={o.id} style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 10, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -191,7 +226,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
                   <label style={labelStyle}>New option
                     <input value={a.label} onChange={(e) => setAdded((list) => list.map((x) => (x.tid === a.tid ? { ...x, label: e.target.value } : x)))} maxLength={80} style={{ ...field, minWidth: 200 }} />
                   </label>
-                  <button type="button" aria-label="Discard new option" onClick={() => setAdded((list) => list.filter((x) => x.tid !== a.tid))} style={iconBtn}><X size={14} aria-hidden /></button>
+                  <IconButton label="Discard new option" onClick={() => setAdded((list) => list.filter((x) => x.tid !== a.tid))} size="sm" tone="outline"><X size={14} aria-hidden /></IconButton>
                 </div>
               ))}
               <div><Button type="button" variant="ghost" onClick={() => { setAdded((list) => [...list, { tid: nextTid, label: '' }]); setNextTid(nextTid + 1); }}><Plus size={14} aria-hidden /> Add option</Button></div>

@@ -4,16 +4,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const t = vi.hoisted(() => ({ list: vi.fn() }));
+const lib = vi.hoisted(() => ({ images: vi.fn(), tapes: vi.fn(), forget: vi.fn(), photos: vi.fn(async (): Promise<Record<string, unknown[]>> => ({})), detach: vi.fn() }));
 const toast = vi.hoisted(() => () => {});
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => async () => true }));
 vi.mock('@/components/google/GoogleContactPicker', () => ({ GoogleContactPicker: () => null }));
 vi.mock('@/lib/supabase/casting', () => ({
-  listCandidates: t.list, listCandidatePhotos: async () => ({}), listCandidateTapes: async () => ({}), listLibraryImages: async () => [], listLibraryTapes: async () => [],
+  listCandidates: t.list, listCandidatePhotos: lib.photos, forgetSharedReads: lib.forget, detachCandidatePhoto: lib.detach, listCandidateTapes: async () => ({}), listLibraryImages: lib.images, listLibraryTapes: lib.tapes,
   CANDIDATE_STATUSES: ['shortlisted', 'callback', 'passed'],
 }));
 vi.mock('@/lib/os/undo', () => ({ pushUndo: vi.fn(), undoOrigin: () => null }));
-vi.mock('@/lib/os/undo-rows', () => ({ captureRows: vi.fn(), restoreRows: vi.fn() }));
+const undo = vi.hoisted(() => ({ delete: vi.fn() }));
+vi.mock('@/lib/os/undo-rows', () => ({ captureRows: vi.fn(), restoreRows: vi.fn(), undoableDelete: undo.delete }));
 vi.mock('./CandidateCompare', () => ({ CandidateCompare: () => null }));
 vi.mock('./TapePlayer', () => ({ TapePlayer: () => null }));
 vi.mock('./TapeRequests', () => ({ TapeRequests: () => null }));
@@ -47,5 +49,36 @@ describe('the shortlist when it cannot be read', () => {
     t.list.mockResolvedValue([]);
     render(view('MAYA'));
     await waitFor(() => expect(screen.getByText(empty)).toBeTruthy());
+  });
+});
+
+describe('the library when it cannot be read', () => {
+  it('is not offered as an empty library', async () => {
+    t.list.mockResolvedValue([ana]);
+    lib.images.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    lib.tapes.mockResolvedValue([]);
+    render(<CandidateShortlist projectId="p" character="MAYA" userId="u" canEdit crew={[]} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the library');
+    expect(screen.queryByText('No images in the library')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByText('No images in the library');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('undoing a removed photo', () => {
+  it('forgets the shared read before reading again, so a second quick undo is not shown the first one’s list', async () => {
+    t.list.mockResolvedValue([ana]);
+    lib.images.mockResolvedValue([]); lib.tapes.mockResolvedValue([]);
+    lib.photos.mockResolvedValue({ c1: [{ media_id: 'm1', title: 'one.jpg', url: null }] });
+    let after: (() => Promise<void>) | undefined;
+    undo.delete.mockImplementation(async (o: { remove: () => Promise<unknown>; after: () => Promise<void> }) => { await o.remove(); after = o.after; });
+    render(<CandidateShortlist projectId="p" character="MAYA" userId="u" canEdit crew={[]} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove photo one.jpg from Ana Reyes' }));
+    await waitFor(() => expect(after).toBeTruthy());
+    lib.forget.mockClear(); lib.photos.mockClear();
+    await after!();
+    expect(lib.forget).toHaveBeenCalled();
+    expect(lib.forget.mock.invocationCallOrder[0]).toBeLessThan(lib.photos.mock.invocationCallOrder[0]);
   });
 });

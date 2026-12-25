@@ -9,6 +9,12 @@ export function editorSceneHref(scriptId: string | null | undefined, sceneId: st
   return `/editor?script=${encodeURIComponent(scriptId)}${sceneId ? `&scene=${encodeURIComponent(sceneId)}` : ''}`;
 }
 
+/** The editor reading a script aloud from a scene (`&read=1`), its Sound panel open: that is where the read pauses and stops. */
+export function editorReadHref(scriptId: string | null | undefined, sceneId: string | null | undefined): string | null {
+  const scene = sceneId ? editorSceneHref(scriptId, sceneId) : null;
+  return scene && `${scene}&panel=audio&read=1`;
+}
+
 /** The Sound room in the Library, on one of its inner tabs (`&sound=`; the old `/soundtrack?tab=` address redirects here). */
 export const soundHref = (tab: SoundTab): string => `/studio?tab=library&section=sound&sound=${tab}`;
 

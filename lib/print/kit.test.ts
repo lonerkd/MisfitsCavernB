@@ -7,7 +7,7 @@ describe('the print kit', () => {
   it('puts the kind, title, subtitle and meta in the header, and the project in the footer', () => {
     const html = printHtml({ ...base, subtitle: 'The Pier', meta: [['Date', '12 March'], ['Call', '06:30'], ['Empty', ''], ['None', null]], footer: 'The Pier', generated: '8 Nov 2026' });
     expect(html).toContain('<title>Day 3 — Call sheet</title>');
-    expect(html).toContain('class="kind">Call sheet');
+    expect(html).toContain('class="kind" dir="auto">Call sheet');
     expect(html).toContain('<dt>Date</dt><dd>12 March</dd>');
     expect(html).not.toContain('<dt>Empty</dt>');
     expect(html).not.toContain('<dt>None</dt>');

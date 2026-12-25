@@ -6,6 +6,9 @@ import { Send, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
+import s from './threadPanel.module.css';
 
 export function ThreadPanel({ l }: { l: Lounge }) {
   const { threadParent, setThreadParent, threadInput, setThreadInput, currentUser, threadReplies, handleThreadSend } = l;
@@ -23,7 +26,7 @@ export function ThreadPanel({ l }: { l: Lounge }) {
     >
       <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)' }}>Thread</span>
-        <button onClick={() => setThreadParent(null)} aria-label="Close thread" style={{ background: 'transparent', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer', width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: -12 }}><X size={16} /></button>
+        <IconButton label="Close thread" size="lg" style={{ marginRight: -12 }} onClick={() => setThreadParent(null)}><X size={16} /></IconButton>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
         <div style={{ paddingBottom: 12, marginBottom: 12, borderBottom: '1px solid var(--hairline)' }}>
@@ -43,9 +46,9 @@ export function ThreadPanel({ l }: { l: Lounge }) {
         ))}
       </div>
       <div className="mc-lounge-thread-reply" style={{ padding: 12, borderTop: '1px solid var(--hairline)', display: 'flex', gap: 8 }}>
-        <input value={threadInput} onChange={e => setThreadInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleThreadSend(); } }}
-          placeholder="Reply…" style={{ flex: 1, padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, color: 'var(--fg)', fontFamily: 'var(--serif)', fontSize: 13, outline: 'none' }} />
-        <button onClick={handleThreadSend} aria-label="Send message" style={{ padding: '10px 12px', background: threadInput.trim() ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.05)', border: 'none', color: threadInput.trim() ? 'var(--bg)' : 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center' }}><Send size={14} /></button>
+        <Input className={s.reply} value={threadInput} onChange={e => setThreadInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleThreadSend(); } }}
+          aria-label="Reply" placeholder="Reply…" />
+        <IconButton onClick={handleThreadSend} label="Send message" style={{ padding: '10px 12px', background: threadInput.trim() ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.05)', border: 'none', color: threadInput.trim() ? 'var(--bg)' : 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center' }}><Send size={14} aria-hidden /></IconButton>
       </div>
     </motion.div>
     </>

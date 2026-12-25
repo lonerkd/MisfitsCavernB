@@ -55,5 +55,12 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     await expect.poll(async () => (await stack.admin.from('casting_candidate_photos').select('media_id').eq('project_id', project.id)).data?.length).toBe(0);
     await page.getByLabel('Remove tape ana-selftape from Ana Reyes').click();
     await expect.poll(async () => (await stack.admin.from('casting_candidate_tapes').select('media_id').eq('project_id', project.id)).data?.length).toBe(0);
+
+    // BACKLOG 3.60: Ctrl Z puts each back, newest first.
+    await page.keyboard.press('Control+z');
+    await expect(page.getByTestId('candidate-tapes')).toContainText('Tape: ana-selftape');
+    await page.keyboard.press('Control+z');
+    await expect(page.getByTestId('candidate-photos')).toBeVisible();
+    await expect.poll(async () => (await stack.admin.from('casting_candidate_photos').select('media_id').eq('project_id', project.id)).data?.length).toBe(1);
   });
 });

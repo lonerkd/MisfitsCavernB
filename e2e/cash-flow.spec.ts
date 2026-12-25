@@ -54,6 +54,13 @@ test.describe('Cash flow and the over-budget alert (local Supabase)', () => {
       await expect(byDay.getByRole('row', { name: /^Day 1 · Nov 2/ })).toContainText('$300');
       await expect(byDay.getByRole('row', { name: /^Day 2 · Nov 9/ })).toContainText('$800');
       await expect(flow.getByText('Over budget from here')).toHaveCount(0);
+      // The CSV carries the shoot days too, not only the weeks.
+      await flow.getByRole('button', { name: 'Print suite: the cash flow' }).click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV: the cash flow' }).click()]);
+      const csv = readFileSync(await file.path(), 'utf8');
+      expect(csv).toContain('Shoot day,Paid,Committed,Labour,Out,Running total');
+      expect(csv).toMatch(/Day 2 · .*2026/);
+      await page.keyboard.press('Escape');
       expect((await admin.from('notifications').select('id').eq('user_id', me.id).eq('type', 'budget')).data).toEqual([]);
 
       // Add a $400 purchase order dated 16 Nov: the running total reaches $1,200 against $1,000.

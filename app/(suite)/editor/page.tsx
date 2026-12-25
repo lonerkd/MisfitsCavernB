@@ -8,11 +8,12 @@ import { matchChord } from '@/lib/os/chords';
 import { flushSync } from 'react-dom';
 import React, { useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Minimize } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
+import { renameCharacterInOtherScripts, renamePlaceInOtherScripts, type OtherScriptsRename } from '@/lib/film/rename-in-other-scripts';
 import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
@@ -24,7 +25,7 @@ import { lineOffset, type GoToTarget } from '@/lib/scriptos/goto';
 import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } from '@/lib/scriptos/history';
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
-import { expandSnippet, triggerSuggestions } from '@/lib/scriptos/snippets';
+import { expandSnippet, expansionAt, triggerSuggestions } from '@/lib/scriptos/snippets';
 import { insertSnippet, startElement, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
@@ -48,7 +49,8 @@ import { usePillStage } from '@/lib/os/PillContext';
 import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
 // Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
-const ScriptAnalytics = dynamic(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics), { ssr: false });
+const ScriptAnalytics = lazyPanel(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics));
+const CharacterWarnings = lazyPanel(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings));
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
@@ -58,7 +60,7 @@ import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 import { SoundPanel } from '@/components/editor/SoundPanel';
 // The interview opens on a tap: its questions for every form load then, not with the editor.
-const StoryInterview = dynamic(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview), { ssr: false });
+const StoryInterview = lazyPanel(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview));
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
@@ -82,13 +84,14 @@ import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResi
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
 // The revision diff (and its diff library) loads the first time it's opened.
-const DiffModal = dynamic(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { ssr: false });
-const ScriptBranches = dynamic(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches), { ssr: false });
+const DiffModal = lazyPanel(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { dialog: true });
+const ScriptBranches = lazyPanel(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches));
 // Phone only: kept out of the desktop bundle, fetched as soon as the page knows it is on a phone (below), so it is
 // there before the first tap into the script.
+const EditorNextCard = lazyPanel(() => import('@/components/editor/EditorNextCard').then((m) => m.EditorNextCard));
 const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').then((m) => m.PhoneToolStrip);
-const PhoneToolStrip = dynamic(loadPhoneToolStrip, { ssr: false });
-const CompareVersions = dynamic(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { ssr: false });
+const PhoneToolStrip = lazyPanel(loadPhoneToolStrip);
+const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
@@ -122,6 +125,7 @@ import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
+import { acceptEach, cycleEach, expandEach, type Range } from '@/lib/scriptos/multicursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
 import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
@@ -190,7 +194,13 @@ export default function EditorPage() {
       else setContent(next);
     },
   );
-  const multi = useMultiCursor({ textareaRef, content, setContent });
+  // A multi-caret key never fires the box's own change event, so the suggestion list is offered from here (set below,
+  // where the suggestion state lives).
+  const multiSuggestRef = useRef<(text: string | null, caret: number) => void>(() => {});
+  const offerAfterMultiEdit = useCallback((text: string | null, caret: number) => multiSuggestRef.current(text, caret), []);
+  const multiTabRef = useRef<(text: string, ranges: Range[], reverse: boolean) => { text: string; ranges: Range[] } | null>(() => null);
+  const tabWithMultiCaret = useCallback((text: string, ranges: Range[], reverse: boolean) => multiTabRef.current(text, ranges, reverse), []);
+  const multi = useMultiCursor({ textareaRef, content, setContent, afterEdit: offerAfterMultiEdit, onTab: tabWithMultiCaret });
   useLayoutEffect(() => {
     const caret = caretAfterRemote.current;
     const ta = textareaRef.current;
@@ -242,6 +252,8 @@ export default function EditorPage() {
   // A long script is read in a worker so typing never waits on it; a short one is read in place (useScriptReading.ts).
   const { lines, parsedScenes, charStats, lintIssues } = useScriptReading(parseSource, readingFormat(scriptFormat), readContext, currentScript?.id);
   const doubts = useMemo(() => doubtfulReads(lines), [lines]);
+  // One list per change of the rows, so the warnings are not worked out again on every render.
+  const rejectedNames = useMemo(() => corrections.rows.filter((r) => r.kind === 'not_character').map((r) => r.name), [corrections.rows]);
   const knowledge = useMemo(() => scriptKnowledge({ lines, scenes: parsedScenes }), [lines, parsedScenes]);
   const previousDraftUsed = useMemo(() => previousDraftUse(lines), [lines]);
   const suiteUsed = useMemo(() => suiteUse(lines, readContext.suite), [lines, readContext.suite]);
@@ -490,6 +502,13 @@ export default function EditorPage() {
     }, 0);
   };
 
+  // What a rename says about the project's other scripts.
+  const alsoIn = (others: OtherScriptsRename | null) => (others?.renamed ? `, and ${others.renamed} other ${others.renamed === 1 ? 'script' : 'scripts'}` : '');
+  const reportUnchanged = (others: OtherScriptsRename | null, from: string) => {
+    if (!others || others.failed?.length === 0) return;
+    toast(`${others.failed ? others.failed.map((t) => `“${t}”`).join(', ') : 'The other scripts'} could not be changed. Rename ${from} there too, or the old name comes back.`, 'error');
+  };
+
   // Rename a character: the graph row first (castings and calls follow by id), then every cue in the text as one edit through the shared
   // text, so a co-writer's typing merges with it and the next scene sync keeps the new name.
   const renameCharacter = async (from: string, to: string): Promise<string | null> => {
@@ -506,7 +525,11 @@ export default function EditorPage() {
       if (problem) return problem;
     }
     setContent(out.text);
-    toast(`${from} is now ${next} (${out.changed} ${out.changed === 1 ? 'cue' : 'cues'})`, 'success');
+    // The project's other scripts hold the name in their words too; one left behind brings the old character back.
+    const others = currentScript?.project_id ? await renameCharacterInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
+    const cues = `${out.changed} ${out.changed === 1 ? 'cue' : 'cues'}`;
+    toast(`${from} is now ${next} (${cues}${alsoIn(others)})`, 'success');
+    reportUnchanged(others, from);
     return null;
   };
 
@@ -525,10 +548,12 @@ export default function EditorPage() {
       if (res.change.action === 'choose') chose = res.change;
     }
     setContent(out.text);
-    const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}`;
+    const others = currentScript?.project_id ? await renamePlaceInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
+    const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}${alsoIn(others)}`;
     toast(chose
       ? `${from} is now ${chose.existing} (${n}).${chose.leftBehind ? ` The record “${chose.leftBehind}” is still in Locations: merge or delete it there.` : ''}`
       : `${from} is now ${next} (${n})`, 'success');
+    reportUnchanged(others, from);
     return null;
   };
 
@@ -571,6 +596,15 @@ export default function EditorPage() {
   const acceptAutocomplete = (item: string) => {
     const editor = textareaRef.current;
     if (!editor) return;
+    // Several carets: each takes the suggestion where it is on offer.
+    if (multi.active) {
+      let out = acceptEach(content, multi.ranges, item, suggestFor);
+      // A trigger picked from the list expands at once at every caret, as it does for one.
+      if (item.startsWith(';')) out = expandEach(out.text, out.ranges, expansionFor);
+      multi.apply(out.text, out.ranges);
+      setShowAutocomplete(false);
+      return;
+    }
     const edit = acceptCompletion(content, completionRange, item);
     // A trigger picked from the list expands at once, however much of its word was typed.
     if (item.startsWith(';') && expandAt(editor, edit.next, completionRange.start + item.length)) { setShowAutocomplete(false); return; }
@@ -580,7 +614,9 @@ export default function EditorPage() {
   };
 
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!showAutocomplete && multi.onKeyDown(e)) return;
+    // With several carets the keys are theirs, except the ones the open suggestion list uses.
+    const listKey = showAutocomplete && autocompleteItems.length > 0 && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key);
+    if ((multi.active || !showAutocomplete) && !listKey && multi.onKeyDown(e)) return;
     if (e.key === 'Tab' && tabLeavesScript.current) { tabLeavesScript.current = false; return; }
     tabLeavesScript.current = e.key === 'Escape' && !showAutocomplete;
     if (showAutocomplete && autocompleteItems.length > 0) {
@@ -669,6 +705,25 @@ export default function EditorPage() {
     placeCaret(editor, edit.caret);
   };
 
+  /** What the suggestion list offers with the caret here: a stash trigger, a place, a character or a transition. */
+  const suggestFor = (val: string, caretAt: number) => triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
+    slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
+    characters: chars,
+    transitions: TRANSITIONS,
+  });
+  useLayoutEffect(() => {
+    multiSuggestRef.current = (text, caret) => {
+      const found = text === null ? null : suggestFor(text, caret);
+      if (!found) { setShowAutocomplete(false); return; }
+      setAutocompleteItems(found.items);
+      setAutocompleteIdx(0);
+      setCompletionRange({ start: found.start, end: found.end });
+      // The new text reaches the box a frame later; the menu sits under the caret of the box's own range.
+      requestAnimationFrame(() => { const ta = textareaRef.current; if (ta) setCursorPos(caretCoords(ta, found.end)); });
+      setShowAutocomplete(true);
+    };
+  });
+
   const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const gap = blankBeforeHeading(content, e.target.value, e.target.selectionStart);
     const val = gap ? gap.next : e.target.value;
@@ -681,11 +736,7 @@ export default function EditorPage() {
     broadcastCursor(caretAt);
 
     const ta = e.target;
-    const found = triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
-      slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
-      characters: chars,
-      transitions: TRANSITIONS,
-    });
+    const found = suggestFor(val, caretAt);
     if (found) {
       setAutocompleteItems(found.items);
       setAutocompleteIdx(0);
@@ -735,6 +786,22 @@ export default function EditorPage() {
 
   const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
   const sceneHeading = scenesList[currentSceneIdx]?.text;
+
+  /** The stash snippet a `;trigger` before this caret expands to; its macros read the scene this caret is in. */
+  const expansionFor = (text: string, caret: number) => {
+    const lineIdx = text.slice(0, caret).split('\n').length - 1;
+    return expansionAt(text, caret, stash.rows, { title: currentScript?.title, scene: scenesList[sceneAtCaret(lines, scenesList, lineIdx)]?.text });
+  };
+  useLayoutEffect(() => {
+    // Tab with several carets: a trigger before any caret expands (those carets only); otherwise every caret's line takes the next element.
+    multiTabRef.current = (text, ranges, reverse) => {
+      const expanded = reverse ? null : expandEach(text, ranges, expansionFor);
+      if (expanded && expanded.text !== text) return expanded;
+      // An empty line starts a scene, as one caret's Tab does.
+      const fresh = insertSnippet('', 0, 0, 'scene');
+      return cycleEach(text, ranges, (i) => lines[i]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType, { insert: fresh.next, at: fresh.caret });
+    };
+  });
 
 
   // Heading offsets are computed at jump/reorder time, not per keystroke:
@@ -945,6 +1012,10 @@ export default function EditorPage() {
     if (isMobile) setSheet('tools'); else setShowRightSidebar(true);
   }, [currentScript?.id, isMobile]);
   const sceneParam = useRef<string | null>(addressParams.get('scene'));
+  // `&read=1` (Sound's "Read from here"): read aloud from that scene. A reload has had no click, so the browser would not speak.
+  const readParam = useRef(addressParams.get('read') === '1');
+  const readRef = useRef(startTableRead);
+  useLayoutEffect(() => { readRef.current = startTableRead; });
   useEffect(() => {
     const want = sceneParam.current;
     if (!want || !currentScript?.id) return;
@@ -952,7 +1023,10 @@ export default function EditorPage() {
     if (idx < 0) return;
     sceneParam.current = null;
     jumpRef.current(idx);
-  }, [currentScript?.id, sceneIds]);
+    const from = parsedScenes[idx]?.startIndex;
+    if (readParam.current && from != null && navigator.userActivation?.hasBeenActive !== false) readRef.current(from);
+    readParam.current = false;
+  }, [currentScript?.id, sceneIds, parsedScenes]);
 
   // `?line=N` (a character warning in the Studio): put the caret on that line once the script is read.
   const lineParam = useRef<number | null>(/^\d+$/.test(addressParams.get('line') ?? '') ? Number(addressParams.get('line')) : null);
@@ -1058,7 +1132,7 @@ export default function EditorPage() {
         { label: 'Scene', value: scenesList.length ? `${Math.max(0, currentSceneIdx) + 1} / ${scenesList.length}` : '—', color: 'var(--accent)' },
         { label: 'Words', value: wordCount.toLocaleString(), color: 'var(--violet)' },
         { label: 'Pages', value: `${pageEst}` },
-        { label: 'Save', value: saving ? 'Saving…' : syncPending ? 'On device — syncing' : 'Saved', color: saving || syncPending ? 'var(--warn)' : 'var(--ok)' },
+        { label: 'Save', value: saving ? 'Saving…' : syncPending ? 'On device — will sync' : 'Saved', color: saving || syncPending ? 'var(--warn)' : 'var(--ok)' },
       ],
       // No island controls (owner, 2026-12-11: the island switches, workflows
       // control): Focus lives in the header (and the phone More sheet), Find &
@@ -1112,6 +1186,9 @@ export default function EditorPage() {
     />
   );
 
+  // The open script's own project (the header's active project may be another one).
+  const scriptProject = projects.find((p) => p.id === currentScript?.project_id) ?? null;
+
   const rightPanelsEl = (
     <EditorErrorBoundary onCrash={() => {
       try { localStorage.setItem(`mc_crash_backup_${currentScript?.id || 'draft'}`, content); } catch {}
@@ -1120,6 +1197,7 @@ export default function EditorPage() {
         onRenamePlace={renamePlace}
         loadPlaceNames={() => (currentScript?.project_id ? placeNames(currentScript.project_id) : Promise.resolve([]))}
         showBreakdown={tools.breakdown}
+        nextStep={scriptProject ? <EditorNextCard project={scriptProject} signals={editorProgress.signals} /> : null}
         currentStory={gutter.find((g) => g.line === parsedScenes[currentSceneIdx]?.startIndex) ?? null}
         rightPanel={rightPanel} setRightPanel={setRightPanel}
         activeView={activeView} currentSceneIdx={currentSceneIdx} scenesList={scenesList}
@@ -1140,7 +1218,7 @@ export default function EditorPage() {
         lintIssues={lintIssues} onJumpToLine={jumpToLine}
         stash={stash} textareaRef={textareaRef}
         currentScript={currentScript}
-        analyticsPanel={
+        analyticsPanel={<>
           <ScriptAnalytics
             currentScriptTitle={currentScript?.title} wordCount={wordCount} pageEst={pageEst}
             scenesList={scenesList} uniqueLocations={uniqueLocations} chars={chars} charStats={charStats}
@@ -1154,7 +1232,11 @@ export default function EditorPage() {
             targetMinutes={typeof targetRuntime === 'number' ? targetRuntime : null}
             briefHref={currentScript?.project_id ? `/projects/${currentScript.project_id}#brief` : undefined}
           />
-        }
+          <CharacterWarnings
+            lines={lines} scenes={parsedScenes} rejectedNames={rejectedNames} storageKey={currentScript?.id ?? ''}
+            onJump={(line) => { jumpToLine(line); if (isMobile) closeSheet(); }}
+          />
+        </>}
         readingPanel={
           <>
             <DoubtfulReads doubts={doubts} projectId={currentScript?.project_id ?? null} scriptId={currentScript?.id ?? null} onSaved={corrections.upsertLocal} onOverridden={() => { lineOverrides.reload(); }} />

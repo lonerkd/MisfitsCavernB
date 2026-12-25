@@ -389,7 +389,7 @@ describe('a multi-row change that is partly stale (BACKLOG 3.65, offline queue (
     expect(sent).toHaveLength(1);
   });
 
-  it('a multi-row upsert keyed on another column is sent as before', async () => {
+  it('an upsert whose rows lack a conflict column is sent as before', async () => {
     const calls: string[] = [];
     const call: ReplayFetch = async (url, method) => { calls.push(method); return new Response(null, { status: 201 }); };
     const e = mk({
@@ -531,7 +531,7 @@ describe('reorders and batches replayed from the queue (BACKLOG 3.65, offline qu
     expect(chainKeys(rpc('set_paper_edit', { p_project: 'p1', p_line_ids: [] }))).toEqual(['rpc/set_paper_edit:p1']);
     expect(chainKeys(mk({ method: 'POST', url: `${BASE}/beats`, table: 'beats', body: '[{"id":"b1"},{"id":"b2"}]' }))).toEqual(['beats:b1', 'beats:b2']);
     expect(chainKeys(mk({ method: 'PATCH', url: `${BASE}/tasks?select=id&script_id=eq.s1&done=eq.false`, table: 'tasks' })))
-      .toEqual(['tasks?done=eq.false&script_id=eq.s1']);
+      .toEqual(['tasks?done=eq.false&script_id=eq.s1', 'tasks|done=false&script_id=s1']);
     expect(chainKeys(mk({ method: 'PATCH', url: `${BASE}/character_arcs?id=eq.a2`, table: 'character_arcs' }))).toEqual(['character_arcs:a2']);
     expect(chainKeys(mk({ method: 'POST', url: `${BASE}/notes`, body: '{"title":"x"}' }))).toEqual([]);
   });

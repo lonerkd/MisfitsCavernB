@@ -36,7 +36,8 @@ import m from './mobile.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
-import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
+import { keyboardSeen, usePhoneLayout } from '@/lib/os/usePhone';
+import { useBarAside } from '@/lib/os/useBarAside';
 import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
@@ -226,19 +227,8 @@ export default function MobileTabBar() {
   // machine for the island and the rooms; the measured height still confirms and releases, so browser chrome
   // resizing while the page scrolls can never flip it half-way.
   const covered = keyboardSeen(usePhoneLayout());
-  const [aside, setAside] = useState<BarAside>('off');
-  useEffect(() => {
-    const read = () => {
-      const a = document.activeElement as HTMLElement | null;
-      // Only a field that raises a soft keyboard counts: a focused checkbox, radio or slider must not hide the pill.
-      const editable = isTypable(a);
-      setAside((prev) => barAside(prev, covered, editable));
-    };
-    read();
-    document.addEventListener('focusin', read);
-    document.addEventListener('focusout', read);
-    return () => { document.removeEventListener('focusin', read); document.removeEventListener('focusout', read); };
-  }, [covered]);
+  // Only a field that raises a soft keyboard counts: a focused checkbox, radio or slider must not hide the pill.
+  const aside = useBarAside(covered, isTypable);
   const keyboard = aside !== 'off';
   const [more, setMore] = useState(false);
   const [capturing, setCapturing] = useState(false);

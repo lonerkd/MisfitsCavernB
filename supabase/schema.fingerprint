@@ -466,6 +466,13 @@ column hub_posts.updated_at timestamp with time zone default now() not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
+column intake_items.created_at timestamp with time zone default now() not null
+column intake_items.flags text[] default '{}'::text[] not null
+column intake_items.id uuid default gen_random_uuid() not null
+column intake_items.key text not null
+column intake_items.project_id uuid not null
+column intake_items.raw text not null
+column intake_items.user_id uuid default auth.uid() not null
 column item_versions.board_id uuid
 column item_versions.confirmed_at timestamp with time zone
 column item_versions.confirmed_by uuid
@@ -1573,6 +1580,13 @@ constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >=
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint intake_items.intake_items_flags_check CHECK ((flags <@ ARRAY['malformed_url'::text]))
+constraint intake_items.intake_items_key_check CHECK ((key ~ '^ik1:(url|note):[0-9a-f]{64}$'::text))
+constraint intake_items.intake_items_once UNIQUE (user_id, project_id, key)
+constraint intake_items.intake_items_pkey PRIMARY KEY (id)
+constraint intake_items.intake_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint intake_items.intake_items_raw_check CHECK (((char_length(raw) >= 1) AND (char_length(raw) <= 20000)))
+constraint intake_items.intake_items_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint item_versions.item_versions_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_confirmed_by_fkey FOREIGN KEY (confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint item_versions.item_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
@@ -2121,6 +2135,7 @@ function internal.applied_to(p_job uuid) body=b4ca926169d1b362a9b523b649931545
 function internal.approval_pending(p_project uuid) body=e710b529b87414a1e3c455cc490486ee
 function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) body=af5b4a858367366a701455fcd0d40cc8
 function internal.audio_refs_guard() body=ef569694d0c3833691dde513cf4baecd
+function internal.brief_question_edit_log() body=607c8ae87e85630f59aad42a03eeb964
 function internal.brief_question_guard() body=b1fe0fda5aa5f679ae8c969ec4f29a72
 function internal.budget_check_over(p_project uuid) body=268905067f3a72f7ea17905d0ed83ef8
 function internal.budget_fringe_for(p_item uuid, p_amount numeric) body=a2564ab440c7ad47b5f9fca1342b2cd9
@@ -2325,13 +2340,13 @@ function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
 function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=b157795d9ea5eb72870ef21adae08681
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
-function public.project_context(p_project uuid) body=ee65d82f9155bacab1bb65d4e0d189c1
+function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
 function public.project_progress(p_project uuid) body=89e3ee62ae3f18bbc39711412cc4a523
 function public.project_state(p_project uuid) body=f4e8b29806def75f4952a205c2c7bfc1
 function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
-function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=c8fcb72e161c684f7c09eabf7f80982d
+function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=9d773b68d457256987f6e4dbd800b270
 function public.request_capability(p_project uuid, p_capability text) body=6eb97fe811e6be17226694990bc75853
 function public.respond_to_application(p_application uuid, p_status text, p_close boolean) body=9ebf4ce019e4068e892c89fa924e25f0
 function public.respond_to_crew_invitation(p_project uuid, p_accept boolean) body=1dda50eb3be81f1d8701dbe9958e8031
@@ -2341,6 +2356,7 @@ function public.search_lounge(p_query text, p_channel uuid, p_limit integer) bod
 function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) body=829bc7223274a5621c55159254b1f5ec
 function public.send_call_sheet_reminders() body=b0bb99c2e6cb4d8a90ec6ed460918650
 function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) body=f4e66e2ba04aae8f273a519d18dbd245
+function public.set_meal_plan(p_project_id uuid, p_day text, p_plan jsonb, p_was jsonb) body=770f58e74f6eadf7d9b9d17df19c8308
 function public.set_my_ui_prefs(p_patch jsonb) body=324406f8e693cac854c81fc0b129a54f
 function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) body=2b2a7da5407c1fef8d9d88d2959f6aee
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
@@ -2353,6 +2369,76 @@ function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba7
 function public.update_updated_at() body=926f3813391bf919b1861ac45cc92c4a
 function public.update_updated_at_column() body=3210625d1c794f6db7b3c3defc5984dd
 function public.void_signing(p_id uuid) body=34a1c2e37fe9ab49063a97b10f6b1327
+grant column ad_references.content authenticated INSERT,UPDATE
+grant column ad_references.kind authenticated INSERT,UPDATE
+grant column ad_references.project_id authenticated INSERT
+grant column ad_references.status authenticated UPDATE
+grant column ad_references.title authenticated INSERT,UPDATE
+grant column brand_rules.kind authenticated INSERT,UPDATE
+grant column brand_rules.project_id authenticated INSERT
+grant column brand_rules.severity authenticated INSERT,UPDATE
+grant column brand_rules.text authenticated INSERT,UPDATE
+grant column casting_tape_requests.character_name authenticated INSERT
+grant column casting_tape_requests.expires_at authenticated INSERT,UPDATE
+grant column casting_tape_requests.project_id authenticated INSERT
+grant column casting_tape_requests.revoked_at authenticated UPDATE
+grant column casting_tape_submissions.status authenticated UPDATE
+grant column deliverables.kind authenticated UPDATE
+grant column deliverables.max_chars authenticated UPDATE
+grant column deliverables.max_seconds authenticated UPDATE
+grant column deliverables.notes authenticated UPDATE
+grant column deliverables.words_per_second authenticated UPDATE
+grant column item_versions.board_id authenticated INSERT
+grant column item_versions.confirmed_at authenticated UPDATE
+grant column item_versions.confirmed_by authenticated UPDATE
+grant column item_versions.entity_id authenticated INSERT
+grant column item_versions.label authenticated INSERT,UPDATE
+grant column item_versions.project_id authenticated INSERT
+grant column item_versions.script_id authenticated INSERT
+grant column item_versions.status authenticated UPDATE
+grant column mood_board_shares.expires_at authenticated UPDATE
+grant column profiles.avatar_url anon SELECT
+grant column profiles.avatar_url authenticated SELECT
+grant column profiles.bio anon SELECT
+grant column profiles.bio authenticated SELECT
+grant column profiles.created_at anon SELECT
+grant column profiles.created_at authenticated SELECT
+grant column profiles.discord_avatar anon SELECT
+grant column profiles.discord_avatar authenticated SELECT
+grant column profiles.discord_username anon SELECT
+grant column profiles.discord_username authenticated SELECT
+grant column profiles.id anon SELECT
+grant column profiles.id authenticated SELECT
+grant column profiles.is_sample anon SELECT
+grant column profiles.is_sample authenticated SELECT
+grant column profiles.location anon SELECT
+grant column profiles.location authenticated SELECT
+grant column profiles.portfolio_page authenticated UPDATE
+grant column profiles.role anon SELECT
+grant column profiles.role authenticated SELECT
+grant column profiles.status anon SELECT
+grant column profiles.status authenticated SELECT
+grant column profiles.updated_at anon SELECT
+grant column profiles.updated_at authenticated SELECT
+grant column profiles.username anon SELECT
+grant column profiles.username authenticated SELECT
+grant column project_items.fields authenticated INSERT,UPDATE
+grant column project_items.kind authenticated INSERT
+grant column project_items.label authenticated INSERT,UPDATE
+grant column project_items.project_id authenticated INSERT
+grant column project_items.sort_order authenticated INSERT,UPDATE
+grant column review_comments.body authenticated INSERT
+grant column review_comments.version_id authenticated INSERT
+grant column review_links.expires_at authenticated INSERT,UPDATE
+grant column review_links.label authenticated INSERT,UPDATE
+grant column review_links.layer authenticated INSERT
+grant column review_links.project_id authenticated INSERT
+grant column review_links.revoked_at authenticated UPDATE
+grant column review_links.version_ids authenticated INSERT
+grant column script_stash.trigger authenticated UPDATE
+grant column set_log.at authenticated UPDATE
+grant column set_log.body authenticated UPDATE
+grant column set_log.take authenticated UPDATE
 grant function internal.activity_project_id(meta jsonb) authenticated,postgres,service_role
 grant function internal.ad_deliverable_for_script() postgres
 grant function internal.ad_deliverable_title() postgres
@@ -2364,6 +2450,7 @@ grant function internal.applied_to(p_job uuid) anon,authenticated,postgres
 grant function internal.approval_pending(p_project uuid) postgres
 grant function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) postgres
 grant function internal.audio_refs_guard() postgres
+grant function internal.brief_question_edit_log() postgres
 grant function internal.brief_question_guard() postgres
 grant function internal.budget_check_over(p_project uuid) postgres
 grant function internal.budget_fringe_for(p_item uuid, p_amount numeric) postgres
@@ -2584,6 +2671,7 @@ grant function public.search_lounge(p_query text, p_channel uuid, p_limit intege
 grant function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) authenticated,postgres,service_role
 grant function public.send_call_sheet_reminders() postgres,service_role
 grant function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) authenticated,postgres,service_role
+grant function public.set_meal_plan(p_project_id uuid, p_day text, p_plan jsonb, p_was jsonb) authenticated,postgres,service_role
 grant function public.set_my_ui_prefs(p_patch jsonb) authenticated,postgres,service_role
 grant function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) authenticated,postgres,service_role
 grant function public.set_user_admin(p_user uuid, p_admin boolean) authenticated,postgres,service_role
@@ -2596,6 +2684,224 @@ grant function public.transfer_project(p_project uuid, p_to uuid) authenticated,
 grant function public.update_updated_at() PUBLIC,anon,authenticated,postgres,service_role
 grant function public.update_updated_at_column() PUBLIC,anon,authenticated,postgres,service_role
 grant function public.void_signing(p_id uuid) authenticated,postgres,service_role
+grant table activity_feed anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table activity_feed authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table ad_references authenticated DELETE,SELECT
+grant table audit_logs anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table audit_logs authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table brain_decisions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table brain_decisions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table brand_rules authenticated DELETE,SELECT
+grant table breakdown_categories anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table breakdown_categories authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table breakdown_dismissals anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table breakdown_dismissals authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table breakdown_elements anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table breakdown_elements authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table brief_questions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table brief_questions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_fringes anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_fringes authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_item_fringes anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_item_fringes authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_items anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_templates anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table budget_templates authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table calendar_feeds authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table call_sheet_acks anon REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table call_sheet_acks authenticated REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table call_sheet_calls anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table call_sheet_calls authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table call_sheets anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table call_sheets authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table campaigns anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table campaigns authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table capabilities anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table capabilities authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_audition_days anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_audition_days authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_audition_slots anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_audition_slots authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_auditions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_auditions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_candidate_photos anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_candidate_photos authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_candidate_tapes anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_candidate_tapes authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_candidates anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_candidates authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_history anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_history authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_notes anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_notes authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table casting_tape_requests authenticated DELETE,SELECT
+grant table casting_tape_submissions authenticated DELETE,SELECT
+grant table change_acknowledgements anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table change_acknowledgements authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table change_reviews anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table change_reviews authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table channel_members anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table channel_members authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table channel_presets anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table channel_presets authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table channels anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table channels authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_arcs anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_arcs authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_cards anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_cards authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_castings anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_castings authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_media anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_media authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_relationships anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_relationships authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table characters authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table client_errors anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table client_errors authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table craft_capabilities anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table craft_capabilities authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table crafts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table crafts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table credit_requests anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table credit_requests authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table crew_capability_overrides anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table crew_capability_overrides authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table deliverables authenticated INSERT,SELECT
+grant table discord_integrations anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table discord_integrations authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table entities authenticated SELECT
+grant table expenses authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table film_graph_ambiguous_names authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table google_accounts authenticated REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table guide_progress authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table hidden_messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table hub_incident_updates authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table hub_posts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table hub_reads authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table intake_items anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table intake_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table item_versions authenticated DELETE,SELECT
+grant table job_applications anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table job_applications authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table jobs anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table jobs authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table links authenticated DELETE,INSERT,SELECT
+grant table lounge_reads authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table media anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table media authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table messages anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table mood_board_groups authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table mood_board_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table mood_board_pins authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table mood_board_shares authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table mood_boards authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table notes authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table notifications anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table notifications authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table path_rules anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table path_rules authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table phase_gates authenticated SELECT
+grant table portfolio_blocks anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table portfolio_blocks authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table portfolio_laurels anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table portfolio_laurels authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table portfolio_media anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table portfolio_media authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table portfolio_projects anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table portfolio_projects authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table post_cuts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table post_cuts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table post_items anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table post_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table post_notes anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table post_notes authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table post_paths authenticated SELECT
+grant table production_record_departments anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table production_record_departments authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table production_records anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table production_records authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table profiles anon DELETE,INSERT,REFERENCES,TRIGGER,TRUNCATE,UPDATE
+grant table profiles authenticated DELETE,INSERT,REFERENCES,TRIGGER,TRUNCATE,UPDATE
+grant table project_audio_references anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_audio_references authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_beats anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_beats authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_brief anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_brief authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_crew anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_crew authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_crew_crafts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_crew_crafts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_documents authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_formats anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_formats authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_guide_ticks authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_items authenticated DELETE,SELECT
+grant table project_locations authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_tasks anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_tasks authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table projects anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table projects authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table push_subscriptions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table reading_corrections authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table reading_line_overrides authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table reading_memory authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table reports authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table review_comments authenticated SELECT
+grant table review_links authenticated DELETE,SELECT
+grant table scene_characters authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scene_elements anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scene_elements authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scene_media anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scene_media authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scene_state_elements authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scene_states authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scenes anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scenes authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table schedule_versions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_annotations anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_annotations authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_characters anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_characters authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_metadata anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_metadata authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_revisions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_revisions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table script_stash anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table script_stash authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table scripts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table scripts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table set_log anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table set_log authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table sfx_assets anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table sfx_assets authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table shoot_days authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table shots anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table shots authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table signing_requests authenticated INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table spotify_connections anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table spotify_connections authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table storage.objects anon DELETE,INSERT,SELECT,UPDATE
+grant table storage.objects authenticated DELETE,INSERT,SELECT,UPDATE
+grant table story_interviews anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table story_interviews authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table support_case_messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table support_cases authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table tax_profiles anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table tax_profiles authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table timeline_items anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table timeline_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table timesheets authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table transcript_lines authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table unavailability authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table vendors authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table worlds anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table worlds authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table writing_days anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table writing_days authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 index CREATE INDEX activity_feed_project_idx ON public.activity_feed USING btree (((metadata ->> 'project_id'::text)), created_at DESC)
 index CREATE INDEX ad_references_approved_by_idx ON public.ad_references USING btree (approved_by)
 index CREATE INDEX ad_references_created_by_idx ON public.ad_references USING btree (created_by)
@@ -2752,6 +3058,7 @@ index CREATE INDEX idx_shots_project ON public.shots USING btree (project_id)
 index CREATE INDEX idx_timeline_items_assigned_to ON public.timeline_items USING btree (assigned_to)
 index CREATE INDEX idx_timeline_items_created_by ON public.timeline_items USING btree (created_by)
 index CREATE INDEX idx_timeline_items_project ON public.timeline_items USING btree (project_id)
+index CREATE INDEX intake_items_project_idx ON public.intake_items USING btree (project_id)
 index CREATE INDEX item_versions_board_idx ON public.item_versions USING btree (board_id, project_id)
 index CREATE INDEX item_versions_confirmed_by_idx ON public.item_versions USING btree (confirmed_by)
 index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING btree (created_by)
@@ -3028,6 +3335,8 @@ index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updat
 index CREATE UNIQUE INDEX hub_posts_pkey ON public.hub_posts USING btree (id)
 index CREATE UNIQUE INDEX hub_reads_pkey ON public.hub_reads USING btree (user_id, post_id)
 index CREATE UNIQUE INDEX idx_portfolio_projects_source_unique ON public.portfolio_projects USING btree (user_id, source_project_id) WHERE (source_project_id IS NOT NULL)
+index CREATE UNIQUE INDEX intake_items_once ON public.intake_items USING btree (user_id, project_id, key)
+index CREATE UNIQUE INDEX intake_items_pkey ON public.intake_items USING btree (id)
 index CREATE UNIQUE INDEX item_versions_board_number_key ON public.item_versions USING btree (board_id, number) WHERE (board_id IS NOT NULL)
 index CREATE UNIQUE INDEX item_versions_entity_number_key ON public.item_versions USING btree (entity_id, number) WHERE (entity_id IS NOT NULL)
 index CREATE UNIQUE INDEX item_versions_id_project_id_key ON public.item_versions USING btree (id, project_id)
@@ -3319,6 +3628,9 @@ policy public.hub_posts "hub posts update" PERMISSIVE UPDATE to authenticated us
 policy public.hub_reads "hub reads delete" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.hub_reads "hub reads insert" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.hub_reads "hub reads read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.intake_items "intake add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
+policy public.intake_items "intake remove" PERMISSIVE DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
+policy public.intake_items "intake view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
 policy public.item_versions "versions delete" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND (status = 'draft'::text)) check -
 policy public.item_versions "versions insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.item_versions "versions read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((entity_id IS NULL) OR (EXISTS ( SELECT 1 FROM entities e WHERE (e.id = item_versions.entity_id)))) AND ((board_id IS NULL) OR (EXISTS ( SELECT 1 FROM mood_boards b WHERE (b.id = item_versions.board_id))))) check -
@@ -3662,6 +3974,7 @@ rls hidden_messages enabled=true forced=false
 rls hub_incident_updates enabled=true forced=false
 rls hub_posts enabled=true forced=false
 rls hub_reads enabled=true forced=false
+rls intake_items enabled=true forced=false
 rls item_versions enabled=true forced=false
 rls job_applications enabled=true forced=false
 rls jobs enabled=true forced=false
@@ -3727,6 +4040,7 @@ rls shoot_days enabled=true forced=false
 rls shots enabled=true forced=false
 rls signing_requests enabled=true forced=false
 rls spotify_connections enabled=true forced=false
+rls storage.objects enabled=true forced=false
 rls story_interviews enabled=true forced=false
 rls support_case_messages enabled=true forced=false
 rls support_cases enabled=true forced=false
@@ -3754,6 +4068,7 @@ trigger CREATE TRIGGER brand_rule_entity_delete AFTER DELETE ON public.brand_rul
 trigger CREATE TRIGGER brand_rule_entity_sync AFTER INSERT OR UPDATE OF project_id, kind ON public.brand_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_entity_sync()
 trigger CREATE TRIGGER brand_rules_touch_updated_at BEFORE UPDATE ON public.brand_rules FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER breakdown_elements_updated_at BEFORE UPDATE ON public.breakdown_elements FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER brief_question_edit_log AFTER UPDATE OF label, phase, kind, options ON public.brief_questions FOR EACH ROW EXECUTE FUNCTION internal.brief_question_edit_log()
 trigger CREATE TRIGGER brief_question_guard BEFORE UPDATE OF kind, options ON public.brief_questions FOR EACH ROW EXECUTE FUNCTION internal.brief_question_guard()
 trigger CREATE TRIGGER budget_fringes_retouch AFTER UPDATE OF percent, cap_per_line ON public.budget_fringes FOR EACH ROW EXECUTE FUNCTION internal.budget_fringes_retouch()
 trigger CREATE TRIGGER budget_item_fringes_touch AFTER INSERT OR DELETE ON public.budget_item_fringes FOR EACH ROW EXECUTE FUNCTION internal.budget_item_fringes_touch()

@@ -96,6 +96,8 @@ export interface EditorRightPanelsProps {
   /** Lock or unlock the scene numbers (`SceneNumberLock`), under the Scene Numbers switch. */
   sceneNumberPanel?: React.ReactNode;
   readingPanel?: React.ReactNode;
+  /** The Path's Next card (`EditorNextCard`), at the head of the Scene section. */
+  nextStep?: React.ReactNode;
   /** The script's analytics (components/editor/ScriptAnalytics): the old centre Stats view. */
   analyticsPanel?: React.ReactNode;
   /** Open Analytics on arrival (a deep link that points at the character numbers). Default closed: the Script rail de-stacked (3.70). */
@@ -150,7 +152,7 @@ export function EditorRightPanels({
   setNightModePreview, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
   setContent, toast, showSceneNumbers, setShowSceneNumbers, showWatermark,
   setShowWatermark, lintIssues, onJumpToLine, stash, textareaRef, currentScript,
-  referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, sceneNumberPanel, readingPanel, analyticsPanel, analyticsInitiallyOpen = false, showBreakdown = true, currentStory = null, onRenamePlace, loadPlaceNames,
+  referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, nextStep, sceneNumberPanel, readingPanel, analyticsPanel, analyticsInitiallyOpen = false, showBreakdown = true, currentStory = null, onRenamePlace, loadPlaceNames,
 }: EditorRightPanelsProps) {
   const [analyticsOpen, setAnalyticsOpen] = useState(analyticsInitiallyOpen);
   const [knownPlaces, setKnownPlaces] = useState<string[]>([]);
@@ -177,7 +179,7 @@ export function EditorRightPanels({
   return (
     <>
               {/* Navigation is the TabStrip language (Run B), same as the header's view strip. */}
-              <TabStrip fit label="Tools" value={rightPanel} onChange={setRightPanel}
+              <TabStrip fit label="Tools" value={rightPanel} onChange={setRightPanel} className="mc-editor-tooltabs"
                 style={{ padding: '6px 8px 0' }}
                 options={TABS.map(([key, Icon, label]) => ({
                   value: key,
@@ -187,6 +189,7 @@ export function EditorRightPanels({
               <div style={{ padding: '16px 12px 48px', display: 'flex', flexDirection: 'column', gap: 20, flex: 1, minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'hidden' }}>
                 {rightPanel === 'scene' && (
                   <>
+                    {nextStep}
                     {activeView === 'write' && currentSceneIdx >= 0 && scenesList[currentSceneIdx] && (() => {
                       const scene = scenesList[currentSceneIdx];
                       const { isInt, isExt, isDay, isNight } = getSceneType(scene);

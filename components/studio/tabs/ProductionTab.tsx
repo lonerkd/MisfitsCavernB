@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { AlertTriangle, AudioWaveform, Music2, BookOpen, Calendar, CalendarDays, Camera, Car, ChefHat, ChevronRight, ClipboardList, Clapperboard, ClipboardCheck, Cloud, DollarSign, Eye, FileCheck, FileCheck2, FileText, HardDrive, Images, Lock, Send, ShieldAlert, UsersRound, MapPin, MessageCircle, Mic, Palette, Receipt, Shield, Shirt, Sparkles, Star, Tags, Users, Wrench } from 'lucide-react';
 import { recentServerSnapshot, recentSnapshot, recordRecent, subscribeRecent } from '@/lib/studio/recent-tools';
 import { useMyCapabilities, useMyRole } from '@/lib/roles/capabilities';
 import { YourWorkflow } from '../production/YourWorkflow';
+import { ProductionLead } from '../production/ProductionLead';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { useCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, isStoryView, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
@@ -31,43 +32,43 @@ import { shapeShows, toolLabel, viewToolKey } from '@/lib/os/studio-sections';
 // Each view's code loads when it's opened (the stripboard, money and On Set are
 // heavy; a phone on set shouldn't download the budget to see the call sheet).
 const viewLoading = () => <PanelLoading />;
-const ScheduleView = dynamic(() => import('../production/ScheduleView').then((m) => m.ScheduleView), { loading: viewLoading });
-const BreakdownView = dynamic(() => import('../production/BreakdownView').then((m) => m.BreakdownView), { loading: viewLoading });
-const ReadinessView = dynamic(() => import('../production/ReadinessView').then((m) => m.ReadinessView), { loading: viewLoading });
-const LocationsView = dynamic(() => import('../production/LocationsView').then((m) => m.LocationsView), { loading: viewLoading });
-const MoneyView = dynamic(() => import('../production/MoneyView').then((m) => m.MoneyView), { loading: viewLoading });
-const PaperworkView = dynamic(() => import('../production/PaperworkView').then((m) => m.PaperworkView), { loading: viewLoading });
-const OnSetView = dynamic(() => import('../production/OnSetView').then((m) => m.OnSetView), { loading: viewLoading });
-const ContinuityView = dynamic(() => import('../production/ContinuityView').then((m) => m.ContinuityView), { loading: viewLoading });
-const ShotListView = dynamic(() => import('../production/ShotListView').then((m) => m.ShotListView), { loading: viewLoading });
-const CrewView = dynamic(() => import('../production/CrewView').then((m) => m.CrewView), { loading: viewLoading });
-const ProductionReportView = dynamic(() => import('../production/ProductionReportView').then((m) => m.ProductionReportView), { loading: viewLoading });
-const WeatherView = dynamic(() => import('../production/WeatherView').then((m) => m.WeatherView), { loading: viewLoading });
-const CateringView = dynamic(() => import('../production/CateringView').then((m) => m.CateringView), { loading: viewLoading });
-const SafetyView = dynamic(() => import('../production/SafetyView').then((m) => m.SafetyView), { loading: viewLoading });
-const PropsView = dynamic(() => import('../production/PropsView').then((m) => m.PropsView), { loading: viewLoading });
-const DoodView = dynamic(() => import('../production/DoodView').then((m) => m.DoodView), { loading: viewLoading });
-const ClaimsView = dynamic(() => import('../production/ClaimsView').then((m) => m.ClaimsView), { loading: viewLoading });
-const ExtrasView = dynamic(() => import('../production/ExtrasView').then((m) => m.ExtrasView), { loading: viewLoading });
-const PrintRecordsButton = dynamic(() => import('../production/PrintRecordsButton').then((m) => m.PrintRecordsButton), { loading: () => null });
-const StillsView = dynamic(() => import('../production/StillsView').then((m) => m.StillsView), { loading: viewLoading });
-const MakeupView = dynamic(() => import('../production/MakeupView').then((m) => m.MakeupView), { loading: viewLoading });
-const MediaOffloadView = dynamic(() => import('../production/MediaOffloadView').then((m) => m.MediaOffloadView), { loading: viewLoading });
-const PoView = dynamic(() => import('../production/PoView').then((m) => m.PoView), { loading: viewLoading });
-const ScriptSupView = dynamic(() => import('../production/ScriptSupView').then((m) => m.ScriptSupView), { loading: viewLoading });
-const PermitView = dynamic(() => import('../production/PermitView').then((m) => m.PermitView), { loading: viewLoading });
-const CostumeView = dynamic(() => import('../production/CostumeView').then((m) => m.CostumeView), { loading: viewLoading });
-const SoundReportView = dynamic(() => import('../production/SoundReportView').then((m) => m.SoundReportView), { loading: viewLoading });
-const CameraReportView = dynamic(() => import('../production/CameraReportView').then((m) => m.CameraReportView), { loading: viewLoading });
-const RiskRegisterView = dynamic(() => import('../production/RiskRegisterView').then((m) => m.RiskRegisterView), { loading: viewLoading });
-const DirectorNotebookView = dynamic(() => import('../production/DirectorNotebookView').then((m) => m.DirectorNotebookView), { loading: viewLoading });
-const RevisionsView = dynamic(() => import('../production/RevisionsView').then((m) => m.RevisionsView), { loading: viewLoading });
-const ScoutView = dynamic(() => import('../production/ScoutView').then((m) => m.ScoutView), { loading: viewLoading });
-const RehearsalView = dynamic(() => import('../production/RehearsalView').then((m) => m.RehearsalView), { loading: viewLoading });
-const GearView = dynamic(() => import('../production/GearView').then((m) => m.GearView), { loading: viewLoading });
-const CommsView = dynamic(() => import('../production/CommsView').then((m) => m.CommsView), { loading: viewLoading });
-const CastBreakdownView = dynamic(() => import('../production/CastBreakdownView').then((m) => m.CastBreakdownView), { loading: viewLoading });
-const TransportView = dynamic(() => import('../production/TransportView').then((m) => m.TransportView), { loading: viewLoading });
+const ScheduleView = lazyPanel(() => import('../production/ScheduleView').then((m) => m.ScheduleView), { loading: viewLoading });
+const BreakdownView = lazyPanel(() => import('../production/BreakdownView').then((m) => m.BreakdownView), { loading: viewLoading });
+const ReadinessView = lazyPanel(() => import('../production/ReadinessView').then((m) => m.ReadinessView), { loading: viewLoading });
+const LocationsView = lazyPanel(() => import('../production/LocationsView').then((m) => m.LocationsView), { loading: viewLoading });
+const MoneyView = lazyPanel(() => import('../production/MoneyView').then((m) => m.MoneyView), { loading: viewLoading });
+const PaperworkView = lazyPanel(() => import('../production/PaperworkView').then((m) => m.PaperworkView), { loading: viewLoading });
+const OnSetView = lazyPanel(() => import('../production/OnSetView').then((m) => m.OnSetView), { loading: viewLoading });
+const ContinuityView = lazyPanel(() => import('../production/ContinuityView').then((m) => m.ContinuityView), { loading: viewLoading });
+const ShotListView = lazyPanel(() => import('../production/ShotListView').then((m) => m.ShotListView), { loading: viewLoading });
+const CrewView = lazyPanel(() => import('../production/CrewView').then((m) => m.CrewView), { loading: viewLoading });
+const ProductionReportView = lazyPanel(() => import('../production/ProductionReportView').then((m) => m.ProductionReportView), { loading: viewLoading });
+const WeatherView = lazyPanel(() => import('../production/WeatherView').then((m) => m.WeatherView), { loading: viewLoading });
+const CateringView = lazyPanel(() => import('../production/CateringView').then((m) => m.CateringView), { loading: viewLoading });
+const SafetyView = lazyPanel(() => import('../production/SafetyView').then((m) => m.SafetyView), { loading: viewLoading });
+const PropsView = lazyPanel(() => import('../production/PropsView').then((m) => m.PropsView), { loading: viewLoading });
+const DoodView = lazyPanel(() => import('../production/DoodView').then((m) => m.DoodView), { loading: viewLoading });
+const ClaimsView = lazyPanel(() => import('../production/ClaimsView').then((m) => m.ClaimsView), { loading: viewLoading });
+const ExtrasView = lazyPanel(() => import('../production/ExtrasView').then((m) => m.ExtrasView), { loading: viewLoading });
+const PrintRecordsButton = lazyPanel(() => import('../production/PrintRecordsButton').then((m) => m.PrintRecordsButton), { loading: () => null });
+const StillsView = lazyPanel(() => import('../production/StillsView').then((m) => m.StillsView), { loading: viewLoading });
+const MakeupView = lazyPanel(() => import('../production/MakeupView').then((m) => m.MakeupView), { loading: viewLoading });
+const MediaOffloadView = lazyPanel(() => import('../production/MediaOffloadView').then((m) => m.MediaOffloadView), { loading: viewLoading });
+const PoView = lazyPanel(() => import('../production/PoView').then((m) => m.PoView), { loading: viewLoading });
+const ScriptSupView = lazyPanel(() => import('../production/ScriptSupView').then((m) => m.ScriptSupView), { loading: viewLoading });
+const PermitView = lazyPanel(() => import('../production/PermitView').then((m) => m.PermitView), { loading: viewLoading });
+const CostumeView = lazyPanel(() => import('../production/CostumeView').then((m) => m.CostumeView), { loading: viewLoading });
+const SoundReportView = lazyPanel(() => import('../production/SoundReportView').then((m) => m.SoundReportView), { loading: viewLoading });
+const CameraReportView = lazyPanel(() => import('../production/CameraReportView').then((m) => m.CameraReportView), { loading: viewLoading });
+const RiskRegisterView = lazyPanel(() => import('../production/RiskRegisterView').then((m) => m.RiskRegisterView), { loading: viewLoading });
+const DirectorNotebookView = lazyPanel(() => import('../production/DirectorNotebookView').then((m) => m.DirectorNotebookView), { loading: viewLoading });
+const RevisionsView = lazyPanel(() => import('../production/RevisionsView').then((m) => m.RevisionsView), { loading: viewLoading });
+const ScoutView = lazyPanel(() => import('../production/ScoutView').then((m) => m.ScoutView), { loading: viewLoading });
+const RehearsalView = lazyPanel(() => import('../production/RehearsalView').then((m) => m.RehearsalView), { loading: viewLoading });
+const GearView = lazyPanel(() => import('../production/GearView').then((m) => m.GearView), { loading: viewLoading });
+const CommsView = lazyPanel(() => import('../production/CommsView').then((m) => m.CommsView), { loading: viewLoading });
+const CastBreakdownView = lazyPanel(() => import('../production/CastBreakdownView').then((m) => m.CastBreakdownView), { loading: viewLoading });
+const TransportView = lazyPanel(() => import('../production/TransportView').then((m) => m.TransportView), { loading: viewLoading });
 
 type View = ProductionView;
 export const VIEWS: Array<{ id: View; label: string; icon: React.ReactNode; group: ProductionGroup }> = [
@@ -190,6 +191,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
     <section aria-labelledby="production-title">
       <SectionHeader id="production-title" title={title} />
       <StaleCopyBanner />
+      <ProductionLead onView={onView} />
       <ToolHereContext.Provider value={`production:${view}`}>
       <ToolFindProvider key={view}>
       {!lock && PRODUCTION_VIEW_TOOL[view] && <ToolIntro tool={toolState(progress, PRODUCTION_VIEW_TOOL[view]!)} />}
@@ -206,7 +208,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       {!lock && view === 'locations' && <LocationsView />}
       {!lock && view === 'continuity' && <ContinuityView />}
       {!lock && view === 'money' && <MoneyView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew' }))} />}
-      {!lock && view === 'paperwork' && <PaperworkView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
+      {!lock && view === 'paperwork' && <PaperworkView crewUnknown={!crewRead.known} crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
       {!lock && view === 'onset' && <OnSetView onNavigate={onNavigate ?? ((p) => { if (p.kind === 'studio' && p.tab === 'production' && p.view) { onView(p.view); return true; } return false; })} />}
       {!lock && view === 'shots' && <ShotListView />}
       {!lock && view === 'weather' && <WeatherView />}
@@ -220,7 +222,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       {!lock && view === 'mediaoffload' && <MediaOffloadView />}
       {!lock && view === 'po' && <PoView />}
       {!lock && view === 'scriptsup' && <ScriptSupView />}
-      {!lock && view === 'permit' && <PermitView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
+      {!lock && view === 'permit' && <PermitView crewUnknown={!crewRead.known} crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew', craft: c.craft ?? null }))} />}
       {!lock && view === 'costume' && <CostumeView />}
       {!lock && view === 'sound' && <SoundReportView />}
       {!lock && view === 'camera' && <CameraReportView />}
@@ -232,7 +234,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       {!lock && view === 'gear' && <GearView />}
       {!lock && view === 'dood' && <DoodView />}
       {!lock && view === 'comms' && <CommsView />}
-      {!lock && view === 'cast' && <CastBreakdownView crew={crew} />}
+      {!lock && view === 'cast' && <CastBreakdownView crew={crew} crewUnknown={!crewRead.known} />}
       {!lock && view === 'transport' && <TransportView />}
       {!lock && view === 'reports' && <ProductionReportView />}
       {!lock && view === 'schedule' && <ScheduleView crew={crew.map((c) => ({ ...c, username: c.profiles?.username ?? undefined }))} />}

@@ -103,13 +103,15 @@ export async function addPortfolioMedia(media: any) {
 }
 
 export async function deletePortfolioProject(id: string) {
-  const { error } = await supabase.from('portfolio_projects').delete().eq('id', id);
+  const { data, error } = await supabase.from('portfolio_projects').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Could not delete that piece: nothing was removed.');
 }
 
 export async function deletePortfolioMedia(id: string) {
-  const { error } = await supabase.from('portfolio_media').delete().eq('id', id);
+  const { data, error } = await supabase.from('portfolio_media').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Could not delete that media: nothing was removed.');
 }
 
 // ── Pitch-board blocks ──────────────────────────────────────────────────────
@@ -152,8 +154,9 @@ export async function updatePortfolioBlock(id: string, patch: Partial<PortfolioB
 }
 
 export async function deletePortfolioBlock(id: string) {
-  const { error } = await supabase.from('portfolio_blocks').delete().eq('id', id);
+  const { data, error } = await supabase.from('portfolio_blocks').delete().eq('id', id).select('id');
   if (error) throw error;
+  if (!data?.length) throw new Error('Could not delete that block: nothing was removed. It may already be gone; reload to check.');
 }
 
 export async function reorderPortfolioBlocks(orderedIds: string[]): Promise<void> {
@@ -224,16 +227,17 @@ export async function getPublicPortfolio(token: string): Promise<SharedPortfolio
   return (data ?? null) as unknown as SharedPortfolio | null;
 }
 
-/** The signed-in person's own page setting (off, link only, public); anything unreadable is off. */
+/** The signed-in person's own page setting (off, link only, public); anything unknown is off. Throws when the read fails. */
 export async function getMyPortfolioPage(): Promise<PagePublish> {
-  const { data } = await supabase.rpc('get_my_portfolio_page');
+  const { data, error } = await supabase.rpc('get_my_portfolio_page');
+  if (error) throw error;
   return pageSettingOf(data);
 }
 
 /** Changes the page setting. Says so when the database refused (nothing changed). */
 export async function setMyPortfolioPage(userId: string, value: PagePublish): Promise<void> {
-  const { error } = await supabase.from('profiles').update({ portfolio_page: value }).eq('id', userId);
-  if (error) throw new Error(error.message || 'Could not change your page');
+  const { data, error } = await supabase.from('profiles').update({ portfolio_page: value }).eq('id', userId).select('id');
+  if (error || !data?.length) throw new Error(error?.message || 'Could not change your page');
 }
 
 /** Whether this person has a published page (link only or public): the page function answers for anyone, and nothing when it is off. */

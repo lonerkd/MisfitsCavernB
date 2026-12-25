@@ -10,6 +10,10 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 1. For the owner (outside the code)
 
+- **Rotate the CourtListener token:** the value in `.perch/mcp.json` is still in public git history (Perch's own token; RULES 6 forbids rewriting history). Confirm it was reported for rotation. (Moved from 3.55, 2026-12-25.)
+- **Drop `internal.cast_list_backup`** (made by hand when `scenes.cast_list` was dropped, `20261117200000`; due about 2026-12-17). Check it exists, then `drop table`; no migration file carries it. (From the 2026-11-28 audit.)
+- **Services:** the places, SMS and Resend accounts the audit listed; the reveal gate's other lines are already above.
+
 - **Decision, 2026-11-30 (3.52):** after a project has had a finishing path, only the owner sets it up again (built, `20261130000100`).
 - **Decisions, 2026-11-29 (do not reopen):** (1) frosted mode is saved to the account (built; 3.48). (2) Only the project owner removes a built-in finishing-path step (built; 3.52). (3) Shoot days renumber until a call sheet is issued, then the numbers freeze (built, per day: a sent sheet fixes its own day, `20261129000600`; still open: deleting a sent sheet frees its number, and moving readers to `shoot_day_id`, 3.18 / plan 8). (4) No SMS for now. (5) Email is sent with Resend. (6) Places come from Google.
 
@@ -33,13 +37,16 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   for launch. **Hit again 2026-12-19** at 09:29 UTC with about ten threads: a cancelled (skipped) deployment still
   counts, so the owner chose to stop automatic deployments for `claude/**` and bot branches (`vercel.json`
   `git.deploymentEnabled`); `main` deploys production, `preview/<name>` branches get a preview on request.
+- **Left over from closed items (2026-12-25):** (3.83) the QA account still appears under "People open to work" in production: delete it with the other throwaway accounts below. (3.66 e) World reference linkage (media or boards tied to world locations) is a schema call to make only if boards-as-convention proves thin: yours, when you see it.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
 - **Password reset needs the redirect allowed** (3.4 shipped) — Supabase dashboard › Auth › URL Configuration: add `https://<production domain>/auth/reset` (and each Vercel preview you test on) to the Redirect URLs, or reset links land on the Site URL instead. Then send yourself one reset email on production to check it, and the custom SMTP sender (below) before strangers use it.
+- **Release housekeeping (from 3.16, closed 2026-12-25: every repository practice is in place and CI enforces it):** turn on signed commits if you want them (the `main-2` ruleset), cut the first `v*` tag (bump `package.json`, move Unreleased in `CHANGELOG.md`, tag `vX.Y.Z`; `release.yml` checks it), and have the lawyer confirm the `LICENSE` wording.
 - **Lawyer review** of `/privacy` and `/terms` (`lib/legal/legal.ts` names the operator).
 - **Make `mobile-audit` a required check** (GitHub › Settings › Rules) once it has run green on a few real pull requests (2026-11-18: it now also runs the page-error spec and the Paper theme scan, which found real defects); and `claude-review` is still not required, so a "high-risk" label cannot stop a merge (RULES 11 asks for an independent review instead). Only you can change the ruleset.
 - **Optional — more required checks.** Branch protection is done: the `main-2` ruleset (2026-11-07) requires `conventional`, `checks`, `database` and `gate`, no bypass. Left, only if you want it: make `mobile-audit` required (above), and turn on GitHub auto-merge so a green PR merges itself instead of waiting for a session to notice. (`e2e-local` is a nightly scheduled check, not a PR gate.)
+- **Fork pull request settings (2026-12-24)** — a session cannot read these; check each. (1) GitHub › Settings › Actions › General › "Approval for running fork pull request workflows from contributors": require approval for all external contributors. (2) Same page › "Workflow permissions": read-only, and Actions may not create or approve pull requests. (3) Vercel › each Git-connected project › Settings › Security: Git Fork Protection on. (4) Vercel › `misfits-cavern-b` › Settings › Environment Variables: which secrets apply to Preview.
 - **Leaked-password protection** — Supabase dashboard › Auth › Passwords.
   Still flagged by the security advisor (`auth_leaked_password_protection`).
 - **Stashes**: the cloud container's ("legal") is dropped (every line was on `main`). **Old stashes on the Windows machine** (the one that made the island branch): `stash@{1}` and `stash@{2}`, from June–July, predate the rewrites and were never reconciled. Not reachable from a cloud session (checked 2026-11-18: no computer folder is attached): look at each there (`git stash show -p stash@{n}`); anything not on `main` goes into a branch, then drop them.
@@ -75,35 +82,30 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.35** Paper as the default: what the walk did not cover — S (owner, 2026-11-03)
 - **3.38** The 26 production tools: what review found and is left — M (found 2026-11-07, PR #427)
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
-- **3.55** Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 - **3.65** The 2026-12-10 audit: what is left — M (found by reading the code; the cheap half fixed the same night, session `2026-12-10-audit-rest.md`)
-- **3.66** Studio IA: six tabs, Library as the material layer — M (owner, 2026-12-10: "Spec it, then build it")
-- **3.60** Undo, everywhere a person can lose something — M (owner, 2026-12-04: "a lot of the stuff in Studio does not have undo")
 - **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
-- **3.56** The plan-versus-code audit of 2026-11-28: what the plans say is open and the code confirms — M (cheap read-only agents; found by reading the code, not by running it)
-- **3.39** The 2026-11-07 audit: fix what it found, in order — M/L (owner request, 2026-11-07)
+- **3.91** Guest review beyond scripts (plan 9) — M (from the 2026-11-28 audit, checked against main 2026-12-25)
+- **3.92** The editor page in parts (plan 2) — L (from the 2026-11-28 audit, checked 2026-12-25)
 - **3.40** Governance that cannot go stale — M (owner request, 2026-11-07)
-- **3.1** Dev-toolchain advisories — watch, S when upstream moves
 - **3.33** Conflict-free co-writing (ADR 0008) — M/L (accepted by the owner, 2026-10-14)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
-- **3.32** Ad writing and copywriting — a format and an editor — L (owner, 2026-10-27: "probably the main one")
 - **3.20** The classifier and the importer — what is still wrong — S (found 2026-10-11; B2, B3, B5, B6 fixed the rest)
 - **3.21** The deep brain — the script engine, rung by rung — XL (owner direction, 2026-10-12)
 - **3.22** The reader's context: places, the previous draft — M (B7 follow-ups; rejections shipped in B8)
 - **3.13** The Cavern on iPhone — installable app — M/L (owner: a must)
 - **3.14** Admin catalogues and moderation — M (product call)
 - **3.15** Email — M
-- **3.16** Launch-grade repository practice — S each, start now
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 - **3.78** Close the red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207; updated 2026-12-19)
 - **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
 - **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
-- **3.84** Code scanning: what a local CodeQL run still reports — S (2026-12-20)
-- **3.83** The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
-- **3.85** The push delivery browser test cannot deliver — S (2026-12-22)
-- **3.86** A push send has no overall deadline — S (2026-12-22)
+- **3.84** Code scanning: the `Claude review` workflow's `pull_request_target` — S (owner choice; the CodeQL findings are settled 2026-12-25)
+- **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
+- **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
+- **3.89** The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
+- **3.90** Provenance: where a thing came from, and where it went — M (owner, 2026-12-25)
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 

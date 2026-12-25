@@ -29,6 +29,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Select } from '@/components/ui/Select';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
@@ -53,6 +54,7 @@ export default function AdminFormatsPage() {
   const { toast } = useToast();
   const confirm = useConfirm();
   const loaded = useLoad('formats', () => loadFormats(true));
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
   const formats = useMemo(() => loaded.data ?? [], [loaded.data]);
   // The milestones in force, so a stage cannot be closed only by one Admin › Path switched off.
   const edits = useLoad('format-path-rules', loadRuleEdits);
@@ -230,7 +232,7 @@ export default function AdminFormatsPage() {
 
       {loaded.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the formats. <Button type="button" onClick={loaded.reload} variant="ghost" size="sm">Try again</Button></p>
-      ) : loaded.loading && !loaded.data ? (
+      ) : waiting ? (
         <SkeletonList label="Loading formats" rows={4} height={44} />
       ) : (
         <ul aria-label="Formats" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>

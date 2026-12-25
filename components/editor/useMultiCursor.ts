@@ -10,17 +10,26 @@
 //   Escape, or a click     back to one caret
 //
 // The box's own caret stays on the last range, so the screen reader and the browser follow it; the rest are drawn by
-// `MultiCaretLayer`. A change that did not come from here (a co-writer's words, an undo) drops the extra carets: their
-// offsets would point at the wrong letters.
+// `MultiCaretLayer`. A change that did not come from here (a co-writer's words arriving) carries every caret through it
+// (`mapThroughChange`: before stays, after moves by the change's size, inside lands at the end of the replacement, carets
+// that meet merge). An undo or any chord this does not handle drops the extra carets first (`onKeyDown`).
 
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import type React from 'react';
-import { addCaretVertical, applyKey, blockSelect, insertAt, normalize, selectNext, type Range } from '@/lib/scriptos/multicursor';
+import { addCaretVertical, applyKey, blockSelect, insertAt, mapThroughChange, normalize, selectNext, type Range } from '@/lib/scriptos/multicursor';
 
 interface Opts {
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   content: string;
   setContent: (text: string) => void;
+  /**
+   * After a key, cut, or paste handled here: the new text and where the box's own caret is (the last range's head), or
+   * null text when nothing was typed (a move). The editor offers its suggestions from this, as it does after a change in
+   * the box itself, which a multi-caret key never makes.
+   */
+  afterEdit?: (text: string | null, caret: number) => void;
+  /** Tab (Shift: backwards) with several carets: the new text and ranges, or null to leave it to the box (which then ends multi-caret mode). */
+  onTab?: (text: string, ranges: Range[], reverse: boolean) => { text: string; ranges: Range[] } | null;
 }
 
 export interface MultiCursor {
@@ -35,15 +44,21 @@ export interface MultiCursor {
   onCut: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   onPaste: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   clear: () => void;
+  /** Put this text and these ranges on screen as one edit (a suggestion accepted at every caret). */
+  apply: (text: string, ranges: Range[]) => void;
 }
 
 const own = (ta: HTMLTextAreaElement): Range =>
   ta.selectionDirection === 'backward' ? { anchor: ta.selectionEnd, head: ta.selectionStart } : { anchor: ta.selectionStart, head: ta.selectionEnd };
 
-export function useMultiCursor({ textareaRef, content, setContent }: Opts): MultiCursor {
+export function useMultiCursor({ textareaRef, content, setContent, afterEdit, onTab }: Opts): MultiCursor {
   const [state, setState] = useState<{ ranges: Range[]; text: string }>({ ranges: [], text: '' });
-  // Only valid for the text they were made on.
-  const ranges = useMemo(() => (state.ranges.length > 1 && state.text === content ? state.ranges : []), [state, content]);
+  // The text changed under them (a co-writer): carry the ranges through that change, and keep the result as the new state
+  // (set while rendering, the pattern for state that follows a prop) so the next change is measured from this text.
+  const stale = state.ranges.length > 1 && state.text !== content;
+  const carried = useMemo(() => (stale ? mapThroughChange(state.text, content, state.ranges) : null), [stale, state, content]);
+  if (carried) setState({ ranges: carried.length > 1 ? carried : [], text: content });
+  const ranges = useMemo(() => (carried ? (carried.length > 1 ? carried : []) : state.ranges.length > 1 ? state.ranges : []), [carried, state]);
   const active = ranges.length > 1;
   const pending = useRef<{ kind: 'add' | 'block'; before: Range[] } | null>(null);
 
@@ -72,7 +87,9 @@ export function useMultiCursor({ textareaRef, content, setContent }: Opts): Mult
   const edit = useCallback((text: string, next: Range[]) => {
     if (text !== content) setContent(text);
     show(text, next);
-  }, [content, setContent, show]);
+    const last = normalize(text, next).pop();
+    afterEdit?.(text !== content ? text : null, last ? last.head : 0);
+  }, [afterEdit, content, setContent, show]);
 
   const onKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>): boolean => {
     const ta = e.currentTarget;
@@ -90,6 +107,10 @@ export function useMultiCursor({ textareaRef, content, setContent }: Opts): Mult
     if (!active) return false;
     if (e.key === 'Escape') { e.preventDefault(); clear(); return true; }
     if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return true;
+    if (e.key === 'Tab' && !mod && !e.altKey) {
+      const tabbed = onTab?.(content, ranges, e.shiftKey);
+      if (tabbed) { e.preventDefault(); edit(tabbed.text, tabbed.ranges); return true; }
+    }
     const out = applyKey(content, ranges, e);
     if (!out) {
       // A chord this does not handle (undo, find, save…): back to one caret, and the key does its usual thing.
@@ -99,7 +120,7 @@ export function useMultiCursor({ textareaRef, content, setContent }: Opts): Mult
     e.preventDefault();
     edit(out.text, out.ranges);
     return true;
-  }, [active, clear, content, current, edit, ranges, show]);
+  }, [active, clear, content, current, edit, onTab, ranges, show]);
 
   const onMouseDown = useCallback((e: React.MouseEvent<HTMLTextAreaElement>) => {
     if (e.altKey) pending.current = { kind: e.shiftKey ? 'block' : 'add', before: current(e.currentTarget) };
@@ -155,5 +176,5 @@ export function useMultiCursor({ textareaRef, content, setContent }: Opts): Mult
     edit(out.text, out.ranges);
   };
 
-  return { ranges, active, onKeyDown, onMouseDown, onMouseUp, onCopy, onCut, onPaste, clear };
+  return { ranges, active, onKeyDown, onMouseDown, onMouseUp, onCopy, onCut, onPaste, clear, apply: edit };
 }

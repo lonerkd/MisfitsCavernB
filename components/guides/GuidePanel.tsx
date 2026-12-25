@@ -60,7 +60,7 @@ function StepItem({ step, projectId, open, busy, onTick }: {
         )}
         <div className={g.actions}>
           {!step.done && <Link href={placeHref(step.place, projectId)} className={g.btn}>Go <ArrowRight size={11} aria-hidden /></Link>}
-          {step.auto && <span id={`${id}-auto`} className={g.auto}>{step.done ? 'Done — the project shows it.' : 'Ticks itself when the work is in.'}</span>}
+          {step.auto && <span id={`${id}-auto`} className={g.auto}>{step.done ? 'Done: the project shows it.' : 'Ticks itself when the work is in.'}</span>}
         </div>
         {step.auto && step.reads.length > 0 && <p className={g.reads}>Read from: {readsLine(step.reads)}</p>}
       </div>
@@ -130,7 +130,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
         <p className={g.pace} style={{ margin: '2px 0 8px' }}>
           {guidance.state.projectOff
             ? 'The guided pass is off for everyone on this production. The brief and every tool stay exactly where they were.'
-            : 'You turned guidance off — it stays off everywhere until you turn it back on. The brief and every tool stay exactly where they were.'}
+            : 'You turned guidance off. It stays off everywhere until you turn it back on. The brief and every tool stay exactly where they were.'}
         </p>
         {guidance.state.projectOff
           ? (isOwner && onProjectOff && (
@@ -159,7 +159,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
           <div>
             <p className={g.eyebrow}>A guide for this project</p>
             <h2 id="guide-title" className={g.title}>How do you work?</h2>
-            <p className={g.lead}>Four quick answers set how much the guide explains and how it paces the work — step by step for a first film, a checklist for a seasoned crew.</p>
+            <p className={g.lead}>Four quick answers set how much the guide explains and how it paces the work: step by step for a first film, a checklist for a seasoned crew.</p>
           </div>
           <button type="button" className={g.ghost} disabled={busy} onClick={() => change({ hidden: true })}>Not now</button>
         </div>
@@ -172,7 +172,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   const openIndex = openPhase ?? view.currentIndex;
   const firstWeek = new Set(thisWeek.map((s) => s.id));
   const pace = view.hoursLeft > 0
-    ? `${view.totals.done} of ${view.totals.total} steps · about ${Math.ceil(view.hoursLeft)} hours left — ${describeWeeks(view.weeksLeft)} at ${profile.hours}h a week`
+    ? `${view.totals.done} of ${view.totals.total} steps · about ${Math.ceil(view.hoursLeft)} hours left, ${describeWeeks(view.weeksLeft)} at ${profile.hours}h a week`
     : `All ${view.totals.total} steps done`;
   const options = WORKFLOWS.filter((w) => !!w.crew === !isOwner || w.id === workflow.id);
 

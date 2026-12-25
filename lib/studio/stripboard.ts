@@ -2,6 +2,7 @@
 // 1st AD checks at a glance — pages against the day's length, how many
 // locations (company moves), who's called — and the Day-out-of-Days grid.
 
+import { doodCode } from '@/lib/industry/rules';
 import { eighthsOf } from './shoot-days';
 import { placeName } from './locations';
 
@@ -81,11 +82,12 @@ export function pages(eighths: number): string {
   return whole ? `${whole} ${rest}/8` : `${rest}/8`;
 }
 
-export type DoodCode = 'S' | 'W' | 'H' | 'F' | 'SF' | '';
+export type DoodCode = 'SW' | 'W' | 'H' | 'WF' | 'SWF' | '';
 
 /**
- * Day out of days: for each cast member, per day — Start, Work, Hold (between
- * work days, still on the payroll), Finish, SF (start and finish the same day).
+ * Day out of days: for each cast member, per day — SW start, W work, H hold (between
+ * work days, still on the payroll), WF finish, SWF start and finish the same day.
+ * Uses the shared doodCode helper from lib/industry/rules; R/T/WT require explicit data.
  */
 export function dayOutOfDays(board: BoardDay[]): Array<{ name: string; cells: DoodCode[]; worked: number }> {
   const names = Array.from(new Set(board.flatMap((d) => d.cast))).sort();
@@ -94,13 +96,7 @@ export function dayOutOfDays(board: BoardDay[]): Array<{ name: string; cells: Do
       const on = board.map((d) => d.cast.includes(name));
       const first = on.indexOf(true);
       const last = on.lastIndexOf(true);
-      const cells = on.map((w, i): DoodCode => {
-        if (!w) return i > first && i < last ? 'H' : '';
-        if (i === first && i === last) return 'SF';
-        if (i === first) return 'S';
-        if (i === last) return 'F';
-        return 'W';
-      });
+      const cells = on.map((w, i): DoodCode => doodCode(w, i, first, last) as DoodCode);
       return { name, cells, worked: on.filter(Boolean).length };
     })
     .sort((a, b) => b.worked - a.worked || a.name.localeCompare(b.name));

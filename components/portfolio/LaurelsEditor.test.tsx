@@ -50,4 +50,13 @@ describe('LaurelsEditor', () => {
     await waitFor(() => expect(remove).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText('Award · Rotterdam')).toBeNull());
   });
+
+  it('refuses a year it cannot keep, instead of saving without it', async () => {
+    render(<LaurelsEditor pieceId="p1" title="My Short" />);
+    fireEvent.change(await screen.findByLabelText('Festival or award on My Short'), { target: { value: 'Local Night' } });
+    fireEvent.change(screen.getByLabelText('Year'), { target: { value: '26' } });
+    fireEvent.click(screen.getByRole('button', { name: /add/i }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/1888 to 2100/), 'error'));
+    expect(add).not.toHaveBeenCalled();
+  });
 });

@@ -3,7 +3,7 @@
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AudioWaveform, CheckCircle2, Circle, FileText, Film, ListChecks, Lock, Music2, Palette, Plus, ScrollText, Send, Sparkles, Trash2, Unlock, X } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -47,13 +47,13 @@ type View = 'review' | 'paper' | 'pipeline';
 // The tools that feed post (lib/os/progress.ts, POST_VIEWS): built as Production views, opened here beside the cut and the
 // finishing path that reads them. Each loads when it is opened.
 const toolLoading = () => <PanelLoading />;
-const EditorialView = dynamic(() => import('../production/EditorialView').then((m) => m.EditorialView), { loading: toolLoading });
-const SpottingView = dynamic(() => import('../production/SpottingView').then((m) => m.SpottingView), { loading: toolLoading });
-const CuesView = dynamic(() => import('../production/CuesView').then((m) => m.CuesView), { loading: toolLoading });
-const VfxView = dynamic(() => import('../production/VfxView').then((m) => m.VfxView), { loading: toolLoading });
-const ColourView = dynamic(() => import('../production/ColourView').then((m) => m.ColourView), { loading: toolLoading });
-const TitlesView = dynamic(() => import('../production/TitlesView').then((m) => m.TitlesView), { loading: toolLoading });
-const PrintRecordsButton = dynamic(() => import('../production/PrintRecordsButton').then((m) => m.PrintRecordsButton), { loading: () => null });
+const EditorialView = lazyPanel(() => import('../production/EditorialView').then((m) => m.EditorialView), { loading: toolLoading });
+const SpottingView = lazyPanel(() => import('../production/SpottingView').then((m) => m.SpottingView), { loading: toolLoading });
+const CuesView = lazyPanel(() => import('../production/CuesView').then((m) => m.CuesView), { loading: toolLoading });
+const VfxView = lazyPanel(() => import('../production/VfxView').then((m) => m.VfxView), { loading: toolLoading });
+const ColourView = lazyPanel(() => import('../production/ColourView').then((m) => m.ColourView), { loading: toolLoading });
+const TitlesView = lazyPanel(() => import('../production/TitlesView').then((m) => m.TitlesView), { loading: toolLoading });
+const PrintRecordsButton = lazyPanel(() => import('../production/PrintRecordsButton').then((m) => m.PrintRecordsButton), { loading: () => null });
 /** In the order the work arrives: the shoot handed to the editor, then sound, music and VFX. */
 export const POST_TOOLS: Array<{ id: PostToolView; icon: React.ReactNode }> = [
   { id: 'editorial', icon: <Send size={12} /> },

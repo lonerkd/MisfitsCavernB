@@ -142,7 +142,7 @@ export function SafetyView() {
             </label>
             <LinkField label="Location" options={links.places} id={draft.location_id} text={draft.location} placeholder="Where" otherLabel="A place not in Locations yet…"
               onChange={(n) => setDraft({ ...draft, location_id: n.id, location: n.text })} />
-            <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene ?? ''} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
+            <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} failed={t.scenesFailed} onRetry={t.reloadScenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene ?? ''} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
             <span className={s.stack} style={{ gap: 4 }}>
               <span className={s.hint}>Severity</span>
               <SteppedDisc compact label="Severity" value={draft.severity}

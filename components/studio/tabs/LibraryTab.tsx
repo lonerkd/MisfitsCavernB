@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Archive, LayoutGrid, Link2, Maximize2, Megaphone, Music, Search, StickyNote } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,7 @@ import type { StudioSection } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { ErrorBar } from '../ui';
 import { TabHeader } from '../TabHeader';
+import { UnderTabHeaderContext } from '../ToolHeader';
 import { MediaFilters, MediaGrid, GridSkeleton, useMediaFilters } from '../media/MediaGrid';
 import { AddLinkForm, AddNoteForm, DropOverlay, UploadButton, UploadQueue, captureLink, useFileDrop } from '../media/AddMedia';
 import { MediaDetail } from '../media/MediaDetail';
@@ -28,11 +29,11 @@ import studioCss from '../studio.module.css';
 // Sound and pitch are sections of the material layer (owner, 2026-12-10;
 // promos moved on to Release, 2026-12-12); each loads only when its section opens.
 const sectionLoading = () => <PanelLoading />;
-const PitchSection = dynamic(() => import('./PitchTab').then((m) => m.PitchTab), { loading: sectionLoading });
-const PitchBoardSection = dynamic(() => import('../pitch/PitchBoard').then((m) => m.PitchBoard), { loading: sectionLoading });
+const PitchSection = lazyPanel(() => import('./PitchTab').then((m) => m.PitchTab), { loading: sectionLoading });
+const PitchBoardSection = lazyPanel(() => import('../pitch/PitchBoard').then((m) => m.PitchBoard), { loading: sectionLoading });
 // The boards are the project's canvas (3.80 D): loaded when the section opens, like Pitch and Sound.
-const BoardsPanel = dynamic(() => import('../boards/BoardsPanel').then((m) => m.BoardsPanel), { loading: sectionLoading });
-const SoundSection = dynamic(() => import('@/components/audio/SoundRoom').then((m) => m.SoundRoom), { loading: sectionLoading });
+const BoardsPanel = lazyPanel(() => import('../boards/BoardsPanel').then((m) => m.BoardsPanel), { loading: sectionLoading });
+const SoundSection = lazyPanel(() => import('@/components/audio/SoundRoom').then((m) => m.SoundRoom), { loading: sectionLoading });
 
 export const LIBRARY_SECTION_LABELS: Record<LibrarySection, { label: string; icon: React.ReactNode }> = {
   references: { label: 'References', icon: <Archive size={12} /> },
@@ -140,8 +141,11 @@ export function LibraryTab({ section, sections, onSection }: {
       <section aria-labelledby="library-title">
         <TabHeader id="library-title" title="Pitch" tool={{ icon: <Maximize2 size={16} />, eyebrow: 'Library', purpose: 'Present the idea in the room, and build the pitch board: the pages you send ahead with a link.' }} />
         {sectionChips}
-        <PitchSection />
-        <PitchBoardSection />
+        {/* Under the section's header the deck and the board are the second level (3.75). */}
+        <UnderTabHeaderContext.Provider value>
+          <PitchSection />
+          <PitchBoardSection />
+        </UnderTabHeaderContext.Provider>
       </section>
     );
   }

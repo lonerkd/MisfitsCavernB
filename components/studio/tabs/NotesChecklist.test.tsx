@@ -73,3 +73,15 @@ describe('NotesChecklist', () => {
     expect(api.deleteTask).toHaveBeenCalledWith('1');
   });
 });
+
+describe('NotesChecklist when the read fails', () => {
+  it('never says the list is empty, and Retry reads it', async () => {
+    api.listTasks.mockRejectedValueOnce(new Error('offline'));
+    render(<NotesChecklist projectId="p1" />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the checklist.');
+    expect(screen.queryByText('Nothing on the list yet.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Book the venue')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});

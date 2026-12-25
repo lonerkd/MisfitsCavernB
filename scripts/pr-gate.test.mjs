@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { unrunClaims } from './pr-gate.mjs';
+
+const withoutGitVars = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
 
 describe('unrunClaims (check 10: a PR that says it is not ready is not ready)', () => {
   it('catches the plain admissions', () => {
@@ -109,7 +111,10 @@ describe('check 1: a merged migration is never edited, except to undo a duplicat
 });
 
 describe('contextFromGit: which renames are duplicate-version renames', () => {
-  it('exempts a pure rename of one of two files sharing a version, and nothing else', async () => {
+  const scenario = async () => {
+    // Both the commits below and contextFromGit would follow an inherited GIT_DIR into the real repository.
+    const inherited = Object.entries(process.env).filter(([k]) => k.startsWith('GIT_'));
+    for (const [k] of inherited) delete process.env[k];
     const { execFileSync } = await import('node:child_process');
     const { mkdtempSync, mkdirSync, writeFileSync, renameSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
@@ -131,6 +136,26 @@ describe('contextFromGit: which renames are duplicate-version renames', () => {
       const ctx = contextFromGit(baseSha, headSha, 't', 'b');
       expect([...ctx.duplicateRenames].sort()).toEqual([
         'supabase/migrations/20261220110000_b.sql', 'supabase/migrations/20261220120000_b.sql']);
-    } finally { process.chdir(here); }
+    } finally { process.chdir(here); Object.assign(process.env, Object.fromEntries(inherited)); }
+  };
+
+  it('exempts a pure rename of one of two files sharing a version, and nothing else', scenario);
+
+  // A push from a linked worktree runs these tests with GIT_DIR naming the real repository.
+  it('leaves the repository a git hook points at alone', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdtempSync, readFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const decoy = mkdtempSync(join(tmpdir(), 'decoy-'));
+    execFileSync('git', ['init', '-q', '--bare', decoy], { env: withoutGitVars() });
+    const before = readFileSync(join(decoy, 'config'), 'utf8');
+    vi.stubEnv('GIT_DIR', decoy);
+    try {
+      await scenario();
+      expect(process.env.GIT_DIR).toBe(decoy);
+    } finally { vi.unstubAllEnvs(); }
+    expect(readFileSync(join(decoy, 'config'), 'utf8')).toBe(before);
+    expect(execFileSync('git', ['--git-dir', decoy, 'rev-list', '--all'], { encoding: 'utf8', env: withoutGitVars() })).toBe('');
   });
 });

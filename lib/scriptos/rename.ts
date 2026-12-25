@@ -2,6 +2,7 @@
 // text and the graph agree and the next scene sync does not bring the old name back. Only cues change: a name inside an action line
 // or in dialogue is prose, and is left alone. Pure.
 
+import { readHeading } from './heading';
 import type { ScriptLine } from './types';
 
 /** The pieces of a cue line: the forced-character marker, the name, and what follows it ("(V.O.)", "(CONT'D)", a dual-dialogue caret). */
@@ -46,21 +47,33 @@ export function renameCharacterInText(text: string, lines: ScriptLine[], from: s
 
 // ── Locations ────────────────────────────────────────────────────────────────────────────────────────
 
-/** A scene heading's pieces: the INT./EXT. prefix, the place, and what follows it (" - NIGHT"). */
-const SLUG = /^(\s*\.?\s*(?:INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\s*\/\s*E\.?|INT\.?|EXT\.?)\s+)(.+?)(\s+-\s+.*|\s*)$/i;
+/** The INT./EXT. words a heading opens with, combined forms first. */
+export const HEADING_PREFIX = String.raw`(?:INT\.?\s*\/\s*EXT\.?|EXT\.?\s*\/\s*INT\.?|I\s*\/\s*E\.?|INT\.?|EXT\.?)`;
+
+/** What comes before the place: a scene number and the INT./EXT. words, or the "." that forces a heading. */
+const SLUG_HEAD = new RegExp(String.raw`^(\s*(?:\d+[A-Z]?\.?\s+)?(?:\.?\s*${HEADING_PREFIX}\s+|\.(?=[^.\s])))(.+)$`, 'i');
+
+/** A heading split around its place, read as the parser reads it (any dash, a comma or a full stop before the time, a year in brackets). */
+function splitSlug(raw: string): { head: string; place: string; tail: string } | null {
+  const m = SLUG_HEAD.exec(raw);
+  if (!m) return null;
+  const [, head, body] = m;
+  const read = readHeading(body).place;
+  // The reader tidies spaces and brackets; where that leaves no exact start of the line, the place runs to the first " - ".
+  const length = read && body.toUpperCase().startsWith(read.toUpperCase()) ? read.length : body.split(/\s+-\s+/)[0].trimEnd().length;
+  return { head, place: body.slice(0, length), tail: body.slice(length) };
+}
 
 /** The place a scene heading names ("KITCHEN" for "INT. KITCHEN - NIGHT"), or null when the line is not a heading of this shape. */
 export function slugPlace(raw: string): string | null {
-  const m = SLUG.exec(raw);
-  return m ? m[2].trim() : null;
+  return splitSlug(raw)?.place.trim() || null;
 }
 
 /** The heading with its place replaced, or null when it does not name `from`. */
 export function renameSlug(raw: string, from: string, to: string): string | null {
-  const m = SLUG.exec(raw);
-  if (!m) return null;
-  if (m[2].trim().toUpperCase() !== from.trim().toUpperCase()) return null;
-  return `${m[1]}${to}${m[3]}`;
+  const s = splitSlug(raw);
+  if (!s || s.place.trim().toUpperCase() !== from.trim().toUpperCase()) return null;
+  return `${s.head}${to}${s.tail}`;
 }
 
 /** What a place may be renamed to: short, single line, no dash separators that would read as the time of day. */

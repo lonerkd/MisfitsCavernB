@@ -53,6 +53,11 @@ test.describe('The island holds a voice call (local Supabase)', () => {
       await link.click({ timeout: 5000 });
       await page.waitForURL(path, { timeout: 4000 });
     }).toPass({ timeout: 40_000 });
+    // A page slower than that wait gets a second press, which lands after arrival and pins the island open. A pinned
+    // island has no "Open the island" handle, so put it back at rest before the next step.
+    const pinned = island(page).getByRole('button', { name: 'Close the island' });
+    if (await pinned.isVisible()) await pinned.click();
+    await expect(pinned).toHaveCount(0);
     await page.mouse.move(10, 10);
   };
 

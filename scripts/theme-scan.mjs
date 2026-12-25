@@ -10,7 +10,7 @@
 //   PHONE=1 npm run theme:scan               at phone width
 //   SCAN_EMAIL=… SCAN_PASSWORD=… npm run theme:scan   another local account than the demo one
 //   npm run theme:scan -- /jobs /                only these routes
-//   npm run theme:scan -- --states               what opens on a click or is not there: the job modal, notifications, search, the island (the menu sheet with PHONE=1), empty searches, a 404, the New Project and New channel dialogs, Delete account
+//   npm run theme:scan -- --states               what opens on a click or is not there: the job modal, notifications, search, the island (the menu sheet with PHONE=1), empty searches, a 404, the New Project and New channel dialogs, Delete account, keyboard shortcuts, the tool map, the Lounge's search, pinned and emoji panels
 //
 // Needs the local stack and the demo account (npm run stack:up -- build, then npm run bible:shots once). Local only.
 import { chromium } from '@playwright/test';
@@ -50,7 +50,11 @@ await page.waitForURL((u) => !u.pathname.startsWith('/auth'), { timeout: 30_000 
 // The contrast measurement, in the page: every piece of text against what is really behind it.
 const MEASURE = (min) => {
   const out = [];
-  const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] }; };
+  const parse = (c) => {
+    // color-mix() computes to `color(srgb r g b / a)` with 0–1 channels: the frosted surfaces.
+    const s = c.match(/color\(srgb ([^)]+)\)/);
+    if (s) { const q = s[1].split(/[ /]+/).filter(Boolean).map(Number); return { r: q[0] * 255, g: q[1] * 255, b: q[2] * 255, a: q[3] === undefined ? 1 : q[3] }; }
+    const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] }; };
   const over = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
   const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
   const page = parse(getComputedStyle(document.body).backgroundColor) ?? { r: 255, g: 255, b: 255, a: 1 };
@@ -132,7 +136,7 @@ const STATES = [
   { name: '/ › Notifications panel', route: '/', desktopOnly: true, open: async () => {
     const bell = page.getByRole('button', { name: /^Notifications/i }).first();
     // The bell lives in the island's dock (the phone's menu sheet has it as Updates): open that first when it is not on show.
-    if (!(await bell.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^Menu\./ : /^Open the island/ }).first().click({ timeout: 8000 });
+    if (!(await bell.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
     await bell.click({ timeout: 8000 });
   } },
   { name: '/ › Search everything', route: '/', open: async () => {
@@ -141,7 +145,7 @@ const STATES = [
     else await page.keyboard.press('Control+k');
   } },
   { name: PHONE ? '/ › the menu sheet' : '/ › the island, open', route: '/', open: async () => {
-    await page.getByRole('button', { name: PHONE ? /^Menu\./ : /^Open the island/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
   } },
   // Empty and error states: what a screen says when there is nothing to show or nothing there.
   { name: '/jobs › no position matches the search', route: '/jobs', open: async () => {
@@ -162,6 +166,42 @@ const STATES = [
   { name: '/settings › Delete account (the plan, the danger zone)', route: '/settings', open: async () => {
     await page.getByRole('button', { name: /DELETE ACCOUNT/ }).first().click({ timeout: 8000 });
   } },
+  // The overlays a key or a button opens over any screen, and the Lounge's side panels. None writes anything.
+  { name: '/ › keyboard shortcuts', route: '/', desktopOnly: true, open: async () => {
+    await page.keyboard.press('Shift+?');
+    await page.getByRole('button', { name: 'Close' }).first().waitFor({ timeout: 8000 });
+  } },
+  { name: '/ › the tool map', route: '/', desktopOnly: true, open: async () => {
+    const map = page.getByRole('button', { name: /^Tool map/ });
+    if (!(await map.isVisible().catch(() => false))) await page.getByRole('button', { name: /^Open the island/ }).first().click({ timeout: 8000 });
+    await map.click({ timeout: 8000 });
+    await page.getByRole('dialog').first().waitFor({ timeout: 8000 });
+  } },
+  { name: '/lounge › search messages', route: '/lounge', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Search messages' }).click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Close search' }).waitFor({ timeout: 8000 });
+  } },
+  { name: '/lounge › pinned messages', route: '/lounge', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: /pinned/i }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Close pinned messages' }).waitFor({ timeout: 8000 });
+  } },
+  { name: '/lounge › emoji picker', route: '/lounge', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'emoji', exact: true }).click({ timeout: 8000 });
+    await page.getByRole('button', { name: '🎬' }).waitFor({ timeout: 8000 });
+  } },
+  // The Studio's and the editor's own menus and drawers (3.35): what opens on a click inside the two biggest tools. None writes anything.
+  { name: '/studio › Production, the full tool list open', route: '/studio?tab=production&view=readiness', open: async () => {
+    await page.getByRole('button', { name: /^All tools/ }).first().click({ timeout: 8000 });
+    await page.locator('#production-tool-list').waitFor({ timeout: 8000 });
+  } },
+  ...[0, 1, 2].map((n) => ({ name: `/editor › menu ${n + 1} of the script bar, open`, route: '/editor', desktopOnly: true, open: async () => {
+    const menus = page.locator('button[aria-haspopup="menu"]');
+    await menus.nth(n).click({ timeout: 8000 });
+    await page.getByRole('menu').first().waitFor({ timeout: 8000 });
+  } })),
 ];
 let stateCount = 0;
 if (WITH_STATES) {

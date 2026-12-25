@@ -37,11 +37,6 @@
       "count": 1
     }
   },
-  "app/(suite)/crew/[id]/page.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/(suite)/editor/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
@@ -67,12 +62,12 @@
   },
   "app/(suite)/portfolio/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 7
+      "count": 5
     }
   },
   "app/(suite)/profile/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 5
     }
   },
   "app/(suite)/projects/[id]/page.tsx": {
@@ -148,11 +143,6 @@
       "count": 1
     }
   },
-  "components/lounge/ChatHeader.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "components/lounge/useLounge.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 12
@@ -181,11 +171,6 @@
       "count": 1
     }
   },
-  "components/studio/PitchDeck.tsx": {
-    "no-restricted-syntax": {
-      "count": 3
-    }
-  },
   "components/studio/post/CutPlayer.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1
@@ -193,11 +178,6 @@
   },
   "components/studio/production/TransportView.tsx": {
     "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
-  "components/studio/tabs/PromosTab.tsx": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },

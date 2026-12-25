@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { AudioLines, Disc, Maximize2, Minimize2, Pause, PictureInPicture2, Play, SkipBack, SkipForward, X } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { blendCaves, hash, makeCave, seedOf, type Cave, type ZoneSegment } from '@/lib/cavern/cave';
-import { journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, needsResync, originFor, songFraction, type Journey, type JourneyStatus } from '@/lib/cavern/journey';
+import { journeyCarvings, journeyFireflies, journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, needsResync, originFor, sectionAt, songFraction, type Journey, type JourneyStatus } from '@/lib/cavern/journey';
 import { useJourney } from '@/lib/cavern/useJourney';
 import { asLight, dominantColour, WARM, type Rgb } from '@/lib/cavern/palette';
 import { guideInput, heightOf, isAuto, newRunner, NO_INPUT, stepRunner, type Input, type Runner } from '@/lib/cavern/runner';
@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/Toast';
 import { makeSpores, stepSpores, type Spore } from '@/lib/cavern/spores';
 import { BURST_LIFE, drawScene, RUNNER_AT, type BurstMote } from './cavernScene';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
+import { IconButton } from '@/components/ui/IconButton';
 import v from './visualizer.module.css';
 
 const mmss = (ms: number) => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
@@ -223,6 +224,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size();
+    const font = getComputedStyle(c).fontFamily || 'sans-serif';
     // The window changes size when the cave goes to the corner and back, not only when the browser is resized.
     const watcher = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(size) : null;
     if (watcher) watcher.observe(c); else window.addEventListener('resize', size);
@@ -234,15 +236,18 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       const F = feed.current;
       const frac = F.journey ? songFraction(F.ms + (playing.current ? now - F.at : 0), F.dur) : null;
       const length = F.journey && frac !== null ? journeyLength(F.journey, F.dur) : 0;
-      const jkey = F.journey && frac !== null ? `${F.journey.key}@${Math.round(F.dur / 1000)}` : '';
-      const lost = jkey !== '' && jkey === W.jkey && now - W.resyncedAt > 3000 && needsResync(r0.x, journeyTarget(frac!, length, W.origin));
+      // Held still, the cave is anchored at the start of the song's present scene, so its heading and fireflies are in view.
+      const held = reduce && F.journey && frac !== null ? sectionAt(F.journey, frac) : null;
+      const jkey = F.journey && frac !== null ? `${F.journey.key}@${Math.round(F.dur / 1000)}${held ? `#${held.index}` : ''}` : '';
+      const lost = !reduce && jkey !== '' && jkey === W.jkey && now - W.resyncedAt > 3000 && needsResync(r0.x, journeyTarget(frac!, length, W.origin));
       // A new song: a new cave, blended in beyond the edge of the screen so nothing pops.
       if (W.want !== W.seed || jkey !== W.jkey || lost) {
-        const from = r0.x + (w / h) * (1 - RUNNER_AT) + 1;
+        // Held still, nothing scrolls in: the new cave has to begin behind the screen.
+        const from = reduce ? r0.x - (w / h) - 6 : r0.x + (w / h) * (1 - RUNNER_AT) + 1;
         const newSong = W.want !== W.seed;
         // With a journey the song's start is placed so the song's present moment falls where the new cave begins: a song joined or sought
         // mid-way starts there, and the figure is not sent chasing a section far behind.
-        W.origin = jkey ? originFor(from, frac!, length) : 0;
+        W.origin = !jkey ? 0 : held ? originFor(r0.x, held.section.from, length) : originFor(from, frac!, length);
         W.zones = jkey ? journeyZones(F.journey!, length, W.origin) : undefined;
         W.jkey = jkey; W.resyncedAt = now;
         W.cave = blendCaves(W.cave, makeCave(W.want, W.zones), from, 5);
@@ -250,6 +255,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
         W.mid = blendCaves(W.mid, makeCave(W.want + 202), from, 5);
         W.seed = W.want;
         W.settleFrom = from + 5 + 0.5;
+        if (reduce) W.runner = newRunner(W.cave, r0.x); // stand it on the new floor
         if (newSong) {
           spores = makeSpores(70, W.cave, r0.x, AHEAD, W.seed);
         }
@@ -300,7 +306,7 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
         }
       }
       const r = W.runner!;
-      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: listen.current.lv.level, bass: listen.current.lv.bass, pulse: listen.current.pulse, burst: W.burst });
+      drawScene(ctx, w, h, { cave: W.cave, far: W.far, mid: W.mid, runner: r, t, energy, tint: W.tint, spores, seed: W.seed, level: listen.current.lv.level, bass: listen.current.lv.bass, pulse: listen.current.pulse, burst: W.burst, font, carvings: jkey ? journeyCarvings(F.journey!, length, W.origin) : undefined, fireflies: jkey ? journeyFireflies(F.journey!, length, W.origin) : undefined, still: reduce });
       const tally = `${Math.round(r.x * 3).toLocaleString()} m in`;
       if (now - shown > 500) {
         shown = now;
@@ -312,6 +318,10 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
     kick.current = () => { if (reduce) { cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } };
     return () => { cancelAnimationFrame(raf); kick.current = () => {}; if (watcher) watcher.disconnect(); else window.removeEventListener('resize', size); };
   }, []);
+
+  // Reduced motion runs no loop, so the still picture is drawn again when what it shows changes: the journey, or the scene the song is in.
+  const scene = journey && durationMs > 0 ? sectionAt(journey, progressMs / durationMs).index : -1;
+  useEffect(() => { kick.current(); }, [journey, durationMs, scene]);
 
   const pct = durationMs ? Math.min(100, (progressMs / durationMs) * 100) : 0;
   const fade = idle ? `${v.fade} ${v.faded}` : v.fade;
@@ -334,10 +344,10 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
       />
       {mini ? (
         <div className={v.miniBar}>
-          <button type="button" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={v.miniBtn}>{isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}</button>
+          <IconButton label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={v.miniBtn}>{isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}</IconButton>
           <span className={v.miniTitle}><ScrollingTitle text={trackLine} /><span ref={miniText} className={v.miniTally} /></span>
-          {onExpand && <button type="button" aria-label="Open the cavern full screen" title="Full screen" onClick={onExpand} className={v.miniBtn}><Maximize2 size={14} /></button>}
-          <button type="button" aria-label="Close the cavern" title="Close" onClick={onClose} className={v.miniBtn}><X size={14} /></button>
+          {onExpand && <IconButton label="Open the cavern full screen" title="Full screen" onClick={onExpand} className={v.miniBtn}><Maximize2 size={14} /></IconButton>}
+          <IconButton label="Close the cavern" title="Close" onClick={onClose} className={v.miniBtn}><X size={14} /></IconButton>
         </div>
       ) : (
         <>
@@ -349,11 +359,16 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
               </select>
             </label>
           )}
+          {journey && (
+            <ol className="sr-only" aria-label="Scenes along the cave">
+              {journey.sections.map((s) => <li key={s.number}>{s.heading}{s.cast?.length ? `: ${s.cast.join(', ')}` : ''}</li>)}
+            </ol>
+          )}
           <div className={`${v.corner} ${fade}`}>
-            {canFullscreen && <button type="button" aria-label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</button>}
-            {captureSupported() && <button type="button" aria-label={listening ? 'Stop listening to the music' : 'Let the cave hear the music'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Share a tab or the screen with audio, and the cave moves to the beat'} onClick={toggleListening} className={v.btn}><AudioLines size={20} /></button>}
-            {onMinimise && <button type="button" aria-label="Minimise to the corner" title="Keep it in the corner while you work (Esc)" onClick={onMinimise} className={v.btn}><PictureInPicture2 size={20} /></button>}
-            <button type="button" aria-label="Close the visualizer" title="Close" onClick={onClose} className={v.btn}><X size={20} /></button>
+            {canFullscreen && <IconButton label={fs ? 'Leave fullscreen' : 'Fullscreen'} aria-pressed={fs} title={fs ? 'Leave fullscreen (F)' : 'Fullscreen (F)'} onClick={toggleFullscreen} className={v.btn}>{fs ? <Minimize2 size={20} /> : <Maximize2 size={20} />}</IconButton>}
+            {captureSupported() && <IconButton label={listening ? 'Stop listening to the music' : 'Let the cave hear the music'} aria-pressed={listening} title={listening ? 'Stop listening' : 'Share a tab or the screen with audio, and the cave moves to the beat'} onClick={toggleListening} className={v.btn}><AudioLines size={20} /></IconButton>}
+            {onMinimise && <IconButton label="Minimise to the corner" title="Keep it in the corner while you work (Esc)" onClick={onMinimise} className={v.btn}><PictureInPicture2 size={20} /></IconButton>}
+            <IconButton label="Close the visualizer" title="Close" onClick={onClose} className={v.btn}><X size={20} /></IconButton>
           </div>
           <div className={`${v.bar} ${fade}`}>
             <div className={v.row}>
@@ -362,9 +377,9 @@ export function CavernVisualizer({ onClose, onMinimise, onExpand, variant = 'ful
                 <ScrollingTitle text={trackLine} className={v.title} />
                 <div className={v.artist}>{currentTrack?.artists.map((a) => a.name).join(', ') ?? 'Start a song from the player or Spotify.'}</div>
               </div>
-              <button type="button" aria-label="Previous track" onClick={prevTrack} className={v.btn}><SkipBack size={20} /></button>
-              <button type="button" aria-label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={`${v.btn} ${v.btnMain}`}>{isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</button>
-              <button type="button" aria-label="Next track" onClick={nextTrack} className={v.btn}><SkipForward size={20} /></button>
+              <IconButton label="Previous track" onClick={prevTrack} className={v.btn}><SkipBack size={20} /></IconButton>
+              <IconButton label={isPlaying ? 'Pause' : 'Play'} onClick={togglePlay} className={`${v.btn} ${v.btnMain}`}>{isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}</IconButton>
+              <IconButton label="Next track" onClick={nextTrack} className={v.btn}><SkipForward size={20} /></IconButton>
             </div>
             <div className={v.seek}>
               <span>{mmss(progressMs)}</span>

@@ -4,7 +4,9 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ getProjectCrew: vi.fn(), toast: vi.fn(), notify: vi.fn() }));
+const h = vi.hoisted(() => ({ getProjectCrew: vi.fn(), toast: vi.fn(), notify: vi.fn(), sockets: [] as string[] }));
+// Nothing here may reach a network: a real socket that answers after its test ends fails the whole run as an uncaught error.
+vi.hoisted(() => { globalThis.WebSocket = class { constructor(url: string) { h.sockets.push(url); } send() {} close() {} } as unknown as typeof WebSocket; });
 vi.mock('@/lib/supabase/crew-management', () => ({ getProjectCrew: h.getProjectCrew, setCrewCraft: vi.fn() }));
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', title: 'Film' }, userId: 'u0', isOwner: true, shots: { rows: [] } }) }));
 vi.mock('./useSettingsList', () => ({ useSettingsList: () => ({ items: [], shown: [], save: vi.fn(), remove: vi.fn(), canWrite: true, readOnlyReason: null }) }));
@@ -14,7 +16,7 @@ vi.mock('@/lib/supabase/notifications', () => ({ notify: h.notify }));
 vi.mock('@/lib/crafts/crafts', () => ({ loadCrafts: async () => [] }));
 vi.mock('@/lib/breakdown', () => ({ breakdown: { listCategories: async () => [], listElements: async () => [], listTags: async () => [] } }));
 vi.mock('@/lib/supabase/productionRecords', () => ({ listRecords: async () => [] }));
-vi.mock('./RecordLinks', () => ({ useRecordTargets: () => ({ scenes: [{ id: 's1', scene_number: '1' }], sceneById: new Map() }) }));
+vi.mock('./RecordLinks', () => ({ useRecordTargets: () => ({ scenes: [{ id: 's1', scene_number: '1' }], sceneById: new Map() }), useLinkTargets: () => ({ people: [], personById: new Map(), vendors: [], vendorById: new Map() }) }));
 vi.mock('@/lib/studio/editor-package', () => ({ editorPackage: () => ({ scenes: [{ id: 's1', label: '1', shots: [] }], attention: [], ready: true, cards: [] }) }));
 vi.mock('@/lib/hooks/usePresence', () => ({ useOnlinePresence: () => new Set<string>() }));
 vi.mock('@/lib/roles/capabilities', () => ({ loadCrewRights: async () => ({ extraCrafts: {}, overrides: {} }) }));
@@ -22,6 +24,7 @@ vi.mock('@/lib/brief', () => ({ useCanShape: () => false }));
 vi.mock('@/lib/availability', () => ({ describeRange: () => '', localToday: () => '2026-12-22', upcoming: () => [], useProjectAvailability: () => [] }));
 vi.mock('@/components/brief/BriefHints', () => ({ BriefHints: () => null }));
 vi.mock('@/components/progress/LockedTool', () => ({ useProgressContext: () => null }));
+vi.mock('./LinkedRecords', () => ({ LinkedRecords: () => null, useLinkedRecordCounts: () => ({ byId: new Map(), failed: false }) }));
 vi.mock('./GrantRequestBar', () => ({ GrantRequestBar: () => null }));
 vi.mock('../CreditRequests', () => ({ CreditRequests: () => null }));
 vi.mock('../CrewBoards', () => ({ CrewMemberCard: ({ member }: { member: { name: string } }) => <div>{member.name}</div>, RecruitModal: () => null }));
@@ -41,7 +44,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   h.getProjectCrew.mockResolvedValue([BO]);
 });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); expect(h.sockets).toEqual([]); });
 
 describe('useProjectCrew', () => {
   it('is unknown and failed after a refused read, and known after a retry', async () => {

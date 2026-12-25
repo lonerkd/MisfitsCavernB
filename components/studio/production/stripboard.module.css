@@ -86,8 +86,8 @@
 .doodTable th { font-weight: 400; color: var(--fg-dim); font-size: 11px; letter-spacing: var(--caps-track); padding: 4px 6px; text-align: center; border-bottom: 1px solid var(--border-2); }
 .doodTable th:first-child, .doodTable td:first-child { text-align: left; padding-right: 12px; color: var(--fg); white-space: nowrap; }
 .doodTable td { padding: 4px 6px; text-align: center; border-bottom: 1px dashed var(--border); color: var(--fg-muted); }
-.code_S, .code_SF { color: var(--ok); font-weight: 700; }
-.code_F { color: var(--danger); font-weight: 700; }
+.code_SW, .code_SWF { color: var(--ok); font-weight: 700; }
+.code_WF { color: var(--danger); font-weight: 700; }
 .code_H { color: var(--warn); }
 .code_W { color: var(--fg); }
 
@@ -105,6 +105,7 @@
 .versionName { font-weight: 700; color: var(--fg); flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
 .versionName em { font-style: normal; font-weight: 400; color: var(--fg-dim); }
 .versionDiff { border-top: 1px solid var(--border-2); padding-top: 8px; font-size: var(--text-sm); color: var(--fg-muted); }
+.versionDiff > div { max-width: 360px; margin-bottom: 8px; }
 .versionDiff ul { margin: 6px 0 0; padding-left: 16px; }
 /* A whole day in the hand: its grip, and the "Move to…" picker beside Earlier / Later (3.18). */
 .dayGrip { display: inline-flex; align-items: center; color: var(--fg-muted); padding: 0 2px; cursor: grab; }

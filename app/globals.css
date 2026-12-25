@@ -506,6 +506,10 @@ body.custom-cursor-active * {
   .mc-lounge-body[data-split='true'][data-pane] .mc-lounge-channels { display: flex !important; width: 232px !important; border-right: 1px solid rgba(var(--ink-rgb), 0.04) !important; }
   .mc-lounge-body[data-split='true'] .mc-lounge-crew { display: none !important; }
   .mc-lounge-body[data-split='true'] .mc-lounge-back { display: none !important; }
+  /* The rail stands beside the conversation, so it clears the island as that column does: its foot (you, Settings) sat
+     under a wide island (a live shoot day). A shorter foot keeps the list's room. */
+  .mc-lounge-body[data-split='true'] .mc-lounge-channels { padding-bottom: var(--taskbar-height, 0px); }
+  .mc-lounge-body[data-split='true'] .mc-lounge-me { padding: 8px 16px !important; }
   .mc-lounge-chathead { padding: 8px 10px !important; gap: 8px; }
   .mc-lounge-chathead button { min-height: 40px; min-width: 40px; justify-content: center; }
   .mc-lounge-topic { display: none; }
@@ -523,6 +527,7 @@ body.custom-cursor-active * {
   html[data-typing='true'] .mc-lounge-composer { padding-bottom: 8px !important; }
   html[data-typing='true'] .mc-lounge-welcome { display: none !important; }
   html[data-typing='true'] .mc-lounge-chat { padding-bottom: 0 !important; }
+  html[data-typing='true'] .mc-lounge-body[data-split='true'] .mc-lounge-channels { padding-bottom: 0; }
   html[data-typing='true'] .main-content-container:has(.mc-lounge) { padding-bottom: 0; }
   /* The thread panel is fixed to the layout viewport, which iOS leaves behind the keyboard: lift it by --kb so its reply field sits on
      top of the keyboard like the composer, and keep the home indicator clear when the keyboard is down. */
@@ -1130,7 +1135,8 @@ p {
   padding: 10px 14px; border-radius: 8px;
   background: var(--accent); color: var(--on-accent);
   font-family: var(--mono); font-size: 12px; letter-spacing: var(--caps-track); text-decoration: none;
-  transform: translateY(-200%); transition: transform 0.15s;
+  /* Clear of the top edge by its own height, its gap and the notch inset: a share of its height alone left it showing under a tall notch. */
+  transform: translateY(calc(-100% - 16px - var(--mc-safe-top))); transition: transform 0.15s;
 }
 .skip-link:focus { transform: translateY(0); outline: 2px solid var(--fg); outline-offset: 2px; }
 .main-content-container:focus { outline: none; }
@@ -1218,13 +1224,13 @@ html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb, 0px) + 24px); }
 
 
-/* Rainbow: clear glass over a slowly flowing spectrum. `--mc-hue` turns once every 14 s (a registered property, so it can be
-   animated); the accent and every accent outline follow it, and the page behind the translucent surfaces is a moving wash of
+/* Rainbow: clear glass over a slowly flowing spectrum. `--mc-hue` turns once every 14 s in 70 steps of 5° (stepped, not continuous: a continuous turn re-styled the whole tree every frame, measured 2026-12-25 at 4.4 s of style work per 6 s on a 4x-throttled phone; a registered property, so it can be
+   animated); the accent and every accent outline follow it (text colours at 76% lightness over a 14% tint, so blue, the darkest hue, still reads), and the page behind the translucent surfaces is a moving wash of
    the same colours. A reader who asks for less motion gets a still rainbow. */
 @property --mc-hue { syntax: '<number>'; inherits: true; initial-value: 0; }
 @keyframes mc-hue-turn { to { --mc-hue: 360; } }
 [data-theme="rainbow"] {
-  animation: mc-hue-turn 14s linear infinite;
+  animation: mc-hue-turn 14s steps(70) infinite;
   --bg: #0a0c14; --bg-2: #0d1019; --bg-3: #10131f; --bg-4: #151927;
   --fg: #f2f4ff; --fg-muted: rgba(242, 244, 255, 0.78); --fg-dim: rgba(242, 244, 255, 0.64); --fg-ghost: rgba(242, 244, 255, 0.14);
   --accent: #ff5fa8; --accent-rgb: 255, 95, 168; --accent-dim: rgba(255, 95, 168, 0.2); --accent-glow: rgba(255, 95, 168, 0.14);
@@ -1237,9 +1243,9 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
   color-scheme: dark;
 }
 [data-theme="rainbow"] {
-  --accent: hsl(var(--mc-hue) 92% 64%); --accent-dim: hsl(var(--mc-hue) 92% 64% / 0.2); --accent-glow: hsl(var(--mc-hue) 92% 64% / 0.14);
-  --secondary: hsl(calc(var(--mc-hue) + 140) 90% 64%);
-  --border: rgba(255, 255, 255, 0.12); --border-2: hsl(var(--mc-hue) 90% 66% / 0.45); --border-accent: hsl(var(--mc-hue) 92% 66% / 0.75); --studio-color: hsl(calc(var(--mc-hue) + 120) 90% 64%); --jobs-color: hsl(calc(var(--mc-hue) + 240) 90% 68%);
+  --accent: hsl(var(--mc-hue) 92% 76%); --accent-dim: hsl(var(--mc-hue) 92% 76% / 0.14); --accent-glow: hsl(var(--mc-hue) 92% 76% / 0.14);
+  --secondary: hsl(calc(var(--mc-hue) + 140) 90% 76%);
+  --border: rgba(255, 255, 255, 0.12); --border-2: hsl(var(--mc-hue) 90% 66% / 0.45); --border-accent: hsl(var(--mc-hue) 92% 66% / 0.75); --studio-color: hsl(calc(var(--mc-hue) + 120) 90% 76%); --jobs-color: hsl(calc(var(--mc-hue) + 240) 90% 76%);
 }
 [data-theme="rainbow"] body {
   background-image:
@@ -1297,10 +1303,11 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
 [data-frosted] [style*="background: var(--glass)"] { backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost); }
 /* Inline cards: a rounded box filled with the solid --bg-2 / --bg-3 (Settings' sections, most cards on the pages) become the same lit glass. */
 /* (Only where the blur is there to carry it: not under "reduce transparency", not in a browser without backdrop-filter.) */
+/* A dialog stays solid (3.48): one painted inline sits on a dark scrim, where a see-through fill turns muddy on a light theme. */
 @media (prefers-reduced-transparency: no-preference) {
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    [data-frosted] [style*="background: var(--bg-2)"][style*="border-radius"],
-    [data-frosted] [style*="background: var(--bg-3)"][style*="border-radius"] {
+    [data-frosted] [style*="background: var(--bg-2)"][style*="border-radius"]:not([role="dialog"], [role="dialog"] *, [style*="var(--scrim"] *),
+    [data-frosted] [style*="background: var(--bg-3)"][style*="border-radius"]:not([role="dialog"], [role="dialog"] *, [style*="var(--scrim"] *) {
       background: color-mix(in srgb, var(--frost-tint) calc(var(--frost-lift) * 0.75), color-mix(in srgb, var(--bg-2) 54%, transparent)) !important;
       backdrop-filter: var(--frost); -webkit-backdrop-filter: var(--frost);
     }
@@ -1351,3 +1358,8 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
   .craft-filter-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
   .craft-filter-more { flex-basis: 100%; }
 }
+
+/* In the phone's Tools sheet the whole panel scrolls to whatever has focus, so the tool tabs hold the top of the sheet: a note
+   being typed (keyboard up, a short sheet sideways) used to push them out of reach. -4px is the sheet body's own top padding. */
+[role='dialog'] .mc-editor-tooltabs { position: sticky; top: -4px; z-index: 1; background: var(--bg-2); }
+[role='dialog']:has(.mc-editor-tooltabs) :is(input, textarea) { scroll-margin-top: 48px; }

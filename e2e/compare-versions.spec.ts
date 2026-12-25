@@ -55,6 +55,10 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await expect(stat('Scenes moved')).toContainText('1');
     await expect(stat('Scenes changed')).toContainText('1');
     await expect(stat('Dialogue changed')).toContainText('1'); // "Good morning." -> "Good evening." only; MAYA -> MIA is one rename
+    // The same changes as shares of the script: a whole percent beside the count, never a bare number for nothing measured.
+    await expect(stat('Scenes that differ')).toContainText(/\d+%\s*of the scenes/);
+    await expect(stat('Dialogue changed')).toContainText(/\d+%/);
+    await expect(stat('Pages changed')).toContainText(/\d+%/);
     await expect(dialog.getByText(/MAYA\s*→\s*MIA/)).toBeVisible();
     await expect(dialog.getByRole('button', { name: /INT\. ATTIC - NIGHT/ })).toContainText('Added');
     // One of the hall and the pier changed places (either order is the same move): exactly one scene reads Moved, and none is cut.
@@ -148,6 +152,65 @@ test.describe('Comparing versions in the editor (local Supabase)', () => {
     await editor.focus();
     await page.keyboard.press('Control+z');
     await expect(editor).toHaveValue(draft);
+  });
+
+  test('a paragraph moved inside a scene reads as moved, not cut and written again', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const owner = await stack.createUser({ label: 'cmpmove' });
+    const project = await stack.createProject(owner, { title: `Compare move ${stack.tag}`, status: 'pre-production' });
+    const rain = 'Rain hammers the window above the sink.';
+    const scene = (lines: string[]) => `INT. KITCHEN - DAY\n\n${lines.join('\n\n')}\n`;
+    const before = scene([rain, 'Mara fills the kettle.', 'The radio mumbles.', 'She waits.']);
+    const draft = scene(['Mara fills the kettle.', 'The radio mumbles.', 'She waits.', rain]);
+    const script = (await stack.insert('scripts', { title: 'Kitchen', content: draft, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+    await stack.admin.from('script_revisions').insert({ script_id: script, color_index: 1, label: 'Blue Revision', snapshot: before, created_by: owner.id });
+
+    await signInAs(page, owner);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(`/editor?view=write&script=${script}`);
+    await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(draft, { timeout: 30_000 });
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare script versions' });
+    await expect(dialog.getByText('Lines moved')).toBeVisible({ timeout: 30_000 });
+    await expect(dialog.getByText('(moved)', { exact: false })).toHaveCount(4); // side by side, the empty halves are labelled too (hidden from readers)
+    await expect(dialog.getByText('(cut)', { exact: false })).toHaveCount(0);
+    await page.screenshot({ path: '/tmp/pw-out/compare-move.png' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(dialog.getByText('(moved)', { exact: false })).toHaveCount(2);
+    await page.screenshot({ path: '/tmp/pw-out/compare-move-phone.png' });
+  });
+
+  test('Sam compares the draft with a file, takes its line, and nothing is imported', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const owner = await stack.createUser({ label: 'cmpfile' });
+    const project = await stack.createProject(owner, { title: `Compare file ${stack.tag}`, status: 'pre-production' });
+    const script = (await stack.insert('scripts', { title: 'Kitchen', content: V1, project_id: project.id, created_by: owner.id, last_edited_by: owner.id })).id;
+
+    await signInAs(page, owner);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(`/editor?view=write&script=${script}`);
+    const editor = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(editor).toHaveValue(V1, { timeout: 30_000 });
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    await page.getByRole('button', { name: 'Compare', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Compare script versions' });
+    // No revision and no other script: the file is the way in.
+    await expect(dialog.getByRole('button', { name: 'Compare a file…' })).toBeVisible({ timeout: 30_000 });
+    await dialog.getByLabel('File to compare').setInputFiles({ name: 'notes.fountain', mimeType: 'text/plain', buffer: Buffer.from(V1.replace('Good morning.', 'Good evening.')) });
+    await expect(dialog.getByRole('combobox', { name: 'Version B' })).toHaveValue('file');
+    await expect(dialog.getByText('2 changes').or(dialog.getByText('1 change'))).toBeVisible();
+    await page.screenshot({ path: '/tmp/pw-out/compare-file.png' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(dialog.getByRole('button', { name: 'Compare a file…' })).toBeVisible();
+    await page.screenshot({ path: '/tmp/pw-out/compare-file-phone.png' });
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await dialog.getByRole('button', { name: 'Review into draft…' }).click();
+    const review = page.getByRole('dialog', { name: 'Review “notes.fountain” into the draft' });
+    await review.getByRole('switch', { name: /^Take change 1/ }).click();
+    await review.getByRole('button', { name: /^Take/ }).click();
+    await expect(editor).toHaveValue(/Good evening\./);
+    expect((await stack.admin.from('scripts').select('id').eq('project_id', project.id)).data).toHaveLength(1);
   });
 
   test('a crew member who can only read the script can compare too, and an outsider cannot read the revisions', async ({ page, stack }) => {

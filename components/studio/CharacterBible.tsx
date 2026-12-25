@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Pencil, Plus, Users } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
 import { useToast } from '@/components/ui/Toast';
@@ -21,9 +21,10 @@ import { useCanShape } from '@/lib/brief';
 import { CharacterCompare } from '@/components/characters/CharacterCompare';
 import { checkCharacters, warningsFor } from '@/lib/scriptos/character-checks';
 import s from './studio.module.css';
-import { SkeletonList } from '@/components/ui/Skeleton';
+import { LoadingText, SkeletonList } from '@/components/ui/Skeleton';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
-const CharacterInsights = dynamic(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { ssr: false, loading: () => <p className={s.hint}>Loading what the script says…</p> });
+const CharacterInsights = lazyPanel(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { loading: () => <LoadingText label="Loading what the script says" className={s.hint} /> });
 
 type Draft = { full_name: string; age: string; arc: string; description: string };
 
@@ -34,6 +35,9 @@ export function CharacterBible() {
   const canShape = useCanShape(project.id, isOwner);
   const { toast } = useToast();
   const { chars, status, ensureRow, save, reading } = useScriptCharacters(scriptId, userId, scriptFormat);
+  const waiting = useLoadingHold(status === 'loading');
+  // While the placeholder is held, nothing that waits on the data shows under it.
+  const shown = waiting ? 'loading' : status;
   // Character weight (D-4): each card opens with what the script proves
   // about its character — speaking scenes, lines, and their span.
   const weightByName = useMemo(
@@ -104,18 +108,18 @@ export function CharacterBible() {
   return (
     <div className={s.panel}>
       <div className={s.panelTitle}><Users size={14} /> Character bible · {chars.length} <span className={s.dim} style={{ letterSpacing: 'var(--caps-track)', textTransform: 'none' }}>from the screenplay</span></div>
-      {status === 'ready' && chars.length > 8 && (
+      {shown === 'ready' && chars.length > 8 && (
         <div className={s.row} style={{ marginBottom: 12, flexWrap: 'wrap' }}>
           <SearchField value={jump} onChange={setJump} label="Find a character" placeholder="Jump to a character…" style={{ flex: '1 1 220px', maxWidth: 360 }} />
           <span className={s.hint} role="status">{visible.length} of {chars.length}</span>
         </div>
       )}
-      {status === 'ready' && chars.length > 0 && visible.length === 0 && <p className={s.hint}>No character matches “{jump.trim()}”.</p>}
-      {status === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
-      {status === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
-      {status === 'ready' && chars.length === 0 && <><p className={s.hint}>Characters appear here once they speak in the screenplay.</p><StageHint surface="characters" /></>}
+      {shown === 'ready' && chars.length > 0 && visible.length === 0 && <p className={s.hint}>No character matches “{jump.trim()}”.</p>}
+      {shown === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
+      {shown === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
+      {shown === 'ready' && chars.length === 0 && <><p className={s.hint}>Characters appear here once they speak in the screenplay.</p><StageHint surface="characters" /></>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 }}>
-        {visible.map((c) => {
+        {(waiting ? [] : visible).map((c) => {
           const isEditing = editing === c.name && draft;
           const charLooks = c.row ? looksByChar.get(c.row.id) ?? [] : [];
           return (
@@ -162,8 +166,8 @@ export function CharacterBible() {
         })}
       </div>
 
-      {status === 'ready' && chars.length > 1 && <CharacterCompare chars={chars} reading={reading} depth={depth} />}
-      {status === 'ready' && chars.length > 0 && <CharacterInsights chars={chars} reading={reading} depth={depth} />}
+      {shown === 'ready' && chars.length > 1 && <CharacterCompare chars={chars} reading={reading} depth={depth} />}
+      {shown === 'ready' && chars.length > 0 && <CharacterInsights chars={chars} reading={reading} depth={depth} />}
 
       {pickFor && (
         <MediaPicker

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { getSyncStatus, subscribeSyncStatus, syncPendingScripts, type SyncStatus } from '@/lib/scriptos/storage';
+import { docSync, getSyncStatus, refreshSyncStatus, subscribeSyncStatus, syncPendingScripts, type DocSync, type SyncStatus } from '@/lib/scriptos/storage';
 import { formatWait } from '@/lib/scriptos/syncWording';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -67,6 +67,23 @@ function ChipBody({ view }: { view: SyncChipView }) {
       )}
     </span>
   );
+}
+
+const DOC: Record<DocSync, { words: string; color: string }> = {
+  synced: { words: 'Synced', color: 'var(--fg-dim)' },
+  offline: { words: 'Offline, saved on this device', color: 'var(--warn)' },
+  queued: { words: 'Waiting to sync', color: 'var(--warn)' },
+  syncing: { words: 'Syncing…', color: 'var(--violet)' },
+  failed: { words: 'Not synced, save failed', color: 'var(--err)' },
+};
+
+/** One script's state, under its row in a list of scripts. Words, not a colour alone, so it is read out with the row. */
+export function DocSyncTag({ id }: { id: string }) {
+  const status = useSyncExternalStore(subscribeSyncStatus, getSyncStatus, getSyncStatus);
+  // The list may open before anything counted the queue, or after another tab changed it.
+  useEffect(() => { void refreshSyncStatus(); }, []);
+  const state = docSync(status, id);
+  return state ? <span data-sync={state} style={{ display: 'block', fontSize: 11, color: DOC[state].color }}>{DOC[state].words}</span> : null;
 }
 
 /** The offline queue in the editor's status bar: network, what is waiting, when it retries. */

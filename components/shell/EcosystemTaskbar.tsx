@@ -19,6 +19,7 @@ import { useSwitchProject } from '@/lib/os/project-switch';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
 import { useTransientContext } from '@/lib/island/transientContext';
 import { islandMode, isDeck, isEditable, isTypingKey, isTypingTarget } from '@/lib/island/mode';
+import { afterPress } from '@/lib/island/after-press';
 import { ON_SET_HREF } from '@/lib/island/onset';
 import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
 import { useOnSet } from '@/lib/island/useOnSet';
@@ -236,6 +237,8 @@ export default function EcosystemTaskbar() {
   // button inside that scroller is clipped by it on both axes, so those widths take the sheet too.
   const narrowDeck = useMediaQuery('(max-width: 900px)');
   const sheet = compact || landscape || narrowDeck;
+  // A sideways phone is wider than the compact width, but it is still the phone in someone's hand.
+  const hasCapture = compact || landscape;
 
   // On a phone the island carries Capture beside it — the one thing people do
   // on set, a single tap away (it lived on the tab bar's pill before the
@@ -245,7 +248,7 @@ export default function EcosystemTaskbar() {
   const [captureStart, setCaptureStart] = useState<CaptureStart | null>(null);
   const waiting = useOutbox().length;
   const search = useLocationSearch();
-  const shared = useMemo(() => (compact && status === 'authed' && (pathname === '/' || pathname === '/community') ? fromShare(new URLSearchParams(search)) : null), [compact, status, pathname, search]);
+  const shared = useMemo(() => (hasCapture && status === 'authed' && (pathname === '/' || pathname === '/community') ? fromShare(new URLSearchParams(search)) : null), [hasCapture, status, pathname, search]);
   const sharedKey = shared ? search : '';
   const [handledShare, setHandledShare] = useState('');
   if (sharedKey && shared && sharedKey !== handledShare) {
@@ -257,13 +260,13 @@ export default function EcosystemTaskbar() {
   }
   useEffect(() => { if (sharedKey) history.replaceState(history.state, '', '/'); }, [sharedKey]);
   useOnChange(pathname, () => setCapturing(false));
-  // The island's Stop on a recording opens Capture (a compact dock has it), where the memo goes into the chosen project.
+  // The island's Stop on a recording opens Capture (a phone's dock has it), where the memo goes into the chosen project.
   useEffect(() => {
-    if (!compact) return;
+    if (!hasCapture) return;
     const open = () => { setCaptureStart(null); setCapturing(true); };
     window.addEventListener(CAPTURE_OPEN_EVENT, open);
     return () => window.removeEventListener(CAPTURE_OPEN_EVENT, open);
-  }, [compact]);
+  }, [hasCapture]);
   // Its size is this device's choice (Settings › Island size); it follows the slider as it moves.
   const [scale, setScale] = useState(() => readIslandScale());
   useEffect(() => {
@@ -542,32 +545,38 @@ export default function EcosystemTaskbar() {
   // IME composition, dictation, autofill and phone keyboards (key
   // "Unidentified") all land as input/composition events — so those count
   // too. The dot holds through a thinking pause (6s idle) and lets go at
-  // once when focus leaves the field, instead of flapping back mid-sentence.
+  // once when focus leaves the field, instead of flapping back mid-sentence
+  // (after the press that took focus is released: see lib/island/after-press).
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    const release = afterPress(window);
     const hold = () => {
+      release.cancel();
       setTyping(true);
       if (timer) clearTimeout(timer);
       const idle = dotIdleMs({ dotIdle: statePrefs.dotIdle });
       timer = idle == null ? null : setTimeout(() => setTyping(false), idle);
     };
     const onKey = (e: KeyboardEvent) => { if (isTypingKey(e)) hold(); };
+    // `input` is heard in the bubble phase, after React's own handler. A state change from a capture listener is flushed
+    // before React reads the field, and a render still waiting then writes the old value back over what was just typed.
     const onInput = (e: Event) => { if (isTypingTarget(e.target)) hold(); };
     const onFocusOut = (e: FocusEvent) => {
       if (!isTypingTarget(e.target) || isTypingTarget(e.relatedTarget)) return;
       if (timer) clearTimeout(timer);
-      setTyping(false);
+      release.run(() => setTyping(false));
     };
     window.addEventListener('keydown', onKey, true);
-    window.addEventListener('input', onInput, true);
+    window.addEventListener('input', onInput);
     window.addEventListener('compositionstart', onInput, true);
     window.addEventListener('focusout', onFocusOut, true);
     return () => {
       window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('input', onInput, true);
+      window.removeEventListener('input', onInput);
       window.removeEventListener('compositionstart', onInput, true);
       window.removeEventListener('focusout', onFocusOut, true);
       if (timer) clearTimeout(timer);
+      release.dispose();
     };
   }, [statePrefs.dotIdle]);
 
@@ -1169,7 +1178,7 @@ export default function EcosystemTaskbar() {
             )}
 
             {/* Capture, beside the island on a phone — the pill's button, moved here with the surface. */}
-            {compact && (
+            {hasCapture && (
               <button type="button" data-capture className={s.captureBtn} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setCaptureStart(null); setCapturing(true); }}>
                 <Plus size={20} strokeWidth={2} aria-hidden />
                 {waiting > 0 && <span className={s.captureWaiting}>{waiting}</span>}
@@ -1198,7 +1207,7 @@ export default function EcosystemTaskbar() {
           )}
         </motion.div>
       </motion.div>
-      {capturing && compact && <CaptureSheet start={captureStart} onClose={() => setCapturing(false)} />}
+      {capturing && hasCapture && <CaptureSheet start={captureStart} onClose={() => setCapturing(false)} />}
     </nav>
   );
 }

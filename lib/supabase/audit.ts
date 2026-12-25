@@ -28,7 +28,8 @@ export type AuditAction =
   | 'admin_moderate_report'
   | 'admin_suspend_user'
   | 'admin_unsuspend_user'
-  | 'catalogue_change';
+  | 'catalogue_change'
+  | 'admin_edit_brief_question';
 
 export interface AuditLog {
   id: string;

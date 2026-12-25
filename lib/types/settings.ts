@@ -1,4 +1,5 @@
 import { SCRIPT_FORMAT_REGISTRY, SCRIPT_FORMATS, type ScriptFormat } from '@/lib/formats/script-formats';
+import type { PartialIndustryRules } from '@/lib/industry/rules';
 
 export interface EcosystemModules {
   scriptos: boolean;
@@ -31,6 +32,9 @@ export interface ProjectSettings {
   /** Financing, insurance policies and distribution deals (owner only; `lib/projects/deals.ts`). */
   deals?: Partial<Record<DealKind, Deal[]>>;
 
+  /** Budget line id → the chart-of-accounts number the owner filed it under; beats the chart's default (owner only; `lib/industry/accounts.ts`). */
+  accountOverrides?: Record<string, number>;
+
   defaultScriptFormat?: ScriptFormat;
   modules: EcosystemModules;
   /** Open every tool now instead of phase by phase (lib/os/progress). */
@@ -39,14 +43,16 @@ export interface ProjectSettings {
   guidanceOff?: boolean;
   /** How many pages the crew shoots in a day, in eighths (stripboard, auto-schedule). */
   dayLengthEighths?: number;
+  /** Per-project overrides for guild-agreement defaults (turnaround, meal rules). Null = use the guild defaults. */
+  industry_rules?: PartialIndustryRules | null;
   /** Per-shoot-day meal plans (catering). */
   catering?: Record<string, { headcount: number; mealTime: string; dietary: string; vendor: string; notes: string; status: 'planned' | 'ordered' | 'delivered' }>;
   /** Safety and risk items. */
   safety?: Array<{ id: string; location_id?: string | null; person_id?: string | null; hazard: string; location: string; severity: 'low' | 'medium' | 'high'; mitigation: string; owner: string; status: 'identified' | 'mitigated' | 'resolved'; scene_ids?: string[]; scene?: string }>;
   /** Crew communication log. */
-  comms?: Array<{ id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' }>;
+  comms?: Array<{ id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending'; person_id?: string | null; vendor_id?: string | null }>;
   /** Equipment / gear inventory. */
-  gear?: Array<{ id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned' }>;
+  gear?: Array<{ id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned'; person_id?: string | null; vendor_id?: string | null }>;
   /** Daily wrap reports. */
   wraps?: Array<{ id: string; shoot_day_id?: string | null; date: string; dayNumber: number; shotsGot: number; pages: string; incidents: string; notes: string }>;
   /** Rehearsal schedule. */
@@ -82,7 +88,7 @@ export interface ProjectSettings {
   /** The sound spotting list (`lib/studio/spotting.ts`). */
   spotting?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; scene: string; tc: string; kind: 'effect' | 'foley' | 'ambience' | 'dialogue fix' | 'ADR' | 'walla' | 'other'; note: string; source: string; status: 'to spot' | 'sourced' | 'cut' | 'approved' }>;
   /** Insurance claims. */
-  claims?: Array<{ id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string }>;
+  claims?: Array<{ id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string; shoot_day_id?: string | null }>;
   /** Stills log (the unit photographer). */
   stills?: Array<{ id: string; person_id?: string | null; scene_ids?: string[]; scene: string; frames: string; photographer: string; subject: string; status: 'shot' | 'selected' | 'delivered'; notes: string }>;
   /** Makeup / hair continuity. */

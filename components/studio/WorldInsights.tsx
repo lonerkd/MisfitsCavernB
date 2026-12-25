@@ -1,15 +1,17 @@
 'use client';
 
 // What the production's own data says across its places, under the Locations list: the world checks as a quiet list (each says what it saw
-// and why, jumps to the scene, and can be dismissed on this device) and the world bible as a PDF. Everything is derived from the scenes,
-// location records and shoot days already loaded; nothing new is stored. Loaded on demand (next/dynamic) so the Studio does not grow.
-import React, { useMemo } from 'react';
+// and why, jumps to the scene, and can be dismissed for yourself) and the world bible as a PDF. The notes are derived from the scenes,
+// location records and shoot days already loaded; only a dismissal is stored. Loaded on demand (next/dynamic) so the Studio does not grow.
+import React, { useCallback, useMemo } from 'react';
 import { ArrowRight, EyeOff, Globe2, RotateCcw } from 'lucide-react';
 import { LOCATION_STATUS, PERMIT_STATE, type ProjectLocation, type SceneRow, type ShootDay } from '@/lib/studio';
 import { WORLD_RULE_LABELS, checkWorld, localDate, warningsForLocation, worldLocations, type WorldWarning } from '@/lib/studio/world';
 import { worldBibleDoc } from '@/lib/studio/world-print';
 import { PrintButton } from '@/components/ui/PrintButton';
-import { useDismissedWarnings } from '@/components/editor/CharacterWarnings';
+import { useToast } from '@/components/ui/Toast';
+import { useCurrentUser } from '@/lib/os/hooks';
+import { useDismissedWorldNotes } from '@/lib/studio/useDismissedWorldNotes';
 import { useStudio } from './StudioContext';
 import s from './studio.module.css';
 
@@ -20,7 +22,9 @@ export function WorldInsights({ scenes, records, days }: { scenes: SceneRow[]; r
   const today = localDate();
   const world = useMemo(() => worldLocations(scenes, records, days), [scenes, records, days]);
   const all = useMemo(() => checkWorld(world, today), [world, today]);
-  const { ids, dismiss, restore } = useDismissedWarnings(`world:${project.id}`);
+  const { toast } = useToast();
+  const failed = useCallback(() => toast('That was not saved. Try again.', 'error'), [toast]);
+  const { ids, loaded, dismiss, restore } = useDismissedWorldNotes(project.id, useCurrentUser().user?.id, failed);
   const shown = all.filter((w) => !ids.has(w.id));
   const hidden = all.filter((w) => ids.has(w.id));
 
@@ -66,13 +70,14 @@ export function WorldInsights({ scenes, records, days }: { scenes: SceneRow[]; r
         <div className={s.panelTitle} style={{ margin: 0 }}><Globe2 size={14} aria-hidden /> Across the places</div>
         {world.length > 0 && <PrintButton label="the world bible" build={buildDoc} />}
       </div>
-      <p className={s.hint} style={{ margin: '6px 0 12px' }}>Read from the script, the location records and the schedule. Dismissing a note hides it on this device only.</p>
+      <p className={s.hint} style={{ margin: '6px 0 12px' }}>Read from the script, the location records and the schedule. Dismissing a note hides it for you, on every device.</p>
       <section aria-label="World checks" data-testid="world-warnings">
-        <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-strong)', margin: '0 0 8px' }}>Worth a look {shown.length > 0 && <span style={{ color: 'var(--fg-muted)', fontWeight: 400 }}>· {shown.length}</span>}</h3>
+        <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-strong)', margin: '0 0 8px' }}>Worth a look {loaded && shown.length > 0 && <span style={{ color: 'var(--fg-muted)', fontWeight: 400 }}>· {shown.length}</span>}</h3>
         {all.length === 0 && <p className={s.hint} style={{ margin: 0 }}>Nothing looks off: no place spelled two ways, nothing unconfirmed shooting in the next two weeks.</p>}
-        {all.length > 0 && shown.length === 0 && <p className={s.hint} style={{ margin: 0 }}>Every note is dismissed.</p>}
-        {shown.length > 0 && <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{shown.map((w) => item(w, false))}</ul>}
-        {hidden.length > 0 && (
+        {all.length > 0 && !loaded && <p className={s.hint} style={{ margin: 0 }}>Reading what you dismissed…</p>}
+        {loaded && all.length > 0 && shown.length === 0 && <p className={s.hint} style={{ margin: 0 }}>Every note is dismissed.</p>}
+        {loaded && shown.length > 0 && <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{shown.map((w) => item(w, false))}</ul>}
+        {loaded && hidden.length > 0 && (
           <details style={{ marginTop: 10 }}>
             <summary style={{ fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>Dismissed · {hidden.length}</summary>
             <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{hidden.map((w) => item(w, true))}</ul>

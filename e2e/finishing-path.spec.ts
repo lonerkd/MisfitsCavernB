@@ -58,6 +58,14 @@ test.describe('The finishing path (local Supabase)', () => {
     await page.getByRole('button', { name: 'Remove', exact: true }).click();
     await expect(page.getByRole('listitem', { name: 'Colour grade: Ready to tick' })).toBeVisible({ timeout: 20_000 });
 
+    // BACKLOG 3.60: taking the link off the step is taken back with Ctrl Z.
+    const url = async () => (await stack.admin.from('post_items').select('asset_url').eq('project_id', project.id).eq('step_key', 'colour-grade').single()).data?.asset_url;
+    await page.getByRole('button', { name: 'Take the file off Colour grade' }).click();
+    await expect.poll(url).toBe(null);
+    await expect(page.locator('[data-tip="Undo: Took the file off Colour grade"]')).toBeAttached(); // the Undo is registered once the save returns
+    await page.keyboard.press('Control+z');
+    await expect.poll(url).toBe('https://example.com/graded.mov');
+
     // The project page: the pipeline milestone names the next step.
     await page.goto(`/projects/${project.id}`);
     await expect(page.getByText(/Next: /).first()).toBeVisible({ timeout: 40_000 });

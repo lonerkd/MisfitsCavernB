@@ -1,0 +1,17 @@
+.crumbs { margin: 0 0 16px; }
+.crumbs ol { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--fg-dim); }
+.crumbs li { display: flex; align-items: center; flex: none; min-width: 0; white-space: nowrap; }
+/* A very long last crumb (not the name) is cut too, never wrapped. */
+.crumbs li:last-child { max-width: 50%; }
+.crumbs li + li::before { content: '›'; flex: none; margin-right: 4px; opacity: 0.6; }
+.crumbs li > span, .crumbs li > a { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.crumbs li > a { color: var(--fg-muted); text-decoration: none; }
+.crumbs li > a:hover, .crumbs li > a:focus-visible { color: var(--fg); text-decoration: underline; }
+.crumbs [aria-current='page'] { color: var(--fg); }
+/* The typed name takes the squeeze before the fixed words do. */
+.crumbs li.long { flex: 0 1 auto; min-width: var(--mc-touch, 44px); max-width: 40ch; }
+.crumbs li.long > a { font-weight: 600; }
+/* A thumb's height on touch and on a phone: the global touch rule reaches buttons, not links. */
+@media (pointer: coarse), (max-width: 640px) {
+  .crumbs li > a { line-height: var(--mc-touch, 44px); }
+}

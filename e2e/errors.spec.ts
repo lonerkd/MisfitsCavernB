@@ -47,4 +47,17 @@ test.describe('Error log (local Supabase)', () => {
     await expect(row).toBeHidden({ timeout: 15_000 });
     expect((await admin.from('client_errors').select('id').like('message', `%${TAG}%`)).data).toEqual([]);
   });
+
+  test('a report stored before redaction is shown without the share token', async ({ page }) => {
+    const link = randomUUID();
+    const { error } = await admin.from('client_errors').insert({ kind: 'window', message: `Old ${TAG} for jo@example.com`, path: `/review/${link}` });
+    expect(error).toBeNull();
+    await signInAs(page, { email: owner.email, password: PASSWORD });
+    await page.goto('/admin/errors');
+    const row = page.getByRole('listitem').filter({ hasText: `Old ${TAG}` });
+    await expect(row).toContainText('[email]', { timeout: 30_000 });
+    await expect(row).toContainText('/review/[token]');
+    await expect(row).not.toContainText(link);
+    if (process.env.MC_SHOT) await page.screenshot({ path: process.env.MC_SHOT });
+  });
 });

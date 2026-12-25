@@ -23,9 +23,12 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { budgetDoc } from '@/lib/studio/budget-print';
 import { budgetSpreadsheetXml, budgetSpreadsheetName } from '@/lib/studio/budget-sheet';
+import { accountFor } from '@/lib/industry/accounts';
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
 import { CashFlowSection } from './CashFlowSection';
+import { AccountsSection } from './AccountsSection';
+import { LinkedRecords, useLinkedRecordCounts } from './LinkedRecords';
 import { LabourSection } from './LabourSection';
 import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
@@ -35,6 +38,7 @@ import { PillZone } from '@/components/island/PillZone';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type CrewName = { user_id: string; username: string };
 
@@ -61,6 +65,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
   const [read, setRead] = useState<{ projectId: string; lines: BudgetItem[]; failed: string | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [vendors, setVendors] = useState<Vendor[]>([]);
+  const [vendorsFailed, setVendorsFailed] = useState(false);
   const { toast } = useToast();
   const mine = read?.projectId === project.id ? read : null;
   const lines = useMemo(() => mine?.lines ?? [], [mine]);
@@ -69,14 +74,14 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
     let live = true;
     studio.listBudgetLines(project.id)
       .then((rows) => { if (live) setRead({ projectId: project.id, lines: rows, failed: null }); })
-      .catch((e) => { if (live) setRead({ projectId: project.id, lines: [], failed: e instanceof Error ? e.message : 'Could not load the budget' }); });
-    if (runsBudget) studio.listVendors(project.id).then((v) => { if (live) setVendors(v); }).catch((e) => { if (live) { setVendors([]); toast(e instanceof Error ? e.message : 'Could not load the vendors', 'error'); } });
+      .catch((e) => { if (live) setRead({ projectId: project.id, lines: [], failed: e instanceof Error ? e.message : 'Couldn’t load the budget' }); });
+    if (runsBudget) studio.listVendors(project.id).then((v) => { if (live) { setVendors(v); setVendorsFailed(false); } }, () => { if (live) setVendorsFailed(true); });
     return () => { live = false; };
-  }, [project.id, runsBudget, seesBudget, attempt, toast]);
+  }, [project.id, runsBudget, seesBudget, attempt]);
   const reload = () => {
     studio.listBudgetLines(project.id)
       .then((rows) => setRead({ projectId: project.id, lines: rows, failed: null }))
-      .catch(() => toast('Saved, but the budget could not be re-read. Reload to see it.', 'error'));
+      .catch(() => toast('Saved, but the budget couldn’t be re-read. Reload to see it.', 'error'));
   };
 
   // The project's currency (slice 4): totals convert foreign lines at their stored rates. A change in the tax section
@@ -92,7 +97,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
       fileName: budgetSpreadsheetName(project.title),
       xml: budgetSpreadsheetXml({
         project: project.title, totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned,
-        lines: summary.lines.map((l) => ({ category: byId.get(l.id)?.category ?? l.label, description: byId.get(l.id)?.description, planned: l.planned, base: l.base, fringe: l.fringe, committed: l.committed, paid: l.paid, left: l.left, above: aboveIds.has(l.id) })),
+        lines: summary.lines.map((l) => { const src = byId.get(l.id); const cat = src?.category ?? l.label; const desc = src?.description; return { category: cat, description: desc, planned: l.planned, base: l.base, fringe: l.fringe, committed: l.committed, paid: l.paid, left: l.left, above: aboveIds.has(l.id), account: accountFor({ category: cat, description: desc }) }; }),
         generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
       }),
     };
@@ -173,6 +178,8 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
             )}
           </section>
 
+          {lines.length > 0 && <AccountsSection lines={lines} summary={summary} />}
+
           {runsBudget && <BudgetLines projectId={project.id} userId={userId} lines={lines} onChange={reload} projectCurrency={projectCurrency} />}
 
           <CashFlowSection lines={lines} expenses={expenses.rows} timesheets={timesheets.rows} projectCurrency={projectCurrency} />
@@ -182,6 +189,8 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
           <TaxSection lines={lines} projectCurrency={projectCurrency} onCurrency={setCurrencyOverride} onChange={reload} />
 
           <SceneCostSection />
+
+          {runsBudget && vendorsFailed && <ErrorBar message="Couldn’t read the vendors." onRetry={() => setAttempt((n) => n + 1)} />}
 
           {runsBudget ? (
             <SpendSection lines={lines} vendors={vendors} rows={expenses.rows}
@@ -208,12 +217,13 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
 function SceneCostSection() {
   const { project, scenes } = useStudio();
   const bd = useBreakdown(project.id);
+  const waiting = useLoadingHold(bd.status === 'loading');
   const costs = useMemo(() => sceneCosts({
     scenes: scenes.rows.map((r) => ({ id: r.id, shoot_day: r.shoot_day ?? null })),
     categories: bd.categories.rows, elements: bd.elements.rows, tags: bd.tags.rows,
   }), [scenes.rows, bd.categories.rows, bd.elements.rows, bd.tags.rows]);
 
-  if (bd.status === 'loading') return null;
+  if (waiting) return <Skeleton label="Loading scene costs" height={96} radius="md" />;
   const label = (d: number | null) => (d === null ? 'Not scheduled' : `Day ${d}`);
   const anyTagged = scenes.rows.some((r) => (costs.byScene.get(r.id)?.elements ?? 0) > 0);
 
@@ -221,7 +231,7 @@ function SceneCostSection() {
     <section aria-labelledby="money-scenes" className={s.stack} style={{ gap: 12 }}>
       <h3 id="money-scenes" className={s.panelTitle} style={{ marginBottom: 0 }}><DollarSign size={14} /> Cost by scene and day</h3>
       {bd.status === 'error' ? (
-        <p className={s.hint} role="alert">Could not read the breakdown{bd.error ? `: ${bd.error}` : ''}. The costs below would be wrong, so none are shown. Reload to try again.</p>
+        <p className={s.hint} role="alert">Couldn’t read the breakdown{bd.error ? `: ${bd.error}` : ''}. The costs below would be wrong, so none are shown. Reload to try again.</p>
       ) : (
         <>
           {!anyTagged ? (
@@ -280,8 +290,9 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
   const confirm = useConfirm();
   const [form, setForm] = useState({ description: '', amount: '', line: '', vendor: '', newVendor: '', status: 'committed', po: '', date: today() });
   const [busy, setBusy] = useState(false);
-  const lineName = new Map(lines.map((l) => [l.id, l.description ? `${l.category} — ${l.description}` : l.category]));
+  const lineName = new Map(lines.map((l) => [l.id, l.description ? `${l.category}: ${l.description}` : l.category]));
   const vendorName = new Map(vendors.map((v) => [v.id, v.name]));
+  const named = useLinkedRecordCounts('vendor_id');
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -301,7 +312,7 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
       }));
       setForm((f) => ({ ...f, description: '', amount: '', po: '', newVendor: '', vendor: vendorId ?? '' }));
     } catch (err) {
-      toast(err instanceof Error ? err.message : 'Could not add the spend', 'error');
+      toast(err instanceof Error ? err.message : 'Couldn’t add the spend', 'error');
     } finally {
       setBusy(false);
     }
@@ -313,12 +324,12 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
       onChange(await studio.updateExpense(x.id, { status: 'paid' }));
       pushUndo(`Marked “${x.description}” paid`, async () => { onChange(await studio.updateExpense(x.id, { status: x.status })); }, origin, undefined, async () => { onChange(await studio.updateExpense(x.id, { status: 'paid' })); });
     }
-    catch (err) { toast(err instanceof Error ? err.message : 'Could not update', 'error'); }
+    catch (err) { toast(err instanceof Error ? err.message : 'Couldn’t update', 'error'); }
   };
   const remove = async (x: Expense) => {
     if (!(await confirm(`Remove “${x.description}” (${money(Number(x.amount))})? Ctrl/⌘ Z brings it back.`))) return;
     try { await undoableDelete({ label: `Removed “${x.description}”`, sources: [{ table: 'expenses', column: 'id', value: x.id }], remove: () => studio.deleteExpense(x.id), after: () => onChange(x), redoAfter: () => onChange(null, x.id) }); onChange(null, x.id); }
-    catch (err) { toast(err instanceof Error ? err.message : 'Could not remove it', 'error'); }
+    catch (err) { toast(err instanceof Error ? err.message : 'Couldn’t remove it', 'error'); }
   };
 
   return (
@@ -374,6 +385,17 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
           ))}
         </RecordList>
       )}
+      {named.failed && vendors.length > 0 && <p className={s.hint} role="alert" style={{ color: 'var(--warn)' }}>Couldn’t read the production records, so the records naming each vendor are not shown.</p>}
+      {vendors.some((v) => named.byId.has(v.id)) && (
+        <ul aria-label="Vendors named in the production records" className={s.stack} style={{ gap: 6, listStyle: 'none', margin: 0, padding: 0 }}>
+          {vendors.filter((v) => named.byId.has(v.id)).map((v) => (
+            <li key={v.id} className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{v.name}</span>
+              <LinkedRecords name={v.name} counts={named.byId.get(v.id)} />
+            </li>
+          ))}
+        </ul>
+      )}
     </Section>
   );
 }
@@ -393,17 +415,17 @@ function HoursSection({ rows, canShape, userId, nameOf, onChange, onError }: {
     const h = Number(hours);
     if (!(h > 0 && h <= 24)) return;
     try { onChange(await studio.logHours(project.id, date, h, note)); setHours(''); setNote(''); }
-    catch (err) { onError(err instanceof Error ? err.message : 'Could not log the hours'); }
+    catch (err) { onError(err instanceof Error ? err.message : 'Couldn’t log the hours'); }
   };
   const decide = async (t: Timesheet, status: 'approved' | 'rejected') => {
     const raw = rates[t.id] ?? (t.rate != null ? String(t.rate) : '');
     const rate = raw.trim() === '' ? null : Number(raw);
     try { onChange(await studio.decideTimesheet(t.id, status, status === 'approved' && rate != null && Number.isFinite(rate) ? rate : undefined)); }
-    catch (err) { onError(err instanceof Error ? err.message : 'Could not update'); }
+    catch (err) { onError(err instanceof Error ? err.message : 'Couldn’t update'); }
   };
   const remove = async (t: Timesheet) => {
     try { await undoableDelete({ label: 'Removed a timesheet', sources: [{ table: 'timesheets', column: 'id', value: t.id }], remove: () => studio.deleteTimesheet(t.id), after: () => onChange(t), redoAfter: () => onChange(null, t.id) }); onChange(null, t.id); }
-    catch (err) { onError(err instanceof Error ? err.message : 'Could not remove it'); }
+    catch (err) { onError(err instanceof Error ? err.message : 'Couldn’t remove it'); }
   };
 
   const pending = rows.filter((t) => t.status === 'submitted');

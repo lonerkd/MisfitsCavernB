@@ -5,6 +5,7 @@
 // whatever the theme: it is a room, not a page. The shadows are the brand's ink-blue (#040710), the light is the cover's colour.
 import { toothTips } from '@/lib/cavern/hazards';
 import { hash, type Cave } from '@/lib/cavern/cave';
+import type { Carving, Firefly } from '@/lib/cavern/journey';
 import type { Rgb } from '@/lib/cavern/palette';
 import { CROUCH_HEIGHT, DEATH_TIME, STAND_HEIGHT, type Runner } from '@/lib/cavern/runner';
 import type { Spore } from '@/lib/cavern/spores';
@@ -29,12 +30,71 @@ export interface SceneState {
   spores: Spore[];
   /** The breath of spores a death threw off the figure, if one is still fading. */
   burst?: BurstMote[];
+  /** Scene headings cut into the rock, where each begins (x in screen heights), and the page's font to cut them in. */
+  carvings?: Carving[];
+  font?: string;
+  /** The characters of the scenes, as fireflies. */
+  fireflies?: Firefly[];
+  /** Reduced motion: the fireflies hang where they are. */
+  still?: boolean;
   /** The song's seed: where the stalactites hang is part of the place, so the same song has the same formations. */
   seed?: number;
   /** What the cavern hears, when the person has shared audio (all 0..1; 0 when not listening): the loudness, the low end, and a pulse that is 1 on a beat and falls away. */
   level?: number;
   bass?: number;
   pulse?: number;
+}
+
+const CARVE_LIGHT: Rgb = [214, 222, 244];
+
+/**
+ * The scene headings, carved into the face of the floor the person passes: a dark cut above, the pale lip below it, a little of
+ * the light's colour. Not the ceiling: the framing rock in front covers it.
+ */
+function carve(ctx: CanvasRenderingContext2D, cave: Cave, w: number, h: number, cam: number, carvings: Carving[], font: string, tint: Rgb): void {
+  const size = Math.round(Math.min(24, Math.max(13, h * 0.03)));
+  ctx.save();
+  ctx.font = `700 ${size}px ${font}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for (const c of carvings) {
+    const sx = (c.x - cam) * h + w * RUNNER_AT;
+    const max = Math.min(w * 0.86, 560);
+    if (sx > w || sx + max < 0) continue;
+    const text = c.text.toUpperCase();
+    const width = Math.min(max, ctx.measureText(text)?.width ?? text.length * size * 0.65);
+    if (sx + width < 0) continue;
+    let floor = 0;
+    for (let i = 0; i <= 6; i++) {
+      floor = Math.max(floor, cave.floorAt(c.x + (width / h) * (i / 6)));
+    }
+    const y = Math.min(h - size, floor * h + size * 1.5); // under the whole run of floor it spans, so no letter floats over the passage
+    ctx.fillStyle = rgba(FRONT_ROCK, 0.95); ctx.fillText(text, sx, y - 1.5, max);
+    ctx.fillStyle = rgba(mix(CARVE_LIGHT, tint, 0.25), 0.72); ctx.fillText(text, sx, y, max);
+  }
+  ctx.restore();
+}
+
+const GLOW_GOLD: Rgb = [240, 214, 116];
+const GLOW_GREEN: Rgb = [150, 232, 180];
+
+/** A character each: a small wandering light with a soft halo. Flat discs, not gradients, so a crowd costs little. */
+function flies(ctx: CanvasRenderingContext2D, cave: Cave, w: number, h: number, cam: number, list: Firefly[], t: number, still: boolean): void {
+  for (const f of list) {
+    const home = (f.x - cam) * h + w * RUNNER_AT;
+    if (home < -40 || home > w + 40) continue;
+    const phase = (f.seed % 628) / 100, clock = still ? 0 : t;
+    const lo = cave.ceilingAt(f.x), hi = cave.floorAt(f.x);
+    const x = home + Math.sin(clock * 0.9 + phase) * h * 0.02;
+    const y = (lo + (hi - lo) * f.at) * h + Math.sin(clock * 1.7 + phase * 2) * h * 0.015;
+    const colour = mix(GLOW_GOLD, GLOW_GREEN, (f.seed % 5) / 4);
+    const beat = still ? 1 : 0.75 + 0.25 * Math.sin(clock * 3 + phase);
+    const r = Math.max(2, h * 0.0045);
+    for (const [k, a] of [[4, 0.1], [2.2, 0.22], [1, 0.95]] as const) {
+      ctx.fillStyle = rgba(colour, a * beat);
+      ctx.beginPath(); ctx.arc(x, y, r * k, 0, 6.283); ctx.fill();
+    }
+  }
 }
 
 /** Where on the screen the runner stands, as a fraction of the width: left of centre, so the cave opens ahead of it. */
@@ -261,6 +321,12 @@ export function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, s
     ctx.restore();
   }
 
+  if (s.carvings?.length) {
+    ctx.globalCompositeOperation = 'source-over';
+    carve(ctx, s.cave, w, h, cam, s.carvings, s.font ?? 'sans-serif', tint);
+    ctx.globalCompositeOperation = 'lighter';
+  }
+
   // Dust in the air: faint everywhere, bright in the light, larger on a beat.
   for (const p of s.spores) {
     const px = ((p.x - cam) * h) + w * RUNNER_AT + Math.sin(t * 0.8 + p.phase) * 6, py = p.y * h;
@@ -268,6 +334,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, s
     ctx.fillStyle = rgba(tint, Math.min(1, (0.05 + near * 0.75) * (0.3 + energy * 0.7) + pulse * 0.2 * near));
     ctx.beginPath(); ctx.arc(px, py, p.size * (1 + near + pulse * 0.6 + level * 0.3), 0, 6.283); ctx.fill();
   }
+  if (s.fireflies?.length) flies(ctx, s.cave, w, h, cam, s.fireflies, t, !!s.still);
   // A death's breath of spores: bright specks thrown off the figure where it fell, swelling and fading as they drift.
   for (const m of s.burst ?? []) {
     const fade = Math.max(0, 1 - m.age / BURST_LIFE);
@@ -286,7 +353,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, w: number, h: number, s
 
   // The picture's edges fall away, and a little grain keeps the dark from looking like a flat fill.
   const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.58);
-  vig.addColorStop(0, 'rgba(var(--scrim-rgb), 0)'); vig.addColorStop(1, 'rgba(0, 0, 4, 0.62)');
+  vig.addColorStop(0, rgba(NIGHT, 0)); vig.addColorStop(1, 'rgba(0, 0, 4, 0.62)');
   ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
   const g = grain(ctx);
   if (g) {
@@ -336,7 +403,7 @@ function drawTraveller(ctx: CanvasRenderingContext2D, p: Pose, r: Runner, t: num
   ctx.save();
   ctx.translate(p.feet[0], p.feet[1] + u * 0.012); ctx.scale(1, 0.18);
   const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, u * 0.32);
-  sh.addColorStop(0, 'rgba(var(--scrim-rgb), 0.55)'); sh.addColorStop(1, 'rgba(var(--scrim-rgb), 0)');
+  sh.addColorStop(0, rgba(NIGHT, 0.55)); sh.addColorStop(1, rgba(NIGHT, 0)); // a canvas cannot read var(): it throws and the frame stops
   ctx.fillStyle = sh; ctx.fillRect(-u * 0.34, -u * 0.34, u * 0.68, u * 0.68);
   ctx.restore();
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCave, MIN_CLEARANCE, seedOf } from './cave';
 import {
+  CARVE_INSET, journeyCarvings, journeyFireflies,
   describeSync, hexToRgb, journeyFromScenes, journeyLength, journeyPace, journeyTarget, journeyTint, journeyZones, MIN_SECTION_X, moodZone,
   needsResync, originFor, RESYNC_DISTANCE, sectionAt, songFraction, type Journey,
 } from './journey';
@@ -197,5 +198,33 @@ describe('the honest label', () => {
     const noLength = describeSync({ ...base, durationKnown: false, fraction: null });
     expect(noLength.levels).toEqual([1]);
     expect(noLength.text).toContain('length is not known');
+  });
+});
+
+describe('the headings carved in the rock', () => {
+  it('cuts each heading just inside where its section begins, and skips a blank one', () => {
+    const journey = { key: 'k', sections: [
+      { number: 1, heading: ' INT. CAVE - NIGHT ', mood: 'Dread', color: [1, 2, 3], zone: 'crawl', from: 0, to: 0.5 },
+      { number: 2, heading: '  ', mood: 'Quiet', color: [1, 2, 3], zone: 'tunnel', from: 0.5, to: 1 },
+    ] } as Parameters<typeof journeyCarvings>[0];
+    expect(journeyCarvings(journey, 40, 10)).toEqual([{ x: 10 + CARVE_INSET, text: 'INT. CAVE - NIGHT' }]);
+  });
+});
+
+describe('the characters as fireflies', () => {
+  const script = 'INT. CAVE - NIGHT\n\nMARA\nHello?\n\nJOE (V.O.)\nHere.\n\nMARA (CONT\'D)\nGood.\n\nEXT. SHORE - DAY\n\nMARA\nLight.\n';
+  const scenes = [1, 2].map((n) => ({ id: `${n}`, scene_number: n, heading: n === 1 ? 'INT. CAVE - NIGHT' : 'EXT. SHORE - DAY', time_of_day: null, est_duration: null, read_seconds: null }));
+
+  it('lists who speaks in each scene once, and places one light each inside its stretch, the same character looking the same', () => {
+    const journey = journeyFromScenes(scenes, script)!;
+    expect(journey.sections.map((s) => s.cast)).toEqual([['MARA', 'JOE'], ['MARA']]);
+    const flies = journeyFireflies(journey, 40, 10);
+    expect(flies.map((f) => f.name)).toEqual(['MARA', 'JOE', 'MARA']);
+    flies.forEach((f, i) => {
+      const s = journey.sections[i < 2 ? 0 : 1];
+      expect(f.x).toBeGreaterThan(10 + s.from * 40);
+      expect(f.x).toBeLessThan(10 + s.to * 40);
+    });
+    expect([flies[2].seed, flies[2].at]).toEqual([flies[0].seed, flies[0].at]);
   });
 });

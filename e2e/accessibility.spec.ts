@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { test, expect, stackEnabled, stackSkipReason } from './support/stack';
+import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
 
@@ -58,11 +58,7 @@ test.describe('Accessibility (WCAG 2.2 AA, local Supabase)', () => {
 
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
-    await page.goto('/auth');
-    await page.fill('input[name="email"]', email);
-    await page.fill('input[name="password"]', password);
-    await page.locator('button[type="submit"]').click();
-    await page.waitForURL((x) => !x.pathname.startsWith('/auth'), { timeout: 30_000 });
+    await signInAs(page, { email, password });
     await page.goto('/studio');
     await chooseProject(page, p!.id);
 

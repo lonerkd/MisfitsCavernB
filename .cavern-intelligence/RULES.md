@@ -51,7 +51,7 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    a change to a flow runs its spec** (the `run-misfits-cavern` skill). The pull
    request says so on a `Verified: <what you ran, what you saw>` line, and **a
    pull request that says it was not run, or not looked at, is not ready: the
-   gate fails it.** A residual gap only a real device, a real account or a
+   gate fails it.** What "looked at" means (route, viewport, state) and the copy rules are in `design-language.md` "How we look at it". A residual gap only a real device, a real account or a
    person can check may be named ("Not verified: a real nine-person room");
    work that is simply not done goes in the backlog, not in a merge.
 3. **One cohesive system.** Feedback through `useToast()`, confirmation
@@ -121,7 +121,8 @@ The owner wants this run semi-automated and affordable: **do not end a turn with
 ## The change cycle
 
 1. **Explore** — the files involved; the owning doc (see *Where to look*);
-   `bible/inventory.md` for what a route touches. **Search `origin/main`, not
+   `bible/inventory.md` for what a route touches
+   (`npm run bible` first: it is not committed). **Search `origin/main`, not
    only this checkout, before building** (`git grep -il <word> origin/main`,
    the newest notes in `sessions/` on main): a checkout that is far behind
    hides what already exists (a feature was once built twice that way). More

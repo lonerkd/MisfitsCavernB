@@ -9,6 +9,7 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { addTask, deleteTask, listTasks, restoreTask, updateTask, type TaskRow } from '@/lib/supabase/project-hub';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import s from '../studio.module.css';
+import { ErrorBar } from '../ui';
 import { SkeletonList } from '@/components/ui/Skeleton';
 
 /**
@@ -21,14 +22,17 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
   const [tasks, setTasks] = useState<TaskRow[] | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  // A read that failed is said: an unread list is not an empty one.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
     listTasks(projectId)
-      .then((rows) => { if (alive) setTasks(rows); })
-      .catch((e) => { if (alive) { setTasks([]); toast(e instanceof Error ? e.message : 'Could not load the checklist', 'error'); } });
+      .then((rows) => { if (alive) { setTasks(rows); setFailed(false); } })
+      .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [projectId, toast]);
+  }, [projectId, attempt]);
 
   const add = async () => {
     const title = text.trim();
@@ -63,7 +67,8 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
     <div className={s.panel} aria-labelledby="notes-checklist-title">
       <div className={s.panelTitle} id="notes-checklist-title"><CheckSquare size={14} /> Checklist{tasks && tasks.length ? ` · ${done} of ${tasks.length}` : ''}</div>
       <div className={s.stack} style={{ gap: 8 }}>
-        {tasks === null ? <SkeletonList label="Loading the list" rows={3} height={36} /> : tasks.length === 0 ? <p className={s.hint}>Nothing on the list yet.</p> : (
+        {failed && <ErrorBar message="Could not read the checklist." onRetry={() => setAttempt((n) => n + 1)} />}
+        {tasks === null ? !failed && <SkeletonList label="Loading the list" rows={3} height={36} /> : tasks.length === 0 ? <p className={s.hint}>Nothing on the list yet.</p> : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {tasks.map((t) => (
               <li key={t.id} className={s.row} style={{ justifyContent: 'space-between', gap: 8 }}>

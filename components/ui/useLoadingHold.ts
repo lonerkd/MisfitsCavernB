@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /** When a placeholder starts to show (the CSS fade in globals.css starts at
  *  the same moment, `.skeleton-wait` / `.loading-text`). */
@@ -24,19 +24,20 @@ export function useLoadingHold(
   const [holding, setHolding] = useState(false);
   const shownAt = useRef<number | null>(null);
 
-  useEffect(() => {
+  // A layout effect, so the timers are cleared inside the commit that ends the wait: one can never fire after it.
+  useLayoutEffect(() => {
     if (loading) {
-      // Became visible after the delay: start the minimum from then.
-      const t = setTimeout(() => { shownAt.current = Date.now(); }, delay);
-      return () => clearTimeout(t);
+      // Visible after the delay: hold from now, so the render in which the
+      // wait ends is already held and never paints the content in between.
+      const show = setTimeout(() => { shownAt.current ??= Date.now(); setHolding(true); }, delay);
+      // Minimum served while still waiting: nothing left to hold.
+      const served = setTimeout(() => setHolding(false), delay + min);
+      return () => { clearTimeout(show); clearTimeout(served); };
     }
     const since = shownAt.current;
-    shownAt.current = null;
-    // Never showed (finished inside the delay), or already showed long
-    // enough: no hold, and a hold left from an earlier wait ends too.
-    const left = since === null ? 0 : min - (Date.now() - since);
-    const t = setTimeout(() => setHolding(false), Math.max(left, 0));
-    if (left > 0) setHolding(true);
+    // Never showed (finished inside the delay): nothing is held.
+    if (since === null) return;
+    const t = setTimeout(() => { shownAt.current = null; setHolding(false); }, Math.max(min - (Date.now() - since), 0));
     return () => clearTimeout(t);
   }, [loading, delay, min]);
 

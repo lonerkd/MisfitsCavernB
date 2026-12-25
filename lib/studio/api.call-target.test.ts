@@ -97,4 +97,17 @@ describe('getCallSheetView — a scene’s place comes through its linked locati
     expect(fake.argsOf('project_locations', 'select').length).toBeGreaterThan(0);
     expect(view?.scenes.map((s) => s.location)).toEqual(['DOCK OFFICE', 'OLD PIER', 'GONE PLACE']);
   });
+
+  it('asks for the project’s logo, which the crew’s call page shows', async () => {
+    const { api, fake } = apiFor({
+      call_sheets: { data: sheet, error: null },
+      projects: { data: { id: 'p1', title: 'Night Shift', creator_id: 'owner-1', logo_url: 'https://cdn.test/logo.png' }, error: null },
+      profiles: { data: { id: 'owner-1', username: 'Sam' }, error: null },
+      call_sheet_calls: { data: [], error: null }, scenes: { data: [], error: null }, project_locations: { data: [], error: null },
+      project_crew: { data: [], error: null }, character_castings: { data: [], error: null }, call_sheet_acks: { data: null, error: null },
+    });
+    const view = await api.getCallSheetView('sheet-1', 'u1');
+    expect(fake.argsOf('projects', 'select')[0][0]).toContain('logo_url');
+    expect(view?.project?.logo_url).toBe('https://cdn.test/logo.png');
+  });
 });

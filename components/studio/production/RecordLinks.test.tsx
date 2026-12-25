@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const upsert = vi.fn();
+const sceneRead = vi.hoisted(() => ({ status: 'ready' as 'loading' | 'ready' | 'error', reload: vi.fn() }));
 vi.mock('../StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: null } }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => vi.fn() }));
@@ -24,17 +25,17 @@ const CHARS = [{ id: 'c1', name: 'MAYA' }, { id: 'c2', name: 'ELI' }];
 const sceneById = new Map(SCENES.map((s) => [s.id, s]));
 
 vi.mock('@/lib/studio', () => ({
-  useProjectScenes: () => ({ rows: SCENES }),
+  useProjectScenes: () => ({ rows: sceneRead.status === 'ready' ? SCENES : [], status: sceneRead.status, reload: sceneRead.reload }),
   useCharacters: () => ({ rows: CHARS }),
 }));
 import { CharacterLinkField, LinkField, NotInSceneNote, SceneLinkField } from './RecordLinks';
 import { CostumeView } from './CostumeView';
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); sceneRead.status = 'ready'; });
 
 function Scene({ onChange }: { onChange: (v: { ids: string[]; text: string }) => void }) {
   const [v, setV] = useState<{ ids: string[]; text: string }>({ ids: [], text: '' });
-  return <SceneLinkField scenes={SCENES} sceneById={sceneById} ids={v.ids} text={v.text} onChange={(n) => { setV(n); onChange(n); }} />;
+  return <SceneLinkField scenes={SCENES} loading={false} failed={false} onRetry={() => {}} sceneById={sceneById} ids={v.ids} text={v.text} onChange={(n) => { setV(n); onChange(n); }} />;
 }
 
 describe('SceneLinkField', () => {
@@ -94,6 +95,34 @@ describe('a view saves its links', () => {
   });
 });
 
+describe('the scene list while the project’s scenes are still being read (3.37)', () => {
+  // The list used to hold only "Choose a scene…" and "Other", so the first real-looking choice was "Other", not a scene.
+  it('offers nothing to pick until they arrive, then the scenes', async () => {
+    sceneRead.status = 'loading';
+    const view = render(<CostumeView />);
+    const select = await screen.findByLabelText<HTMLSelectElement>('Scene: add a scene');
+    expect(select.disabled).toBe(true);
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Loading scenes…']);
+    sceneRead.status = 'ready';
+    view.rerender(<CostumeView />);
+    expect(select.disabled).toBe(false);
+    expect(screen.getByRole('option', { name: /^12 ·/ })).toBeTruthy();
+  });
+
+  it('still lets a scene be typed when they cannot be read', async () => {
+    sceneRead.status = 'error';
+    render(<CostumeView />);
+    const select = await screen.findByLabelText<HTMLSelectElement>('Scene: add a scene');
+    // A read that failed is not a project with no scenes, so the field does not ask for a choice it cannot offer.
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Scenes could not be read', 'Other (not written yet)…']);
+    expect(screen.getByRole('alert').textContent).toContain('Could not load the scenes.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(sceneRead.reload).toHaveBeenCalled();
+    fireEvent.change(select, { target: { value: '__other__' } });
+    expect(screen.getByLabelText('Scene (typed)')).toBeTruthy();
+  });
+});
+
 describe('NotInSceneNote', () => {
   const cast: Record<string, string[]> = { s12: ['MAYA'], s14: ['ELI'] };
   const t = { sceneById, characterById: new Map(CHARS.map((c) => [c.id, c])), castFor: (id: string) => cast[id] ?? [] } as unknown as Parameters<typeof NotInSceneNote>[0]['t'];
@@ -144,5 +173,15 @@ describe('LinkField', () => {
     render(<Place onChange={vi.fn()} options={[]} />);
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getByLabelText('Location (typed)')).toBeTruthy();
+  });
+});
+
+describe('the scene field offers no retry unless the read failed (3.37)', () => {
+  it.each(['loading', 'ready'] as const)('%s: no failure said', async (status) => {
+    sceneRead.status = status;
+    render(<CostumeView />);
+    await screen.findByLabelText('Scene: add a scene');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });

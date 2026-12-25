@@ -19,6 +19,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Input } from '@/components/ui/Input';
+import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 
@@ -27,7 +28,8 @@ export default function AdminCraftsPage() {
   const confirm = useConfirm();
   const loaded = useLoad('crafts', () => loadCrafts(true));
   const crafts: Craft[] = useMemo(() => loaded.data ?? [], [loaded.data]);
-  const state = loaded.error ? 'error' : loaded.loading && !loaded.data ? 'loading' : 'ready';
+  const waiting = useLoadingHold(loaded.loading && !loaded.data);
+  const state = loaded.error ? 'error' : waiting ? 'loading' : 'ready';
   const [draft, setDraft] = useState({ name: '', department: '', color: '#e8431a', above_the_line: false });
   const [busy, setBusy] = useState(false);
 

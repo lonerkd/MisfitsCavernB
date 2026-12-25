@@ -37,10 +37,10 @@ import { WideView } from '@/components/phone/WideView';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { DoodTable } from './DoodTable';
 import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 
 // Loaded when the Schedule opens, not with every Studio tab.
-const ScheduleVersions = dynamic(() => import('./ScheduleVersions').then((m) => m.ScheduleVersions), { ssr: false });
+const ScheduleVersions = lazyPanel(() => import('./ScheduleVersions').then((m) => m.ScheduleVersions));
 import s from '../studio.module.css';
 import b from './stripboard.module.css';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -105,7 +105,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   // location-rich script runs far shorter than auto-schedule's one-location-per-day packing.
   // The offer is a suggestion: nothing moves until someone takes it.
   const [offerDismissed, setOfferDismissed] = useState(false);
-  const proposal = useMemo(() => proposeBoard(list, capacity), [list, capacity]);
+  const proposal = useMemo(() => proposeBoard(list, capacity, placeOf), [list, capacity, placeOf]);
   const boardIsOneDay = useMemo(() => new Set(list.map((sc) => sc.shoot_day ?? 1)).size <= 1, [list]);
   const offer = !offerDismissed && sheets.status === 'ready' && sentDays.size === 0 && list.length >= 2 && boardIsOneDay && proposal.length >= 2 ? proposal : null;
   const applyProposal = async () => {
@@ -126,8 +126,8 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     }
     setBusy(false);
     if (moved.length) pushAutoUndo(moved, origin);
-    if (failed) toast(`${failed} scene${failed === 1 ? '' : 's'} could not be moved — the rest are scheduled.`, 'error');
-    else toast(`Scheduled — ${offer.length} shoot days from your script`, 'success');
+    if (failed) toast(`${failed} scene${failed === 1 ? '' : 's'} couldn’t be moved. The rest are scheduled.`, 'error');
+    else toast(`Scheduled ${offer.length} shoot day${offer.length === 1 ? '' : 's'} from your script`, 'success');
   };
   // Each day as the film graph sees it: its date, where it shoots, the light there, what fights it.
   const film = useMemo(
@@ -159,7 +159,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       }
       if (retry.length) pushAutoUndo(retry, origin);
       if (retry.length || changed) {
-        const parts = [changed ? `${changed} scene${changed === 1 ? ' was' : 's were'} changed since and left as they are` : '', retry.length ? `${retry.length} could not be put back — press Ctrl Z again to retry` : ''].filter(Boolean);
+        const parts = [changed ? `${changed} scene${changed === 1 ? ' was' : 's were'} changed since and left as they are` : '', retry.length ? `${retry.length} couldn’t be put back. Press Ctrl Z again to retry` : ''].filter(Boolean);
         throw new UndoRefused(`${parts.join('; ')}.`);
       }
     }, origin, undefined, async () => {
@@ -192,7 +192,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       pushUndo(`Moved scene ${sceneLabel(sc)} to day ${day}`, () => putBack(sc.id, { shoot_day: day }, { shoot_day: before.shoot_day ?? null }), origin, undefined, () => putBack(sc.id, { shoot_day: before.shoot_day ?? null }, { shoot_day: day }));
     } catch (e) {
       scenes.upsertLocal({ ...before, updated_at: new Date().toISOString() });
-      toast(e instanceof Error ? e.message : 'Could not move the scene', 'error');
+      toast(e instanceof Error ? e.message : 'Couldn’t move the scene', 'error');
     }
   };
 
@@ -203,7 +203,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       shootDays.upsertLocal(await studio.setShootDayDate(project.id, day, next));
       setAnnounce(next ? `Day ${day} is ${new Date(`${next}T00:00`).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}.` : `Day ${day} has no date.`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the date', 'error');
+      toast(e instanceof Error ? e.message : 'Couldn’t save the date', 'error');
     }
   };
 
@@ -219,8 +219,8 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       if (record) pushUndo(insert ? `Added an empty Day ${to}` : `Moved Day ${from} to Day ${to}`, () => moveDay(to, from, false), origin, undefined, () => moveDay(from, to, false, insert));
       requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-day="${to}"] [data-move="${to < from ? 'earlier' : 'later'}"]`)?.focus());
     } catch (e) {
-      if (!record) throw new UndoRefused(e instanceof Error ? e.message : 'Could not move the day back');
-      toast(e instanceof Error ? e.message : 'Could not move the day', 'error');
+      if (!record) throw new UndoRefused(e instanceof Error ? e.message : 'Couldn’t move the day back');
+      toast(e instanceof Error ? e.message : 'Couldn’t move the day', 'error');
     } finally {
       setBusy(false);
     }
@@ -241,7 +241,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       setAnnounce(`Scene ${sceneLabel(sc)}: ${next}.`);
       if (next === 'wrapped') logActivity(`wrapped scene ${sceneLabel(sc)} "${sc.heading ?? sc.title}"`, 'scene', sc.id, { project_id: project.id });
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not update', 'error');
+      toast(e instanceof Error ? e.message : 'Couldn’t update', 'error');
     }
   };
 
@@ -254,13 +254,13 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       await refreshProject(project.id);
     } catch (e) {
       setCapacity(prev);
-      toast(e instanceof Error ? e.message : 'Could not save the day length', 'error');
+      toast(e instanceof Error ? e.message : 'Couldn’t save the day length', 'error');
     }
   };
 
   const autoSchedule = async () => {
     // Without the call sheets we cannot tell which days are sent, so nothing is repacked.
-    if (sheets.status !== 'ready') { toast(sheets.status === 'error' ? 'The call sheets did not load, so nothing was moved. Reload and try again.' : 'Still loading the call sheets — try again in a moment.', sheets.status === 'error' ? 'error' : 'info'); return; }
+    if (sheets.status !== 'ready') { toast(sheets.status === 'error' ? 'The call sheets didn’t load, so nothing was moved. Reload and try again.' : 'Still loading the call sheets. Try again in a moment.', sheets.status === 'error' ? 'error' : 'info'); return; }
     const plan = packShootDays(list, capacity, placeOf, sentDays);
     const sent = Array.from(sentDays).sort((a, b) => a - b);
     const staying = list.filter((sc) => sentDays.has(sc.shoot_day ?? 1));
@@ -269,13 +269,13 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     const freeDays = plan.days - keptDays;
     const keptNote = sent.length ? ` Day${sent.length === 1 ? '' : 's'} ${sent.join(', ')} stay${sent.length === 1 ? 's' : ''} as ${sent.length === 1 ? 'it is' : 'they are'}: the call sheet has been sent.` : '';
     if (!plan.updates.length) {
-      const why = !free ? 'Nothing to move.' : `${sent.length ? 'The other scenes are already' : 'Already'} grouped by location — ${freeDays} shoot day${freeDays === 1 ? '' : 's'}.`;
+      const why = !free ? 'Nothing to move.' : `${sent.length ? 'The other scenes are already' : 'Already'} grouped by location: ${freeDays} shoot day${freeDays === 1 ? '' : 's'}.`;
       toast(why + keptNote, 'info');
       return;
     }
     if (!await confirm({
       title: 'Auto-schedule?',
-      message: `Groups ${free} scene${free === 1 ? '' : 's'} by location into ${freeDays} day${freeDays === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move — you can drag any of them back.${keptNote}`,
+      message: `Groups ${free} scene${free === 1 ? '' : 's'} by location into ${freeDays} day${freeDays === 1 ? '' : 's'} of up to ${pages(capacity)} pages, day scenes before night. ${plan.updates.length} scene${plan.updates.length === 1 ? '' : 's'} will move. You can drag any of them back.${keptNote}`,
       confirmLabel: 'Reschedule',
       danger: false,
     })) return;
@@ -288,7 +288,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
         return;
       }
     } catch {
-      toast('Could not check the call sheets, so nothing was moved. Try again.', 'error');
+      toast('Couldn’t check the call sheets, so nothing was moved. Try again.', 'error');
       return;
     }
     const origin = undoOrigin();
@@ -304,7 +304,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
     }
     setBusy(false);
     if (moved.length) pushAutoUndo(moved, origin);
-    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} could not be moved — try again.` : `Scheduled — ${plan.days} shoot day${plan.days === 1 ? '' : 's'} with scenes`, failed ? 'error' : 'success');
+    toast(failed ? `${failed} scene${failed === 1 ? '' : 's'} couldn’t be moved. Try again.` : `Scheduled ${plan.days} shoot day${plan.days === 1 ? '' : 's'} with scenes`, failed ? 'error' : 'success');
   };
 
   const print = () => {
@@ -322,7 +322,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       totalPages: pages(totalEighths),
       generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
     }));
-    if (!ok) toast('Could not open the print dialog.', 'error');
+    if (!ok) toast('Couldn’t open the print dialog.', 'error');
   };
 
   // The one-liner: one line per scene in shooting order, as paper, PDF or CSV.
@@ -362,7 +362,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       // A day dropped past the end goes to the last day's place; dropped on itself, nothing moves.
       const to = Math.min(day, board.length);
       if (to !== from && !dayTargets(from, board.length, sentDays).find((t) => t.day === to)?.blocked) void moveDay(from, to);
-      else if (to !== from) toast(dayTargets(from, board.length, sentDays).find((t) => t.day === to)?.blocked ?? 'That day cannot move there', 'info');
+      else if (to !== from) toast(dayTargets(from, board.length, sentDays).find((t) => t.day === to)?.blocked ?? 'That day can’t move there', 'info');
       return;
     }
     const sc = list.find((x) => x.id === (e.dataTransfer.getData('text/plain') || dragIdRef.current || dragId));
@@ -376,7 +376,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
       <div className={b.bar}>
         <div>
           <div className={b.title}><Calendar size={14} aria-hidden /> Stripboard</div>
-          <div className={b.summary}>{list.length} scenes · {pages(totalEighths)} pages · {board.filter((d) => d.scenes.length).length} shoot days · {wrapped} wrapped</div>
+          <div className={b.summary}>{list.length} scene{list.length === 1 ? '' : 's'} · {pages(totalEighths)} pages · {board.filter((d) => d.scenes.length).length} shoot day{board.filter((d) => d.scenes.length).length === 1 ? '' : 's'} · {wrapped} wrapped</div>
         </div>
         <span className={b.spacer} />
         <TabStrip label="Schedule view" value={view} onChange={setView} options={[
@@ -402,7 +402,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
         <section aria-label="A first board from your script" style={{ marginBottom: 12, border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 14, padding: '12px 12px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div>
             <div style={{ fontWeight: 600 }}>A first board: {offer.length} days</div>
-            <div className={s.hint}>{list.length} scenes placed across {new Set(offer.flatMap((d) => d.locations)).size} locations, grouped by location, day before night — from the script, no typing.</div>
+            <div className={s.hint}>{list.length} scenes placed across {new Set(offer.flatMap((d) => d.locations)).size} locations, grouped by location, day before night. It comes from your script, so there’s no typing.</div>
           </div>
           <span className={b.spacer} />
           <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void applyProposal()}>{busy ? 'Scheduling…' : 'Use this board'}</Button>
@@ -478,7 +478,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                   )}
                   <ProgressBar meter value={d.eighths} max={capacity} label={`Day ${d.day} pages`} valueText={`${pages(d.eighths)} of ${pages(capacity)} pages`} tone={d.over ? 'danger' : 'violet'} />
                   <div className={b.dayStats}>
-                    <span className={d.over ? b.over : undefined}>{pages(d.eighths)} of {pages(capacity)} pp{d.over ? ' — over' : ''}</span>
+                    <span className={d.over ? b.over : undefined}>{pages(d.eighths)} of {pages(capacity)} pp{d.over ? ', over' : ''}</span>
                     <span>{d.scenes.length} scene{d.scenes.length === 1 ? '' : 's'}</span>
                     {d.doubtful > 0 && <span style={{ color: 'var(--warn)' }}>⚠ {d.doubtful} review</span>}
                     {costs && d.scenes.some((x) => (costs.byScene.get(x.id)?.elements ?? 0) > 0) && (() => {
@@ -496,7 +496,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                     </div>
                   )}
                   <ul className={b.strips} aria-label={`Day ${d.day} scenes`}>
-                    {d.scenes.length === 0 && <li className={b.hint} style={{ padding: '10px 2px' }}>No scenes — drop one here.</li>}
+                    {d.scenes.length === 0 && <li className={b.hint} style={{ padding: '10px 2px' }}>No scenes. Drop one here.</li>}
                     {d.scenes.map((sc, i) => {
                       const row = sc as SceneRow;
                       // A black strip marks a company move, as on a paper board.
@@ -559,7 +559,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           <button type="button" aria-label={`Open the card for scene ${sceneLabel(sc)}`} title="Open the card" onClick={() => openCard(sc.id)} draggable={false} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 4, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
                             <PanelRightOpen size={14} aria-hidden />
                           </button>
-                          <button type="button" className={b.statusBtn} aria-label={`Scene ${sceneLabel(sc)} is ${status} — mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} title={`${status} — click for ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} onClick={() => void cycleStatus(row)} draggable={false}>
+                          <button type="button" className={b.statusBtn} aria-label={`Scene ${sceneLabel(sc)} is ${status}, mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} title={`${status}, click for ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} onClick={() => void cycleStatus(row)} draggable={false}>
                             <span className={cx(b.dot, b[`dot_${status}`])} aria-hidden />
                           </button>
                         </li>

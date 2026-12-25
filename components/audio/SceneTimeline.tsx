@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as KeyEvent, type MouseEvent as ClickEvent } from 'react';
 import Link from 'next/link';
-import { PenLine, Play, Search, Trash } from 'lucide-react';
-import { editorSceneHref } from '@/lib/audio/links';
+import { Mic2, PenLine, Play, Search, Trash } from 'lucide-react';
+import { editorReadHref, editorSceneHref } from '@/lib/audio/links';
 import { Button } from '@/components/ui/Button';
 import { LoadingText, Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
@@ -24,6 +24,7 @@ import { parseScript, type ParseContext } from '@/lib/scriptos/parser';
 import { loadReadingContext } from '@/lib/studio/reading-context';
 import { moodQuery, sceneMood } from '@/lib/spotify/moods';
 import { scriptBrief } from '@/lib/references/script-brief';
+import { IconButton } from '@/components/ui/IconButton';
 import {
   audioRefUrl, deleteAudioRef, listAudioRefs, listProjectScripts, loadScriptForTimeline, moveAudioRefScene, tagAudioRef,
   type AudioReference, type AudioRole,
@@ -334,6 +335,11 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                       <PenLine size={14} aria-hidden /> Open in the script
                     </Link>
                   )}
+                  {editorReadHref(ready?.scriptId, scene.id) && (
+                    <Link href={editorReadHref(ready?.scriptId, scene.id)!} className="mc-text text-xs inline-flex items-center gap-2 rounded-full border border-[rgba(var(--ink-rgb),0.14)] px-4 min-h-[44px] text-[var(--fg)] hover:text-[var(--fg-strong)]">
+                      <Mic2 className="h-3.5 w-3.5" aria-hidden /> Read from here
+                    </Link>
+                  )}
                   <Button variant="outline" className="gap-2" onClick={() => findMusic(moodQuery(scene.mood), scene.id)}><Search size={14} /> Find music for this scene</Button>
                 </div>
               </div>
@@ -347,14 +353,14 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                       <li key={b.trackId} className="rounded-xl border border-[rgba(var(--ink-rgb),0.06)] p-3">
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <button type="button" aria-label={`Play ${b.title}`} onClick={() => play(b)} className="w-11 h-11 shrink-0 rounded-full bg-[rgba(var(--ink-rgb),0.05)] flex items-center justify-center"><Play size={16} /></button>
+                            <IconButton label={`Play ${b.title}`} size="lg" tone="filled" round onClick={() => play(b)}><Play size={16} /></IconButton>
                             <div className="min-w-0"><h4 className="mc-title text-sm truncate">{b.title}</h4>
                               <p className="mc-text text-xs text-[var(--fg-dim)] truncate">{[ref?.role, ...b.tags].filter(Boolean).join(' · ')}</p></div>
                           </div>
                           {canTag && (
                             <div className="flex gap-1 shrink-0">
                               <Button variant="outline" onClick={() => setTagging(tagging === b.trackId ? null : b.trackId)}>Tag</Button>
-                              <button type="button" aria-label={`Remove ${b.title}`} onClick={() => void remove(b)} className="w-11 h-11 rounded flex items-center justify-center text-[var(--fg-dim)] hover:text-[var(--fg-strong)]"><Trash size={16} /></button>
+                              <IconButton label={`Remove ${b.title}`} size="lg" onClick={() => void remove(b)}><Trash size={16} /></IconButton>
                             </div>
                           )}
                         </div>

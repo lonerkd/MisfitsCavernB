@@ -95,7 +95,7 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     await me.goto('/portfolio');
     await expect(me.getByRole('link', { name: 'Your public page →' })).toHaveAttribute('href', `/u/${owner.name}`);
     await me.goto(`/crew/${owner.id}`);
-    await expect(me.getByRole('link', { name: 'PUBLIC PAGE →' })).toHaveAttribute('href', `/u/${owner.name}`);
+    await expect(me.getByRole('link', { name: 'Public page' })).toHaveAttribute('href', `/u/${owner.name}`);
 
     // The directory lists a public page and links to it; a search page is never indexed, the plain directory is.
     const dir = await visitor(browser);
@@ -157,5 +157,48 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     const page = await visitor(browser);
     await page.goto(`/p/${publicToken}`);
     await expect(page.locator(`img[src="${COVER}"]`)).toHaveCount(1);
+  });
+
+  test('a failed read is said, with a retry; it is never “nothing there”', async ({ browser }) => {
+    const me = await signIn(browser);
+    // The list and the page setting fail; each says so instead of loading for ever or reading as empty or off.
+    await me.route(/\/rest\/v1\/(portfolio_projects|rpc\/get_my_portfolio_page)/, (r) => r.abort());
+    await me.goto('/portfolio/manage');
+    await expect(me.getByText(/Could not load your portfolio/)).toBeVisible();
+    await expect(me.getByText(/Could not load your page setting/)).toBeVisible();
+    await expect(me.getByText('No portfolio projects yet')).toHaveCount(0);
+    await expect(me.getByText(/You have no page/)).toHaveCount(0);
+    await me.unroute(/\/rest\/v1\/(portfolio_projects|rpc\/get_my_portfolio_page)/);
+    // Each retry removes its own button, so take the first until none is left.
+    const retries = me.getByRole('button', { name: 'Try again' });
+    await retries.first().click();
+    await retries.first().click();
+    await expect(me.getByLabel('Your page', { exact: true })).toBeVisible();
+    await expect(me.getByText('Public Film')).toBeVisible();
+
+    const page = await visitor(browser);
+    await page.route(/\/rest\/v1\/rpc\/get_shared_portfolio/, (r) => r.abort());
+    await page.goto(`/p/${publicToken}`);
+    await expect(page.getByText(/Could not load this portfolio/)).toBeVisible();
+    await expect(page.getByText('PORTFOLIO NOT FOUND')).toHaveCount(0);
+    await page.unroute(/\/rest\/v1\/rpc\/get_shared_portfolio/);
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'Public Film' }).first()).toBeVisible();
+    await page.goto('/p/nothing-here');
+    await expect(page.getByRole('link', { name: /browse portfolios/i })).toHaveAttribute('href', '/portfolios');
+  });
+
+  test('an image piece is shown as an image, with no play button', async ({ browser }) => {
+    const piece = await admin.from('portfolio_projects').select('id').eq('share_token', publicToken).single();
+    const media = await admin.from('portfolio_media').insert({ project_id: piece.data!.id, title: 'Harbour', media_type: 'image', url: COVER });
+    if (media.error) throw media.error;
+    const page = await visitor(browser);
+    await page.goto(`/p/${publicToken}`);
+    await expect(page.getByText('1 PIECE')).toBeVisible();
+    await page.getByRole('button', { name: 'View Harbour' }).click();
+    await expect(page.getByRole('dialog').locator(`img[src="${COVER}"]`)).toHaveCount(1);
+    await expect(page.getByRole('dialog').getByText(/open media/i)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });

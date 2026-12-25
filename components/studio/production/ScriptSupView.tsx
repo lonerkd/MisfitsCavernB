@@ -77,14 +77,16 @@ export function ScriptSupView() {
     // Logged circled: it takes the selection of its shot from any earlier take (one selected take per shot).
     const row = { ...draft, circle: false, id: `ss-${Date.now()}` };
     const next = [...takes, row] as Array<ScriptTake & { id: string }>;
-    if (!(await save((draft.circle ? circleTake(next, row.id) : next) as unknown as typeof items))) return;
+    // The form is cleared now, not when the save answers: the next take is often typed in between, and a late reset wiped it.
     setDraft({ ...EMPTY, scene: draft.scene, scene_ids: draft.scene_ids });
+    // Refused (the hook has said why): the take comes back, unless the next one has been started.
+    if (!(await save((draft.circle ? circleTake(next, row.id) : next) as unknown as typeof items))) setDraft((now) => (now.take ? now : draft));
   };
   const toggleCircle = async (id: string) => { await save(circleTake(takes, id) as unknown as typeof items); };
 
-  // The lined script is of one scene: the one picked, else the first scene that has takes.
+  // The lined script is of one scene: the one picked, else the first scene that has takes, else the first scene (its list shows it).
   const scenesWithTakes = useMemo(() => t.scenes.filter((sc) => takes.some((k) => k.scene_ids?.includes(sc.id))), [t.scenes, takes]);
-  const linedScene = t.scenes.find((sc) => sc.id === lined) ?? scenesWithTakes[0] ?? null;
+  const linedScene = t.scenes.find((sc) => sc.id === lined) ?? scenesWithTakes[0] ?? t.scenes[0] ?? null;
   const { lines, error } = useSceneLines(linedScene);
   const sceneTakes = linedScene ? takes.filter((k) => k.scene_ids?.includes(linedScene.id)) : [];
   const cover = lines ? coverage(lines.length, sceneTakes) : null;
@@ -97,8 +99,8 @@ export function ScriptSupView() {
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids, shot_id: null })} placeholder="12" />
-          <label className={s.field} style={{ flex: '0 0 140px' }}>
+          <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} failed={t.scenesFailed} onRetry={t.reloadScenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids, shot_id: null })} placeholder="12" />
+          <label className={s.field} style={{ flex: '0 0 200px' }}>
             <span className={s.label}>Shot</span>
             <Select size="sm" aria-label="Shot" value={draft.shot_id ?? ''} onChange={(e) => setDraft({ ...draft, shot_id: e.target.value || null })} disabled={shotsOf(draftScene).length === 0}>
               <option value="">{shotsOf(draftScene).length === 0 ? 'No shots planned' : 'No shot'}</option>
@@ -199,7 +201,8 @@ export function ScriptSupView() {
             </Select>
           )}
         </div>
-        {!linedScene ? <p className={s.hint}>Add a scene to the project, then log takes with their lines, to see them lined.</p>
+        {t.scenesFailed ? <p className={s.hint} role="alert">Could not load the scenes. <Button type="button" variant="quiet" size="sm" onClick={() => void t.reloadScenes()}>Try again</Button></p>
+          : !linedScene ? <p className={s.hint}>{t.scenesLoading ? 'Reading the project’s scenes…' : 'Add a scene to the project, then log takes with their lines, to see them lined.'}</p>
           : error ? <p className={s.hint} role="alert">Could not read this scene’s script.</p>
           : !lines ? <p className={s.hint}>Reading the scene…</p>
           : lines.length === 0 ? <p className={s.hint}>This scene has no lines in its script yet.</p>
@@ -212,7 +215,7 @@ export function ScriptSupView() {
                     : `Not covered by a selected take: ${cover.uncovered.map((r) => (r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`)).join(', ')}.`}
                 </p>
               )}
-              <div role="table" aria-label={`Lined script, scene ${sceneLabel(linedScene)}`} style={{ display: 'grid', gridTemplateColumns: `36px repeat(${sceneTakes.length}, 28px) 1fr`, fontSize: 13, lineHeight: 1.5 }}>
+              <div role="table" aria-label={`Lined script, scene ${sceneLabel(linedScene)}`} style={{ display: 'grid', gridTemplateColumns: `36px ${'28px '.repeat(sceneTakes.length)}1fr`, fontSize: 13, lineHeight: 1.5 }}>
                 <div role="row" style={{ display: 'contents' }}>
                   <span role="columnheader" aria-label="Line" />
                   {sceneTakes.map((k) => <span key={k.id} role="columnheader" title={`${k.shot_id ? `Shot ${shotName(k.shot_id) ?? '?'} · ` : ''}Take ${k.take}${k.circle ? ' (circled)' : ''}`} style={{ fontSize: 'var(--text-2xs)', textAlign: 'center', color: k.circle ? 'var(--warn)' : 'var(--fg-muted)' }}>{k.take}</span>)}

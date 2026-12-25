@@ -12,9 +12,11 @@ vi.mock('@/lib/scriptos/storage', () => ({
   getSyncStatus: () => state.current,
   subscribeSyncStatus: (l: () => void) => { state.listeners.add(l); return () => state.listeners.delete(l); },
   syncPendingScripts: syncNow,
+  refreshSyncStatus: async () => {},
+  docSync: (s: SyncStatus, id: string) => (s.docs ? (s.docs[id] ? (s.online ? s.docs[id] : 'offline') : 'synced') : null),
 }));
 
-import { PhoneSyncLine, SyncStatusChip, describeSync, formatWait } from './SyncStatusChip';
+import { DocSyncTag, PhoneSyncLine, SyncStatusChip, describeSync, formatWait } from './SyncStatusChip';
 
 const base: SyncStatus = { pending: 0, deletes: 0, syncing: false, nextRetryAt: null, attempts: 0, online: true };
 const NOW = 1_000_000;
@@ -105,5 +107,22 @@ describe('PhoneSyncLine (the queue while the phone keyboard hides the status bar
     state.current = { ...base, online: false };
     render(<PhoneSyncLine bottom={0} />);
     expect(screen.getByTestId('phone-sync-line').textContent).toContain('Offline');
+  });
+});
+
+describe('DocSyncTag', () => {
+  const show = (over: Partial<SyncStatus>) => { state.current = { ...base, ...over }; return render(<DocSyncTag id="a" />).container.textContent; };
+
+  it('says nothing before the device has been read', () => {
+    expect(show({})).toBe('');
+  });
+  it.each([
+    [{ docs: {} }, 'Synced'],
+    [{ docs: { a: 'queued' as const } }, 'Waiting to sync'],
+    [{ docs: { a: 'syncing' as const } }, 'Syncing…'],
+    [{ docs: { a: 'failed' as const } }, 'Not synced, save failed'],
+    [{ docs: { a: 'failed' as const }, online: false }, 'Offline, saved on this device'],
+  ])('%o reads "%s"', (status, words) => {
+    expect(show(status)).toContain(words);
   });
 });

@@ -10,16 +10,17 @@ import { ArrowRight, Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { accentVars } from '@/components/progress/Bricks';
 import { placeHref, type ProjectSignals } from '@/lib/os/progress';
-import { describeWeeks } from '@/lib/guides';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { useGuideView } from './useGuideView';
 import g from './guides.module.css';
 
-export function NextCard({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, bare = false }: {
+export function NextCard({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, bare = false, compact = false }: {
   projectId: string; signals: ProjectSignals; isOwner: boolean; format: string | null; structure: string | null;
   accent?: string; userId: string | null; role: string | null; projectOff?: boolean;
   /** Drawn inside the Path panel, which gives it its frame: no frame of its own, and a heading for the panel. */
   bare?: boolean;
+  /** For a narrow rail (the editor's): a smaller step title. */
+  compact?: boolean;
 }) {
   const { toast } = useToast();
   const { loaded, progress, progressLoaded, update, profile, view } = useGuideView(projectId, signals, { isOwner, format, structure, userId, role });
@@ -41,7 +42,7 @@ export function NextCard({ projectId, signals, isOwner, format, structure, accen
       <p className={g.eyebrow}>Next · {view.totals.done} of {view.totals.total} steps</p>
       {next ? (
         <>
-          <h2 id={bare ? 'path-title' : undefined} className={g.title} style={{ margin: '2px 0' }}>{next.title}</h2>
+          <h2 id={bare ? 'path-title' : undefined} className={g.title} style={{ margin: '2px 0', ...(compact && { fontSize: 16 }) }}>{next.title}</h2>
           <p className={g.do}>{next.text.do}</p>
           <div className={g.actions}>
             <Link href={placeHref(next.place, projectId)} className={g.btn}>Go <ArrowRight size={11} aria-hidden /></Link>
@@ -51,7 +52,7 @@ export function NextCard({ projectId, signals, isOwner, format, structure, accen
           </div>
         </>
       ) : (
-        <h2 id={bare ? 'path-title' : undefined} className={g.pace} style={{ margin: '2px 0 0' }}>Every step is done — {describeWeeks(0)}.</h2>
+        <h2 id={bare ? 'path-title' : undefined} className={g.pace} style={{ margin: '2px 0 0' }}>Every step is done.</h2>
       )}
     </>
   );

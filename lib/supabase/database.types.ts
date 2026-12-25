@@ -2758,6 +2758,45 @@ export type Database = {
           },
         ];
       };
+      intake_items: {
+        Row: {
+          created_at: string;
+          flags: string[];
+          id: string;
+          key: string;
+          project_id: string;
+          raw: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          flags?: string[];
+          id?: string;
+          key: string;
+          project_id: string;
+          raw: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          flags?: string[];
+          id?: string;
+          key?: string;
+          project_id?: string;
+          raw?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "intake_items_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       item_versions: {
         Row: {
           board_id: string | null;
@@ -7761,6 +7800,15 @@ export type Database = {
       set_arc_positions: {
         Args: { p_ids: string[]; p_made_at?: string; p_positions: number[] };
         Returns: undefined;
+      };
+      set_meal_plan: {
+        Args: {
+          p_day: string;
+          p_plan: Json;
+          p_project_id: string;
+          p_was: Json;
+        };
+        Returns: Json;
       };
       set_my_ui_prefs: { Args: { p_patch: Json }; Returns: Json };
       set_paper_edit: {

@@ -8,12 +8,11 @@ import type { ProjectSettings } from '@/lib/types/settings';
 import { NO_PROJECT_PATH, toProjectPath, withProjectPath, type ProjectPath } from '@/lib/os/project-path';
 import { NO_STAGE_OVERRIDES, toStageOverrides, withStageOverrides, type StageOverrides } from '@/lib/os/stages';
 import { listRecords } from './productionRecords';
-import { applyRuleRows } from '@/lib/os/rules/live';
 import { guideDayFacts, type GuideAck, type GuideSheet } from '@/lib/guides/shoot-day-facts';
 import { todayLocal } from '@/lib/studio/day-path';
 import { dealList, dealWatch, deliverySummary } from '@/lib/projects/deals';
 import { festivalDeadline } from '@/lib/projects/festival-deadline';
-import { PROGRESS_EVENT, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
+import { PROGRESS_EVENT, readPathRules, readState, sharedFactRead, type ReadOptions } from '@/lib/os/facts';
 
 /** Fired after anything that changes a project's progress, so every panel re-reads it (defined with the shared fact reads). */
 export { PROGRESS_EVENT };
@@ -224,12 +223,6 @@ async function readOwnPaths(batches: string[][]): Promise<Map<string, OwnPath>> 
   return out;
 }
 
-/** The admin's edits to the rules, so the list counts with the same rules as a project's page. Unread, the rules in force stay. */
-async function readPathRules(): Promise<void> {
-  const { data, error } = await supabase.from('path_rules').select('key, patch, off');
-  if (!error && data) applyRuleRows(data);
-}
-
 /** Owner only (RLS): shelve the project, or bring it back. */
 export async function setProjectArchived(projectId: string, archived: boolean): Promise<void> {
   const { data, error } = await supabase.from('projects')
@@ -310,6 +303,20 @@ export async function setProjectLogo(projectId: string, logoUrl: string): Promis
   return data[0].logo_url;
 }
 
+/** The project's settings as they are now: what an Undo reads before writing one key back. */
+export async function readProjectSettings(projectId: string): Promise<ProjectSettings> {
+  const { data, error } = await supabase.from('projects').select('settings').eq('id', projectId).single();
+  if (error) throw new Error(error.message || 'Could not read the project settings');
+  return (data.settings ?? {}) as unknown as ProjectSettings;
+}
+
+/** Puts a file back on a finishing step, only while the step has none: null when it has another one now, or is gone. */
+export async function putStepFileBack(itemId: string, file: { asset_url: string | null; asset_media_id: string | null }) {
+  const { data, error } = await supabase.from('post_items').update(file).eq('id', itemId).is('asset_url', null).is('asset_media_id', null).select('*').maybeSingle();
+  if (error) throw new Error(error.message || 'Could not put the file back');
+  return data;
+}
+
 /** Owner only (RLS): merges `patch` into the project's settings. */
 export async function patchProjectSettings(projectId: string, patch: Partial<ProjectSettings>): Promise<ProjectSettings> {
   const { data, error } = await supabase.rpc('patch_project_settings', {
@@ -319,6 +326,22 @@ export async function patchProjectSettings(projectId: string, patch: Partial<Pro
   if (error) throw new Error(error.message || 'Could not save project settings');
   announceProgressChange(projectId);
   return (data as unknown as ProjectSettings) ?? {};
+}
+
+export type MealPlanResult<T> = { status: 'saved' | 'unchanged' | 'conflict'; plan: T | null };
+
+/** Sets (or with `plan` null removes) one shoot day's meals, only if the day still holds `was` (BACKLOG 3.64). */
+export async function setMealPlan<T extends object>(projectId: string, day: string, plan: T | null, was: T | null): Promise<MealPlanResult<T>> {
+  const { data, error } = await supabase.rpc('set_meal_plan', {
+    p_project_id: projectId,
+    p_day: day,
+    p_plan: plan as unknown as Json,
+    p_was: was as unknown as Json,
+  });
+  if (error) throw new Error(error.message || 'Could not save that meal plan');
+  const result = data as unknown as MealPlanResult<T>;
+  if (result.status === 'saved') announceProgressChange(projectId);
+  return result;
 }
 
 /** Owner only (RLS): open every tool now, or go back to phase by phase. */

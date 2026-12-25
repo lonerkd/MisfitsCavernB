@@ -66,7 +66,7 @@ export function CuesView() {
           <label className={s.field} style={{ flex: '0 0 190px' }}><span className={s.label}>How it is heard</span>
             <Select size="sm" value={draft.use} onChange={(e) => setDraft({ ...draft, use: e.target.value as Cue['use'] })}>
               {CUE_USES.map((u) => <option key={u} value={u}>{u}</option>)}</Select></label>
-          <SceneLinkField scenes={t.scenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
+          <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} failed={t.scenesFailed} onRetry={t.reloadScenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <label className={s.field} style={{ flex: '0 0 90px' }}><span className={s.label}>In</span>
             <Input size="sm" value={draft.tcIn} onChange={(e) => setDraft({ ...draft, tcIn: e.target.value })} placeholder="1:05:00" /></label>
           <label className={s.field} style={{ flex: '0 0 90px' }}><span className={s.label}>Out</span>

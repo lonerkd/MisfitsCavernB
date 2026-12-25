@@ -6,27 +6,31 @@
 // on every device at once; with no signal it waits on this phone (the outbox)
 // and goes up by itself when the connection is back.
 
-import React, { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Camera, Video, Mic, StickyNote, Link2, Upload, X, Square, CloudOff, RotateCw, Trash2, Check } from 'lucide-react';
 import { useProject, useSession } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
+import { useConfirm } from '@/components/ui/Confirm';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
-import { ACCEPTED_UPLOAD_TYPES, uploadProblem } from '@/lib/studio/media-kind';
-import { describe, recClock, voiceMemoName, type Capture } from '@/lib/pocket/capture';
+import { ACCEPTED_UPLOAD_TYPES, classifyUrl, uploadProblem } from '@/lib/studio/media-kind';
+import { describe, ownedBy, recClock, voiceMemoName, type Capture } from '@/lib/pocket/capture';
 import { recorder, speechRecognition } from '@/lib/pocket/recorder';
 import { capture, discard, flush, listOutbox, OUTBOX_EVENT, type FlushResult } from '@/lib/pocket/outbox';
 import m from './mobile.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 import { shouldDismiss } from './sheetDrag';
+import { IconButton } from '@/components/ui/IconButton';
 
 type Mode = 'pick' | 'voice' | 'note' | 'link';
 
-/** What's waiting in the outbox, kept current. */
+/** What the signed-in person has waiting in the outbox, kept current. */
 export function useOutbox() {
+  const { userId } = useSession();
   const [waiting, setWaiting] = useState<Capture[]>([]);
   useEffect(() => {
     let live = true;
@@ -35,7 +39,7 @@ export function useOutbox() {
     window.addEventListener(OUTBOX_EVENT, on);
     return () => { live = false; window.removeEventListener(OUTBOX_EVENT, on); };
   }, []);
-  return waiting;
+  return useMemo(() => waiting.filter((c) => ownedBy(c, userId)), [waiting, userId]);
 }
 
 /** Sends what's waiting when the app opens, comes to the front, or the connection is back. */
@@ -143,9 +147,23 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   useOverlayLayer(true, requestClose);
   const router = useRouter();
   const { toast } = useToast();
+  const confirm = useConfirm();
+  // An unsent capture exists only on this phone, so there is nothing to bring it back from: ask.
+  const drop = async (c: Capture) => {
+    if (!(await confirm({ title: 'Discard this capture?', message: `${describe(c)} has not been sent. It is only on this phone, so it cannot be brought back.`, confirmLabel: 'Discard', danger: true }))) return;
+    // The question can sit open while the connection returns and the capture goes.
+    try {
+      const outcome = await discard(c.id);
+      if (outcome === 'gone') toast('It had already been sent, so it is in the library.', 'info');
+      if (outcome === 'sending') toast('Too late to discard: it is being sent now.', 'info');
+    } catch { toast('Could not discard it: this phone’s storage did not answer.', 'error'); }
+  };
   const { userId } = useSession();
   const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
-  const [projectId, setProjectId] = useState(activeProject?.id ?? projects[0]?.id ?? '');
+  // Until the person picks one, it goes to the project last worked in. Derived, not copied once: the list can land after the
+  // sheet is up (a share or the home-screen shortcut on a cold open).
+  const [picked, setPicked] = useState<string | null>(null);
+  const projectId = picked ?? activeProject?.id ?? projects[0]?.id ?? '';
   // A recording already running (the sheet was closed while it went on) opens on the recorder.
   const [mode, setMode] = useState<Mode>(() => start?.mode ?? (recorder.getSnapshot().state === 'recording' ? 'voice' : 'pick'));
   const [text, setText] = useState(start?.text ?? '');
@@ -196,15 +214,17 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
   };
 
   const report = (what: string, r: FlushResult, id: string) => {
-    if (r.sent.includes(id)) { toast(`${what} is in ${project?.title ?? 'the library'}.`, 'success'); setDone((d) => [what, ...d].slice(0, 5)); }
+    if (r.repeats.includes(id)) toast(`${what} was already in ${project?.title ?? 'the library'}, so it was not added again.`, 'info');
+    else if (r.sent.includes(id)) { toast(`${what} is in ${project?.title ?? 'the library'}.`, 'success'); setDone((d) => [what, ...d].slice(0, 5)); }
     else if (r.failed.some((f) => f.id === id)) toast(r.failed.find((f) => f.id === id)!.error, 'error');
     else toast(`${what} is saved on this phone — it goes up when you’re back online.`, 'info');
   };
 
-  const keep = async (c: Capture, what: string) => {
-    if (!userId) return;
+  /** True once it is on this phone, so a form only clears what was typed when nothing can lose it. */
+  const keep = async (c: Capture, what: string): Promise<boolean> => {
+    if (!userId) return false;
     setBusy(true);
-    try { report(what, await capture(c, userId), c.id); } catch { toast('This phone couldn’t keep that — check storage space and try again.', 'error'); }
+    try { report(what, await capture(c, userId), c.id); return true; } catch { toast('This phone couldn’t keep that — check storage space and try again.', 'error'); return false; }
     finally { setBusy(false); }
   };
 
@@ -238,19 +258,22 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
           <div className={m.grip} aria-hidden />
           <div className={m.sheetHead}>
             <h2 id="mc-capture-title" className={m.sheetTitle}>Capture</h2>
-            <button type="button" className={m.close} onClick={requestClose} aria-label="Close"><X size={18} aria-hidden /></button>
+            <IconButton label="Close" size="lg" tone="filled" onClick={requestClose}><X size={18} aria-hidden /></IconButton>
           </div>
         </div>
 
         {projectsLoading && !projects.length ? (
           <p className={m.captureHint} role="status">Loading your projects…</p>
         ) : noProject ? (
-          <p className={m.captureHint}>Captures go into a project’s library. Start a project first — then anything you see, hear or think of on the go lands there.</p>
+          <>
+            <p className={m.captureHint}>Captures go into a project’s library. Start a project first, then anything you see, hear or think of on the go lands there.</p>
+            <Link href="/projects?new=Notes" className={m.capturePrimary} onClick={onClose}>Start a project</Link>
+          </>
         ) : (
           <>
             <label className={m.captureField}>
               <span className={m.section}>Into</span>
-              <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className={m.captureInput} aria-label="Project to capture into">
+              <select value={projectId} onChange={(e) => { setPicked(e.target.value); setDone([]); }} className={m.captureInput} aria-label="Project to capture into">
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
               </select>
             </label>
@@ -274,7 +297,7 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
             )}
 
             {mode === 'note' && (
-              <form className={m.captureForm} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'note', title: title.trim() || null, text }, 'The note').then(() => { setText(''); setTitle(''); setMode('pick'); }); }}>
+              <form className={m.captureForm} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'note', title: title.trim() || null, text }, 'The note').then((kept) => { if (!kept) return; setText(''); setTitle(''); setMode('pick'); }); }}>
                 <input className={m.captureInput} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" aria-label="Note title" maxLength={80} />
                 <textarea className={m.captureInput} value={text} onChange={(e) => setText(e.target.value)} placeholder="A line, an idea, what the location manager said…" aria-label="Note" rows={5} maxLength={5000} autoFocus />
                 <div className={m.captureRow}>
@@ -285,8 +308,15 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
             )}
 
             {mode === 'link' && (
-              <form className={m.captureForm} onSubmit={(e) => { e.preventDefault(); const u = url.trim(); if (!u) return; void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'link', url: /^https?:\/\//i.test(u) ? u : `https://${u}` }, 'The link').then(() => { setUrl(''); setMode('pick'); }); }}>
-                <input className={m.captureInput} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a link — a video, a board, a place" aria-label="Web address" autoFocus />
+              <form className={m.captureForm} onSubmit={(e) => {
+                e.preventDefault();
+                const u = url.trim();
+                if (!u) return;
+                const link = classifyUrl(/^https?:\/\//i.test(u) ? u : `https://${u}`);
+                if (!link) { toast('That doesn’t look like a web address.', 'error'); return; }
+                void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'link', url: link.url }, 'The link').then((kept) => { if (!kept) return; setUrl(''); setMode('pick'); });
+              }}>
+                <input className={m.captureInput} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a link — a video, a board, a place" aria-label="Web address" autoFocus />
                 <div className={m.captureRow}>
                   <button type="button" className={m.captureGhost} onClick={() => setMode('pick')}>Back</button>
                   <button type="submit" className={m.capturePrimary} disabled={busy || !url.trim()}>Add link</button>
@@ -313,8 +343,8 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
                 <div key={c.id} className={m.row}>
                   <span className={m.captureWaitName}>{describe(c)}</span>
                   <span className={m.rowMeta}>{c.error ? 'Not sent' : 'Waiting'}</span>
-                  {c.error && <button type="button" className={m.continueX} aria-label={`Try again: ${describe(c)}`} onClick={() => { if (userId) void flush(userId, true); }}><RotateCw size={14} /></button>}
-                  <button type="button" className={m.continueX} aria-label={`Discard: ${describe(c)}`} onClick={() => void discard(c.id)}><Trash2 size={14} /></button>
+                  {c.error && <IconButton label={`Try again: ${describe(c)}`} onClick={() => { if (userId) void flush(userId, true); }}><RotateCw size={14} aria-hidden /></IconButton>}
+                  <IconButton label={`Discard: ${describe(c)}`} onClick={() => void drop(c)}><Trash2 size={14} aria-hidden /></IconButton>
                 </div>
               ))}
             </div>

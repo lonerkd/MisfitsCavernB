@@ -3,9 +3,7 @@ import { useFake } from '@/tests/unit-support/fakeSupabase';
 
 vi.mock('./client', async () => ({ supabase: (await import('@/tests/unit-support/fakeSupabase')).supabaseProxy }));
 
-import {
-  addPortfolioMedia, findPitchBoard, getPitchMaterial, getPortfolioBlocks, getPortfolioOwner, getPortfolioProjects, getPublicPortfolio, hasPortfolioPage, getMyPortfolioPage, setMyPortfolioPage, reorderPortfolioBlocks, setPortfolioCover, setPortfolioVisibility,
-} from './portfolio';
+import { addPortfolioMedia, findPitchBoard, getPitchMaterial, getPortfolioBlocks, getPortfolioOwner, getPortfolioProjects, getPublicPortfolio, hasPortfolioPage, getMyPortfolioPage, setMyPortfolioPage, reorderPortfolioBlocks, setPortfolioCover, setPortfolioVisibility, deletePortfolioProject, deletePortfolioMedia, deletePortfolioBlock } from './portfolio';
 
 const boom = { message: 'nope' };
 
@@ -194,6 +192,13 @@ describe('a person’s page setting and whether someone has one', () => {
     expect(await hasPortfolioPage('   ')).toBe(false);
   });
 
+  it.each([['portfolio_projects', deletePortfolioProject], ['portfolio_media', deletePortfolioMedia], ['portfolio_blocks', deletePortfolioBlock]] as const)('a delete from %s that removes no row is an error, never a silent success', async (table, run) => {
+    useFake({ [table]: { data: [] } });
+    await expect(run('x')).rejects.toThrow(/could not delete/i);
+    useFake({ [table]: { data: [{ id: 'x' }] } });
+    await expect(run('x')).resolves.toBeUndefined();
+  });
+
   it('getMyPortfolioPage reads the setting through its function, and anything unknown is off', async () => {
     useFake({}, { get_my_portfolio_page: { data: 'unlisted' } });
     expect(await getMyPortfolioPage()).toBe('unlisted');
@@ -203,11 +208,18 @@ describe('a person’s page setting and whether someone has one', () => {
     expect(await getMyPortfolioPage()).toBe('off');
   });
 
+  it('getMyPortfolioPage throws when the read fails, so a published page is never shown as off', async () => {
+    useFake({}, { get_my_portfolio_page: { data: null, error: boom } });
+    await expect(getMyPortfolioPage()).rejects.toBe(boom);
+  });
+
   it('setMyPortfolioPage updates the person’s own profile and says so when the database refuses', async () => {
-    const f = useFake({ profiles: { data: null } });
+    const f = useFake({ profiles: { data: [{ id: 'u1' }] } });
     await setMyPortfolioPage('u1', 'public');
     expect(f.argsOf('profiles', 'update')).toEqual([[{ portfolio_page: 'public' }]]);
     useFake({ profiles: { data: null, error: boom } });
     await expect(setMyPortfolioPage('u1', 'public')).rejects.toThrow('nope');
+    useFake({ profiles: { data: [] } });
+    await expect(setMyPortfolioPage('u1', 'public')).rejects.toThrow('Could not change your page');
   });
 });

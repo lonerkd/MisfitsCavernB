@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { answerCreditRequest, listCreditRequests, type CreditRequest } from '@/lib/supabase/credit-requests';
-import { cx } from './ui';
+import { cx, ErrorBar } from './ui';
 import s from './studio.module.css';
 
 /**
@@ -14,6 +14,9 @@ export function CreditRequests({ projectId, ownerId, onChanged }: { projectId: s
   const { toast } = useToast();
   const [requests, setRequests] = useState<CreditRequest[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Failed, the section would be hidden, which reads as nobody asking.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const reload = useCallback(async () => {
     try { setRequests(await listCreditRequests(projectId)); }
@@ -23,10 +26,10 @@ export function CreditRequests({ projectId, ownerId, onChanged }: { projectId: s
   useEffect(() => {
     let alive = true;
     listCreditRequests(projectId)
-      .then((rows) => { if (alive) setRequests(rows); })
-      .catch((e) => { if (alive) toast((e as { message?: string } | null)?.message || 'Could not load credit requests', 'error'); });
+      .then((rows) => { if (alive) { setRequests(rows); setFailed(false); } })
+      .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
-  }, [projectId, toast]);
+  }, [projectId, attempt]);
 
   const answer = async (req: CreditRequest, approve: boolean) => {
     if (busyId) return;
@@ -42,6 +45,7 @@ export function CreditRequests({ projectId, ownerId, onChanged }: { projectId: s
     } finally { setBusyId(null); }
   };
 
+  if (failed && requests.length === 0) return <ErrorBar message="Could not read the credit requests." onRetry={() => setAttempt((n) => n + 1)} />;
   if (requests.length === 0) return null;
 
   return (

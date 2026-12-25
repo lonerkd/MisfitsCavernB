@@ -16,6 +16,7 @@ import { money, type BudgetItem } from '@/lib/studio';
 import { fxRateOf, plannedInProject } from '@/lib/studio/money';
 import { lineCost, perDiemAmount } from '@/lib/studio/fringes';
 import { addFringe, addPerDiem, deleteFringe, listFringeLinks, listFringes, setLineFringe, type BudgetFringe } from '@/lib/supabase/budget-fringes';
+import { useLoad } from '@/lib/hooks/useLoad';
 import { templateTotal, type BudgetTemplate } from '@/lib/studio/budget-templates';
 import { applyBudgetTemplate, listBudgetTemplates, setBudgetAboveTheLine } from '@/lib/supabase/budget-templates';
 import s from '../studio.module.css';
@@ -53,12 +54,12 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   const posted = postedRead?.project === projectId ? postedRead.ids : null;
   const [posting, setPosting] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [templates, setTemplates] = useState<BudgetTemplate[] | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
   const empty = lines.length === 0;
   // Fringes (a project's own named rates) and which are applied to which line; per diems (days x rate x people).
   const [fringes, setFringes] = useState<BudgetFringe[]>([]);
   const [applied, setApplied] = useState<Set<string>>(new Set());   // "lineId:fringeId"
+  const [fringesFailed, setFringesFailed] = useState(false);
   const [fName, setFName] = useState('');
   const [fPercent, setFPercent] = useState('');
   const [fCap, setFCap] = useState('');
@@ -71,19 +72,15 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const loadFringes = () => Promise.all([listFringes(projectId), listFringeLinks(projectId)]).then(
-    ([f, links]) => { if (mounted.current) { setFringes(f); setApplied(new Set(links.map((l) => `${l.budget_item_id}:${l.fringe_id}`))); } },
-    () => { if (mounted.current) { setFringes([]); setApplied(new Set()); } },
+    ([f, links]) => { if (mounted.current) { setFringes(f); setApplied(new Set(links.map((l) => `${l.budget_item_id}:${l.fringe_id}`))); setFringesFailed(false); } },
+    () => { if (mounted.current) setFringesFailed(true); },
   );
   useEffect(() => { void loadFringes(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, lines]);
 
   // The starting points are only fetched when the budget is empty (that is the only time they are offered).
-  useEffect(() => {
-    if (!empty) return;
-    let live = true;
-    listBudgetTemplates().then((t) => { if (live) setTemplates(t); }, () => { if (live) setTemplates([]); });
-    return () => { live = false; };
-  }, [empty]);
+  const templateRead = useLoad(empty ? 'budget-templates' : null, listBudgetTemplates);
+  const templates = templateRead.data;
 
   useEffect(() => {
     let live = true;
@@ -104,10 +101,10 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
     const fx = lineCurrency && lineCurrency !== projectCurrency
       ? { currency: lineCurrency, fxRate: lineFx.trim() === '' ? null : Number(lineFx) }
       : null;
-    if (fx && fx.fxRate != null && (!Number.isFinite(fx.fxRate) || fx.fxRate <= 0)) { toast('The fx rate is a number above 0 — project dollars per 1 of the line’s currency.', 'error'); return; }
+    if (fx && fx.fxRate != null && (!Number.isFinite(fx.fxRate) || fx.fxRate <= 0)) { toast('The fx rate is a number above 0: project dollars per 1 of the line’s currency.', 'error'); return; }
     setBusy(true);
     try { await addBudgetItem(projectId, userId, name, Number(amount || 0), fx); setCategory(''); setAmount(''); setLineCurrency(''); setLineFx(''); changed(); }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not add the line.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t add the line.', 'error'); }
     finally { setBusy(false); }
   };
 
@@ -118,7 +115,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
     if (!fName.trim() || !Number.isFinite(percent) || percent < 0 || percent > 100 || (cap != null && (!Number.isFinite(cap) || cap < 0)) || busy) return;
     setBusy(true);
     try { await addFringe(projectId, userId, fName, percent, cap); setFName(''); setFPercent(''); setFCap(''); await loadFringes(); }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not add the fringe.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t add the fringe.', 'error'); }
     finally { setBusy(false); }
   };
 
@@ -129,12 +126,12 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
         remove: () => deleteFringe(f.id), after: async () => { await loadFringes(); changed(); }, redoAfter: async () => { await loadFringes(); changed(); } });
       await loadFringes(); changed();
     }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not delete the fringe.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t delete the fringe.', 'error'); }
   };
 
   const toggleFringe = async (line: BudgetItem, f: BudgetFringe, on: boolean) => {
     try { await setLineFringe(projectId, line.id, f.id, on); await loadFringes(); changed(); }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not change the fringe.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t change the fringe.', 'error'); }
   };
 
   const addPerDiemLine = async (e: React.FormEvent) => {
@@ -143,7 +140,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
     if (!pdName.trim() || ![days, rate, people].every((x) => Number.isFinite(x) && x >= 0) || busy) return;
     setBusy(true);
     try { await addPerDiem(projectId, userId, pdName, days, rate, people); setPdName(''); setPdDays(''); setPdRate(''); setPdPeople('1'); changed(); }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not add the per diem.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t add the per diem.', 'error'); }
     finally { setBusy(false); }
   };
 
@@ -151,13 +148,13 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
     if (starting) return;
     setStarting(t.id);
     try { const n = await applyBudgetTemplate(projectId, userId, t); toast(`Started the budget from ${t.name}: ${n} lines added`, 'success'); changed(); }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not start the budget from this template.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t start the budget from this template.', 'error'); }
     finally { setStarting(null); }
   };
 
   const setAbove = async (line: BudgetItem, above: boolean) => {
     try { await setBudgetAboveTheLine(line.id, above); changed(); }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not move the line.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t move the line.', 'error'); }
   };
 
   const remove = async (line: BudgetItem) => {
@@ -173,7 +170,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
         remove: () => deleteBudgetItem(line.id), after: async () => { await loadFringes(); changed(); }, redoAfter: async () => { await loadFringes(); changed(); } });
       changed();
     }
-    catch (err) { toast((err as { message?: string })?.message || 'Could not delete the line.', 'error'); }
+    catch (err) { toast((err as { message?: string })?.message || 'Couldn’t delete the line.', 'error'); }
   };
 
   const postJob = async (line: BudgetItem) => {
@@ -186,7 +183,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
       setPosted((prev) => (prev?.project === projectId ? { project: projectId, ids: new Set(prev.ids).add(line.id) } : prev));
       toast(`Posted "${line.category}" to the Jobs board`, 'success');
     } catch (err) {
-      toast((err as { message?: string })?.message || 'Could not post this as a job', 'error');
+      toast((err as { message?: string })?.message || 'Couldn’t post this as a job', 'error');
     } finally { setPosting(null); }
   };
 
@@ -201,7 +198,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
       const unpriced = costs.reduce((n, c) => n + c.unpriced, 0);
       setNote(`${els.length} elements · ${money(costs.reduce((n, c) => n + c.amount, 0))}${unpriced ? ` · ${unpriced} still unpriced` : ''}${r.added + r.updated + r.removed ? '' : ' · already up to date'}`);
       changed();
-    } catch (err) { toast((err as { message?: string })?.message || 'Could not read the breakdown.', 'error'); }
+    } catch (err) { toast((err as { message?: string })?.message || 'Couldn’t read the breakdown.', 'error'); }
     finally { setBusy(false); }
   };
 
@@ -224,7 +221,9 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
           </div>
         </div>
       )}
-      {postedFailed && lines.length > 0 && <ErrorBar message="Could not read which lines are already on the Jobs board, so none can be posted." onRetry={() => setPostedAttempt((n) => n + 1)} />}
+      {empty && !!templateRead.error && <ErrorBar message="Couldn’t read the starting templates." onRetry={templateRead.reload} />}
+      {fringesFailed && <ErrorBar message="Couldn’t read the fringes, so the ones on these lines may not be shown." onRetry={() => void loadFringes()} />}
+      {postedFailed && lines.length > 0 && <ErrorBar message="Couldn’t read which lines are already on the Jobs board, so none can be posted." onRetry={() => setPostedAttempt((n) => n + 1)} />}
       {lines.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {lines.map((line) => {
@@ -234,7 +233,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
                 <span style={{ flex: 1, minWidth: 0, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {line.category}
                   {line.kind === 'per_diem' && <span className={s.hint} style={{ margin: '0 0 0 6px' }}>{Number(line.pd_days)} days × {money(Number(line.pd_rate))} × {Number(line.pd_people)} {Number(line.pd_people) === 1 ? 'person' : 'people'}</span>}
-                  {line.kind === 'labour' && <span className={s.hint} style={{ margin: '0 0 0 6px' }}>{Number(line.lab_days)} {Number(line.lab_days) === 1 ? 'day' : 'days'} × {money(Number(line.lab_rate))} a day — from the schedule, kept by Labour below</span>}
+                  {line.kind === 'labour' && <span className={s.hint} style={{ margin: '0 0 0 6px' }}>{Number(line.lab_days)} {Number(line.lab_days) === 1 ? 'day' : 'days'} × {money(Number(line.lab_rate))} a day, from the schedule, kept by Labour below</span>}
                   {line.currency && line.currency.toUpperCase() !== projectCurrency.toUpperCase() && (
                     <span className={s.hint} style={{ margin: '0 0 0 6px' }}>
                       {line.currency} {money(lineCost(line))}{fxRateOf(line, projectCurrency) ? ` × ${Number(line.fx_rate)}` : ' · no rate stored, counted at face value'}
@@ -276,7 +275,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
         <Input id="budget-line-amount" size="sm" style={{ width: 120 }} type="number" min="0" step="any" placeholder="Planned $" value={amount} onChange={(e) => setAmount(e.target.value)} />
         <label className="sr-only" htmlFor="budget-line-currency">Line currency</label>
         <Select id="budget-line-currency" size="sm" style={{ width: 96 }} value={lineCurrency} onChange={(e) => setLineCurrency(e.target.value)}
-          title={`The line's currency — ${projectCurrency} is the project's`}>
+          title={`The line's currency. ${projectCurrency} is the project's`}>
           <option value="">{projectCurrency}</option>
           {LINE_CURRENCIES.filter((c) => c !== projectCurrency).map((c) => <option key={c} value={c}>{c}</option>)}
         </Select>

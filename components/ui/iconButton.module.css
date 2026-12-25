@@ -1,0 +1,30 @@
+/* A glyph-only button. The glyph keeps the size its caller gave it. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0;
+  border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; cursor: pointer;
+  transition: background-color var(--dur-med) var(--ease-expo), border-color var(--dur-med) var(--ease-expo),
+    color var(--dur-med) var(--ease-expo), transform var(--dur-fast) var(--ease-expo);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn:disabled { opacity: 0.35; cursor: default; }
+.round { border-radius: var(--r-full); }
+/* The control scale is Button's: one place says how big 32, 40 and 44 are. */
+.sm { composes: btnIconSm from './primitives.module.css'; }
+.md { composes: btnIconMd from './primitives.module.css'; }
+.lg { composes: btnIconLg from './primitives.module.css'; }
+.xl { width: 52px; height: 52px; }
+.muted { color: var(--fg-muted); }
+.ink { color: var(--fg); }
+.filled { color: var(--fg); background: rgba(var(--ink-rgb), 0.06); }
+.outline { color: var(--fg); border-color: var(--border-2); }
+.solid { color: var(--bg); background: var(--fg); }
+.muted:hover:not(:disabled) { color: var(--fg); background: rgba(var(--ink-rgb), 0.06); }
+.ink:hover:not(:disabled), .outline:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); }
+.filled:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.12); }
+.solid:hover:not(:disabled) { opacity: 0.9; }
+@media (hover: none), (pointer: coarse) {
+  .muted:hover:not(:disabled) { color: var(--fg-muted); background: transparent; }
+  .ink:hover:not(:disabled), .outline:hover:not(:disabled) { background: transparent; }
+  .filled:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); }
+}

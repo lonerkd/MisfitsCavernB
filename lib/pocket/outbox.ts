@@ -7,7 +7,9 @@
 // the phone locking or the tab closing.
 
 import { studio } from '@/lib/studio';
-import { isOffline, sendOrder, type Capture } from './capture';
+import { isOffline, ownedBy, sendOrder, type Capture } from './capture';
+import { addIntake, listMyIntakeKeys } from '@/lib/supabase/intake';
+import { intakeKey } from '@/lib/intake/keys';
 
 const DB = 'mc-pocket';
 const STORE = 'outbox';
@@ -38,6 +40,11 @@ async function tx<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRe
 export const listOutbox = (): Promise<Capture[]> => tx('readonly', (s) => s.getAll() as IDBRequest<Capture[]>).catch(() => []);
 const put = (c: Capture) => tx('readwrite', (s) => s.put(c));
 const remove = (id: string) => tx('readwrite', (s) => s.delete(id));
+const has = async (id: string) => !!(await tx('readonly', (s) => s.get(id) as IDBRequest<Capture | undefined>));
+
+// An upload cannot be called back, and `flush` walks a list read before anything was discarded: these two keep them honest.
+let inFlight: string | null = null;
+const dropped = new Set<string>();
 
 async function announce() {
   const waiting = await listOutbox();
@@ -47,46 +54,65 @@ async function announce() {
 
 /** Keep a capture on this device, then try to send everything waiting. */
 export async function capture(c: Capture, userId: string): Promise<FlushResult> {
-  await put(c);
+  await put({ ...c, userId });
   await announce();
   return flush(userId);
 }
 
-async function send(c: Capture, userId: string) {
-  if (c.kind === 'note') { await studio.addNote(c.projectId, userId, { title: c.title ?? undefined, text: c.text }); return; }
-  if (c.kind === 'link') { await studio.addLink(c.projectId, userId, { url: c.url }); return; }
+/**
+ * A note or link is kept once per person per project (BACKLOG 3.87): one already kept is not added to the
+ * library again. The library item goes in first and the key after it, so a failed library write never leaves
+ * a key behind that would hide the capture on its retry. Returns true when it was a repeat.
+ */
+async function sendOnce(c: Capture & { kind: 'note' | 'link' }, userId: string): Promise<boolean> {
+  const raw = c.kind === 'note' ? c.text : c.url;
+  const entry = await intakeKey(raw);
+  if (entry && (await listMyIntakeKeys(c.projectId, userId)).includes(entry.key)) return true;
+  if (c.kind === 'note') await studio.addNote(c.projectId, userId, { title: c.title ?? undefined, text: c.text });
+  else await studio.addLink(c.projectId, userId, { url: c.url });
+  // The item is in; failing to note its key only costs the dedupe next time, and must not retry the add.
+  try { await addIntake(c.projectId, userId, [raw]); } catch { /* the library has it */ }
+  return false;
+}
+
+async function send(c: Capture, userId: string): Promise<boolean> {
+  if (c.kind === 'note' || c.kind === 'link') return sendOnce(c, userId);
   const file = new File([c.blob], c.name, { type: c.type });
   const media = await studio.uploadFile(c.projectId, userId, file, { title: c.title ?? undefined, meta: { duration_seconds: c.duration ?? null } });
   if (c.lines?.length) {
     // The memo is in; losing its dictation shouldn't hold it back.
     try { await studio.addTranscriptLines(media, userId, c.lines, -1); } catch { /* the recording stands on its own */ }
   }
+  return false;
 }
 
-export interface FlushResult { sent: string[]; waiting: number; failed: Array<{ id: string; error: string }>; offline: boolean }
+export interface FlushResult { sent: string[]; /** Sent ids that were already kept, so nothing new was added. */ repeats: string[]; waiting: number; failed: Array<{ id: string; error: string }>; offline: boolean }
 
 let running: Promise<FlushResult> | null = null;
 
 /** Send what's waiting, oldest first. One run at a time. */
 export function flush(userId: string, retryFailed = false): Promise<FlushResult> {
   running ??= (async () => {
-    const result: FlushResult = { sent: [], waiting: 0, failed: [], offline: false };
+    const result: FlushResult = { sent: [], repeats: [], waiting: 0, failed: [], offline: false };
     try {
-      for (const c of sendOrder(await listOutbox())) {
-        if (c.error && !retryFailed) continue;
+      for (const c of sendOrder((await listOutbox()).filter((w) => ownedBy(w, userId)))) {
+        if ((c.error && !retryFailed) || dropped.has(c.id)) continue;
+        inFlight = c.id; // set before the first await, so a discard from here on is told it is too late
         try {
-          await send(c, userId);
+          if (!(await has(c.id))) continue;
+          const repeat = await send(c, userId);
           await remove(c.id);
           result.sent.push(c.id);
+          if (repeat) result.repeats.push(c.id);
         } catch (err) {
           if (isOffline(err, navigator.onLine)) { result.offline = true; break; }
           const error = err instanceof Error ? err.message : 'Could not send';
           await put({ ...c, error });
           result.failed.push({ id: c.id, error });
-        }
+        } finally { inFlight = null; }
       }
     } finally {
-      result.waiting = (await announce()).length;
+      result.waiting = (await announce()).filter((w) => ownedBy(w, userId)).length;
       running = null;
     }
     return result;
@@ -94,4 +120,17 @@ export function flush(userId: string, retryFailed = false): Promise<FlushResult>
   return running;
 }
 
-export async function discard(id: string) { await remove(id); await announce(); }
+/** Throws when the device's storage cannot be read or written. */
+export async function discard(id: string): Promise<'removed' | 'sending' | 'gone'> {
+  if (inFlight === id) return 'sending';
+  dropped.add(id);
+  try {
+    if (!(await has(id))) return 'gone';
+    await remove(id);
+    await announce();
+    return 'removed';
+  } catch (e) {
+    dropped.delete(id);
+    throw e;
+  }
+}

@@ -60,6 +60,8 @@ vi.mock('./BudgetApproval', () => ({ BudgetApproval: () => null }));
 vi.mock('./CashFlowSection', () => ({ CashFlowSection: () => null }));
 vi.mock('./LabourSection', () => ({ LabourSection: () => null }));
 vi.mock('./TaxSection', () => ({ TaxSection: () => null }));
+// Its counts are a live read: unmocked, it opened a real Realtime socket, which failed the run on CI.
+vi.mock('./LinkedRecords', () => ({ LinkedRecords: () => null, useLinkedRecordCounts: () => ({ byId: new Map(), failed: false }) }));
 
 import { PillProvider, usePill } from '@/lib/os/PillContext';
 import { MoneyView } from './MoneyView';

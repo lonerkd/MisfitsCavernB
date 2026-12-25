@@ -3,6 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { createCast, destroyCast, type Cast, type Client } from './support/personas';
 import { createCrewedProject } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
+import { subscribeListening } from './support/realtime';
 
 // Live sync: changes reach every project member's open session, and never an
 // outsider's. Realtime applies each subscriber's RLS to every event.
@@ -27,21 +28,7 @@ async function listen(client: Client, table: 'media' | 'scene_media' | 'projects
   channel.on('postgres_changes', { event, schema: 'public', table, ...(filter ? { filter } : {}) } as never, (payload: { eventType: string; new: unknown; old: unknown }) => {
     events.push({ eventType: payload.eventType, new: payload.new as Record<string, unknown>, old: payload.old as Record<string, unknown> });
   });
-  // SUBSCRIBED only means the socket joined the channel. The database-change
-  // listener is live once Realtime sends its postgres_changes "ok" system
-  // message — on a cold stack that can be seconds later, so wait for it.
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`realtime: no postgres_changes ack for ${table}`)), 20_000);
-    channel.on('system', {}, (msg: { extension?: string; status?: string; message?: string }) => {
-      if (msg.extension !== 'postgres_changes') return;
-      clearTimeout(timer);
-      if (msg.status === 'ok') resolve();
-      else reject(new Error(`realtime: ${msg.message ?? 'subscription failed'}`));
-    });
-    channel.subscribe((status, err) => {
-      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') { clearTimeout(timer); reject(err ?? new Error(status)); }
-    });
-  });
+  await subscribeListening(channel, table);
   channels.push([client, channel]);
   return events;
 }

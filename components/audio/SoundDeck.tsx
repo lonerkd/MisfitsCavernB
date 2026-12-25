@@ -12,9 +12,9 @@ import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { listAudioRefs, listSceneChoices } from '@/lib/supabase/audio';
 import { ListenWithoutPremium } from './ListenWithoutPremium';
+import { IconButton } from '@/components/ui/IconButton';
 
 const mmss = (ms: number) => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-const btn = 'inline-flex items-center justify-center rounded-full border border-[rgba(var(--ink-rgb),0.14)] bg-transparent text-[var(--fg)] cursor-pointer min-w-[44px] min-h-[44px]';
 
 type SpotifyApi = ReturnType<typeof useSpotify>;
 
@@ -87,9 +87,9 @@ export function SoundDeck({ projectId = null }: { projectId?: string | null }) {
   const taggedScene = tag && tag.uri === uri ? tag.label : null;
 
   const gear = (
-    <button type="button" aria-label="Player settings" aria-expanded={settingsOpen} className={btn} onClick={() => setSettingsOpen((o) => !o)}>
+    <IconButton label="Player settings" aria-expanded={settingsOpen} size="lg" tone="outline" round onClick={() => setSettingsOpen((o) => !o)}>
       <Settings2 size={17} />
-    </button>
+    </IconButton>
   );
   const elsewhere = s.elsewhere && (
     <div className="mc-text text-xs text-[var(--fg-muted)] mt-1 flex flex-wrap items-center gap-2">
@@ -112,9 +112,9 @@ export function SoundDeck({ projectId = null }: { projectId?: string | null }) {
               : 'Nothing playing'}
           </div>
           {lastPlayed?.uri && (
-            <button type="button" aria-label={`Play ${lastPlayed.name}`} className={`${btn} bg-[var(--fg)] text-[var(--bg)] border-transparent`} onClick={() => { void s.playUri(lastPlayed.uri!); }}>
+            <IconButton label={`Play ${lastPlayed.name}`} size="lg" tone="solid" round onClick={() => { void s.playUri(lastPlayed.uri!); }}>
               <Play size={16} fill="currentColor" />
-            </button>
+            </IconButton>
           )}
           {gear}
         </div>
@@ -143,12 +143,12 @@ export function SoundDeck({ projectId = null }: { projectId?: string | null }) {
           {elsewhere}
         </div>
         <div className={`flex items-center gap-2 ${phone ? 'w-full justify-between' : ''}`}>
-          <button type="button" aria-label="Previous track" className={btn} onClick={s.prevTrack}><SkipBack size={18} /></button>
-          <button type="button" aria-label={s.isPlaying ? 'Pause' : 'Play'} className={`${btn} bg-[var(--fg)] text-[var(--bg)] border-transparent min-w-[52px] min-h-[52px]`} onClick={s.togglePlay}>
+          <IconButton label="Previous track" size="lg" tone="outline" round onClick={s.prevTrack}><SkipBack size={18} /></IconButton>
+          <IconButton label={s.isPlaying ? 'Pause' : 'Play'} size="xl" tone="solid" round onClick={s.togglePlay}>
             {s.isPlaying ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
-          </button>
-          <button type="button" aria-label="Next track" className={btn} onClick={s.nextTrack}><SkipForward size={18} /></button>
-          <button type="button" aria-label="Full screen cavern" title="Full screen" className={btn} onClick={cavern.open}><Maximize2 size={16} /></button>
+          </IconButton>
+          <IconButton label="Next track" size="lg" tone="outline" round onClick={s.nextTrack}><SkipForward size={18} /></IconButton>
+          <IconButton label="Full screen cavern" title="Full screen" size="lg" tone="outline" round onClick={cavern.open}><Maximize2 size={16} /></IconButton>
           {gear}
           {!phone && <Link href="/cavern" className="mc-text text-xs underline text-[var(--fg-muted)] min-h-[44px] inline-flex items-center" title="The cavern as its own page, to leave open on a second screen">Cavern page</Link>}
         </div>

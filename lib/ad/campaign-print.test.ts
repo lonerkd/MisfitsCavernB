@@ -19,6 +19,13 @@ describe('campaignDoc', () => {
     expect(html).toContain('おかえりなさい');
     expect(html).not.toContain('?');
   });
+  it('lets a right-to-left piece read from the right: each text block picks its own direction', () => {
+    const html = printHtml(campaignDoc({ campaign: 'ميناء', views: [view('إعلان', 'مرحبا بك في الميناء')], generated: 'x' }));
+    expect(html).toContain('مرحبا بك في الميناء');
+    expect(html).toMatch(/<p dir="auto" class="text">مرحبا بك في الميناء<\/p>/);
+    expect(html).toMatch(/<h2 dir="auto">إعلان<\/h2>/);
+    expect(html).toMatch(/<h1 dir="auto">إعلان<\/h1>/);
+  });
   it('a single piece is titled by the piece, a set by the campaign; none says so', () => {
     expect(campaignDoc({ campaign: 'Harbour', views: [view('Spot A', 'x')], generated: 'x' }).title).toBe('Spot A');
     expect(campaignDoc({ campaign: 'Harbour', views: [view('A', 'x'), view('B', 'y')], generated: 'x' }).title).toBe('Harbour deliverables');

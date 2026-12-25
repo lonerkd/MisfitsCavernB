@@ -68,3 +68,14 @@ describe('CreditRequests', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith('nope', 'error'));
   });
 });
+
+describe('CreditRequests when the read fails', () => {
+  it('says so instead of hiding, and Retry reads again', async () => {
+    list.mockRejectedValueOnce(new Error('offline'));
+    render(<CreditRequests projectId="p1" ownerId="o1" />);
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the credit requests.');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Maya')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});

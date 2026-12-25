@@ -1,14 +1,16 @@
 // The budget as a spreadsheet Excel opens: "SpreadsheetML 2003", one XML file, no library. Laid out like the budget Movie Magic Budgeting
 // exports to Excel: an account, a category, a description and the amounts, in above-the-line and below-the-line groups with a total per
-// category and per group, then a grand total. Numbers are real numbers (the sheet can be summed again) and every total comes from the
+// account and per group, then a grand total. Numbers are real numbers (the sheet can be summed again) and every total comes from the
 // figures the budget screen shows (`moneySummary`), so the file and the screen cannot disagree. Pure: the download is `lib/print/download.ts`.
 //
-// Account numbers are ours (above the line 1100, 1200 ...; below the line 2100, 2200 ... one per category), not Movie Magic's chart of
-// accounts: the project does not hold one.
+// When lines carry `account` from `lib/industry/accounts.ts`, the sheet groups by real chart-of-accounts number; otherwise it falls back
+// to position-based numbering (above 1xxx, below 2xxx, one per category).
 
 export interface BudgetSheetLine {
   category: string;
   description?: string | null;
+  /** When provided, the sheet groups by this account number instead of category position. */
+  account?: { number: number; name: string; above: boolean } | null;
   /** Planned is the base plus the fringe. `base` and `fringe` are given when the budget has fringes: the sheet then shows them as columns. */
   planned: number;
   base?: number;
@@ -67,27 +69,72 @@ export function budgetSpreadsheetXml(i: BudgetSheetInput): string {
   const totalRow = (label: string, ls: BudgetSheetLine[], style: string) =>
     row([blank(style), str(label, style), blank(style), ...(fringed ? [num(baseSum(ls), `${style}n`), num(fringeSum(ls), `${style}n`)] : []), num(sum(ls, 'planned'), `${style}n`), num(sum(ls, 'committed'), `${style}n`), num(sum(ls, 'paid'), `${style}n`), num(sum(ls, 'left'), `${style}n`)]);
 
-  const anyAbove = i.lines.some((l) => l.above);
-  const groups: Array<{ title: string; base: number; lines: BudgetSheetLine[] }> = anyAbove
-    ? [{ title: 'Above the line', base: 1000, lines: i.lines.filter((l) => l.above) }, { title: 'Below the line', base: 2000, lines: i.lines.filter((l) => !l.above) }]
-    : [{ title: 'Budget', base: 1000, lines: i.lines }];
+  const useChart = i.lines.some((l) => l.account != null);
 
-  for (const g of groups) {
-    if (!g.lines.length) continue;
-    rows.push(row([str(g.title.toUpperCase(), 'group'), ...Array.from({ length: cols - 1 }, () => blank('group'))]));
-    const cats: string[] = [];
-    for (const l of g.lines) if (!cats.includes(l.category)) cats.push(l.category);
-    cats.forEach((cat, ci) => {
-      const ls = g.lines.filter((l) => l.category === cat);
-      const account = String(g.base + (ci + 1) * 100);
-      ls.forEach((l, li) => rows.push(row([
-        str(String(Number(account) + li + 1)), str(cat), str(l.description ?? ''),
-        ...(fringed ? [num(baseOf(l)), num(l.fringe ?? 0)] : []),
-        num(l.planned), num(l.committed), num(l.paid), num(l.left),
-      ])));
-      rows.push(totalRow(`Total ${cat}`, ls, 'sub'));
-    });
-    rows.push(totalRow(`Total ${g.title}`, g.lines, 'tot'));
+  if (useChart) {
+    // Chart mode: group by real account number from lib/industry/accounts.ts.
+    const byNum = new Map<number, { account: { number: number; name: string; above: boolean }; lines: BudgetSheetLine[] }>();
+    const unmapped: BudgetSheetLine[] = [];
+    for (const l of i.lines) {
+      if (l.account) {
+        if (!byNum.has(l.account.number)) byNum.set(l.account.number, { account: l.account, lines: [] });
+        byNum.get(l.account.number)!.lines.push(l);
+      } else {
+        unmapped.push(l);
+      }
+    }
+    const sorted = [...byNum.values()].sort((a, b) => a.account.number - b.account.number);
+    const above = sorted.filter((g) => g.account.above);
+    const below = sorted.filter((g) => !g.account.above);
+    const sections: Array<{ title: string; accountGroups: typeof sorted }> =
+      above.length > 0
+        ? [{ title: 'Above the line', accountGroups: above }, { title: 'Below the line', accountGroups: below }]
+        : [{ title: 'Budget', accountGroups: sorted }];
+    for (const sec of sections) {
+      if (!sec.accountGroups.length && unmapped.length === 0) continue;
+      rows.push(row([str(sec.title.toUpperCase(), 'group'), ...Array.from({ length: cols - 1 }, () => blank('group'))]));
+      for (const ag of sec.accountGroups) {
+        const acctStr = String(ag.account.number);
+        ag.lines.forEach((l) => rows.push(row([
+          str(acctStr), str(l.category), str(l.description ?? ''),
+          ...(fringed ? [num(baseOf(l)), num(l.fringe ?? 0)] : []),
+          num(l.planned), num(l.committed), num(l.paid), num(l.left),
+        ])));
+        rows.push(totalRow(`Total ${ag.account.number} ${ag.account.name}`, ag.lines, 'sub'));
+      }
+      if (sec === sections[sections.length - 1] && unmapped.length > 0) {
+        unmapped.forEach((l) => rows.push(row([
+          blank(), str(l.category), str(l.description ?? ''),
+          ...(fringed ? [num(baseOf(l)), num(l.fringe ?? 0)] : []),
+          num(l.planned), num(l.committed), num(l.paid), num(l.left),
+        ])));
+        rows.push(totalRow('Total (no account)', unmapped, 'sub'));
+      }
+      rows.push(totalRow(`Total ${sec.title}`, [...sec.accountGroups.flatMap((g) => g.lines), ...(sec === sections[sections.length - 1] ? unmapped : [])], 'tot'));
+    }
+  } else {
+    // Position mode: sequential account numbers, one per category (legacy; keeps backward-compat with tests that don't pass accounts).
+    const anyAbove = i.lines.some((l) => l.above);
+    const posGroups: Array<{ title: string; base: number; lines: BudgetSheetLine[] }> = anyAbove
+      ? [{ title: 'Above the line', base: 1000, lines: i.lines.filter((l) => l.above) }, { title: 'Below the line', base: 2000, lines: i.lines.filter((l) => !l.above) }]
+      : [{ title: 'Budget', base: 1000, lines: i.lines }];
+    for (const g of posGroups) {
+      if (!g.lines.length) continue;
+      rows.push(row([str(g.title.toUpperCase(), 'group'), ...Array.from({ length: cols - 1 }, () => blank('group'))]));
+      const cats: string[] = [];
+      for (const l of g.lines) if (!cats.includes(l.category)) cats.push(l.category);
+      cats.forEach((cat, ci) => {
+        const ls = g.lines.filter((l) => l.category === cat);
+        const account = String(g.base + (ci + 1) * 100);
+        ls.forEach((l, li) => rows.push(row([
+          str(String(Number(account) + li + 1)), str(cat), str(l.description ?? ''),
+          ...(fringed ? [num(baseOf(l)), num(l.fringe ?? 0)] : []),
+          num(l.planned), num(l.committed), num(l.paid), num(l.left),
+        ])));
+        rows.push(totalRow(`Total ${cat}`, ls, 'sub'));
+      });
+      rows.push(totalRow(`Total ${g.title}`, g.lines, 'tot'));
+    }
   }
 
   if (i.unassigned.committed || i.unassigned.paid) {

@@ -57,11 +57,21 @@ test.describe('The island says where the shoot day is (local Supabase)', () => {
       await page.goto('/today');
 
       const island = page.getByRole('navigation', { name: 'Suite' });
-      await expect(island.getByRole('link', { name: /^On set · Day 1 · Rolling · 3h( \d\dm)? on set · (\d+h( \d\dm)?|\d+m) to wrap$/ })).toBeVisible({ timeout: 30_000 });
+      await expect(island.getByRole('button', { name: /On set · Day 1, Rolling · 3h( \d\dm)? on set · (\d+h( \d\dm)?|\d+m) to wrap$/ })).toBeVisible({ timeout: 30_000 });
 
       // The planned wrap passes while the crew is still rolling: it says how far over.
       await admin.from('call_sheets').update({ estimated_wrap: `${hhmm(new Date(now.getTime() - 20 * 60_000))}:00` }).eq('id', sheet);
-      await expect(island.getByRole('link', { name: /^On set · Day 1 · Rolling · .* on set · (1\d|2\d)m over$/ })).toBeVisible({ timeout: 75_000 });
+      await expect(island.getByRole('button', { name: /On set · Day 1, Rolling · .* on set · (1\d|2\d)m over$/ })).toBeVisible({ timeout: 75_000 });
+
+      // It is held with its controls: Wrap asks first, stamps the day, and the island lets go.
+      await expect(island.getByRole('button', { name: 'Step out' })).toBeVisible();
+      await island.getByRole('button', { name: 'Wrap', exact: true }).click({ timeout: 15_000 });
+      await expect(page.getByText('Wrap the day?')).toBeVisible();
+      await page.getByRole('button', { name: 'Wrap', exact: true }).last().click(); // the confirm box, drawn over the island
+      await expect(island.getByRole('button', { name: 'Wrap', exact: true })).toHaveCount(0, { timeout: 30_000 });
+      await expect.poll(async () => (await admin.from('set_log').select('id').eq('call_sheet_id', sheet).eq('kind', 'wrap')).data?.length).toBe(1);
+      // Once wrapped it is the plain link again.
+      await expect(island.getByRole('link', { name: /^On set · Day 1 · Wrapped/ })).toBeVisible({ timeout: 30_000 });
     } finally { await ctx.close(); await browser.close(); }
   });
 

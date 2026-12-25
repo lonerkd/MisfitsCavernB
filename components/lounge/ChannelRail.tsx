@@ -15,6 +15,9 @@ import { useHubUnread } from '@/components/hub/useHubUnread';
 import { useVoiceCall } from '@/lib/webrtc/VoiceCall';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { PillZone } from '@/components/island/PillZone';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
+import s from './channelRail.module.css';
 
 const MONO = 11; // the type floor (design-language.md rule 7)
 const AUD_ICON: Record<string, typeof Hash> = { public: Globe, admins: Shield, owners: Crown, above: ArrowUp, below: ArrowDown, guests: UserCheck };
@@ -53,10 +56,9 @@ const noteStyle: CSSProperties = { fontSize: 11, color: 'var(--fg-muted)', fontF
 
 function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" className="mc-lounge-add" aria-label={label} title={label} onClick={onClick}
-      style={{ background: 'none', border: 'none', color: 'var(--fg-subtle)', cursor: 'pointer', padding: 0, minWidth: 32, minHeight: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+    <IconButton label={label} size="sm" className="mc-lounge-add" onClick={onClick}>
       <Plus size={14} aria-hidden />
-    </button>
+    </IconButton>
   );
 }
 
@@ -111,11 +113,8 @@ function PeopleFinder({ l }: { l: Lounge }) {
   const people = live && answer?.q === text ? answer.people.filter((p) => p.id !== currentUser?.id) : null;
   return (
     <div style={{ padding: '0 2px' }}>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 8px', minHeight: 36, borderRadius: 'var(--radius-sm)', border: '1px solid rgba(var(--ink-rgb), 0.08)', background: 'rgba(var(--ink-rgb), 0.03)' }}>
-        <Search size={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find someone to message" placeholder="Find someone to message"
-          style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, padding: '8px 0' }} />
-      </label>
+      <Input className={s.find} icon={<Search size={12} />} value={q} onChange={(e) => setQ(e.target.value)}
+        aria-label="Find someone to message" placeholder="Find someone to message" />
       {live && (
         <div role="group" aria-label="People found" aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }}>
           {people === null && <div style={noteStyle}>Searching…</div>}
@@ -226,7 +225,7 @@ export function ChannelRail({ l }: { l: Lounge }) {
         </Section>
       </div>
 
-      <div style={{ marginTop: 'auto', padding: 20, borderTop: '1px solid rgba(var(--ink-rgb), 0.04)', flexShrink: 0 }}>
+      <div className="mc-lounge-me" style={{ marginTop: 'auto', padding: 20, borderTop: '1px solid rgba(var(--ink-rgb), 0.04)', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <Avatar src={myProfile?.avatar_url} name={myProfile?.username || currentUser?.email} size={28} radius={6} />
           <div style={{ flex: 1, minWidth: 0 }}>

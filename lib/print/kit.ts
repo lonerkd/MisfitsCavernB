@@ -81,9 +81,9 @@ const hasValue = (v: unknown) => v !== null && v !== undefined && String(v).trim
 function block(b: PrintBlock): string {
   switch (b.type) {
     case 'section':
-      return `<section class="sec"><h2>${esc(b.title)}</h2>${b.blocks.map(block).join('')}</section>`;
+      return `<section class="sec"><h2 dir="auto">${esc(b.title)}</h2>${b.blocks.map(block).join('')}</section>`;
     case 'text':
-      return `<p class="${b.lead ? 'lead' : 'text'}">${esc(b.text).replace(/\n/g, '<br>')}</p>`;
+      return `<p dir="auto" class="${b.lead ? 'lead' : 'text'}">${esc(b.text).replace(/\n/g, '<br>')}</p>`;
     case 'facts': {
       const items = b.items.filter(([, v]) => hasValue(v));
       return items.length ? `<dl class="facts">${items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '';
@@ -103,12 +103,12 @@ function block(b: PrintBlock): string {
     }
     case 'list': {
       const tag = b.ordered ? 'ol' : 'ul';
-      return b.items.length ? `<${tag} class="list">${b.items.map((i) => `<li>${esc(i)}</li>`).join('')}</${tag}>` : '';
+      return b.items.length ? `<${tag} class="list">${b.items.map((i) => `<li dir="auto">${esc(i)}</li>`).join('')}</${tag}>` : '';
     }
     case 'tags':
       return b.items.length ? `<p class="tags">${b.items.map((t) => `<span>${esc(t)}</span>`).join('')}</p>` : '';
     case 'note':
-      return `<aside class="note ${b.tone === 'warn' ? 'warn' : 'info'}">${esc(b.text)}</aside>`;
+      return `<aside dir="auto" class="note ${b.tone === 'warn' ? 'warn' : 'info'}">${esc(b.text)}</aside>`;
     case 'columns':
       return `<div class="cols cols-${b.columns.length}">${b.columns.map((c) => `<div>${c.map(block).join('')}</div>`).join('')}</div>`;
     case 'image': {
@@ -170,7 +170,7 @@ export function printHtml(doc: PrintDoc): string {
   @media print{footer.foot{display:none}}
   @media screen{body{max-width:820px;margin:24px auto;padding:0 28px 60px}}
   </style></head><body>
-  <header class="top">${logo ? `<div class="brand"><img class="logo" src="${esc(logo)}" alt=""><div>` : ''}<p class="kind">${esc(doc.kind)}</p><h1>${esc(doc.title)}</h1>${doc.subtitle ? `<p class="sub">${esc(doc.subtitle)}</p>` : ''}${logo ? '</div></div>' : ''}
+  <header class="top">${logo ? `<div class="brand"><img class="logo" src="${esc(logo)}" alt=""><div>` : ''}<p class="kind" dir="auto">${esc(doc.kind)}</p><h1 dir="auto">${esc(doc.title)}</h1>${doc.subtitle ? `<p class="sub">${esc(doc.subtitle)}</p>` : ''}${logo ? '</div></div>' : ''}
   ${meta.length ? `<dl class="meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}</header>
   <main>${doc.blocks.map(block).join('')}</main>
   <footer class="foot"><span>${esc(doc.footer ?? '')}</span><span>${esc(doc.generated ? `Made with The Cavern · ${doc.generated}` : 'Made with The Cavern')}</span></footer>

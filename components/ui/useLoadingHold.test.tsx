@@ -47,4 +47,17 @@ describe('useLoadingHold', () => {
     act(() => { vi.advanceTimersByTime(1); });
     expect(result.current).toBe(false);
   });
+
+  // Every render counts: a single `false` between the wait and the hold paints the content, then the placeholder again.
+  it('never lets the content through between the end of the wait and the hold', () => {
+    const seen: Array<{ loading: boolean; held: boolean }> = [];
+    const { rerender } = renderHook(({ l }) => {
+      const held = useLoadingHold(l);
+      seen.push({ loading: l, held });
+      return held;
+    }, { initialProps: { l: true } });
+    act(() => { vi.advanceTimersByTime(200); });
+    rerender({ l: false });
+    expect(seen.filter((r) => !r.loading).map((r) => r.held)).not.toContain(false);
+  });
 });

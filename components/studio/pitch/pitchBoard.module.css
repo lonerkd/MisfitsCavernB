@@ -19,7 +19,7 @@
   padding: 14px 16px;
   border-bottom: 1px solid var(--hairline);
 }
-.title { margin: 0; font-size: 15px; font-weight: 600; color: var(--fg); }
+.title { margin: 0; font-size: 16px; font-weight: 600; color: var(--fg); }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 .public {

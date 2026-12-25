@@ -128,7 +128,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
           transition: 'border-color var(--dur-slow), background var(--dur-slow)',
         }}
       >
-        <Play size={16} fill={hover ? '#e8431a' : '#fff'} color={hover ? 'var(--accent)' : '#fff'} style={{ marginLeft: 2 }} />
+        <Play size={16} fill={hover ? 'var(--accent)' : 'var(--media-fg)'} color={hover ? 'var(--accent)' : 'var(--media-fg)'} style={{ marginLeft: 2 }} />
       </motion.div>
       )}
 
@@ -262,7 +262,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
 }
 
 const FEST_COLOR: Record<string, string> = {
-  planned: '#6b7280',
+  planned: 'var(--fg-dim)',
   submitted: 'var(--warn)',
   accepted: 'var(--ok)',
   rejected: 'var(--danger)',
@@ -279,6 +279,9 @@ export default function PortfolioPage() {
   const [uid, setUid] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [releasesLoading, setReleasesLoading] = useState(true);
+  const [releasesFailed, setReleasesFailed] = useState(false);
+  const [ownerFailed, setOwnerFailed] = useState(false);
 
   const searchParams = useSearchParams();
   const [view, setView] = useState<'showcase' | 'distribution'>(searchParams.get('tab') === 'distribution' ? 'distribution' : 'showcase');
@@ -302,8 +305,11 @@ export default function PortfolioPage() {
         });
         setFestivals(fests);
         setCampaigns((campRes.data || []).map((c: any) => ({ id: c.id, title: c.title, platform: c.platform, budget: c.budget, projectTitle: titleById.get(c.project_id) || 'Untitled' })));
-      } catch (err: any) {
-        setLoadError(err?.message || 'Could not load festivals and campaigns');
+      } catch (err) {
+        console.error('Could not load festivals and campaigns:', err);
+        setReleasesFailed(true);
+      } finally {
+        setReleasesLoading(false);
       }
     })();
   }, []);
@@ -315,8 +321,12 @@ export default function PortfolioPage() {
         if (!user) { setLoading(false); return; }
         setUid(user.id);
 
-        const [data, profile] = await Promise.all([getPortfolioProjects(user.id), getPortfolioOwner(user.id).catch(() => null)]);
-        setOwner(profile);
+        // Both settle before either is used, so a failed pieces read never costs the name and bio that did load.
+        const [piecesRead, profile] = await Promise.allSettled([getPortfolioProjects(user.id), getPortfolioOwner(user.id)]);
+        if (profile.status === 'fulfilled') setOwner(profile.value);
+        else setOwnerFailed(true);
+        if (piecesRead.status === 'rejected') throw piecesRead.reason;
+        const data = piecesRead.value;
         // The order the person chose in Manage (pins first, then their order): the first piece leads the page.
         // A project that reached the portfolio twice (a pitch board and a credit, say) shows once.
         const shown = showcase(data || []);
@@ -340,8 +350,9 @@ export default function PortfolioPage() {
           };
         });
         setVideosList(fetchedVideos);
-      } catch (err: any) {
-        setLoadError(err?.message || 'Could not load your portfolio');
+      } catch (err) {
+        console.error('Could not load the portfolio:', err);
+        setLoadError('Could not load your portfolio. Reload to try again.');
       } finally {
         setLoading(false);
       }
@@ -359,8 +370,9 @@ export default function PortfolioPage() {
     {
       module: 'portfolio',
       title: header.name,
-      accent: '#f59e0b',
-      fields: [
+      accent: 'var(--warn)',
+      // A failed read is not a count of zero.
+      fields: loadError ? [] : [
         { label: 'Works', value: `${videosList.length}`, color: 'var(--warn)' },
       ],
     }
@@ -393,7 +405,8 @@ export default function PortfolioPage() {
              {header.line && <p style={{ fontFamily: 'var(--mono)', fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--accent)', marginBottom: 12 }}>{header.line}</p>}
              {header.bio && <p style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--fg-muted)', maxWidth: 'var(--w-form)', lineHeight: 1.6 }}>{header.bio}</p>}
              {uid && <PortfolioLinks userId={uid} />}
-             {header.sparse && !loading && (
+             {ownerFailed && <p role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--danger)', marginTop: 12 }}>Could not load your name and bio. Reload to try again.</p>}
+             {header.sparse && !loading && !ownerFailed && (
                <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', marginTop: 12 }}>
                  Say what you do and where, in your <Link href="/profile" style={{ color: 'var(--accent)' }}>profile</Link>, and it shows here.
                </p>
@@ -418,7 +431,7 @@ export default function PortfolioPage() {
           return (
             <button key={key} onClick={() => setView(key)} style={{
               padding: '16px 20px', background: 'transparent', border: 'none', cursor: 'pointer',
-              borderBottom: active ? '2px solid #f59e0b' : '2px solid transparent', marginBottom: -2,
+              borderBottom: active ? '2px solid var(--warn)' : '2px solid transparent', marginBottom: -2,
               color: active ? 'var(--fg)' : 'var(--fg-dim)', fontFamily: 'var(--mono)',
               fontSize: 12, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', transition: 'color var(--dur)',
             }}
@@ -437,12 +450,17 @@ export default function PortfolioPage() {
               Where the finished work is going — festival submissions and promotional campaigns across every production.
             </p>
           </AnimatedSection>
+          {releasesLoading ? (
+            <SkeletonList label="Loading festivals and campaigns" rows={2} height={96} gap={12} />
+          ) : releasesFailed ? (
+            <p role="alert" style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--danger)' }}>Could not load your festivals and campaigns. Reload to try again.</p>
+          ) : (<>
           {festivals.length === 0 ? (
             <div style={{ padding: '48px 0', fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)' }}>No festival submissions tracked yet — add them from a project&rsquo;s Distribution panel.</div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12, marginBottom: 48 }}>
               {festivals.map(f => {
-                const col = FEST_COLOR[f.status] || '#6b7280';
+                const col = FEST_COLOR[f.status] || 'var(--fg-dim)';
                 return (
                   <div key={f.id} style={{ background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${col}`, borderRadius: 8, padding: 16 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
@@ -474,13 +492,14 @@ export default function PortfolioPage() {
               ))}
             </div>
           )}
+          </>)}
         </section>
       )}
 
       {view === 'showcase' && (<>
       <section style={{ maxWidth: 'var(--w-content)', margin: '0 auto', padding: '48px 20px 48px' }}>
         <AnimatedSection>
-          <SectionLabel text={`The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
+          <SectionLabel text={loadError ? 'The Work' : `The Work — ${videosList.length} ${videosList.length === 1 ? 'Project' : 'Projects'}`} />
         </AnimatedSection>
 
         {loading && videosList.length === 0 ? (
