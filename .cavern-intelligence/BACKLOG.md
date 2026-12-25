@@ -86,7 +86,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
-- **3.91** Guest review beyond scripts (plan 9) — M (from the 2026-11-28 audit, checked against main 2026-12-25)
+- **3.91** Guest review beyond scripts (plan 9) — M (owner call on shape first; from the 2026-11-28 audit)
 - **3.92** The editor page in parts (plan 2) — L (from the 2026-11-28 audit, checked 2026-12-25)
 - **3.93** Import fidelity: Celtx and the wishlist's no-outside-help items — S/M (from the 2026-11-28 audit)
 - **3.40** Governance that cannot go stale — M (owner request, 2026-11-07)
