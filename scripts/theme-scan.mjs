@@ -192,6 +192,16 @@ const STATES = [
     await page.getByRole('button', { name: 'emoji', exact: true }).click({ timeout: 8000 });
     await page.getByRole('button', { name: '🎬' }).waitFor({ timeout: 8000 });
   } },
+  // The Studio's and the editor's own menus and drawers (3.35): what opens on a click inside the two biggest tools. None writes anything.
+  { name: '/studio › Production, the full tool list open', route: '/studio?tab=production&view=readiness', open: async () => {
+    await page.getByRole('button', { name: /^All tools/ }).first().click({ timeout: 8000 });
+    await page.locator('#production-tool-list').waitFor({ timeout: 8000 });
+  } },
+  ...[0, 1, 2].map((n) => ({ name: `/editor › menu ${n + 1} of the script bar, open`, route: '/editor', desktopOnly: true, open: async () => {
+    const menus = page.locator('button[aria-haspopup="menu"]');
+    await menus.nth(n).click({ timeout: 8000 });
+    await page.getByRole('menu').first().waitFor({ timeout: 8000 });
+  } })),
 ];
 let stateCount = 0;
 if (WITH_STATES) {
