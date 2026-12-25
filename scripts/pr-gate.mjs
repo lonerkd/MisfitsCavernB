@@ -9,7 +9,7 @@
 // Exit 1 and a list of what to fix when any check fails. Each check says how to satisfy it. A check can be waived only by
 // an explicit line in the pull request description (so the waiver is visible in review): `No tests needed: <reason>`,
 // `Large change: <reason>`. The script that runs in CI is read from the BASE branch, so a pull request cannot weaken it.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -274,6 +274,38 @@ export function evaluate(ctx) {
 // ── git plumbing ────────────────────────────────────────────────────────────
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
+/** The text of many files at one commit through ONE `git cat-file --batch` (a spawn per file took minutes on a large tree). Missing files are ''. */
+function showMany(ref, paths) {
+  const out = new Map();
+  if (!paths.length) return out;
+  const r = spawnSync('git', ['cat-file', '--batch'], { input: paths.map((p) => `${ref}:${p}\n`).join(''), maxBuffer: 1024 * 1024 * 1024 });
+  if (r.status !== 0) throw new Error(`git cat-file failed: ${r.stderr}`);
+  const buf = r.stdout;
+  let at = 0;
+  for (const p of paths) {
+    const nl = buf.indexOf(10, at);
+    const header = buf.toString('utf8', at, nl);
+    at = nl + 1;
+    const m = / blob (\d+)$/.exec(header);
+    if (!m) { out.set(p, ''); continue; } // "<name> missing" (or not a blob)
+    const size = Number(m[1]);
+    out.set(p, buf.toString('utf8', at, at + size));
+    at += size + 1;
+  }
+  return out;
+}
+
+/** The added lines of every file in one diff, by the new path (one `git diff` instead of one per file). */
+function addedByPath(base, head) {
+  const added = new Map();
+  let cur = null;
+  for (const l of git('-c', 'core.quotepath=off', 'diff', '-U0', '-M', `${base}...${head}`).split('\n')) {
+    if (l.startsWith('diff --git ')) cur = null;
+    else if (l.startsWith('+++ ')) { cur = l === '+++ /dev/null' ? null : l.slice(6); if (cur !== null) added.set(cur, []); }
+    else if (cur !== null && l.startsWith('+')) added.get(cur).push(l.slice(1));
+  }
+  return added;
+}
 export function contextFromGit(base, head, title, body) {
   const names = git('diff', '--name-status', '-M', `${base}...${head}`).split('\n').filter(Boolean).map((l) => {
     const p = l.split('\t');
@@ -291,24 +323,20 @@ export function contextFromGit(base, head, title, body) {
   }
   // A rename is also a deletion of the old path (moving a migration out of supabase/migrations/ must not slip past).
   const renamedAway = names.filter((n) => n.from).map((n) => ({ path: n.from, status: 'D', added: [] }));
-  const files = names.map(({ status, path }) => {
-    let added = [];
-    if (status !== 'D') {
-      const d = git('diff', '-U0', '-M', `${base}...${head}`, '--', path);
-      added = d.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1));
-    }
-    return { path, status, added };
-  }).concat(renamedAway);
+  const addedLines = addedByPath(base, head);
+  const files = names.map(({ status, path }) => ({ path, status, added: status !== 'D' ? addedLines.get(path) ?? [] : [] })).concat(renamedAway);
   const show = (ref, p) => { try { return git('show', `${ref}:${p}`); } catch { return ''; } };
   const css = git('ls-tree', '-r', '--name-only', head).split('\n').filter((p) => /\.(css|tsx?)$/.test(p) && /^(app|components|lib)\//.test(p));
   const definedTokens = new Set();
+  const cssText = showMany(head, css);
   for (const p of css) {
-    const s = show(head, p);
+    const s = cssText.get(p);
     for (const m of s.matchAll(/(--[a-z0-9-]+)\s*:/gi)) definedTokens.add(m[1]);
     for (const m of s.matchAll(/['"`](--[a-z0-9-]+)['"`]\s*[:,)]/g)) definedTokens.add(m[1]); // set from code (setProperty / style objects)
   }
   const tests = git('ls-tree', '-r', '--name-only', head).split('\n').filter((p) => TEST.test(p));
-  const testText = tests.map((p) => show(head, p)).join('\n');
+  const testBodies = showMany(head, tests);
+  const testText = tests.map((p) => testBodies.get(p)).join('\n');
   const parse = (ref) => { try { return JSON.parse(show(ref, 'eslint-suppressions.json') || 'null'); } catch { return null; } };
   const parseAdoption = (ref) => { try { return JSON.parse(show(ref, 'scripts/primitive-adoption-baseline.json') || 'null'); } catch { return null; } };
   const commits = git('log', '--format=%s', `${base}..${head}`).split('\n').filter(Boolean);
