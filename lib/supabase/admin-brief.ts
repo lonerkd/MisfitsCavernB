@@ -37,7 +37,7 @@ export async function removeQuestion(key: string): Promise<string | null> {
 }
 
 /** Save the words, phase, options (labels, new ones, implies / detect) and ask_when of a question. The database refuses a change of kind, or an option dropped, while answers exist. Returns an error message, or null. */
-export async function updateQuestion(key: string, patch: { label?: string; hint?: string; kind?: string; phase?: string; position?: number; options?: unknown[]; ask_when?: Record<string, unknown> }): Promise<string | null> {
+export async function updateQuestion(key: string, patch: { label?: string; hint?: string; kind?: string; unit?: string | null; min_value?: number | null; max_value?: number | null; phase?: string; position?: number; options?: unknown[]; ask_when?: Record<string, unknown> }): Promise<string | null> {
   const { error, data } = await supabase.from('brief_questions').update(patch as never).eq('key', key).select('key');
   if (error) return error.message;
   return data && data.length ? null : 'Nothing was saved (only an admin can edit a question).';

@@ -1,0 +1,9 @@
+/* The profile form keeps its own square, mono fields on the shared Input and Textarea; these outrank the primitives' single-class rules. */
+.field input, .field textarea { height: auto; min-height: 0; padding: 12px; background: rgba(var(--ink-rgb), 0.05); border: 1px solid var(--line); border-radius: 0; font-family: var(--mono); font-size: 11px; line-height: 1.5; transition: none; }
+.field input:hover:not(:disabled), .field textarea:hover:not(:disabled) { border-color: var(--line); }
+.field input:focus, .field textarea:focus { border-color: var(--line); border-radius: 4px; outline: 2px solid var(--accent); outline-offset: 2px; }
+.field textarea { height: 100px; resize: vertical; }
+/* A textarea sits on the text baseline by default; a block-level flex box would drop that gap. */
+.bio { display: block; }
+/* These fields have always had the base stylesheet's placeholder grey, not the primitive's dim text. */
+.field input::placeholder, .field textarea::placeholder { color: theme('colors.gray.400'); }

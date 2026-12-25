@@ -118,6 +118,40 @@ test.describe.serial('Admin actions (local Supabase)', () => {
     }
   });
 
+  test('an unanswered brief question becomes a number and back to choices', async ({ page }) => {
+    test.setTimeout(120_000);
+    const key = `num_${TAG}`;
+    const words = `Number check ${TAG}`;
+    const made = await admin.from('brief_questions').insert({ key, phase: 'development', label: words, kind: 'one', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], position: 901 });
+    expect(made.error).toBeNull();
+    const row = async () => (await admin.from('brief_questions').select('kind, options, min_value, max_value, unit').eq('key', key).single()).data;
+    try {
+      await signIn(page, boss);
+      await page.goto('/admin/brief-questions');
+      const form = page.getByRole('form', { name: `Edit ${words}` });
+      const edit = () => page.getByRole('button', { name: `Edit ${words}` }).click({ timeout: 30_000 });
+      await edit();
+      await form.getByLabel('Answer is').selectOption('number');
+      await form.getByLabel('Lowest').fill('1');
+      await form.getByLabel('Highest').fill('50');
+      await form.getByLabel('Unit (optional)').fill('people');
+      await form.getByRole('button', { name: 'Save question' }).click();
+      await expect(form).toBeHidden({ timeout: 20_000 });
+      expect(await row()).toEqual({ kind: 'number', options: [], min_value: 1, max_value: 50, unit: 'people' });
+      await edit();
+      await form.getByLabel('Answer is').selectOption('many');
+      for (const [i, label] of ['One', 'Two'].entries()) {
+        await form.getByRole('button', { name: 'Add option' }).click();
+        await form.getByLabel('New option', { exact: true }).nth(i).fill(label);
+      }
+      await form.getByRole('button', { name: 'Save question' }).click();
+      await expect(form).toBeHidden({ timeout: 20_000 });
+      expect(await row()).toMatchObject({ kind: 'many', options: [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }], min_value: null, unit: null });
+    } finally {
+      await admin.from('brief_questions').delete().eq('key', key);
+    }
+  });
+
   test('the admin home links to every admin screen', async ({ page }) => {
     test.setTimeout(120_000);
     await signIn(page, boss);

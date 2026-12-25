@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import Link from 'next/link';
 import { ChefHat, PenLine, Plus, Trash2, Users } from 'lucide-react';
@@ -10,7 +10,7 @@ import { useCallSheetCalls, useCallSheets, useShootDays } from '@/lib/studio';
 import { mealSuggestion } from '@/lib/studio/meal-plan';
 import { effectiveRules, hoursText } from '@/lib/industry/rules';
 import { useStudio } from '../StudioContext';
-import { patchProjectSettings, readProjectSettings } from '@/lib/supabase/progress';
+import { setMealPlan } from '@/lib/supabase/progress';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
@@ -35,6 +35,8 @@ interface MealPlan {
 const STATUS_LABEL: Record<MealStatus, string> = { planned: 'Planned', ordered: 'Ordered', delivered: 'Delivered' };
 const STATUS_COLOR: Record<MealStatus, string> = { planned: 'var(--fg-dim)', ordered: 'var(--warn)', delivered: 'var(--ok)' };
 
+const CHANGED = 'That meal plan changed on another device, and now shows the latest.';
+
 export function CateringView() {
   const { project, scriptId } = useStudio();
   const { refreshProject } = useProject();
@@ -43,6 +45,11 @@ export function CateringView() {
   const calls = useCallSheetCalls(project.id);
   const { toast } = useToast();
   const [editing, setEditing] = useState<string | null>(null);
+  // Read after a save returns: another day may have been opened while it ran.
+  const openDay = useRef<string | null>(null);
+  useEffect(() => { openDay.current = editing; }, [editing]);
+  // What the person was looking at when they started editing: a save only replaces that.
+  const [seen, setSeen] = useState<MealPlan | null>(null);
   const [draft, setDraft] = useState<MealPlan>({ headcount: 0, mealTime: '', dietary: '', vendor: '', notes: '', status: 'planned' });
 
   const settings = (project.settings ?? {}) as ProjectSettings;
@@ -62,34 +69,34 @@ export function CateringView() {
     );
   }
 
-  const save = async (dayKey: string, plan: MealPlan) => {
-    const next = { ...catering, [dayKey]: plan };
+  const save = async (dayKey: string, plan: MealPlan, was: MealPlan | null, fromForm = false) => {
     try {
-      await patchProjectSettings(project.id, { catering: next } as Partial<ProjectSettings>);
+      const result = await setMealPlan(project.id, dayKey, plan, was);
       await refreshProject(project.id);
-      toast('Meal plan saved', 'success');
+      if (result.status !== 'conflict') { toast('Meal plan saved', 'success'); return; }
+      // Keep what was typed, unless another day is open now: saving again is then a choice to replace the other plan.
+      const reopen = fromForm && openDay.current === null;
+      if (reopen) { setDraft(plan); setSeen(result.plan); setEditing(dayKey); }
+      toast(reopen ? `${CHANGED} Save again to replace it with yours.` : CHANGED, 'error');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not save', 'error');
     }
   };
 
-  const remove = async (dayKey: string) => {
+  const remove = async (dayKey: string, had: MealPlan) => {
     const origin = undoOrigin();
     try {
-      // From the saved plans, not the last render's: a second removal before the refresh would bring the first back.
-      const next = { ...((await readProjectSettings(project.id)).catering ?? {}) };
-      const gone = next[dayKey];
-      delete next[dayKey];
-      await patchProjectSettings(project.id, { catering: next } as Partial<ProjectSettings>);
-      pushUndo('Removed a meal plan', async () => {
-        // Read the plans as they are now, so one planned since is kept.
-        const now = (await readProjectSettings(project.id)).catering ?? {};
-        if (now[dayKey]) throw new UndoRefused('That day has a meal plan again.');
-        await patchProjectSettings(project.id, { catering: { ...now, [dayKey]: gone } } as Partial<ProjectSettings>);
-        await refreshProject(project.id);
-      }, origin);
+      const result = await setMealPlan(project.id, dayKey, null, had);
+      if (result.status === 'saved') {
+        pushUndo('Removed a meal plan', async () => {
+          const back = await setMealPlan(project.id, dayKey, had, null);
+          if (back.status === 'conflict') throw new UndoRefused('That day has a meal plan again.');
+          await refreshProject(project.id);
+        }, origin);
+      }
       await refreshProject(project.id);
-      toast('Meal plan removed. Ctrl/⌘ Z brings it back.', 'success');
+      if (result.status === 'saved') toast('Meal plan removed. Ctrl/⌘ Z brings it back.', 'success');
+      if (result.status === 'conflict') toast(CHANGED, 'error');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not remove', 'error');
     }
@@ -98,6 +105,7 @@ export function CateringView() {
   const startEdit = (dayKey: string) => {
     const existing = catering[dayKey];
     setDraft(existing ?? { headcount: 0, mealTime: '', dietary: '', vendor: '', notes: '', status: 'planned' });
+    setSeen(existing ?? null);
     setEditing(dayKey);
   };
 
@@ -131,7 +139,7 @@ export function CateringView() {
                   </Button>
                 )}
                 {plan && !isEditing && (
-                  <Button type="button" variant="ghost" size="sm" onClick={() => void remove(key)} aria-label="Remove meal plan">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => void remove(key, plan)} aria-label="Remove meal plan">
                     <Trash2 size={12} />
                   </Button>
                 )}
@@ -140,7 +148,7 @@ export function CateringView() {
               {fromSheet && !isEditing && (!plan || differs) && (
                 <div className={s.row} role="note" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6, fontSize: 12, color: differs ? 'var(--warn)' : 'var(--fg-dim)' }}>
                   <span>{differs ? 'The call sheet has ' + fromSheet.headcount + ' called; this plan says ' + plan!.headcount + '.' : 'The call sheet has ' + fromSheet.headcount + ' called' + (fromSheet.mealTime ? ', first meal by ' + fromSheet.mealTime + ' (' + hoursText(mealAfterHours) + ' after the ' + fromSheet.generalCall?.replace(/(\d:\d\d):\d\d$/, '$1') + ' call).' : '.')}</span>
-                  <Button type="button" variant="quiet" size="sm" onClick={() => void save(key, { headcount: fromSheet.headcount, mealTime: plan?.mealTime || fromSheet.mealTime, dietary: plan?.dietary ?? '', vendor: plan?.vendor ?? '', notes: plan?.notes ?? '', status: plan?.status ?? 'planned' })}>{plan ? 'Update headcount' : 'Use these'}</Button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void save(key, { headcount: fromSheet.headcount, mealTime: plan?.mealTime || fromSheet.mealTime, dietary: plan?.dietary ?? '', vendor: plan?.vendor ?? '', notes: plan?.notes ?? '', status: plan?.status ?? 'planned' }, plan ?? null)}>{plan ? 'Update headcount' : 'Use these'}</Button>
                 </div>
               )}
 
@@ -153,7 +161,7 @@ export function CateringView() {
               )}
 
               {isEditing && (
-                <form className={s.stack} style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); void save(key, draft); setEditing(null); }}>
+                <form className={s.stack} style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); setEditing(null); void save(key, draft, seen, true); }}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
                     <label className={s.stack} style={{ gap: 4 }}>
                       <span className={s.hint}>Headcount</span>

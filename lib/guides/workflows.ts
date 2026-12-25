@@ -50,7 +50,7 @@ export const WORKFLOWS: Workflow[] = [
       'learn-set', 'wrap-first', 'wrap-all', 'backup', 'tasks', ...POST, 'deliverables', 'share', 'learn-festivals', 'festival', 'release-plan', 'portfolio'],
     overrides: {
       beats: { hours: 12 }, characters: { hours: 8 }, draft: { hours: 120, text: { tip: 'Three to five pages a day gets a draft in a month or two.' } },
-      rewrite: { hours: 60, text: { do: 'Rewrite until the table read works — usually two or three drafts.' } },
+      rewrite: { hours: 60, text: { do: 'Rewrite until the table read works, usually two or three drafts.' } },
       crew: { hours: 12 }, casting: { hours: 20 }, breakdown: { hours: 12 }, locations: { hours: 24 }, shots: { hours: 30 },
       budget: { hours: 10 }, schedule: { hours: 10 }, paperwork: { hours: 10 }, rehearse: { hours: 16 },
       'wrap-all': { hours: 160, text: { tip: 'Plan about 3–4 pages a day on an independent feature.' } },
@@ -66,7 +66,7 @@ export const WORKFLOWS: Workflow[] = [
       script: { title: 'Start the pilot' },
       draft: { title: 'Finish the pilot', hours: 30 },
       'wrap-all': { hours: 60, text: { tip: 'Shoot episodes that share a location together.' } },
-      'release-plan': { text: { tip: 'Release on a rhythm — weekly keeps people coming back.' } },
+      'release-plan': { text: { tip: 'Release on a rhythm. Weekly keeps people coming back.' } },
       cut: { hours: 30 }, pipeline: { hours: 40 },
     },
   },
@@ -77,7 +77,7 @@ export const WORKFLOWS: Workflow[] = [
     overrides: {
       approval: { title: 'Get the artist’s yes', text: { do: 'Present the treatment to the artist and label; get a yes in writing.' } },
       shots: { text: { tip: 'Plan performance passes of the whole song, then the story shots.' } },
-      'wrap-first': { text: { tip: 'Play the track on set, loud — the performance depends on it.' } },
+      'wrap-first': { text: { tip: 'Play the track on set, loud: the performance depends on it.' } },
       'wrap-all': { hours: 10 },
       cut: { title: 'Cut to the track', hours: 12, text: { tip: 'Lay the song first; cut every shot to it.' } },
       pipeline: { title: 'Colour and finish', hours: 8 },
@@ -91,11 +91,11 @@ export const WORKFLOWS: Workflow[] = [
       'deliverables', 'share', 'learn-festivals', 'festival', 'portfolio'],
     overrides: {
       logline: { title: 'Write the question', text: { do: 'Say what the film wants to find out, in a sentence.', tip: 'A good documentary asks a question it doesn’t know the answer to.' } },
-      script: { title: 'Write an outline', text: { do: 'Outline the story you expect to find — then be ready to lose it.' } },
+      script: { title: 'Write an outline', text: { do: 'Outline the story you expect to find, then be ready to lose it.' } },
       shots: { title: 'Plan your shoots', text: { tip: 'Plan the things that only happen once; improvise the rest.' } },
       'wrap-first': { title: 'Finish your first shoot' },
       cut: { title: 'Build the first assembly', hours: 30 },
-      paperwork: { text: { tip: 'A release for every person you might show — before, not after.' } },
+      paperwork: { text: { tip: 'A release for every person you might show: before, not after.' } },
     },
   },
   {
@@ -149,7 +149,7 @@ export const WORKFLOWS: Workflow[] = [
       beats: { title: 'Work up the concepts', text: { do: 'Sketch three or four routes to the same brief before writing any of them out.' } },
       script: { title: 'Write the copy', text: { do: 'Write the winning route in the copy format: headline, body, call to action.' } },
       approval: { text: { do: 'Get the client’s sign-off on the copy before anything is produced from it.' } },
-      deliverables: { text: { do: 'Every variant the brief asks for — lengths, ratios and formats — checked against it.' } },
+      deliverables: { text: { do: 'Every variant the brief asks for (lengths, ratios and formats), checked against it.' } },
       share: { title: 'Share with the client' },
     },
   },
@@ -181,7 +181,7 @@ export const WORKFLOWS: Workflow[] = [
     },
   },
   {
-    id: 'anime', label: 'Anime', blurb: 'Series composition, scripts, boards, key animation, finishing and the dub — the Japanese production line.',
+    id: 'anime', label: 'Anime', blurb: 'Series composition, scripts, boards, key animation, finishing and the dub: the Japanese production line.',
     steps: ['series-composition', 'logline', 'brief', 'references', 'characters', 'script', 'draft', 'rewrite', 'storyboard', 'anim-design', 'layout', 'crew', 'casting', 'budget', 'schedule', 'paperwork',
       'key-animation', 'in-between', 'colour-cuts', 'compositing', 'dubbing', 'notes', 'notes-resolved', 'music', 'pipeline', 'deliverables', 'share', 'release-plan', 'festival', 'portfolio'],
     overrides: {

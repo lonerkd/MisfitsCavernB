@@ -1,0 +1,48 @@
+'use client';
+
+// A part of a page loaded when first shown, like `next/dynamic`, that does not take the page with it offline: a part
+// whose code cannot be fetched with no signal says so where it would be, and loads when the connection is back.
+// Any other failure, and a missing file while online (a new deploy), still throws to the page's error screen.
+
+import React, { useEffect, useState, type ComponentType } from 'react';
+import { isChunkLoadError } from '@/lib/errors/chunkPattern';
+import { Button } from '@/components/ui/Button';
+
+// `dialog`: the part is a full-screen dialog, so its note is one too (in the page flow it would sit unseen behind).
+interface Options { what?: string; loading?: ComponentType; dialog?: boolean }
+
+// Typed as the part itself, so each caller keeps its own props (all of these are function components).
+export function lazyPanel<C extends (props: never) => React.ReactNode>(load: () => Promise<C>, { what = 'This part of the page', loading: Loading, dialog }: Options = {}): C {
+  let loaded: ComponentType<object> | undefined;
+  function LazyPanel(props: object) {
+    const [state, setState] = useState<{ Part?: ComponentType<object>; offline?: boolean; error?: unknown }>(() => ({ Part: loaded }));
+    useEffect(() => {
+      if (loaded) return;
+      let alive = true;
+      const get = () => load().then(
+        (part) => { loaded = part as unknown as ComponentType<object>; if (alive) setState({ Part: loaded }); },
+        (error: unknown) => { if (alive) setState(!navigator.onLine && isChunkLoadError(error) ? { offline: true } : { error }); },
+      );
+      void get();
+      const again = () => { if (!loaded) void get(); };
+      window.addEventListener('online', again);
+      return () => { alive = false; window.removeEventListener('online', again); };
+    }, []);
+    if (state.error) throw state.error;
+    if (state.Part) return <state.Part {...props} />;
+    if (!state.offline) return Loading ? <Loading /> : null;
+    const note = <p role="status" style={{ margin: 0, padding: 12, fontSize: 12, color: 'var(--fg-muted)' }}>{what} could not load. It will try again when you are back online.</p>;
+    if (!dialog) return note;
+    const close = (props as { onClose?: () => void }).onClose;
+    return (
+      <div role="dialog" aria-modal="true" aria-label="Could not load" onKeyDown={(e) => { if (e.key === 'Escape') close?.(); }}
+        style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        <div style={{ background: 'var(--surface)', borderRadius: 14, padding: 20, maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
+          {note}
+          <Button variant="quiet" size="sm" autoFocus onClick={close}>Close</Button>
+        </div>
+      </div>
+    );
+  }
+  return LazyPanel as unknown as C;
+}

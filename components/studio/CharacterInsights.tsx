@@ -1,7 +1,7 @@
 'use client';
 
 // What the script itself says about its characters, beside the bible: the consistency warnings, who talks to whom (a list first, then a
-// diagram of the top twelve that scrolls inside its own box), and the character bible as a PDF. Everything is derived from the parse the
+// diagram of the top twelve that shrinks to fit a phone), and the character bible as a PDF. Everything is derived from the parse the
 // bible already loaded; nothing new is stored. Loaded on demand (next/dynamic) so the Studio's first load does not grow.
 import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -67,7 +67,7 @@ export function CharacterInsights({ chars, reading, depth }: { chars: ScriptChar
       ) : (
         <>
           <div role="region" aria-label="Relationships, strongest first" tabIndex={0} style={{ overflowX: 'auto' }}>
-            <table data-testid="relationship-list" style={{ width: '100%', minWidth: 360, borderCollapse: 'collapse', fontSize: 12, color: 'var(--fg)' }}>
+            <table data-testid="relationship-list" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12, color: 'var(--fg)' }}>
               <thead>
                 <tr style={{ textAlign: 'left', color: 'var(--fg-muted)' }}>
                   <th scope="col" style={th}>Pair</th><th scope="col" style={{ ...th, textAlign: 'right' }}>Turns</th><th scope="col" style={{ ...th, textAlign: 'right' }}>Scenes</th><th scope="col" style={{ ...th, width: '34%' }}>Strength</th>
@@ -122,8 +122,8 @@ function Diagram({ pairs, top, picked, onPick }: { pairs: RelationshipPair[]; to
   return (
     <div style={{ marginTop: 18 }}>
       <div className={s.hint} style={{ marginBottom: 6 }}>The {top.length} most connected. Choose a name to see who they talk to.</div>
-      <div role="region" aria-label="Relationship diagram, scrolls sideways" tabIndex={0} style={{ overflow: 'auto', maxWidth: '100%', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--sunken)' }}>
-        <svg data-testid="relationship-diagram" viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="group" aria-label="Who talks to whom: the list above has the same information" style={{ display: 'block', margin: '0 auto', minWidth: size }}>
+      <div role="region" aria-label="Relationship diagram" style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--sunken)' }}>
+        <svg data-testid="relationship-diagram" viewBox={`0 0 ${size} ${size}`} width="100%" role="group" aria-label="Who talks to whom: the list above has the same information" style={{ display: 'block', margin: '0 auto', maxWidth: size, height: 'auto' }}>
           {edges.map((p) => {
             const a = pos.get(p.a)!, b = pos.get(p.b)!;
             const on = !picked || p.a === picked || p.b === picked;

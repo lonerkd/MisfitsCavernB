@@ -61,7 +61,7 @@ export function RehearsalView() {
             <span className={s.label}>Participants</span>
             <Input size="sm" value={draft.participants} onChange={(e) => setDraft({ ...draft, participants: e.target.value })} placeholder="Cast names" />
           </label>
-          <SceneLinkField label="Scenes" scenes={t.scenes} loading={t.scenesLoading} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scenes} onChange={(n) => setDraft({ ...draft, scenes: n.text, scene_ids: n.ids })} placeholder="1, 4, 7" />
+          <SceneLinkField label="Scenes" scenes={t.scenes} loading={t.scenesLoading} failed={t.scenesFailed} onRetry={t.reloadScenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scenes} onChange={(n) => setDraft({ ...draft, scenes: n.text, scene_ids: n.ids })} placeholder="1, 4, 7" />
           <Button variant="primary" size="sm" onClick={add}>
             <Plus size={12} /> Schedule
           </Button>

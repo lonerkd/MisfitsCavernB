@@ -66,7 +66,7 @@ const S: StepDef[] = [
     do: 'Read the five phases on this page, top to bottom.',
     tip: 'You never have to finish a phase to peek at the next one.',
     why: 'Every film goes development → pre-production → production → post → delivery. Knowing what’s coming stops you doing work too early (budgets before a script) or too late (releases after the shoot).',
-    how: ['Look at the phase bar at the top of the project.', 'Each phase lists milestones; they tick themselves from your work.', 'Tools open as you reach their phase — or earlier once you start using them.'],
+    how: ['Look at the phase bar at the top of the project.', 'Each phase lists milestones; they tick themselves from your work.', 'Tools open as you reach their phase, or earlier once you start using them.'],
   } },
   { id: 'scope', phase: 'development', title: 'Keep it small enough to finish', place: hub('brief'), hours: 1, text: {
     do: 'Pick an idea you can shoot in one or two locations with three people or fewer.',
@@ -78,19 +78,19 @@ const S: StepDef[] = [
   { id: 'logline', phase: 'development', title: 'Write the logline', place: hub('logline'), hours: 1, milestone: 'logline', text: {
     do: 'Say the story in a sentence or two.',
     tip: 'Who wants what, what stands in the way, and what’s at stake.',
-    why: 'The logline is the test of the idea. If it won’t fit in a sentence it isn’t clear yet — and it leads your pitch deck and share page.',
+    why: 'The logline is the test of the idea. If it won’t fit in a sentence it isn’t clear yet. It also leads your pitch deck and share page.',
     how: ['Name the character by what makes them interesting, not their name.', 'Give them a goal and an obstacle.', 'Add the stakes or the twist.', 'Read it aloud to someone; ask them what the film is about.'],
   } },
   { id: 'brief', phase: 'development', title: 'Answer the brief', place: hub('brief'), hours: 0.5, text: {
     do: 'Pick genre, tone, runtime and goal in the brief below.',
-    tip: 'These are choices, not essays — they tune the roles, breakdown and pace the suite suggests.',
-    why: 'The brief tells every tool what kind of project this is, so its suggestions fit — crew to hire, what to watch for in the breakdown, how many pages a day to plan.',
+    tip: 'These are choices, not essays. They tune the roles, breakdown and pace the suite suggests.',
+    why: 'The brief tells every tool what kind of project this is, so its suggestions fit: crew to hire, what to watch for in the breakdown, how many pages a day to plan.',
     how: ['Open the brief on this page.', 'Answer this phase’s questions; the rest come later.', 'Change them any time.'],
   } },
   { id: 'references', phase: 'development', title: 'Gather five references', place: studio('library'), hours: 2, milestone: 'references', text: {
     do: 'Collect images, clips and links for the look and feel.',
     tip: 'Five strong references say more than fifty loose ones.',
-    why: 'References are how you’ll explain the film to everyone who helps make it — the look, the light, the mood — faster than words.',
+    why: 'References are how you’ll explain the film to everyone who helps make it: the look, the light, the mood, faster than words.',
     how: ['Upload stills or paste links in the Library.', 'Group them on a mood board.', 'Link the best ones to scenes once you have a script.'],
   } },
   { id: 'beats', phase: 'development', title: 'Outline the story', place: view('story'), hours: 3, milestone: 'beats', text: {
@@ -102,20 +102,20 @@ const S: StepDef[] = [
   { id: 'learn-format', phase: 'development', title: 'Learn the page', place: editor, hours: 1, learn: true, text: {
     do: 'Try scene headings, action and dialogue in the editor.',
     tip: 'One page is about a minute on screen.',
-    why: 'Format isn’t decoration: everyone downstream — schedule, budget, breakdown — reads the script’s structure. The editor does the formatting; you learn what each part is for.',
+    why: 'Format isn’t decoration: everyone downstream (schedule, budget, breakdown) reads the script’s structure. The editor does the formatting; you learn what each part is for.',
     how: ['A scene heading: INT. or EXT., the place, then DAY or NIGHT.', 'Action: what we see, in the present tense.', 'A character name in caps, then their dialogue.', 'Each new heading becomes a scene in Studio.'],
   } },
   { id: 'script', phase: 'development', title: 'Start the script', place: editor, hours: 3, milestone: 'script', text: {
     do: 'Open the editor and write the first scene.',
-    tip: 'Write the scene you can see most clearly first — order comes later.',
-    why: 'Everything else in the suite — scenes, breakdown, schedule, budget — grows from the script.',
+    tip: 'Write the scene you can see most clearly first. Order comes later.',
+    why: 'Everything else in the suite (scenes, breakdown, schedule, budget) grows from the script.',
     how: ['Create the script from the editor.', 'Start with a scene heading.', 'Write badly and quickly; rewriting is where it gets good.'],
   } },
   { id: 'characters', phase: 'development', title: 'Build your characters', place: editor, hours: 2, milestone: 'characters', text: {
     do: 'Add each main character: who they are and what they want.',
     tip: 'What they want and what they need should pull in different directions.',
     why: 'Characters drive casting, wardrobe and performance notes later. Knowing their want and need keeps their scenes honest.',
-    how: ['Open the Characters panel in the editor.', 'Give each a want (outer goal) and a need (inner change).', 'Note how they speak — it helps the actor later.'],
+    how: ['Open the Characters panel in the editor.', 'Give each a want (outer goal) and a need (inner change).', 'Note how they speak. It helps the actor later.'],
   } },
   { id: 'draft', phase: 'development', title: 'Finish a full draft', place: editor, hours: 10, text: {
     do: 'Write to FADE OUT.',
@@ -126,7 +126,7 @@ const S: StepDef[] = [
   } },
   { id: 'table-read', phase: 'development', title: 'Hold a table read', place: editor, hours: 2, teams: ['small', 'crew'], auto: { op: 'all', of: [{ op: 'gt', fact: 'scenes', value: 0 }, { op: 'share', fact: 'scenes_read', of: 'scenes', percent: 80 }] }, text: {
     do: 'Have people read the script aloud; listen.',
-    tip: 'Don’t read a part yourself — listen and take notes.',
+    tip: 'Don’t read a part yourself: listen and take notes.',
     why: 'Hearing it is the fastest way to find flat dialogue, confusing moments and scenes that run long.',
     how: ['Invite readers to the project’s channel with the script.', 'Have someone read the action lines.', 'Note where people laugh, lose track or check their phones.'],
   } },
@@ -139,7 +139,7 @@ const S: StepDef[] = [
   { id: 'pitch', phase: 'development', title: 'Make a pitch deck', place: studio('pitch'), hours: 3, text: {
     do: 'Put the logline, look and team into a deck.',
     tip: 'Ten slides, mostly images.',
-    why: 'A deck is how you bring in collaborators, money and cast — it shows you know the film you’re making.',
+    why: 'A deck is how you bring in collaborators, money and cast: it shows you know the film you’re making.',
     how: ['Open Studio › Pitch.', 'Lead with the logline and one striking image.', 'Add tone references, characters, and why you.'],
   } },
   { id: 'financing', phase: 'development', title: 'Find the money', place: hub('production'), hours: 20, text: {
@@ -147,7 +147,7 @@ const S: StepDef[] = [
     tip: 'Raise against a budget, not a feeling: budget from the script first.',
     why: 'A feature needs money committed before pre-production, or the shoot stalls halfway.',
     how: ['Estimate a budget from the script.', 'List sources: savings, grants, investors, crowdfunding, in-kind favours.', 'Use the pitch deck and share page to ask.'],
-    watch: 'Put every agreement in writing — Paperwork holds contracts.',
+    watch: 'Put every agreement in writing. Paperwork holds contracts.',
   } },
   { id: 'bible', phase: 'development', title: 'Write the series bible', place: editor, hours: 8, text: {
     do: 'Describe the world, the characters and where the show goes.',
@@ -158,7 +158,7 @@ const S: StepDef[] = [
   { id: 'season', phase: 'development', title: 'Plan the season', place: view('story'), hours: 6, milestone: 'beats', text: {
     do: 'Outline every episode on the beat board.',
     tip: 'Each episode needs its own question, answered by its end.',
-    why: 'Episodes share locations and cast — planning them together is how you shoot them together.',
+    why: 'Episodes share locations and cast: planning them together is how you shoot them together.',
     how: ['A beat per episode, then the beats inside the pilot.', 'Mark the season’s turning points.', 'Note which episodes share locations.'],
   } },
   { id: 'track', phase: 'development', title: 'Map the track', place: view('story'), hours: 2, milestone: 'beats', text: {
@@ -224,14 +224,14 @@ const S: StepDef[] = [
     how: ['Composite each cut.', 'Assemble them in order.', 'Add the cut in Studio › Post and watch it with the team.'],
   } },
   { id: 'dubbing', phase: 'post-production', title: 'Record and mix the voices', place: studio('post'), hours: 16, text: {
-    do: 'Record the voices — to the board or to the finished cut, as you chose — and mix them with music and effects.',
+    do: 'Record the voices, to the board or to the finished cut, as you chose, and mix them with music and effects.',
     tip: 'If voices come first, give the actors the animatic; if they come last, give them the finished cut.',
     why: 'Animation and voice depend on each other. Recorded first, the animators match the performance; recorded last, the actors match the picture. Either way, plan the sessions before the first frame is drawn.',
     how: ['Book the actors and the studio.', 'Record against the board or the finished cut.', 'Mix voices, music and effects, then check the sync.'],
   } },
   { id: 'client-brief', phase: 'development', title: 'Pin down the brief', place: hub('brief'), hours: 2, text: {
     do: 'Write down what the client needs: message, audience, lengths, deadline.',
-    tip: 'Ask for the “must-haves” in writing — logo, product shots, legal lines.',
+    tip: 'Ask for the “must-haves” in writing: logo, product shots, legal lines.',
     why: 'Commercials are judged against the brief. Getting it exact now avoids reshoots later.',
     how: ['Message and audience.', 'Deliverables: lengths (30s, 15s, 6s), ratios, platforms.', 'Budget and the delivery date.'],
   } },
@@ -249,7 +249,7 @@ const S: StepDef[] = [
   } },
   { id: 'access', phase: 'development', title: 'Secure access and consent', place: view('paperwork'), hours: 3, auto: PAPERWORK_DONE, tickable: NO_PAPERWORK, text: {
     do: 'Get releases and location agreements before you film.',
-    tip: 'Consent before the camera rolls — always.',
+    tip: 'Consent before the camera rolls, always.',
     why: 'Without signed releases you can’t show the film to anyone. With them, festivals and platforms can take it.',
     how: ['Add a release for each person in Paperwork.', 'Note any conditions they set.', 'Get agreements for private places.'],
   } },
@@ -270,7 +270,7 @@ const S: StepDef[] = [
   { id: 'crew', phase: 'pre-production', title: 'Bring in your crew', place: hub('production'), hours: 4, milestone: 'crew', teams: ['small', 'crew'], text: {
     do: 'Invite collaborators to the project.',
     tip: 'Hire for the heads of department first: director of photography, sound, production design.',
-    why: 'Your crew brings the craft you don’t have — and the right sound person saves more films than the right camera.',
+    why: 'Your crew brings the craft you don’t have, and the right sound person saves more films than the right camera.',
     how: ['Invite people you know from the project page.', 'Give each their craft on the crew list.', 'Post roles you can’t fill to the Jobs board.'],
   } },
   { id: 'jobs', phase: 'pre-production', title: 'Post open roles', place: { kind: 'path', path: '/jobs' }, hours: 1, teams: ['small', 'crew'], text: {
@@ -293,7 +293,7 @@ const S: StepDef[] = [
   } },
   { id: 'breakdown', phase: 'pre-production', title: 'Break down the script', place: view('breakdown'), hours: 4, auto: { op: 'gt', fact: 'breakdown_elements', value: 0 }, text: {
     do: 'Tag what each scene needs.',
-    tip: 'Do it in one sitting — you’ll spot the same prop in five scenes.',
+    tip: 'Do it in one sitting. You’ll spot the same prop in five scenes.',
     why: 'Readiness, the schedule and the budget all read from the breakdown.',
     how: ['Switch the editor to breakdown mode, or use Studio › Breakdown.', 'Tag cast, props, wardrobe, locations and effects.', 'Check Readiness to see what each scene still needs.'],
   } },
@@ -305,21 +305,21 @@ const S: StepDef[] = [
   } },
   { id: 'locations', phase: 'pre-production', title: 'Lock your locations', place: view('locations'), hours: 6, text: {
     do: 'Find, visit and confirm every location the script names.',
-    tip: 'Visit at the time of day you’ll shoot — light and noise change everything.',
+    tip: 'Visit at the time of day you’ll shoot: light and noise change everything.',
     why: 'Locations decide the schedule. An unconfirmed location is the most common reason a shoot day falls apart.',
     how: ['Studio › Locations lists every place the script names.', 'Scout: power, parking, noise, toilets, light.', 'Mark each confirmed and note if it needs a permit.'],
     watch: 'Public places usually need a permit; private ones need a signed agreement.',
   } },
   { id: 'learn-coverage', phase: 'pre-production', title: 'Learn coverage', place: studio('scenes'), hours: 0.5, learn: true, text: {
     do: 'Read how a scene is covered with a few shots.',
-    tip: 'Wide, mediums, close-ups — and one shot that’s only yours.',
+    tip: 'Wide, mediums, close-ups, and one shot that’s only yours.',
     why: 'The editor can only cut what you shot. Coverage is giving them choices without shooting everything.',
     how: ['A wide (master) to show where everyone is.', 'Mediums and close-ups for each speaker.', 'Inserts for details that matter.'],
   } },
   { id: 'shots', phase: 'pre-production', title: 'Plan your shots', place: studio('scenes'), hours: 6, milestone: 'shots', text: {
     do: 'Make a shot list for each scene.',
     tip: 'Number the shots you can’t lose; the rest are bonus.',
-    why: 'The shot list is how you know a day is shootable — and what to drop when you run late.',
+    why: 'The shot list is how you know a day is shootable, and what to drop when you run late.',
     how: ['Open each scene in Studio › Scenes.', 'Add shots: size, angle, movement.', 'Link references to show the look.'],
   } },
   { id: 'budget', phase: 'pre-production', title: 'Set a budget', place: view('money'), hours: 3, milestone: 'budget', text: {
@@ -338,7 +338,7 @@ const S: StepDef[] = [
   } },
   { id: 'paperwork', phase: 'pre-production', title: 'Sort the paperwork', place: view('paperwork'), hours: 3, auto: PAPERWORK_DONE, tickable: NO_PAPERWORK, text: {
     do: 'Releases for everyone on camera, permits, insurance, deal memos.',
-    tip: 'Paperwork lists what’s still needed — work down that list.',
+    tip: 'Paperwork lists what’s still needed. Work down that list.',
     why: 'Festivals, platforms and buyers ask for these. Missing a release can keep a finished film off every screen.',
     how: ['Open Studio › Paperwork; it lists what’s still needed.', 'One click adds each gap.', 'Upload the signed copies.'],
   } },
@@ -366,18 +366,18 @@ const S: StepDef[] = [
     do: 'Read the shape of a shoot day.',
     tip: 'Safety first, then sound, then the shot.',
     why: 'Sets run on a rhythm everyone knows. Knowing it lets you lead the day instead of chasing it.',
-    how: ['Call time: everyone arrives; a short safety talk.', 'Block, light, rehearse, shoot — for every setup.', 'Wrap on time; back up the footage before anyone goes home.'],
+    how: ['Call time: everyone arrives; a short safety talk.', 'For every setup: block, light, rehearse, shoot.', 'Wrap on time; back up the footage before anyone goes home.'],
   } },
   { id: 'wrap-first', phase: 'production', title: 'Wrap your first scene', place: view('onset'), hours: 8, milestone: 'wrap-first', text: {
     do: 'Shoot and mark your first scene wrapped.',
     tip: 'Get the shots you can’t lose first.',
-    why: 'The first wrapped scene proves the plan works — and shows what to change for day two.',
+    why: 'The first wrapped scene proves the plan works and shows what to change for day two.',
     how: ['Open On set on the day.', 'Tick shots as you get them.', 'Wrap the scene when it’s done.'],
   } },
   { id: 'wrap-all', phase: 'production', title: 'Wrap every scene', place: view('schedule'), hours: 16, milestone: 'wrap-all', text: {
     do: 'Work through the schedule until every scene is wrapped.',
     tip: 'Running late? Drop shots, never safety or sound.',
-    why: 'The shoot is done when every scene is — the schedule shows what’s left.',
+    why: 'The shoot is done when every scene is: the schedule shows what’s left.',
     how: ['Follow each day’s call sheet.', 'Move unfinished scenes to a later day.', 'Keep the set log for the editor.'],
   } },
   { id: 'backup', phase: 'production', title: 'Back up every card, twice', place: view('onset'), hours: 1, auto: { op: 'all', of: [{ op: 'gt', fact: 'offloads', value: 0 }, { op: 'eq', fact: 'offloads_pending', value: 0 }] }, text: {
@@ -389,12 +389,12 @@ const S: StepDef[] = [
   { id: 'tasks', phase: 'production', title: 'Clear the task list', place: hub('production'), hours: 2, milestone: 'tasks', text: {
     do: 'Close out everything on the project’s task list.',
     tip: 'Returns, thank-yous and receipts count too.',
-    why: 'Loose ends from the shoot — gear returns, payments — cost money and goodwill if they drift.',
+    why: 'Loose ends from the shoot (gear returns, payments) cost money and goodwill if they drift.',
     how: ['Open the task list on the project page.', 'Assign what’s left.', 'Tick it off.'],
   } },
   { id: 'record-episodes', phase: 'production', title: 'Record the episodes', place: studio('library'), hours: 6, auto: { op: 'gt', fact: 'media', value: 0 }, text: {
     do: 'Record, and add each episode’s raw audio to the Library.',
-    tip: 'Record a minute of silence in the room — the editor will thank you.',
+    tip: 'Record a minute of silence in the room. The editor will thank you.',
     why: 'Recording in batches keeps the release schedule safe.',
     how: ['Follow the run of show.', 'Record each voice on its own track.', 'Upload or link the raw files.'],
   } },
@@ -421,7 +421,7 @@ const S: StepDef[] = [
   { id: 'cut', phase: 'post-production', title: 'Add your first cut', place: studio('post'), hours: 10, milestone: 'cut', text: {
     do: 'Assemble the footage and add the cut for review.',
     tip: 'The assembly will be long and bad. That’s its job.',
-    why: 'Reviewing a real cut is how the film is found — and how the team gives notes in one place.',
+    why: 'Reviewing a real cut is how the film is found, and how the team gives notes in one place.',
     how: ['Assemble scenes in script order.', 'Export or link the cut.', 'Add it in Studio › Post.'],
   } },
   { id: 'test-screening', phase: 'post-production', title: 'Show it to fresh eyes', place: studio('post'), hours: 2, text: {
@@ -432,7 +432,7 @@ const S: StepDef[] = [
   } },
   { id: 'notes', phase: 'post-production', title: 'Review it with notes', place: studio('post'), hours: 2, milestone: 'notes', text: {
     do: 'Leave timecoded notes on the cut.',
-    tip: 'Note the problem, not the fix — let the editor solve it.',
+    tip: 'Note the problem, not the fix. Let the editor solve it.',
     why: 'Notes in one place, on the frame they’re about, stop the “which version?” mess.',
     how: ['Play the cut in Studio › Post.', 'Pause and add a note at the moment.', 'Tag the department it’s for.'],
   } },
@@ -449,7 +449,7 @@ const S: StepDef[] = [
     how: ['List every track and where it’s used.', 'Get licences or commission a score.', 'File the agreements in Paperwork.'],
   } },
   { id: 'pipeline', phase: 'post-production', title: 'Finish the post pipeline', place: studio('post'), hours: 10, milestone: 'pipeline', text: {
-    do: 'Edit, sound, colour, music, titles — each marked done.',
+    do: 'Edit, sound, colour, music, titles: each marked done.',
     tip: 'Sound mix last, and on good speakers.',
     why: 'The pipeline shows exactly what stands between you and a finished film.',
     how: ['Set up the stages in Studio › Post.', 'Assign each to someone.', 'Mark them done as they finish.'],
@@ -470,19 +470,19 @@ const S: StepDef[] = [
   } },
   { id: 'share', phase: 'delivery', title: 'Share it', place: studio('share'), hours: 0.5, milestone: 'share', text: {
     do: 'Open the project’s share page by link or to everyone.',
-    tip: 'Pick the stills that show the film best — they lead the link preview.',
-    why: 'The share page is the film’s home: logline, look, credits — one link to send.',
+    tip: 'Pick the stills that show the film best. They lead the link preview.',
+    why: 'The share page is the film’s home: logline, look and credits in one link to send.',
     how: ['Open Studio › Share.', 'Choose who can see it.', 'Choose what goes in the lookbook.'],
   } },
   { id: 'learn-festivals', phase: 'delivery', title: 'Learn how festivals work', place: hub('production'), hours: 0.5, learn: true, text: {
     do: 'Read how to pick festivals.',
     tip: 'Premiere status matters: plan where it shows first.',
     why: 'Festivals are how short films find audiences and how filmmakers get their next project.',
-    how: ['Big festivals want premieres — submit there first.', 'Genre and regional festivals are kinder to first films.', 'Budget for fees; many waive them early.'],
+    how: ['Big festivals want premieres. Submit there first.', 'Genre and regional festivals are kinder to first films.', 'Budget for fees; many waive them early.'],
   } },
   { id: 'festival', phase: 'delivery', title: 'Submit to festivals', place: hub('production'), hours: 4, milestone: 'festival', text: {
     do: 'Pick festivals and track your submissions.',
-    tip: 'Submit early — fees go up and slots fill.',
+    tip: 'Submit early. Fees go up and slots fill.',
     why: 'Festivals are the first audience and the first press for most independent films.',
     how: ['Make a list: dream, likely, sure.', 'Submit and track each on the project page.', 'Add laurels to the share page as you’re selected.'],
   } },
@@ -494,7 +494,7 @@ const S: StepDef[] = [
   } },
   { id: 'portfolio', phase: 'delivery', title: 'Add it to your portfolio', place: { kind: 'path', path: '/portfolio' }, hours: 0.5, milestone: 'portfolio', text: {
     do: 'Put the finished work on your profile.',
-    tip: 'Credit everyone — it’s how they find you next time.',
+    tip: 'Credit everyone. It’s how they find you next time.',
     why: 'Your portfolio is how productions find you for the next one.',
     how: ['Add it from the portfolio page.', 'Link the share page.', 'List your role and the crew.'],
   } },
@@ -527,12 +527,12 @@ const S: StepDef[] = [
   { id: 'crew-lines', phase: 'pre-production', title: 'Learn your lines', place: editor, hours: 4, depts: ['performer'], text: {
     do: 'Be off-book before the first shoot day.',
     tip: 'Learn the thoughts, not just the words.',
-    why: 'Knowing your lines frees you to act — and keeps the day on schedule.',
+    why: 'Knowing your lines frees you to act and keeps the day on schedule.',
     how: ['Run lines with a scene partner.', 'Record the other parts and play them back.', 'Check for the latest revised pages.'],
   } },
   { id: 'crew-breakdown', phase: 'pre-production', title: 'List what your department needs', place: view('breakdown'), hours: 2, depts: ['production', 'camera', 'art', 'sound'], text: {
     do: 'Tag what your department needs, scene by scene.',
-    tip: 'Flag anything you can’t get early — it changes the schedule.',
+    tip: 'Flag anything you can’t get early. It changes the schedule.',
     why: 'The breakdown feeds the schedule and budget. What isn’t in it isn’t planned for.',
     how: ['Open Studio › Breakdown.', 'Tag your department’s elements.', 'Check Readiness for scenes blocked on you.'],
   } },
@@ -546,13 +546,13 @@ const S: StepDef[] = [
     do: 'Check and sign your deal memo or release.',
     tip: 'Read what you’re signing: dates, pay, credit.',
     why: 'Paperwork protects you as much as the production.',
-    how: ['Open Studio › Paperwork — “Your paperwork” lists yours.', 'Ask about anything unclear.', 'Sign and return it.'],
+    how: ['Open Studio › Paperwork: “Your paperwork” lists yours.', 'Ask about anything unclear.', 'Sign and return it.'],
   } },
   { id: 'crew-call', phase: 'production', title: 'Check your call sheet', place: view('schedule'), hours: 0.5, auto: { op: 'gt', fact: 'my_sheets_seen', value: 0 }, text: {
     do: 'Read the call sheet for each of your days.',
     tip: 'Note your call time, the location and parking the night before.',
     why: 'The call sheet is the day’s plan. It changes; the latest one is the one that counts.',
-    how: ['Open the schedule to see your days.', 'Acknowledge the call sheet.', 'Watch for changes — you’ll be notified.'],
+    how: ['Open the schedule to see your days.', 'Acknowledge the call sheet.', 'Watch for changes. You’ll be notified.'],
   } },
   { id: 'crew-hours', phase: 'production', title: 'Log your hours', place: view('money'), hours: 0.5, depts: ['direction', 'production', 'camera', 'sound', 'art', 'post', 'other'], auto: { op: 'gt', fact: 'my_hours', value: 0 }, text: {
     do: 'Log your hours for each day you work.',
@@ -593,10 +593,10 @@ export function departmentOf(craft: string | null | undefined): Dept {
 
 /** Story structures the brief offers, as beats for the outline step. */
 export const STRUCTURES: Record<string, { name: string; beats: string[] }> = {
-  three_act: { name: 'three acts', beats: ['Act one — the world, the character, and what breaks it.', 'Act two — the attempt, rising complications, the midpoint turn, the low point.', 'Act three — the final choice, the climax, the new normal.'] },
+  three_act: { name: 'three acts', beats: ['Act one: the world, the character, and what breaks it.', 'Act two: the attempt, rising complications, the midpoint turn, the low point.', 'Act three: the final choice, the climax, the new normal.'] },
   save_the_cat: { name: 'Save the Cat beats', beats: ['Opening image and theme stated.', 'Set-up, then the catalyst.', 'Debate, then break into two.', 'B story; fun and games.', 'Midpoint: a false victory or false defeat.', 'Bad guys close in; all is lost.', 'Dark night of the soul; break into three.', 'Finale and final image.'] },
   heros_journey: { name: 'hero’s journey', beats: ['The ordinary world and the call to adventure.', 'Refusal, then a mentor.', 'Crossing the threshold.', 'Tests, allies and enemies.', 'The ordeal.', 'The reward and the road back.', 'Resurrection and return with the elixir.'] },
-  story_circle: { name: 'story circle', beats: ['You — a character in a zone of comfort.', 'Need — but they want something.', 'Go — they enter an unfamiliar situation.', 'Search — adapt to it.', 'Find — get what they wanted.', 'Take — pay a heavy price for it.', 'Return — to the familiar.', 'Change — having changed.'] },
-  tv_acts: { name: 'TV acts', beats: ['Teaser — the hook before the titles.', 'Act one — the episode’s question.', 'Act two — complications.', 'Act three — the turn.', 'Act four — the answer (and a new question).', 'Tag — the button, or the cliffhanger.'] },
-  doc_arc: { name: 'documentary arc', beats: ['The question the film asks.', 'Who we follow, and what they want.', 'What stands in the way.', 'What changes — in them, or in us.', 'What we understand at the end.'] },
+  story_circle: { name: 'story circle', beats: ['You: a character in a zone of comfort.', 'Need: they want something.', 'Go: they enter an unfamiliar situation.', 'Search: adapt to it.', 'Find: get what they wanted.', 'Take: pay a heavy price for it.', 'Return: to the familiar.', 'Change: having changed.'] },
+  tv_acts: { name: 'TV acts', beats: ['Teaser: the hook before the titles.', 'Act one: the episode’s question.', 'Act two: complications.', 'Act three: the turn.', 'Act four: the answer (and a new question).', 'Tag: the button, or the cliffhanger.'] },
+  doc_arc: { name: 'documentary arc', beats: ['The question the film asks.', 'Who we follow, and what they want.', 'What stands in the way.', 'What changes: in them, or in us.', 'What we understand at the end.'] },
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { LocateFixed, MapPin, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { parseCoordinates } from '@/lib/film/coordinates';
@@ -18,7 +18,7 @@ export interface Place { latitude: number | null; longitude: number | null; time
 export type PlaceChange = Place & { address?: string };
 
 // Place search (OpenStreetMap, free and keyless) loads on its own, only where the picker asks for a place.
-const PlaceSearch = dynamic(() => import('./PlaceSearch').then((m) => m.PlaceSearch), { ssr: false });
+const PlaceSearch = lazyPanel(() => import('./PlaceSearch').then((m) => m.PlaceSearch), { what: 'The address search' });
 
 const zones = (): string[] => {
   // Not in this TypeScript lib target; every browser the suite supports has it.

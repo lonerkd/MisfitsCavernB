@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 // The Sound room inside Library § Sound: its inner tab comes from `&sound=`,
 // choosing a room writes it back, and the room works on the Studio's open
 // project (handed in as a prop) — no page header of its own, the Library's
-// leads. Contexts are mocked; the scenes/library rooms are dynamic imports.
+// leads. Contexts are mocked; the scenes/library rooms load on demand.
 const state = vi.hoisted(() => ({ sound: null as string | null, q: null as string | null, authed: false, configured: true }));
 vi.mock('@/lib/hooks/useSearchParam', () => ({ useSearchParam: (name: string) => (name === 'q' ? state.q : state.sound) }));
 vi.mock('@/lib/os/SpotifyContext', () => ({ useSpotify: () => ({ isAuthenticated: state.authed, isPremium: null, playUri: vi.fn() }) }));
@@ -29,7 +29,7 @@ vi.mock('./SoundDeck', () => ({ SoundDeck: () => <div>the deck</div> }));
 vi.mock('./ProjectMatches', () => ({ ProjectMatches: () => null }));
 vi.mock('./TagToScene', () => ({ TagToScene: () => null }));
 vi.mock('./SpotifyPreview', () => ({ SpotifyPreview: ({ children }: { children: (b: null, f: null) => React.ReactNode }) => <>{children(null, null)}</> }));
-vi.mock('next/dynamic', () => ({ default: () => () => <div>a loaded room</div> }));
+vi.mock('@/components/ui/lazyPanel', () => ({ lazyPanel: () => () => <div>a loaded room</div> }));
 
 import { SoundRoom } from './SoundRoom';
 

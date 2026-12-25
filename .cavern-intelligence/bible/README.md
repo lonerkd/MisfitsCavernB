@@ -34,6 +34,7 @@ npm run bible                       # inventory.md, from the code (seconds, no s
 npm run stack:up -- build           # local Supabase + the app on :3000
 npm run bible:shots                 # every screen again (≈4 min; local only)
 npm run bible:shots -- lounge editor   # just these slugs
+npm run bible:shots -- --sweep=/tmp/grid --slice=1/7   # the flaw sweep's grid: dense, long title and empty, outside the repo
 ```
 
 Run `npm run bible` before reading the inventory; retake the

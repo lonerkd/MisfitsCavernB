@@ -20,7 +20,7 @@ import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
 import { CatalogueSearch } from '@/components/audio/CatalogueSearch';
 import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useCanShape } from '@/lib/brief';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { addAudioRef, getLatestScript, listSceneChoices } from '@/lib/supabase/audio';
 import { ProjectMatches } from '@/components/audio/ProjectMatches';
 import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
@@ -34,12 +34,8 @@ import { usePhoneLayout } from '@/lib/os/usePhone';
 
 // The scenes timeline and the sound library are their own rooms: loaded when
 // opened, so the Library's first load stays light.
-const SceneTimeline = dynamic(() => import('@/components/audio/SceneTimeline').then((m) => m.SceneTimeline), {
-  loading: () => <Skeleton height={96} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} />,
-});
-const SoundLibrary = dynamic(() => import('@/components/audio/SoundLibrary').then((m) => m.SoundLibrary), {
-  loading: () => <Skeleton height={64} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} />,
-});
+const SceneTimeline = lazyPanel(() => import('@/components/audio/SceneTimeline').then((m) => m.SceneTimeline), { loading: () => <Skeleton height={96} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} /> });
+const SoundLibrary = lazyPanel(() => import('@/components/audio/SoundLibrary').then((m) => m.SoundLibrary), { loading: () => <Skeleton height={64} radius="var(--r-lg, 12px)" style={{ background: 'var(--surface)' }} /> });
 
 /** A Spotify search result, in the shape the cards read (tracks, playlists and albums share it). */
 interface SpotifyItem {

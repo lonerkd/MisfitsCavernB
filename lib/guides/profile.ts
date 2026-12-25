@@ -17,7 +17,7 @@ export interface GuideProfile {
 
 export const EXPERIENCES: Array<{ id: Experience; label: string; hint: string }> = [
   { id: 'first', label: 'This is my first', hint: 'Never finished a film (or this kind of project) before' },
-  { id: 'some', label: 'I’ve made a few', hint: 'Shorts, school work, music videos — some finished' },
+  { id: 'some', label: 'I’ve made a few', hint: 'Shorts, school work, music videos, with some finished' },
   { id: 'seasoned', label: 'I do this for a living', hint: 'You know the process; you want the tools' },
 ];
 
@@ -28,7 +28,7 @@ export const TEAMS: Array<{ id: Team; label: string; hint: string }> = [
 ];
 
 export const DEPTHS: Array<{ id: Depth; label: string; hint: string }> = [
-  { id: 'walkthrough', label: 'Walk me through it', hint: 'Every step with why, how and what to watch for — plus the basics' },
+  { id: 'walkthrough', label: 'Walk me through it', hint: 'Every step with why, how and what to watch for, plus the basics' },
   { id: 'tips', label: 'Steps and tips', hint: 'What to do next, with a tip for each' },
   { id: 'light', label: 'Just the checklist', hint: 'One line per step' },
 ];

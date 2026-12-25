@@ -6,7 +6,7 @@ import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import EmptyState from '@/components/ui/EmptyState';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { ArrowRight, ChevronDown, MapPin, PenLine, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -36,10 +36,10 @@ import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 
 // Open-data photos and details load on demand, so their code stays off the page until a location is placed.
-const PlaceAbout = dynamic(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { ssr: false });
+const PlaceAbout = lazyPanel(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { what: 'Photos and details' });
 
 // The cross-place checks and the world bible load when the view does, not with the Studio.
-const WorldInsights = dynamic(() => import('../WorldInsights').then((m) => m.WorldInsights), { ssr: false, loading: () => <p className={s.hint}>Reading what the script says about its places…</p> });
+const WorldInsights = lazyPanel(() => import('../WorldInsights').then((m) => m.WorldInsights), { loading: () => <p className={s.hint}>Reading what the script says about its places…</p> });
 
 /**
  * Every place the script goes, as a record the production fills in: where it
@@ -106,11 +106,23 @@ export function LocationsView() {
     return <PanelLoading label="Loading locations" minHeight={160} />;
   }
 
-  if (scenes.status !== 'loading' && rows.length === 0) {
+  // A place the script doesn't name is added by hand, with or without a script.
+  const addForm = (
+    <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
+      <Input size="sm" style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
+        value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
+      <Button type="submit" variant="quiet" size="sm" disabled={!adding.trim()}><Plus size={12} /> Add</Button>
+    </form>
+  );
+
+  if (scenes.status !== 'loading' && records.status !== 'error' && rows.length === 0) {
     return (
       <EmptyState icon={<MapPin size={26} />} title="No locations yet"
-        subtitle="Every location in the script shows up here."
-        action={scriptId ? <Link href={`/editor?script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Open the script</Link> : undefined} />
+        subtitle="Every location in the script shows up here. You can also add one by hand."
+        action={<div className={s.stack} style={{ alignItems: 'center', gap: 12 }}>
+          {scriptId && <Link href={`/editor?script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Open the script</Link>}
+          {addForm}
+        </div>} />
     );
   }
 
@@ -161,11 +173,7 @@ export function LocationsView() {
           </ul>
         </section>
       )}
-      <form onSubmit={addOther} className={s.row} style={{ gap: 8 }}>
-        <Input size="sm" style={{ maxWidth: 280 }} placeholder="A location the script doesn’t name yet" aria-label="New location name"
-          value={adding} maxLength={200} onChange={(e) => setAdding(e.target.value)} />
-        <Button type="submit" variant="quiet" size="sm" disabled={!adding.trim()}><Plus size={12} /> Add</Button>
-      </form>
+      {addForm}
       <WorldInsights scenes={scenes.rows} records={records.rows} days={days.rows} />
     </div>
   );

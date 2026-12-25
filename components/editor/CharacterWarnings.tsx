@@ -5,9 +5,12 @@ import { ArrowRight, EyeOff, RotateCcw } from 'lucide-react';
 import { checkCharacters, RULE_LABELS, type CharacterWarning } from '@/lib/scriptos/character-checks';
 import { readDismissed, writeDismissed } from '@/lib/scriptos/warning-dismissals';
 import type { ScriptLine, Scene } from '@/lib/scriptos/types';
+import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { isScriptId, syncShared, tellSharedFailure, updateShared } from '@/lib/scriptos/script-shared';
 
+/** Two lists of one script can be on screen (the Script panel and the Characters window): a change in one tells the other. */
+const CHANGED = 'mc:character-dismissals';
 const toIds = (v: unknown): Set<string> | null => (Array.isArray(v) ? new Set(v.filter((x): x is string => typeof x === 'string')) : null);
 const SHARED = {
   fromJson: toIds,
@@ -42,11 +45,17 @@ export function useDismissedWarnings(storageKey: string) {
   // Kept for this visit either way; a device that will not store it is told so (BACKLOG 3.55). With no key there is
   // nothing to keep it under (no script open yet), which is not the device's failure, so nothing is said. For a stored
   // script the one change is applied to the script's current set, so a co-writer's change made meanwhile is kept.
+  useEffect(() => {
+    const heard = (e: Event) => { const d = (e as CustomEvent<{ key: string; ids: Set<string> }>).detail; if (d.key === storageKey) setState(d); };
+    window.addEventListener(CHANGED, heard);
+    return () => window.removeEventListener(CHANGED, heard);
+  }, [storageKey]);
+
   const change = useCallback((id: string, dismissed: boolean) => {
     const apply = (from: Set<string>) => { const n = new Set(from); if (dismissed) n.add(id); else n.delete(id); return n; };
     const next = apply(ids);
     if (storageKey && !writeDismissed(storageKey, next) && !shared) toast('This device could not keep that change, so it lasts only until the page is closed.', 'error');
-    setState({ key: storageKey, ids: next });
+    window.dispatchEvent(new CustomEvent(CHANGED, { detail: { key: storageKey, ids: next } }));
     if (!shared) return;
     const mine = ++edits.current;
     updateShared(storageKey, 'warning_dismissals', (current) => apply(current ?? new Set()), SHARED)
@@ -82,12 +91,12 @@ export function CharacterWarnings({ lines, scenes, rejectedNames, storageKey, on
       <div style={{ fontSize: 13, color: 'var(--fg)' }}>{w.message}</div>
       <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{w.reason}</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
-        <button type="button" onClick={() => onJump(w.line)} style={linkBtn}>
-          <ArrowRight size={12} aria-hidden /> {jumpLabel} {w.line + 1}
-        </button>
+        <Button variant="quiet" size="sm" type="button" onClick={() => onJump(w.line)} leftIcon={<ArrowRight size={12} aria-hidden />}>
+          {jumpLabel} {w.line + 1}
+        </Button>
         {dismissed
-          ? <button type="button" onClick={() => restore(w.id)} style={linkBtn} aria-label={`Show again: ${w.message}`}><RotateCcw size={12} aria-hidden /> Show again</button>
-          : <button type="button" onClick={() => dismiss(w.id)} style={linkBtn} aria-label={`It is on purpose: ${w.message}`}><EyeOff size={12} aria-hidden /> It is on purpose</button>}
+          ? <Button variant="quiet" size="sm" type="button" onClick={() => restore(w.id)} aria-label={`Show again: ${w.message}`} leftIcon={<RotateCcw size={12} aria-hidden />}>Show again</Button>
+          : <Button variant="quiet" size="sm" type="button" onClick={() => dismiss(w.id)} aria-label={`It is on purpose: ${w.message}`} leftIcon={<EyeOff size={12} aria-hidden />}>It is on purpose</Button>}
       </div>
     </li>
   );
@@ -107,5 +116,3 @@ export function CharacterWarnings({ lines, scenes, rejectedNames, storageKey, on
     </section>
   );
 }
-
-const linkBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-muted)', fontSize: 12 };

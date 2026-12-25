@@ -1135,7 +1135,8 @@ p {
   padding: 10px 14px; border-radius: 8px;
   background: var(--accent); color: var(--on-accent);
   font-family: var(--mono); font-size: 12px; letter-spacing: var(--caps-track); text-decoration: none;
-  transform: translateY(-200%); transition: transform 0.15s;
+  /* Clear of the top edge by its own height, its gap and the notch inset: a share of its height alone left it showing under a tall notch. */
+  transform: translateY(calc(-100% - 16px - var(--mc-safe-top))); transition: transform 0.15s;
 }
 .skip-link:focus { transform: translateY(0); outline: 2px solid var(--fg); outline-offset: 2px; }
 .main-content-container:focus { outline: none; }
@@ -1357,3 +1358,8 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
   .craft-filter-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
   .craft-filter-more { flex-basis: 100%; }
 }
+
+/* In the phone's Tools sheet the whole panel scrolls to whatever has focus, so the tool tabs hold the top of the sheet: a note
+   being typed (keyboard up, a short sheet sideways) used to push them out of reach. -4px is the sheet body's own top padding. */
+[role='dialog'] .mc-editor-tooltabs { position: sticky; top: -4px; z-index: 1; background: var(--bg-2); }
+[role='dialog']:has(.mc-editor-tooltabs) :is(input, textarea) { scroll-margin-top: 48px; }

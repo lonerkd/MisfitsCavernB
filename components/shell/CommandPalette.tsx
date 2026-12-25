@@ -30,6 +30,7 @@ import { findTools } from '@/lib/search/tools';
 import { placeCellHref } from '@/lib/island/places';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { readRecent, rememberCommand, withRecent } from '@/lib/os/recent-commands';
+import { withContext } from '@/lib/os/context-commands';
 
 const HIT_ICON: Record<HitKind, React.ReactNode> = {
   project: <Film size={16} />, script: <FileText size={16} />, scene: <Clapperboard size={16} />, character: <UserRound size={16} />,
@@ -301,7 +302,7 @@ export default function CommandPalette() {
     // With nothing typed, what was run last leads: opening the search and pressing Enter repeats it.
     const list = query.trim()
       ? commands.filter(c => c.found || fuzzy(query, `${c.label} ${c.keywords || ''} ${c.group}`))
-      : withRecent(commands, recent);
+      : withContext(withRecent(commands, recent), pathname);
     // Shortcuts are found by their keys or their name (Ctrl Z, cmd k, caps q, undo): the first few, and Enter opens the panel on them.
     const keys: Command[] = query.trim()
       ? shortcuts(isMac()).filter((x) => matchesShortcut(query, x)).slice(0, 6).map((x, i) => ({
@@ -317,7 +318,7 @@ export default function CommandPalette() {
     }));
     // Typed like a key press (ctrl z, caps q), the shortcuts lead, so Enter opens the one asked for; otherwise they follow the results.
     return looksLikeKeys(query) ? [...keys, ...tools, ...list.slice(0, 80)] : [...tools, ...list.slice(0, 80), ...keys];
-  }, [commands, query, recent, boardCmds, activeProject, router]);
+  }, [commands, query, recent, pathname, boardCmds, activeProject, router]);
 
   const groups = useMemo(() => {
     const m: { group: string; items: Command[] }[] = [];

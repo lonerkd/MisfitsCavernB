@@ -2356,6 +2356,7 @@ function public.search_lounge(p_query text, p_channel uuid, p_limit integer) bod
 function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) body=829bc7223274a5621c55159254b1f5ec
 function public.send_call_sheet_reminders() body=b0bb99c2e6cb4d8a90ec6ed460918650
 function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) body=f4e66e2ba04aae8f273a519d18dbd245
+function public.set_meal_plan(p_project_id uuid, p_day text, p_plan jsonb, p_was jsonb) body=770f58e74f6eadf7d9b9d17df19c8308
 function public.set_my_ui_prefs(p_patch jsonb) body=324406f8e693cac854c81fc0b129a54f
 function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) body=2b2a7da5407c1fef8d9d88d2959f6aee
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
@@ -2670,6 +2671,7 @@ grant function public.search_lounge(p_query text, p_channel uuid, p_limit intege
 grant function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) authenticated,postgres,service_role
 grant function public.send_call_sheet_reminders() postgres,service_role
 grant function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) authenticated,postgres,service_role
+grant function public.set_meal_plan(p_project_id uuid, p_day text, p_plan jsonb, p_was jsonb) authenticated,postgres,service_role
 grant function public.set_my_ui_prefs(p_patch jsonb) authenticated,postgres,service_role
 grant function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) authenticated,postgres,service_role
 grant function public.set_user_admin(p_user uuid, p_admin boolean) authenticated,postgres,service_role

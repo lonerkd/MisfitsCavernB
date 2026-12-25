@@ -34,3 +34,16 @@ describe('BottomSheet focus', () => {
     expect(document.activeElement).toBe(screen.getByLabelText('behind'));
   });
 });
+
+describe('BottomSheet room with the keyboard up', () => {
+  it('stops reserving for the island the keyboard covers', () => {
+    const foot = (keyboard: number) => {
+      render(<BottomSheet open onClose={() => {}} title="Tools" keyboard={keyboard}>x</BottomSheet>);
+      const value = screen.getByRole('dialog').style.paddingBottom;
+      cleanup();
+      return value;
+    };
+    expect(foot(200)).toMatch(/^0(px)?$/);
+    expect(foot(0)).not.toMatch(/^0(px)?$/);
+  });
+});

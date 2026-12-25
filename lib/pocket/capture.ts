@@ -5,7 +5,7 @@
 
 import type { TranscriptLineDraft } from '@/lib/studio/transcript';
 
-interface Base { id: string; projectId: string; createdAt: string; error?: string | null }
+interface Base { id: string; projectId: string; createdAt: string; error?: string | null; userId?: string }
 export type Capture =
   | (Base & { kind: 'file'; blob: Blob; name: string; type: string; title?: string | null; duration?: number | null; lines?: TranscriptLineDraft[] })
   | (Base & { kind: 'note'; title?: string | null; text: string })
@@ -52,6 +52,9 @@ export function dictationLine(text: string, startedAtMs: number): TranscriptLine
   const sentence = clean[0].toUpperCase() + clean.slice(1);
   return { start_ms: Math.max(0, Math.round(startedAtMs)), end_ms: null, speaker: null, text: sentence.slice(0, 2000) };
 }
+
+/** Whose capture it is: a phone can be shared. One queued before captures named their person counts as the current one's. */
+export const ownedBy = (c: Capture, userId: string | null | undefined) => !c.userId || c.userId === userId;
 
 /** Oldest first; ones that failed for good wait at the back until retried. */
 export function sendOrder(queue: Capture[]): Capture[] {

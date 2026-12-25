@@ -117,7 +117,8 @@ describe('Compare versions', () => {
     expect(screen.getByText('Reading the versions…')).toBeTruthy();
     cleanup();
     open([], V1);
-    expect(screen.getByText('Only one version so far — lock a revision or save a draft to compare.')).toBeTruthy();
+    expect(screen.getByText('Only one version so far. Lock a revision, or compare the draft with a file.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Compare a file…' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Next change' })).toBeNull();
   });
 
