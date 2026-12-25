@@ -347,6 +347,9 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 - **A census key for em dashes in UI strings**, only after the first batch removes the Guide ones (the census only ever shrinks).
 - **The recurring job (lane-ready prompt):** *"Nightly visual and copy sweep. Take tonight's slice of routes (the list in `bible/inventory.md`, one seventh per night, in order). On the local stack at 390 and 1440, in the long, empty and dense states, look at each screen and read its text against `design-language.md` 'How we look at it'. File each flaw as a line in `backlog-detail.md` 3.89 with a severity and a batch; answer the three pleasure questions once per tool a month. Do not fix in the sweep. Open one pull request that only edits the ledger. S1 or S2: also open a reveal-blocking issue."* Owner: the nightly-review lane. Prep is free (local stack, no paid service); fixes are batched into one pull request per area on main.
 
+### 3.90 Provenance: where a thing came from, and where it went — M (owner, 2026-12-25)
+Plan: [plans/2026-12-25-provenance.md](plans/2026-12-25-provenance.md). Verdict: partial. **Built 2026-12-25:** a thing's card lists the boards branched from it. **Owner first:** what counts as "came from" (P1) and the names (P2); then a migration (P3) and the view (P4).
+
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 **Order (2026-10-10, owner: most impressive and impactful first):** island live activities (4.1) → money (4.6) → comparing versions (4.12) → industry interchange (4.9/4.10) → characters (4.8) → mood boards (4.5) → editor navigation (4.7) → casting (4.15) → offline (4.13) → world building (4.11); blocked on an outside service or decision: AI voices (4.14), translation (4.3), Discord (4.2), learning (4.4). Slices, schema and "done when" for each are in the ranking file; a slice moves into §3 when it starts.
