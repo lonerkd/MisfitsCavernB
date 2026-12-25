@@ -8,6 +8,8 @@ import type { ScriptLine, Scene } from '@/lib/scriptos/types';
 import { useToast } from '@/components/ui/Toast';
 import { isScriptId, syncShared, tellSharedFailure, updateShared } from '@/lib/scriptos/script-shared';
 
+/** Two lists of one script can be on screen (the Script panel and the Characters window): a change in one tells the other. */
+const CHANGED = 'mc:character-dismissals';
 const toIds = (v: unknown): Set<string> | null => (Array.isArray(v) ? new Set(v.filter((x): x is string => typeof x === 'string')) : null);
 const SHARED = {
   fromJson: toIds,
@@ -42,11 +44,17 @@ export function useDismissedWarnings(storageKey: string) {
   // Kept for this visit either way; a device that will not store it is told so (BACKLOG 3.55). With no key there is
   // nothing to keep it under (no script open yet), which is not the device's failure, so nothing is said. For a stored
   // script the one change is applied to the script's current set, so a co-writer's change made meanwhile is kept.
+  useEffect(() => {
+    const heard = (e: Event) => { const d = (e as CustomEvent<{ key: string; ids: Set<string> }>).detail; if (d.key === storageKey) setState(d); };
+    window.addEventListener(CHANGED, heard);
+    return () => window.removeEventListener(CHANGED, heard);
+  }, [storageKey]);
+
   const change = useCallback((id: string, dismissed: boolean) => {
     const apply = (from: Set<string>) => { const n = new Set(from); if (dismissed) n.add(id); else n.delete(id); return n; };
     const next = apply(ids);
     if (storageKey && !writeDismissed(storageKey, next) && !shared) toast('This device could not keep that change, so it lasts only until the page is closed.', 'error');
-    setState({ key: storageKey, ids: next });
+    window.dispatchEvent(new CustomEvent(CHANGED, { detail: { key: storageKey, ids: next } }));
     if (!shared) return;
     const mine = ++edits.current;
     updateShared(storageKey, 'warning_dismissals', (current) => apply(current ?? new Set()), SHARED)
