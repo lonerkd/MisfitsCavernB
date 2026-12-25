@@ -7,6 +7,7 @@ import { AlertTriangle, AudioWaveform, Music2, BookOpen, Calendar, CalendarDays,
 import { recentServerSnapshot, recentSnapshot, recordRecent, subscribeRecent } from '@/lib/studio/recent-tools';
 import { useMyCapabilities, useMyRole } from '@/lib/roles/capabilities';
 import { YourWorkflow } from '../production/YourWorkflow';
+import { ProductionLead } from '../production/ProductionLead';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { useCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, isStoryView, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
@@ -190,6 +191,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
     <section aria-labelledby="production-title">
       <SectionHeader id="production-title" title={title} />
       <StaleCopyBanner />
+      <ProductionLead onView={onView} />
       <ToolHereContext.Provider value={`production:${view}`}>
       <ToolFindProvider key={view}>
       {!lock && PRODUCTION_VIEW_TOOL[view] && <ToolIntro tool={toolState(progress, PRODUCTION_VIEW_TOOL[view]!)} />}
