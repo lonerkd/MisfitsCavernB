@@ -38,6 +38,7 @@ Last audited: 2026-11-23 (every item checked against `main` by file, migration a
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
 - **Password reset needs the redirect allowed** (3.4 shipped) — Supabase dashboard › Auth › URL Configuration: add `https://<production domain>/auth/reset` (and each Vercel preview you test on) to the Redirect URLs, or reset links land on the Site URL instead. Then send yourself one reset email on production to check it, and the custom SMTP sender (below) before strangers use it.
+- **Release housekeeping (from 3.16, closed 2026-12-25: every repository practice is in place and CI enforces it):** turn on signed commits if you want them (the `main-2` ruleset), cut the first `v*` tag (bump `package.json`, move Unreleased in `CHANGELOG.md`, tag `vX.Y.Z`; `release.yml` checks it), and have the lawyer confirm the `LICENSE` wording.
 - **Lawyer review** of `/privacy` and `/terms` (`lib/legal/legal.ts` names the operator).
 - **Make `mobile-audit` a required check** (GitHub › Settings › Rules) once it has run green on a few real pull requests (2026-11-18: it now also runs the page-error spec and the Paper theme scan, which found real defects); and `claude-review` is still not required, so a "high-risk" label cannot stop a merge (RULES 11 asks for an independent review instead). Only you can change the ruleset.
 - **Optional — more required checks.** Branch protection is done: the `main-2` ruleset (2026-11-07) requires `conventional`, `checks`, `database` and `gate`, no bypass. Left, only if you want it: make `mobile-audit` required (above), and turn on GitHub auto-merge so a green PR merges itself instead of waiting for a session to notice. (`e2e-local` is a nightly scheduled check, not a PR gate.)
@@ -275,47 +276,6 @@ hourly limit). With a custom SMTP sender (owner, §1): branded auth emails
 (The Cavern), and opt-in email for call sheets issued / changed and job
 responses, honouring `notification_prefs`. Done when a call sheet issue
 emails the crew who opted in (e2e with the local mail catcher).
-
-### 3.16 Launch-grade repository practice — S each, start now
-The owner will open a new repository at launch and wants it to stand up to
-investor and acquirer due diligence (`restructure-proposal.md` › *Launch
-repository*). Start the practices here so they're real by then: conventional
-commit messages; semantic-version releases with tags and a `CHANGELOG.md`;
-`LICENSE` (proprietary — owner/lawyer), `SECURITY.md`, `CODEOWNERS`; an
-`adr/` folder for decisions; a coverage report in CI; a full-history secret
-scan and a dependency licence report (SBOM). Owner: branch protection and
-signed commits. Done when each is in place and CI enforces the commit and
-coverage rules.
-
-**In place (2026-10-08, `claude/repo-practice`):**
-- `LICENSE` (proprietary — lawyer confirms the exact wording), `SECURITY.md`
-  (private reporting through the Security tab or the privacy contact),
-  `CODEOWNERS` (already existed).
-- `CHANGELOG.md` — Keep a Changelog, a baseline entry for everything up to
-  2026-10-08, and the release process (bump `package.json`, move
-  Unreleased → version, tag `vX.Y.Z`); `release.yml` refuses a tag that
-  isn't the version in `package.json`.
-- `adr/` — nine files now (the first four: RLS as the security boundary, data access through
-  `lib/`, PWA before the App Store, push dispatched from the database) with
-  an index and template.
-- Conventional commits: `pr-title.yml` fails any PR whose title isn't one —
-  the title is the commit a squash-merge leaves on main (the PR template
-  says so too).
-- Coverage: `npm run test:coverage`, scoped to `lib/`, with thresholds in
-  `vitest.config.ts` (floors 56 / 55 / 57 / 56, measured 58 / 58 / 59 / 58 on 2026-10-12); the `checks` job runs it and uploads the report — CI enforces both rules the done-state asks for.
-- Full-history secret scan: `secret-scan.yml` (gitleaks over every
-  reachable commit; weekly + main + PRs). Three historical findings, all
-  reviewed: two are the R2/S3-compatible docs phrase,
-  one an expired localhost session JWT (committed 2026-07-05, removed) —
-  accepted in `.gitleaksignore`, reasons in the PR.
-- SBOM: `sbom.yml` — SPDX (full and production-only) plus a licence
-  summary, uploaded as artifacts on main pushes and weekly.
-
-**Owner:** (branch protection is done: the `main-2` ruleset requires `conventional`, `checks`, `database` and `gate`); signed commits; the first `v*` tag; the lawyer's OK on
-the `LICENSE` wording.
-
-
----
 
 ### 3.75 The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 The direction (a Claude Doc the owner approved, written from four parallel reviews of the whole Studio plus a walk of the live suite): **seven sections** Home, Write, Library, Prep, Shoot, Post and Release, plus an Office drawer for the business tools; Breakdown moves to Prep, Promos to Release, and the project page and the Studio Overview become one Home. A **left rail** with a breadcrumb on desktop, `/studio/<section>/<tool>` addresses (old ones rewritten by `resolveStudioAddress`), and the island naming the section and tool (it stays a switcher, 3.69). **One accent** from the theme's Studio colour (red only for limits and danger), **five type sizes** (11, 13, 16, 20 and the display face), spacing on 4/8/12/16/24/32, and eight shared blocks (ToolHeader, Section, ListRow, RecordCard, StatStrip, EmptyState, InlineAdd, SideSheet). **Built 2026-12-12** (session `2026-12-12-studio-header-colour-reset.md`): one flat ToolHeader (type over a hairline, title 20 px, no card, glow or pill stats), a tool's header under its tab's header renders as the second level (16 px, h3, no icon), the first-open tool note is a slim line, and the Studio's one accent (`--accent` and friends derived from `--studio-color` inside `.page`, no hard-coded indigo). **Built 2026-12-12, build 3** (session `2026-12-12-studio-seven-sections.md`): the seven sections and the Office drawer as a layer over the six tabs the address still names (`lib/os/studio-sections.ts`): a side rail on a wide screen (the sections, then the open section's tools, Prep and Shoot under their group names), the strip of sections on a narrow one with a row of tools for Prep, Shoot, Office and Release, a breadcrumb (Studio › section › tool), the island naming the section; the breakdown is a Production view again and opens in Prep (`?tab=story&section=breakdown` links land there), promos open in Release. **Left, in the doc's order:** (1) the phone bar Home, Projects, Studio, Lounge, More on first paint (overlaps the editor/phone work); (3b) `/studio/<section>/<tool>` path addresses (the query addresses stay the format for now: `proxy.ts`, the auth redirect, split panes, the Spotify callback, `StudioContext` and about 50 files of links and e2e specs name them; rewrite at the URL boundary only); Production's own tool finder still lists all 45 tools (keep it as the search, or fold it into the rail's search); (4) one Home (settle with the One Path panel first); (5) the rest of the visual reset: the remaining `var(--violet)` and `accent-rgb` uses in Studio views (the Studio views' `var(--violet)` and indigo literals are gone but for the editorial department colour; `accent-rgb` is derived from the Studio colour and stays), the Library's section headers under the same two-level rule (built 2026-12-23 for Library § Pitch, the one section with a second header: the deck is a level-two `ToolHeader`, `sessions/2026-12-23-studio-pitch-deck.md`); (6) rebuild the heaviest tools on the eight blocks, label the progress dots; (7) the phone's wide views; (8) speed (3.76's speed thread); (9) Home's project cards; (10) settings on the shared parts. **Item 6, Paperwork and Permits (2026-12-24, `sessions/2026-12-24-studio-paperwork-blocks.md`):** on `Section`, `RecordList`, `RecordCard` and `InlineAdd`. **Item 10:** no Studio settings screen found (the breakdown's Categories & rates dialog already uses the shared `Modal`, `Input` and `Button`); name the screen meant before building it. Done when the Studio reads as the seven sections on desktop and phone, every tool opens with the one header, and the design census's Studio literals reach zero.
