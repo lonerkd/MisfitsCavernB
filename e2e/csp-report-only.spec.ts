@@ -3,7 +3,7 @@ import { jsPDF } from 'jspdf';
 import { test, expect, stackEnabled, stackSkipReason } from './support/stack';
 import type { Page } from '@playwright/test';
 
-// The report-only script policy (next.config.js) in a real browser: walking the main pages signed in must break none of its
+// The script policy (next.config.js), enforced and report-only, in a real browser: walking the main pages signed in must break none of its
 // rules, so a host added to the app without its place on the list shows up here (BACKLOG 3.81). Opt-in: E2E_LOCAL_STACK=1.
 
 /** The players the app frames. Their own pages are not under this policy, so they are not fetched: the run stays the same whatever they serve. */
@@ -51,8 +51,24 @@ function screenplayPdf(): Buffer {
   return Buffer.from(doc.output('arraybuffer'));
 }
 
-test.describe('Report-only script policy (local Supabase)', () => {
+test.describe('Script policy (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
+
+  test('a script or frame from a host that is not listed is refused, not only reported', async ({ page }) => {
+    await page.goto('/auth');
+    const refused = await page.evaluate(() => new Promise<string[]>((resolve) => {
+      const seen = new Set<string>();
+      document.addEventListener('securitypolicyviolation', (e) => {
+        if (e.disposition === 'enforce') seen.add(e.effectiveDirective);
+        if (seen.size === 2) resolve([...seen].sort());
+      });
+      const script = Object.assign(document.createElement('script'), { src: 'https://not-listed.invalid/x.js' });
+      const frame = Object.assign(document.createElement('iframe'), { src: 'https://not-listed.invalid/' });
+      document.body.append(script, frame);
+      setTimeout(() => resolve([...seen].sort()), 5000);
+    }));
+    expect(refused).toEqual(['frame-src', 'script-src-elem']);
+  });
 
   test('the main pages break none of its rules', async ({ page, stack }) => {
     test.setTimeout(180_000);
