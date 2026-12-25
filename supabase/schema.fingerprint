@@ -311,6 +311,7 @@ column character_arcs.label text not null
 column character_arcs.note text
 column character_arcs.position integer default 0 not null
 column character_arcs.project_id uuid not null
+column character_arcs.scene_id uuid
 column character_arcs.scene_ref text
 column character_arcs.updated_at timestamp with time zone default now() not null
 column character_cards.character_id uuid not null
@@ -498,6 +499,7 @@ column job_applications.id uuid default uuid_generate_v4() not null
 column job_applications.job_id uuid not null
 column job_applications.status text default 'pending'::text
 column jobs.budget_item_id uuid
+column jobs.character_id uuid
 column jobs.character_name text
 column jobs.created_at timestamp with time zone default now()
 column jobs.created_by uuid not null
@@ -793,6 +795,7 @@ column project_beats.content text
 column project_beats.created_at timestamp with time zone default now()
 column project_beats.created_by uuid
 column project_beats.id uuid default uuid_generate_v4() not null
+column project_beats.linked_scene_id uuid
 column project_beats.order_index integer
 column project_beats.project_id uuid not null
 column project_beats.scene_number text
@@ -1455,6 +1458,7 @@ constraint character_arcs.character_arcs_label_check CHECK (((char_length(btrim(
 constraint character_arcs.character_arcs_note_check CHECK (((note IS NULL) OR (char_length(note) <= 1000)))
 constraint character_arcs.character_arcs_pkey PRIMARY KEY (id)
 constraint character_arcs.character_arcs_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint character_arcs.character_arcs_scene_fkey FOREIGN KEY (scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (scene_id)
 constraint character_arcs.character_arcs_scene_ref_check CHECK (((scene_ref IS NULL) OR (char_length(scene_ref) <= 60)))
 constraint character_cards.character_cards_character_id_fkey FOREIGN KEY (character_id) REFERENCES script_characters(id) ON DELETE CASCADE
 constraint character_cards.character_cards_fear_check CHECK (((fear IS NULL) OR (char_length(fear) <= 1000)))
@@ -1607,7 +1611,9 @@ constraint job_applications.job_applications_job_id_fkey FOREIGN KEY (job_id) RE
 constraint job_applications.job_applications_pkey PRIMARY KEY (id)
 constraint job_applications.job_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'rejected'::text])))
 constraint jobs.jobs_budget_item_id_fkey FOREIGN KEY (budget_item_id) REFERENCES budget_items(id) ON DELETE SET NULL
+constraint jobs.jobs_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint jobs.jobs_character_name_check CHECK (((character_name IS NULL) OR ((project_id IS NOT NULL) AND ((char_length(btrim(character_name)) >= 1) AND (char_length(btrim(character_name)) <= 200)))))
+constraint jobs.jobs_character_needs_project CHECK (((character_id IS NULL) OR (project_id IS NOT NULL)))
 constraint jobs.jobs_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id)
 constraint jobs.jobs_hidden_by_fkey FOREIGN KEY (hidden_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint jobs.jobs_hidden_reason_check CHECK (((hidden_reason IS NULL) OR (char_length(hidden_reason) <= 500)))
@@ -1822,6 +1828,7 @@ constraint project_audio_references.project_audio_references_tags_check CHECK ((
 constraint project_beats.project_beats_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_beats.project_beats_pkey PRIMARY KEY (id)
 constraint project_beats.project_beats_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint project_beats.project_beats_scene_fkey FOREIGN KEY (linked_scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (linked_scene_id)
 constraint project_beats.project_beats_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE SET NULL
 constraint project_brief.project_brief_answered_by_fkey FOREIGN KEY (answered_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_brief.project_brief_pkey PRIMARY KEY (project_id, question)
@@ -2975,6 +2982,7 @@ index CREATE INDEX channels_project_idx ON public.channels USING btree (project_
 index CREATE INDEX character_arcs_character_idx ON public.character_arcs USING btree (character_id, "position")
 index CREATE INDEX character_arcs_created_by_idx ON public.character_arcs USING btree (created_by)
 index CREATE INDEX character_arcs_project_idx ON public.character_arcs USING btree (project_id)
+index CREATE INDEX character_arcs_scene_idx ON public.character_arcs USING btree (scene_id, project_id)
 index CREATE INDEX character_cards_project_idx ON public.character_cards USING btree (project_id)
 index CREATE INDEX character_cards_updated_by_idx ON public.character_cards USING btree (updated_by)
 index CREATE INDEX character_castings_character_fkey_idx ON public.character_castings USING btree (character_id, project_id)
@@ -3065,6 +3073,7 @@ index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING bt
 index CREATE INDEX item_versions_entity_idx ON public.item_versions USING btree (entity_id, project_id)
 index CREATE INDEX item_versions_project_idx ON public.item_versions USING btree (project_id, created_at DESC)
 index CREATE INDEX item_versions_sent_idx ON public.item_versions USING btree (project_id, script_id, number DESC) WHERE (status = 'sent'::text)
+index CREATE INDEX jobs_character_idx ON public.jobs USING btree (character_id, project_id)
 index CREATE INDEX jobs_hidden_by_idx ON public.jobs USING btree (hidden_by)
 index CREATE INDEX jobs_role_idx ON public.jobs USING btree (role)
 index CREATE INDEX links_created_by_idx ON public.links USING btree (created_by)
@@ -3152,6 +3161,7 @@ index CREATE INDEX project_audio_references_added_by_fkey_idx ON public.project_
 index CREATE INDEX project_audio_references_for_scene_idx ON public.project_audio_references USING btree (for_scene)
 index CREATE INDEX project_audio_references_project_id_fkey_idx ON public.project_audio_references USING btree (project_id)
 index CREATE INDEX project_audio_references_script_id_fkey_idx ON public.project_audio_references USING btree (script_id)
+index CREATE INDEX project_beats_scene_idx ON public.project_beats USING btree (linked_scene_id, project_id)
 index CREATE INDEX project_brief_answered_by_fkey_idx ON public.project_brief USING btree (answered_by)
 index CREATE INDEX project_brief_question_idx ON public.project_brief USING btree (question)
 index CREATE INDEX project_crew_craft_idx ON public.project_crew USING btree (craft)

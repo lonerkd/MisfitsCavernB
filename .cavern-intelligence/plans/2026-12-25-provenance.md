@@ -43,7 +43,10 @@ derived after the fact without guessing, so nothing should be drawn as if it wer
 | Reference credit (`media.notes`) | outside source | gated | free text; P3 adds columns |
 | Cut → the cuts made from it | cut | not built | the child's "from …" is on the same screen |
 
-## Gated migration spec (owner applies; nothing here is written yet)
+## Gated migration spec (owner applies)
+
+**M1 is written** as `20261225100000_link_id_columns.sql` (not applied). The file is the truth: it also adds the CHECK that a job
+with a `character_id` has a `project_id`. After it is applied: the app writes the ids when a beat, arc or casting call is saved.
 
 **M1, scene and character ids.** Each foreign key is composite on `(id, project_id)`, so the database refuses another project's row.
 No policy changes: a new column is covered by its table's existing policies.
