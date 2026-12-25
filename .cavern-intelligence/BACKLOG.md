@@ -15,6 +15,10 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   - **Learning (was 4.4).** Decide who makes the content (video tutorials, lessons, exercises, script analyses with rights cleared, courses, masterclasses) and whether mentor matching and certificates are wanted. Built: in-app guides by workflow and experience (`lib/guides`) and the writing loop's streaks, sprints and badges.
   - **Open core (was 3.27).** (a) Choose the license with a lawyer (a permissive one, AGPL, or source-available such as BSL: each answers "may a competitor host a fork" differently); the repo is public today under a proprietary `LICENSE`. Then the free / paid boundary is built in order: (b) one entitlements layer (plan limits in the database, RLS-safe, persona-tested; the suite has no plan concept today), (c) the pre-publication pass (personal data in docs and session notes, third-party assets and fonts, a final secret scan: `secret-scan.yml` covers history). Done when the license is committed, a free account hits a real limit through the entitlements layer, and the publication checklist is clean.
 
+- **Moved from 3.77 and 3.64 on 2026-12-25 (none closed; only your steps are left, nothing in them is buildable without you):**
+  - **Google in the Cavern (was 3.77).** Create the Google Cloud project, consent screen, OAuth client and the four Vercel variables (steps in `plans/2026-12-12-google-in-the-cavern.md`); then connect your own account and look at Contacts, Meet and Gmail send in a browser. Also: a Geoapify key (`GEOAPIFY_API_KEY`) for place search, a free Mapillary token for street-level photos. The contact picker is already on Locations, the casting shortlist and the vendor field.
+  - **Alignment leftovers (was 3.64).** Say whether `20261129000600_shoot_day_number_freeze.sql` settles the day-renumbering decision (3.18; `lib/supabase/today.ts` still reads the integer `shoot_day`). Delete the superseded remote branches (list in the 2026-12-05 audit note). Decide `cavern-offline`. The old CourtListener value is the rotate line below. By design, not defects: `island-onset-clock` skips near midnight and `coverage` skips before 04:00 and from 21:00 (their times are relative to now).
+
 - **Rotate the CourtListener token:** the value in `.perch/mcp.json` is still in public git history (Perch's own token; RULES 6 forbids rewriting history). Confirm it was reported for rotation. (Moved from 3.55, 2026-12-25.)
 - **Drop `internal.cast_list_backup`** (made by hand when `scenes.cast_list` was dropped, `20261117200000`; due about 2026-12-17). Check it exists, then `drop table`; no migration file carries it. (From the 2026-11-28 audit.)
 - **Services:** the places, SMS and Resend accounts the audit listed; the reveal gate's other lines are already above.
@@ -131,10 +135,8 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **4.15** Casting
 - **3.23** Owner's workflow: View as everywhere, announcements, an owner dashboard — M (owner request, 2026-10-12)
 - **3.28** The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
-- **3.64** Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 - **3.73** The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
 - **3.69** Island switching: the island switches, workflows control — M (owner, 2026-12-11: "the islands never really recovered since trying to put the tools in there, maybe we just add tool switching much like project switching controls instead of direct tool controls")
 - **3.70** ScriptOS overhaul: preview first, theme truth, design/logic/tools — L (owner, 2026-12-11 22:19: "the preview should be the first one and the whole thing needs optimization and a whole look and overhaul design and logic and tool wise")
 - **3.76** Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)
-- **3.77** Google inside the Cavern: Maps, Contacts, Meet and Gmail — L (owner, 2026-12-12: "all the g suite stuff like Gmail, maps, contacts, meet maybe"; inside the suite, not Workspace on the domain)

@@ -22,7 +22,8 @@ import { ErrorBar, } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { ToolHeader } from '../ToolHeader';
 import { budgetDoc } from '@/lib/studio/budget-print';
-import { budgetSpreadsheetXml, budgetSpreadsheetName } from '@/lib/studio/budget-sheet';
+import { budgetSpreadsheetXml, budgetWorkbookName } from '@/lib/studio/budget-sheet';
+import { spreadsheetXmlToXlsx } from '@/lib/studio/xlsx';
 import { accountFor } from '@/lib/industry/accounts';
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
@@ -93,14 +94,12 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
   const groups = useMemo(() => groupAboveBelow(summary.lines, aboveIds), [summary.lines, aboveIds]);
   const budgetExcel = () => {
     const byId = new Map(lines.map((l) => [l.id, l]));
-    return {
-      fileName: budgetSpreadsheetName(project.title),
-      xml: budgetSpreadsheetXml({
+    const xml = budgetSpreadsheetXml({
         project: project.title, totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned,
         lines: summary.lines.map((l) => { const src = byId.get(l.id); const cat = src?.category ?? l.label; const desc = src?.description; return { category: cat, description: desc, planned: l.planned, base: l.base, fringe: l.fringe, committed: l.committed, paid: l.paid, left: l.left, above: aboveIds.has(l.id), account: accountFor({ category: cat, description: desc }) }; }),
         generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
-      }),
-    };
+    });
+    return { fileName: budgetWorkbookName(project.title), bytes: spreadsheetXmlToXlsx(xml), type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
   };
   const nameOf = useMemo(() => new Map(crew.map((c) => [c.user_id, c.username])), [crew]);
 
