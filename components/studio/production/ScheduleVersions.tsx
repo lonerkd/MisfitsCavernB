@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { supabase } from '@/lib/supabase/client';
 import { studio, type SceneRow, type ShootDay } from '@/lib/studio';
+import { logActivity } from '@/lib/supabase/activity';
 import { describeDiff, diffSchedules, parseSnapshot, restorePlan, type ScheduleSnapshot } from '@/lib/studio/schedule-versions';
 import { autoVersionLabel, createScheduleVersionsApi, VERSION_LABEL_MAX, type ScheduleVersion } from '@/lib/studio/schedule-versions-api';
 
@@ -125,7 +126,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
     setBusy(false);
     setComparing(null);
     if (failed) toast(`Restored with ${failed} change${failed === 1 ? '' : 's'} that couldn’t be written. Try again.`, 'error');
-    else { toast(`Restored “${v.label}”`, 'success'); onAnnounce(`Restored schedule version ${v.label}.`); }
+    else { logActivity(`restored the schedule version “${v.label}”`, 'project', projectId); toast(`Restored “${v.label}”`, 'success'); onAnnounce(`Restored schedule version ${v.label}.`); }
   };
 
   return (

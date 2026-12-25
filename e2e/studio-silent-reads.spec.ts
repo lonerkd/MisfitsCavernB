@@ -19,7 +19,7 @@ test.describe('Studio money: failed reads and the print dialog (local Supabase)'
     await chooseProject(page, project.id);
 
     const bar = (text: string) => page.getByRole('alert').filter({ hasText: text });
-    const bars = ['Could not read the starting templates', 'Could not read the tax profiles', 'Could not read the vendors'].map(bar);
+    const bars = ['Couldn’t read the starting templates', 'Couldn’t read the tax profiles', 'Couldn’t read the vendors'].map(bar);
     for (const b of bars) await expect(b).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText('No tax profiles are loaded.')).toHaveCount(0);
 

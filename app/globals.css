@@ -1184,8 +1184,11 @@ html[data-input='touch'] .skip-link:focus, html[data-input='mouse'] .skip-link:f
 .mc-legal strong { color: var(--fg); font-weight: 600; }
 .mc-legal article a { color: var(--accent); overflow-wrap: anywhere; }
 
-/* A phone that is typing gives the whole screen to the page: the floating island steps aside (lib/os/usePhone.ts). */
-html[data-typing='true'] [data-taskbar] { display: none !important; }
+/* A phone that is typing gives the whole screen to the page: the floating island steps aside (lib/os/usePhone.ts), all but
+   its dot, which rides just above the keyboard so a swipe on it can step to the next field (lib/island/fieldStep.ts). */
+html[data-typing='true'] [data-taskbar]:not([data-island='dot']) { display: none !important; }
+html[data-typing='true'] [data-taskbar][data-island='dot'] { bottom: calc(var(--kb, 0px) + 8px) !important; }
+html[data-typing='true'] [data-taskbar][data-island='dot'] .mc-taskbar { touch-action: none; }
 html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 
 /* Touch (the phone): a thumb is about 44 pt. Controls are at least that tall (!important: a screen's own compact height must not
@@ -1224,13 +1227,13 @@ html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb, 0px) + 24px); }
 
 
-/* Rainbow: clear glass over a slowly flowing spectrum. `--mc-hue` turns once every 14 s (a registered property, so it can be
+/* Rainbow: clear glass over a slowly flowing spectrum. `--mc-hue` turns once every 14 s in 70 steps of 5° (stepped, not continuous: a continuous turn re-styled the whole tree every frame, measured 2026-12-25 at 4.4 s of style work per 6 s on a 4x-throttled phone; a registered property, so it can be
    animated); the accent and every accent outline follow it (text colours at 76% lightness over a 14% tint, so blue, the darkest hue, still reads), and the page behind the translucent surfaces is a moving wash of
    the same colours. A reader who asks for less motion gets a still rainbow. */
 @property --mc-hue { syntax: '<number>'; inherits: true; initial-value: 0; }
 @keyframes mc-hue-turn { to { --mc-hue: 360; } }
 [data-theme="rainbow"] {
-  animation: mc-hue-turn 14s linear infinite;
+  animation: mc-hue-turn 14s steps(70) infinite;
   --bg: #0a0c14; --bg-2: #0d1019; --bg-3: #10131f; --bg-4: #151927;
   --fg: #f2f4ff; --fg-muted: rgba(242, 244, 255, 0.78); --fg-dim: rgba(242, 244, 255, 0.64); --fg-ghost: rgba(242, 244, 255, 0.14);
   --accent: #ff5fa8; --accent-rgb: 255, 95, 168; --accent-dim: rgba(255, 95, 168, 0.2); --accent-glow: rgba(255, 95, 168, 0.14);

@@ -1,0 +1,26 @@
+.page { min-height: 100dvh; background: var(--bg); color: var(--fg); }
+.body { max-width: var(--w-content); margin: 0 auto; padding: 24px; }
+.tabs { margin-bottom: 20px; max-width: 100%; }
+.tabs.tabs [role='tab']:last-child { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+.craft { max-width: 360px; margin-bottom: 24px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; }
+.cardLink { display: block; height: 100%; color: inherit; text-decoration: none; }
+.card { height: 100%; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: var(--bg-2); border: 1px solid var(--hairline); border-radius: 12px; transition: border-color var(--dur), transform var(--dur); overflow-wrap: anywhere; }
+.cardLink:hover .card, .cardLink:focus-visible .card { border-color: var(--line-strong); transform: translateY(-2px); }
+.ghost { height: 160px; }
+.top { display: flex; align-items: center; gap: 12px; }
+.face { position: relative; flex-shrink: 0; }
+.online { position: absolute; bottom: 0; right: 0; width: 12px; aspect-ratio: 1; border-radius: 50%; background: var(--success); border: 2px solid var(--bg-2); }
+.who { flex: 1; min-width: 0; }
+.name { font-size: var(--text-base); font-weight: 800; }
+.meta { font-size: var(--text-xs); color: var(--fg-muted); }
+.status { flex-shrink: 0; font-size: var(--text-2xs); padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--fg-muted); }
+.statusOpen { border-color: var(--ok); color: var(--ok); }
+.bio { margin: 0; font-size: var(--text-sm); line-height: 1.5; color: var(--fg-muted); }
+.foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+.wrap { position: relative; height: 100%; }
+.reportable .card { padding-bottom: 48px; }
+.report { position: absolute; right: 12px; bottom: 12px; }
+.report button { min-width: 24px; aspect-ratio: 1; justify-content: center; align-items: center; }

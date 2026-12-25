@@ -1,4 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
+import { trustPushStandIn } from './e2e/support/push-tls';
+
+// e2e/push.spec.ts stands in a device over HTTPS; the app it starts must trust that certificate.
+trustPushStandIn();
 
 // Default: test the branch under a locally built/served instance, started by
 // webServer below. PLAYWRIGHT_BASE_URL overrides this to point at a deployed

@@ -328,6 +328,22 @@ export async function patchProjectSettings(projectId: string, patch: Partial<Pro
   return (data as unknown as ProjectSettings) ?? {};
 }
 
+export type MealPlanResult<T> = { status: 'saved' | 'unchanged' | 'conflict'; plan: T | null };
+
+/** Sets (or with `plan` null removes) one shoot day's meals, only if the day still holds `was` (BACKLOG 3.64). */
+export async function setMealPlan<T extends object>(projectId: string, day: string, plan: T | null, was: T | null): Promise<MealPlanResult<T>> {
+  const { data, error } = await supabase.rpc('set_meal_plan', {
+    p_project_id: projectId,
+    p_day: day,
+    p_plan: plan as unknown as Json,
+    p_was: was as unknown as Json,
+  });
+  if (error) throw new Error(error.message || 'Could not save that meal plan');
+  const result = data as unknown as MealPlanResult<T>;
+  if (result.status === 'saved') announceProgressChange(projectId);
+  return result;
+}
+
 /** Owner only (RLS): open every tool now, or go back to phase by phase. */
 export async function setUnlockAllTools(projectId: string, unlockAll: boolean): Promise<void> {
   await patchProjectSettings(projectId, { unlockAllTools: unlockAll });

@@ -73,6 +73,20 @@ test.describe('The canvas: things, lines, frames, branches (local Supabase)', ()
       const branch = (await stack.admin.from('mood_boards').select('id, parent_board_id, folded_at').eq('parent_board_id', boardId).single()).data!;
       await expect.poll(async () => (await cards()).filter((c) => c.board_id === branch.id).length, { timeout: 15_000 }).toBe(2);
 
+      // The thing's own card says where it went, and a press on the row goes there (3.90), on a phone too.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole('navigation', { name: 'Branches' }).getByRole('button', { name: 'Night drive', exact: true }).click();
+      const went = page.getByRole('region', { name: 'Boards branched from this' });
+      const row = went.getByRole('button', { name: /Night drive/ });
+      await expect(row).toBeVisible({ timeout: 15_000 });
+      const box = (await row.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+      if (process.env.MC_SHOT_DIR) await page.screenshot({ path: `${process.env.MC_SHOT_DIR}/card-branched-390.png` });
+      await row.click();
+      await expect(went).toBeHidden();
+      await expect(page.getByRole('button', { name: /Back to Canvas/ })).toBeVisible();
+      await page.setViewportSize({ width: 1400, height: 1100 });
+
       // Something new on the branch, then fold it back in: the parent gains the note, the branch is marked folded.
       await page.getByRole('button', { name: 'Add note' }).click();
       await page.getByLabel('Note text').fill('What if it rains?');

@@ -52,7 +52,7 @@ describe('reads that fail', () => {
     render(<TaxSection lines={[]} projectCurrency="CAD" onCurrency={() => {}} onChange={() => {}} />);
     await screen.findByRole('alert');
     expect(screen.queryByText('No tax profiles are loaded.')).toBeNull();
-    await retry('Could not read the tax profiles.');
+    await retry('Couldn’t read the tax profiles.');
     await screen.findByText('No tax profiles are loaded.');
   });
   it.each([['vendors', h.vendors, 'Could not read the vendors.'], ['signature requests', h.signing, 'Could not read the signature requests.']])('paperwork %s', async (_what, read, said) => {

@@ -21,6 +21,7 @@ const portfolioThumb = (m?: { thumbnail_url?: string | null; url: string } | nul
   !m ? null : m.thumbnail_url || videoEmbed(m.url)?.thumbnail || (/\.(png|jpe?g|gif|webp|avif)(\?|$)/i.test(m.url) ? m.url : null);
 import Avatar from '@/components/ui/Avatar';
 import { awaitOSUser } from '@/lib/os';
+import css from './member.module.css';
 
 interface MediaItem {
   id: string;
@@ -50,7 +51,6 @@ export default function CrewMemberPage() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [hoveredCard, setHoveredCard] = useState<string | null>(null);
   const [hasPage, setHasPage] = useState(false);
   const [viewerId, setViewerId] = useState<string | null>(null);
   const onlineIds = useOnlinePresence(viewerId);
@@ -99,7 +99,7 @@ export default function CrewMemberPage() {
   // ── Loading state ────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
+      <div className={css.page}>
         <PanelLoading label="Loading the profile" minHeight={320} />
       </div>
     );
@@ -108,158 +108,77 @@ export default function CrewMemberPage() {
   // ── Not found state ──────────────────────────────────────────────────────────
   if (notFound || !profile) {
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
-        <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
-        </header>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 'calc(100dvh - 60px)', gap: 16 }}>
-          <User size={40} style={{ opacity: 0.2 }} />
-          <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--fg-dim)' }}>PROFILE NOT FOUND</div>
-          <div style={{ fontFamily: 'var(--mono)', fontSize: 11, marginTop: 4, color: 'var(--fg-dim)' }}>This crew member doesn&apos;t exist or has been removed.</div>
-          <Link href="/crew" style={{ marginTop: 24, padding: '10px 24px', border: '1px solid rgba(var(--ink-rgb), 0.15)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textDecoration: 'none', transition: 'border-color var(--dur)' }}>
-            BACK TO CREW
-          </Link>
+      <div className={css.page}>
+        <div className={css.missing}>
+          <User size={40} aria-hidden />
+          <h1>Profile not found</h1>
+          <p>This crew member doesn&apos;t exist or has been removed.</p>
+          <Button href="/crew" variant="quiet" size="md">Back to crew</Button>
         </div>
       </div>
     );
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────────
-  const initial = profile.username?.[0]?.toUpperCase() || '?';
   const totalClips = projects.reduce((sum, p) => sum + (p.portfolio_media?.length || 0), 0);
   const joinYear = profile.created_at ? new Date(profile.created_at).getFullYear() : null;
+  const open = profile.status === 'OPEN';
 
   // ── Full profile ─────────────────────────────────────────────────────────────
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
+    <div className={css.page}>
+      {hasPage && (
+        <header className={css.head}>
+          <Button href={pagePath(profile.username)} variant="quiet" size="md">Public page</Button>
+        </header>
+      )}
 
-      {/* ── Fixed Header ───────────────────────────────────────────────────────── */}
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
-        {hasPage && <Link href={pagePath(profile.username)} style={{ color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>PUBLIC PAGE →</Link>}
-        <span style={{
-          fontSize: 11, padding: '4px 10px',
-          border: `1px solid ${profile.status === 'OPEN' ? 'rgba(var(--ok-rgb), 0.6)' : 'rgba(var(--ink-rgb), 0.15)'}`,
-          color: profile.status === 'OPEN' ? 'var(--ok)' : 'var(--fg-dim)',
-          fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)'
-        }}>
-          {profile.status}
-        </span>
-      </header>
-
-      {/* ── Page Body ──────────────────────────────────────────────────────────── */}
-      <div style={{ maxWidth: 760, margin: '8px auto 0', padding: '48px 24px 48px' }}>
+      <div className={css.body}>
 
         {/* ── Hero Block ───────────────────────────────────────────────────────── */}
-        <div style={{ display: 'flex', gap: 32, alignItems: 'flex-start', marginBottom: 48 }}>
-
-          <div style={{ flexShrink: 0 }}>
-            {profile.avatar_url ? (
-              <Avatar src={profile.avatar_url} name={profile.username} size={80} />
-            ) : (
-              <div style={{
-                width: 80, height: 80, borderRadius: '50%',
-                background: 'var(--accent)', display: 'flex', alignItems: 'center',
-                justifyContent: 'center', fontFamily: 'var(--display)',
-                fontSize: 'var(--display-3)', fontWeight: 800, color: 'var(--on-accent)', userSelect: 'none'
-              }}>
-                {initial}
-              </div>
-            )}
-          </div>
-
-          <div style={{ flex: 1, minWidth: 0 }}>
-
-            <h1 style={{
-              fontFamily: 'var(--display)', fontSize: 'clamp(2rem, 6vw, 3.6rem)',
-              letterSpacing: 'var(--caps-track)', margin: '0 0 10px', lineHeight: 1, textTransform: 'var(--caps)'
-            }}>
-              {profile.username}
-            </h1>
-            {viewerId && viewerId !== profile.id && <div style={{ marginBottom: 10 }}><ReportButton kind="profile" targetId={profile.id} label="Report" /></div>}
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-              {profile.role && (
-                <span style={{
-                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)',
-                  color: 'var(--accent)', textTransform: 'var(--caps)'
-                }}>
-                  {profile.role}
-                </span>
-              )}
-              <span style={{
-                fontSize: 11, padding: '2px 8px',
-                border: `1px solid ${profile.status === 'OPEN' ? 'rgba(var(--ok-rgb), 0.5)' : 'rgba(var(--ink-rgb), 0.12)'}`,
-                color: profile.status === 'OPEN' ? 'var(--ok)' : 'var(--fg-dim)',
-                fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)'
-              }}>
-                {profile.status}
-              </span>
-              {isOnline && (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', color: 'var(--ok)' }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--success)', boxShadow: '0 0 8px rgba(var(--ok-rgb), 0.8)' }} />
-                  Online now
-                </span>
-              )}
+        <div className={css.hero}>
+          <Avatar src={profile.avatar_url} name={profile.username} size={80} />
+          <div className={css.who}>
+            <h1>{profile.username}</h1>
+            <div className={css.facts}>
+              {profile.role && <span>{profile.role}</span>}
+              {profile.status && <span className={open ? `${css.status} ${css.statusOpen}` : css.status}>{open ? 'Open to work' : 'Busy'}</span>}
+              {isOnline && <span className={css.fact}><span className={css.online} />Online now</span>}
+              {profile.location && <span className={css.fact}><MapPin size={12} aria-hidden />{profile.location}</span>}
+              {profile.discord_username && <span className={css.fact}><MessageSquare size={12} aria-hidden />{profile.discord_username}</span>}
+              {joinYear && <span>Member since {joinYear}</span>}
             </div>
-
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'center' }}>
-              {profile.location && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: 0.45 }}>
-                  <MapPin size={12} />
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{profile.location}</span>
-                </div>
-              )}
-              {profile.discord_username && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: 0.45 }}>
-                  <MessageSquare size={12} />
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 11 }}>{profile.discord_username}</span>
-                </div>
-              )}
-              {joinYear && (
-                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
-                  member since {joinYear}
-                </div>
-              )}
-            </div>
+            {viewerId && viewerId !== profile.id && <ReportButton kind="profile" targetId={profile.id} label="Report" />}
           </div>
         </div>
 
-        {/* ── Divider ──────────────────────────────────────────────────────────── */}
-        <div style={{ height: 1, background: 'rgba(var(--ink-rgb), 0.05)', marginBottom: 40 }} />
-
         {/* ── Bio ──────────────────────────────────────────────────────────────── */}
         {profile.bio && (
-          <div style={{ marginBottom: 48 }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', marginBottom: 16, textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
-              About
-            </div>
-            <p style={{
-              fontFamily: 'var(--serif)', fontSize: '1.2rem', lineHeight: 1.75,
-              color: 'rgba(var(--fg-rgb), 0.82)', margin: 0, maxWidth: 620
-            }}>
-              {profile.bio}
-            </p>
-          </div>
+          <section className={css.section} aria-labelledby="about-title">
+            <h2 id="about-title">About</h2>
+            <p className={css.bio}>{profile.bio}</p>
+          </section>
         )}
 
         {/* ── Credits: from the work itself (crew, cast, films made) ─────────────── */}
         {credits.length > 0 && (
-          <section aria-labelledby="credits-title" style={{ marginBottom: 48, padding: 0 }}>
-            <h2 id="credits-title" style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', margin: '0 0 16px', textTransform: 'var(--caps)', color: 'var(--fg-dim)', fontWeight: 400 }}>
+          <section aria-labelledby="credits-title" className={css.section}>
+            <h2 id="credits-title">
               Credits · {credits.length}
             </h2>
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <ul className={css.credits}>
               {credits.map((c) => (
-                <li key={c.project_id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderLeft: `3px solid ${c.accent_color || '#e8431a'}` }}>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontFamily: 'var(--serif)', fontSize: 16, color: 'var(--fg)' }}>
-                      {c.title}{c.year ? <span style={{ color: 'var(--fg-dim)', fontSize: 13 }}> ({c.year})</span> : null}
+                <li key={c.project_id} className={css.credit} style={c.accent_color ? { borderLeftColor: c.accent_color } : undefined}>
+                  <div className={css.creditText}>
+                    <div className={css.creditTitle}>
+                      {c.title}{c.year ? <span className={css.meta}> ({c.year})</span> : null}
                     </div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', marginTop: 2 }}>
-                      {c.labels.join(' · ')}{c.project_type ? ` — ${c.project_type}` : ''}
+                    <div className={css.meta}>
+                      {c.labels.join(' · ')}{c.project_type ? ` · ${c.project_type}` : ''}
                     </div>
                   </div>
                   {viewerId === profile.id && (c.portfolio_project_id ? (
-                    <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)' }}>In your portfolio</span>
+                    <span className={css.inPortfolio}>In your portfolio</span>
                   ) : (
                     <Button type="button" disabled={adding === c.project_id}
                       aria-label={`Add to portfolio: ${c.title}`}
@@ -283,87 +202,41 @@ export default function CrewMemberPage() {
         )}
 
         {/* ── Portfolio Section ─────────────────────────────────────────────────── */}
-        <div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 24 }}>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
-              Portfolio
-            </div>
+        <section className={css.section} aria-labelledby="portfolio-title">
+          <div className={css.sectionHead}>
+            <h2 id="portfolio-title">Portfolio</h2>
             {projects.length > 0 && (
-              <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
+              <span className={css.meta}>
                 {projects.length} {projects.length === 1 ? 'project' : 'projects'} · {totalClips} {totalClips === 1 ? 'clip' : 'clips'}
-              </div>
+              </span>
             )}
           </div>
 
           {projects.length === 0 ? (
             <EmptyState icon={<Film size={28} />} title="No portfolio projects yet" />
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 16 }}>
+            <div className={css.grid}>
               {projects.map(project => (
-                <Link
-                  key={project.id}
-                  href={`/p/${project.share_token}`}
-                  style={{ textDecoration: 'none', color: 'var(--fg)' }}
-                >
-                  <div
-                    style={{
-                      padding: '20px 20px',
-                      background: 'var(--bg-2)',
-                      border: `1px solid ${hoveredCard === project.id ? 'rgba(var(--accent-rgb), 0.3)' : 'rgba(var(--ink-rgb), 0.06)'}`,
-                      boxShadow: hoveredCard === project.id ? '0 8px 24px rgba(var(--scrim-rgb), 0.5)' : 'none',
-                      transition: 'border-color var(--dur), box-shadow var(--dur)',
-                      cursor: 'pointer'
-                    }}
-                    onMouseEnter={() => setHoveredCard(project.id)}
-                    onMouseLeave={() => setHoveredCard(null)}
-                  >
-                    {thumbOf(project) && (
-                      <div style={{
-                        width: '100%', aspectRatio: '16/9', background: '#111',
-                        marginBottom: 12, overflow: 'hidden', position: 'relative'
-                      }}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- thumbnails come from YouTube, Drive or the owner's links */}
-                        <img
-                          src={thumbOf(project)!}
-                          alt={project.title}
-                          loading="lazy"
-                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.75 }}
-                        />
-                        {project.portfolio_media.length > 1 && (
-                          <div style={{
-                            position: 'absolute', bottom: 6, right: 8,
-                            fontFamily: 'var(--mono)', fontSize: 11,
-                            background: 'rgba(var(--scrim-rgb), 0.75)', padding: '2px 6px',
-                            color: 'rgba(var(--ink-rgb), 0.6)', letterSpacing: 'var(--caps-track)'
-                          }}>
-                            +{project.portfolio_media.length - 1}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {project.portfolio_media.length === 0 && !project.cover_url && (
-                      <div style={{
-                        width: '100%', aspectRatio: '16/9',
-                        background: 'rgba(var(--ink-rgb), 0.02)',
-                        marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'center'
-                      }}>
-                        <Film size={20} style={{ opacity: 0.15 }} />
-                      </div>
-                    )}
-
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600, marginBottom: 6, lineHeight: 1.3 }}>
-                      {project.title}
+                <Link key={project.id} href={`/p/${project.share_token}`} className={css.piece}>
+                  {thumbOf(project) && (
+                    <div className={css.thumb}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- thumbnails come from YouTube, Drive or the owner's links */}
+                      <img src={thumbOf(project)!} alt="" loading="lazy" />
+                      {project.portfolio_media.length > 1 && <span className={css.more}>+{project.portfolio_media.length - 1}</span>}
                     </div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
-                      {project.portfolio_media.length} {project.portfolio_media.length === 1 ? 'CLIP' : 'CLIPS'}
-                    </div>
+                  )}
+                  {project.portfolio_media.length === 0 && !project.cover_url && (
+                    <div className={css.thumb}><Film size={20} aria-hidden /></div>
+                  )}
+                  <div className={css.pieceTitle}>{project.title}</div>
+                  <div className={css.meta}>
+                    {project.portfolio_media.length} {project.portfolio_media.length === 1 ? 'clip' : 'clips'}
                   </div>
                 </Link>
               ))}
             </div>
           )}
-        </div>
+        </section>
 
       </div>
     </div>

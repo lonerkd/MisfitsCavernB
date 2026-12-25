@@ -10,6 +10,8 @@ import { useStudio } from '../StudioContext';
 import EmptyState from '@/components/ui/EmptyState';
 import { ToolHeader } from '../ToolHeader';
 import { ClaimsFromWraps } from './ClaimsFromWraps';
+import { useShootDays } from '@/lib/studio';
+import { shootDayOn } from '@/lib/studio/record-links';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
@@ -29,10 +31,12 @@ export function ClaimsView() {
   const runsMoney = caps.can('budget.write');
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('claims');
   const [draft, setDraft] = useState<Omit<Entry, 'id'>>(EMPTY);
+  // A date that is exactly one shoot day's date links the claim to that day (3.79).
+  const days = useShootDays(project.id);
 
   const add = async () => {
     if (!draft.incident.trim()) return;
-    if (!(await save([...items, { ...draft, id: `cl-${Date.now()}` }]))) return;
+    if (!(await save([...items, { ...draft, id: `cl-${Date.now()}`, shoot_day_id: shootDayOn(draft.date, days.rows) }]))) return;
     setDraft(EMPTY);
   };
   const setStatus = async (id: string, status: Entry['status']) => { await save(items.map((i) => (i.id === id ? { ...i, status } : i))); };

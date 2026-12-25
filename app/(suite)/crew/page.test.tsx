@@ -52,8 +52,8 @@ describe('CrewPage', () => {
   it('global mode maps a profile to a card and passes filters to listDirectory', async () => {
     render(<CrewPage />);
     expect(await screen.findByText('Ada')).toBeTruthy();
-    expect(screen.getByText('EDITOR')).toBeTruthy();
-    expect(within(screen.getAllByRole('link')[0]).getByText('OPEN')).toBeTruthy(); // the filter bar has an OPEN button too
+    expect(screen.getByText('Editor')).toBeTruthy();
+    expect(within(screen.getAllByRole('link')[0]).getByText('Open')).toBeTruthy(); // the filter bar has an Open chip too
     expect(screen.getByText('Cuts fast.')).toBeTruthy();
     expect(screen.getByText('Calgary')).toBeTruthy();
     expect(screen.getByText(/Discord: ada#1/)).toBeTruthy();
@@ -62,7 +62,7 @@ describe('CrewPage', () => {
     expect(h.listDirectory).toHaveBeenLastCalledWith({ search: '', role: 'All', availability: 'all' });
     expect(h.getProjectCrew).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'BUSY' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Busy' }));
     fireEvent.click(screen.getByRole('button', { name: 'pick craft' }));
     await waitFor(() =>
       expect(h.listDirectory).toHaveBeenLastCalledWith({ search: '', role: 'Editor', availability: 'BUSY' }));
@@ -99,13 +99,13 @@ describe('CrewPage', () => {
     ]);
     render(<CrewPage />);
     await screen.findByText('Ada'); // starts on ALL TALENT
-    fireEvent.click(screen.getByRole('button', { name: 'NIGHT SHIFT CREW' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Night Shift crew' }));
 
     expect(await screen.findByText('Bo')).toBeTruthy();
     expect(h.getProjectCrew).toHaveBeenCalledWith('proj-9');
-    expect(screen.getByText('GAFFER')).toBeTruthy();
-    expect(screen.getByText('CONFIRMED')).toBeTruthy();
-    expect(screen.getByText('INVITED')).toBeTruthy();
+    expect(screen.getByText('Gaffer')).toBeTruthy();
+    expect(screen.getByText('Confirmed')).toBeTruthy();
+    expect(screen.getByText('Invited')).toBeTruthy();
     expect(screen.getByText('Unknown')).toBeTruthy(); // no username
     expect(screen.queryByLabelText('Search crew')).toBeNull(); // directory filters hidden
     const hrefs = screen.getAllByRole('link').map(a => a.getAttribute('href'));
@@ -117,7 +117,7 @@ describe('CrewPage', () => {
     h.getProjectCrew.mockRejectedValueOnce(new Error('boom'));
     render(<CrewPage />);
     await screen.findByText('Ada');
-    fireEvent.click(screen.getByRole('button', { name: 'NIGHT SHIFT CREW' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Night Shift crew' }));
 
     expect(await screen.findByText("Couldn't load this project's crew")).toBeTruthy();
     expect(screen.getByText('boom')).toBeTruthy();
@@ -142,7 +142,7 @@ describe('CrewPage', () => {
     expect(await screen.findByText('No crew members found')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Clear filters' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'OPEN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
     await waitFor(() =>
       expect(h.listDirectory).toHaveBeenLastCalledWith({ search: '', role: 'All', availability: 'all' }));
@@ -152,10 +152,19 @@ describe('CrewPage', () => {
     h.activeProject = { id: 'proj-9', title: 'Night Shift' };
     render(<CrewPage />);
     await screen.findByText('Ada');
-    fireEvent.click(screen.getByRole('button', { name: 'NIGHT SHIFT CREW' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Night Shift crew' }));
 
     expect(await screen.findByText('No crew on this project yet')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Recruit in Studio' }).getAttribute('href')).toBe('/studio?tab=production&view=crew');
     expect(screen.getByRole('link', { name: 'Post a role' }).getAttribute('href')).toBe('/jobs');
+  });
+
+  it('a directory card carries a Report flag for someone else, never for the viewer', async () => {
+    h.listDirectory.mockResolvedValue([profile(), profile({ id: 'viewer-1', username: 'Me', key: 'x' })]);
+    render(<CrewPage />);
+    await screen.findByText('Ada');
+    await screen.findByText('Me');
+    const flags = await screen.findAllByRole('button', { name: 'Report this profile' });
+    expect(flags).toHaveLength(1);
   });
 });
