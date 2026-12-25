@@ -54,3 +54,12 @@ describe('PrintButton', () => {
     for (const b of screen.getAllByRole('button')) expect(b.getAttribute('aria-label')).toContain((b.textContent ?? '').trim());
   });
 });
+
+describe('PrintButton where one view prints two documents', () => {
+  it('says which sheet on the button, and stays plain otherwise', () => {
+    const build = () => { throw new Error('not pressed'); };
+    render(<><PrintButton label="the wardrobe sheet" sheet="Wardrobe" build={build} /><PrintButton label="the call sheet" build={build} /></>);
+    expect(screen.getByRole('button', { name: 'Print suite: Wardrobe' }).textContent).toContain('Print suite: Wardrobe');
+    expect(screen.getByRole('button', { name: 'Print suite: the call sheet' }).textContent?.trim()).toBe('Print suite');
+  });
+});

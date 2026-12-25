@@ -302,7 +302,7 @@
   text-align: right;
 }
 .sceneMain { padding: 14px 16px 14px 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.sceneHead { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.sceneHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .sceneHeading { font-family: var(--mono); font-size: 13px; font-weight: 600; letter-spacing: var(--caps-track); color: var(--fg); text-transform: var(--caps); }
 .sceneMeta { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); margin-top: 3px; }
 .refs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -335,7 +335,7 @@
   transition: background var(--dur);
 }
 .addRef:hover { background: var(--studio-dim); }
-.swatches { display: flex; gap: 0; }
+.swatches { display: flex; flex-wrap: wrap; gap: 0; }
 .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 3px; background-clip: content-box !important; }
 .swatchOn { border-color: var(--fg); }
 .noteBox { font-size: 11px; min-height: 38px; }
@@ -530,4 +530,11 @@
    a wide screen the rail is the strip and this row steps aside. */
 @media (min-width: 1100px) {
   .narrowOnly { display: none !important; }
+}
+
+/* A phone held sideways has 393px of height (BACKLOG 3.41). The section strip and the breadcrumb already say Prep or Office, so
+   that heading is left for screen readers only, and a section's one-line description gives its room to the tool. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .header:has([id='production-title']) { position: absolute; margin: 0; padding: 0; clip-path: inset(50%); pointer-events: none; }
+  .header .subtitle { display: none; }
 }
