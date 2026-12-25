@@ -114,7 +114,7 @@ export async function searchAuditLogsPage(client: Client, filters: AuditExportFi
 /** The common hunts, one tap each (A1's saved filters). */
 export const AUDIT_PRESETS: readonly { id: string; label: string; actions: readonly AuditAction[] }[] = [
   { id: 'logins', label: 'Logins', actions: ['user_login', 'user_logout'] },
-  { id: 'admin', label: 'Admin actions', actions: ['admin_action', 'admin_close_job', 'admin_hide_message', 'admin_unhide_message', 'admin_suspend_user', 'admin_unsuspend_user'] },
+  { id: 'admin', label: 'Admin actions', actions: ['admin_action', 'admin_close_job', 'admin_hide_message', 'admin_unhide_message', 'admin_suspend_user', 'admin_unsuspend_user', 'admin_edit_brief_question'] },
   { id: 'suspensions', label: 'Suspensions', actions: ['admin_suspend_user', 'admin_unsuspend_user'] },
 ];
 
