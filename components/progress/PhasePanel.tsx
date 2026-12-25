@@ -13,10 +13,10 @@ import { findFormat, useFormats } from '@/lib/formats/formats';
 import { gatesFor } from '@/lib/os/packs';
 import { advancePhase, listWorkingMedia, setProjectFormat, setProjectPhase, setUnlockAllTools } from '@/lib/supabase/progress';
 import { gateItems, toBulk, type GateDecision, type GateItem } from '@/lib/studio/gate';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 
 // The gate dialog and the library reader load only when the owner moves a project forward.
-const PhaseGate = dynamic(() => import('./PhaseGate').then((m) => m.PhaseGate));
+const PhaseGate = lazyPanel(() => import('./PhaseGate').then((m) => m.PhaseGate));
 import { FormatPicker } from '@/components/formats/FormatPicker';
 import { Brick, PlaceLink, accentVars } from './Bricks';
 import { Lamp } from '@/components/ui/DiscSwitch';

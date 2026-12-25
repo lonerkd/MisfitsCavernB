@@ -1,12 +1,12 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { ScriptOSPreview, StudioPreview, LoungePreview, PortfolioPreview } from '@/components/landing/Previews';
 import { ModuleTile } from '@/components/landing/ModuleTile';
 import type { HomeWork, LiveData } from '@/components/home/useHomeData';
 
 // The phone's picker loads only on a phone.
-const ModulePicker = dynamic(() => import('@/components/home/ModulePicker').then((m) => m.ModulePicker), { loading: () => null });
+const ModulePicker = lazyPanel(() => import('@/components/home/ModulePicker').then((m) => m.ModulePicker));
 
 /**
  * The suite's four doors, each with a live preview of what's inside: on a

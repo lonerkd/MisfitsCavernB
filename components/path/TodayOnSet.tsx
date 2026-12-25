@@ -6,13 +6,13 @@
 // until a sheet is dated today; the rest of the day's data loads only then. Renders nothing on any other day.
 
 import React, { useMemo } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { useCallSheets } from '@/lib/studio';
 import { todayLocal } from '@/lib/studio/day-path';
 import { pickDay } from '@/lib/studio/onset';
 
 // The day's own line (and the day's data it reads) loads only on a shoot day, so the project page stays as light as before.
-const TodayLine = dynamic(() => import('./TodayLine').then((m) => m.TodayLine), { ssr: false });
+const TodayLine = lazyPanel(() => import('./TodayLine').then((m) => m.TodayLine));
 
 export function TodayOnSet({ projectId, userId }: { projectId: string; userId: string | null }) {
   const sheets = useCallSheets(projectId);
