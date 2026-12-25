@@ -29,6 +29,8 @@ const PARTS: [string, RegExp][] = [
 const ORDER: Record<string, number> = { dawn: 0, morning: 1, day: 2, afternoon: 3, evening: 4, dusk: 5, night: 6 };
 
 const SAME_DAY = /\b(CONTINUOUS|CONT'D|LATER|MOMENTS LATER|SAME|SECONDS LATER|MINUTES LATER|HOURS LATER|MEANWHILE)\b/;
+/** Headings that step off the story's line altogether: a confirmed value is the scene's own, not where the count stands. A montage or intercut can be in the present, so those still carry. */
+const OFF_THE_LINE = /\b(FLASHBACK|FLASH BACK|MEMORY|DREAM|FANTASY|FLASH FORWARD|FLASHFORWARD|ARCHIVE)\b/;
 const OUT_OF_ORDER = /\b(FLASHBACK|FLASH BACK|MEMORY|DREAM|FANTASY|FLASH FORWARD|FLASHFORWARD|MONTAGE|ARCHIVE|INTERCUT)\b/;
 
 /** How many story days the heading moves on, or the day it names; null when it says neither. */
@@ -60,7 +62,7 @@ export function partOfDay(heading: string | null, timeOfDay: string | null): str
 /**
  * Guesses for every scene, in script order. A scene a person confirmed keeps
  * its day and time, and the count carries on from it. Flashbacks and dreams
- * have no story day (they aren't on the line).
+ * have no story day (they aren't on the line), and confirming one moves nothing.
  */
 export function inferStory(scenes: StoryScene[]): StoryGuess[] {
   const out: StoryGuess[] = [];
@@ -68,8 +70,10 @@ export function inferStory(scenes: StoryScene[]): StoryGuess[] {
   let prevPart: string | null = null;
   for (const sc of scenes) {
     if (sc.story_confirmed) {
-      if (sc.story_day != null) day = sc.story_day;
-      prevPart = sc.story_time && sc.story_time in ORDER ? sc.story_time : prevPart;
+      if (!OFF_THE_LINE.test((sc.heading ?? '').toUpperCase())) {
+        if (sc.story_day != null) day = sc.story_day;
+        prevPart = sc.story_time && sc.story_time in ORDER ? sc.story_time : prevPart;
+      }
       out.push({ id: sc.id, story_day: sc.story_day, story_time: sc.story_time });
       continue;
     }

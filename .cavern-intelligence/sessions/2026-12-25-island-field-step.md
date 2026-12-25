@@ -1,0 +1,5 @@
+# 2026-12-25: the island steps between fields on a phone (3.58 IP4, slice 1)
+
+On a phone the whole island was `display: none` while the keyboard was up (`html[data-typing]`), so there was no typing dot to swipe. Now the island's dot stays, riding 8px above the keyboard (`--kb`), and a horizontal touch swipe on it moves focus to the next or previous typable field in page order, wrapping, without dropping the keyboard (`lib/island/fieldStep.ts`, wired in `EcosystemTaskbar`). The press does not take focus from the field, the swipe steps as soon as the finger has gone 36px (once per touch; `touch-action: none` on the dot so the browser does not turn it into a pan and a pointercancel), and its click does not open the island.
+
+**Verified:** `e2e/island-field-step.spec.ts` at 390 wide with real touch events (CDP) on Chrome and the local stack: swipe left moves to the next field, the dot holds, swipe right returns. Unit tests for the swipe and the stepping, typecheck, lint, island and shell tests. **Not verified:** a real iPhone (keyboard height, the dot's place over it). **Left:** the answer buttons (see `backlog-detail.md` IP4). LD3 is the owner's call.

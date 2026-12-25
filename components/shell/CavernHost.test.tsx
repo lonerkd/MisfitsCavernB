@@ -5,7 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 const state = vi.hoisted(() => ({ mode: 'closed' as 'closed' | 'full' | 'mini', inPane: false }));
 vi.mock('@/lib/cavern/CavernContext', () => ({ useCavern: () => ({ mode: state.mode, open: vi.fn(), minimise: vi.fn(), close: vi.fn() }) }));
 vi.mock('@/lib/split/pane', () => ({ useInPane: () => state.inPane }));
-vi.mock('next/dynamic', () => ({ default: () => ({ variant }: { variant: string }) => <div>cave: {variant}</div> }));
+vi.mock('@/components/ui/lazyPanel', () => ({ lazyPanel: () => ({ variant }: { variant: string }) => <div>cave: {variant}</div> }));
 import CavernHost from './CavernHost';
 
 afterEach(() => { cleanup(); state.mode = 'closed'; state.inPane = false; });

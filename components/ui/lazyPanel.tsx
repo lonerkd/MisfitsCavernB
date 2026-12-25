@@ -9,10 +9,11 @@ import { isChunkLoadError } from '@/lib/errors/chunkPattern';
 import { Button } from '@/components/ui/Button';
 
 // `dialog`: the part is a full-screen dialog, so its note is one too (in the page flow it would sit unseen behind).
-interface Options { what?: string; loading?: ComponentType; dialog?: boolean }
+// `silent`: a part with nothing to show where it sits (a key handler, a background sender, app chrome), so no note.
+interface Options { what?: string; loading?: ComponentType; dialog?: boolean; silent?: boolean }
 
 // Typed as the part itself, so each caller keeps its own props (all of these are function components).
-export function lazyPanel<C extends (props: never) => React.ReactNode>(load: () => Promise<C>, { what = 'This part of the page', loading: Loading, dialog }: Options = {}): C {
+export function lazyPanel<C extends (props: never) => React.ReactNode>(load: () => Promise<C>, { what = 'This part of the page', loading: Loading, dialog, silent }: Options = {}): C {
   let loaded: ComponentType<object> | undefined;
   function LazyPanel(props: object) {
     const [state, setState] = useState<{ Part?: ComponentType<object>; offline?: boolean; error?: unknown }>(() => ({ Part: loaded }));
@@ -31,6 +32,7 @@ export function lazyPanel<C extends (props: never) => React.ReactNode>(load: () 
     if (state.error) throw state.error;
     if (state.Part) return <state.Part {...props} />;
     if (!state.offline) return Loading ? <Loading /> : null;
+    if (silent) return null;
     const note = <p role="status" style={{ margin: 0, padding: 12, fontSize: 12, color: 'var(--fg-muted)' }}>{what} could not load. It will try again when you are back online.</p>;
     if (!dialog) return note;
     const close = (props as { onClose?: () => void }).onClose;
