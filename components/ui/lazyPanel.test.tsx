@@ -46,4 +46,14 @@ describe('lazyPanel', () => {
     expect(screen.getByText('search for B')).toBeTruthy();
     expect(load).toHaveBeenCalledTimes(1);
   });
+
+  it('offline, a dialog part says so in a dialog that can be closed', async () => {
+    online(false);
+    const onClose = vi.fn();
+    const Panel = lazyPanel<(p: { onClose: () => void }) => null>(() => Promise.reject(chunk()), { dialog: true });
+    render(<Panel onClose={onClose} />);
+    expect((await screen.findByRole('dialog', { name: 'Could not load' })).textContent).toContain('could not load');
+    act(() => { screen.getByRole('button', { name: 'Close' }).click(); });
+    expect(onClose).toHaveBeenCalled();
+  });
 });
