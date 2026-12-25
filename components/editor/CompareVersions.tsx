@@ -23,6 +23,7 @@ import {
   type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
 } from '@/lib/scriptos/compare';
 import { readScriptFile } from '@/lib/scriptos/read-file';
+import { FileButton } from '@/components/ui/FileButton';
 import { compareDoc } from '@/lib/studio/compare-print';
 import { ReviewChanges } from './ReviewChanges';
 import type { Revision } from '@/lib/scriptos/revisions';
@@ -282,11 +283,7 @@ export function CompareVersions({
 
   const [file, setFile] = useState<{ name: string; content: string } | null>(null);
   const [opening, setOpening] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
-  const openFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const picked = e.target.files?.[0];
-    if (!picked) return;
-    e.target.value = '';
+  const openFile = async (picked: File) => {
     setOpening(true);
     try {
       const { text, note } = await readScriptFile(picked);
@@ -387,7 +384,7 @@ export function CompareVersions({
   const nothingToCompare = revisions.length === 0 && read.state === 'ready' && others.length === 0;
   const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
   const fileButton = (
-    <button onClick={() => picker.current?.click()} disabled={opening} style={BTN}>{opening ? 'Reading the file…' : 'Compare a file…'}</button>
+    <FileButton label="File to compare" accept=".fountain,.txt,.fdx,.pdf,.highland,.celtx" onFile={openFile} disabled={opening}>{opening ? 'Reading the file…' : 'Compare a file…'}</FileButton>
   );
 
   return (
@@ -406,8 +403,6 @@ export function CompareVersions({
           <h3 style={{ margin: 0, fontSize: 15, fontFamily: 'var(--display)', letterSpacing: '-0.02em', color: 'var(--fg)' }}>Compare versions</h3>
           <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm"><X size={16} aria-hidden /></Button>
         </div>
-
-        <input ref={picker} type="file" aria-label="File to compare" accept=".fountain,.txt,.fdx,.pdf,.highland,.celtx" onChange={openFile} style={{ display: 'none' }} />
 
         {reading ? message('Reading the versions…', 'status')
           : revisions.length === 0 && read.state === 'error' ? message('The other scripts could not be read. Check your connection, then open Compare again.', 'status')
