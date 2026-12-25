@@ -166,7 +166,10 @@ export function PitchBoard() {
           // there is a script to read.
           const { parseScript } = await import('@/lib/scriptos/parser');
           if (!alive) return;
-          const parsed = parseScript(content);
+          const [{ loadReadingContext }, { readingFormat }] = await Promise.all([import('@/lib/studio/reading-context'), import('@/lib/scriptos/reading-format')]);
+          const context = material.scriptId ? await loadReadingContext(material.scriptId) : undefined;
+          if (!alive) return;
+          const parsed = parseScript(content, readingFormat(material.scriptFormat), undefined, context ? { context } : undefined);
           const lines = parsed.lines || [];
           setScriptScenes((parsed.scenes || []).map((sc) => ({
             heading: sc.heading,

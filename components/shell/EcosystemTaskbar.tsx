@@ -46,7 +46,7 @@ import { ISLAND_PREFS_EVENT, applyIslandPrefs, dotIdleMs, readIslandPrefs } from
 import { readable, readableText } from '@/lib/util/color';
 import NotificationBell from './NotificationBell';
 import { closeIslandPopovers, useIslandPopover } from '@/lib/island/popover';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import s from '../island/island.module.css';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -59,7 +59,7 @@ import { currentPlaceId, recordPlace } from '@/lib/island/places';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { Button } from '@/components/ui/Button';
 
-const GlobalAudioWidget = dynamic(() => import('@/components/shell/GlobalAudioWidget'), { ssr: false });
+const GlobalAudioWidget = lazyPanel(() => import('@/components/shell/GlobalAudioWidget').then((m) => m.default), { silent: true });
 
 const APPS: { id: IslandApp; name: string; icon: typeof Home; path: string; color: string }[] = [
   { id: 'home',      name: 'Home',      icon: Home,          path: '/'         , color: 'var(--accent)' },
