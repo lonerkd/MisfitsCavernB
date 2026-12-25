@@ -72,6 +72,12 @@ describe('Modal and Sheet (one chrome)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close New channel' }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+  it('leaves Escape to a confirm box that is up over it', () => {
+    const onClose = vi.fn();
+    render(<><Modal title="Edit" onClose={onClose}><p>Body</p></Modal><div role="alertdialog" aria-modal="true" aria-label="Confirm" /></>);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
   it('Sheet is the same dialog anchored as a sheet', () => {
     render(<Sheet title="Share" onClose={() => {}}><p>Body</p></Sheet>);
     const dialog = screen.getByRole('dialog', { name: 'Share' });

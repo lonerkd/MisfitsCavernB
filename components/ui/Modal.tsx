@@ -47,7 +47,7 @@ export function Modal({
     focusDialogOnOpen(el);
     const onKey = (e: KeyboardEvent) => {
       // A dialog opened inside this one handles its own keys while it is up.
-      if (el?.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (el?.querySelector('[role="dialog"][aria-modal="true"]') || document.querySelector('[role="alertdialog"][aria-modal="true"]')) return;
       if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return; }
       if (e.key !== 'Tab') return;
       const list = focusables();
