@@ -15,8 +15,9 @@ test('profile text fields save and come back', async ({ page, stack }) => {
   ];
   await expect(page.getByPlaceholder('your_handle')).toHaveValue(`pf${tag}`, { timeout: 30_000 });
   for (const [placeholder, value] of typed) await page.getByPlaceholder(placeholder).fill(value);
-  await page.getByRole('button', { name: 'SAVE' }).click();
-  await expect(page.getByText('✓ SAVED')).toBeVisible();
+  await expect(page.getByLabel('Username', { exact: true })).toHaveValue(`renamed${tag}`);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
   for (const [placeholder, value] of typed) await expect(page.getByPlaceholder(placeholder)).toHaveValue(value, { timeout: 30_000 });
 });

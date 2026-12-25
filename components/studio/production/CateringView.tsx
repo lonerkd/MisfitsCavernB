@@ -7,7 +7,7 @@ import { ChefHat, PenLine, Plus, Trash2, Users } from 'lucide-react';
 import { useProject } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { useCallSheetCalls, useCallSheets, useShootDays } from '@/lib/studio';
-import { mealSuggestion } from '@/lib/studio/meal-plan';
+import { firstMealBy, mealIsLate, mealSuggestion } from '@/lib/studio/meal-plan';
 import { effectiveRules, hoursText } from '@/lib/industry/rules';
 import { useStudio } from '../StudioContext';
 import { setMealPlan } from '@/lib/supabase/progress';
@@ -120,6 +120,9 @@ export function CateringView() {
           const isEditing = editing === key;
           const fromSheet = mealSuggestion(day.day_number, sheets.rows, calls.rows, mealAfterHours);
           const differs = !!fromSheet && !!plan && plan.headcount !== fromSheet.headcount;
+          // The deadline stands on the sheet's call time, whether or not anyone is listed on it yet.
+          const call = sheets.rows.find((x) => x.shoot_day === day.day_number)?.general_call;
+          const late = !!plan && mealIsLate(plan.mealTime, call, mealAfterHours);
           return (
             <li key={day.id} className={s.panel} style={{ padding: 12 }}>
               <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: plan || isEditing ? 8 : 0 }}>
@@ -149,6 +152,12 @@ export function CateringView() {
                 <div className={s.row} role="note" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6, fontSize: 12, color: differs ? 'var(--warn)' : 'var(--fg-dim)' }}>
                   <span>{differs ? 'The call sheet has ' + fromSheet.headcount + ' called; this plan says ' + plan!.headcount + '.' : 'The call sheet has ' + fromSheet.headcount + ' called' + (fromSheet.mealTime ? ', first meal by ' + fromSheet.mealTime + ' (' + hoursText(mealAfterHours) + ' after the ' + fromSheet.generalCall?.replace(/(\d:\d\d):\d\d$/, '$1') + ' call).' : '.')}</span>
                   <Button type="button" variant="quiet" size="sm" onClick={() => void save(key, { headcount: fromSheet.headcount, mealTime: plan?.mealTime || fromSheet.mealTime, dietary: plan?.dietary ?? '', vendor: plan?.vendor ?? '', notes: plan?.notes ?? '', status: plan?.status ?? 'planned' }, plan ?? null)}>{plan ? 'Update headcount' : 'Use these'}</Button>
+                </div>
+              )}
+
+              {late && !isEditing && (
+                <div role="note" style={{ marginBottom: 6, fontSize: 12, color: 'var(--warn)' }}>
+                  {plan!.mealTime} is after the first meal deadline of {firstMealBy(call, mealAfterHours)} ({hoursText(mealAfterHours)} after the {call?.replace(/(\d:\d\d):\d\d$/, '$1')} call).
                 </div>
               )}
 

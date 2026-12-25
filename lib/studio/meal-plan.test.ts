@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstMealBy, mealSuggestion } from './meal-plan';
+import { firstMealBy, mealSuggestion, mealIsLate } from './meal-plan';
 
 describe('meal plan from the call sheet', () => {
   it('first meal six hours after the general call, wrapping past midnight', () => {
@@ -29,5 +29,31 @@ describe('meal plan from the call sheet', () => {
   });
   it('says nothing when the sheet has no one called yet', () => {
     expect(mealSuggestion(1, [{ id: 'a', shoot_day: 1, general_call: '07:00' }], [])).toBeNull();
+  });
+});
+
+describe('mealIsLate', () => {
+  it('flags only a time after the deadline; the deadline itself is on time', () => {
+    expect(mealIsLate('12:59', '07:00', 6)).toBe(false);
+    expect(mealIsLate('13:00', '07:00', 6)).toBe(false);
+    expect(mealIsLate('13:01', '07:00:00', 6)).toBe(true);
+  });
+  it('says nothing without a meal time or a call, or for text that is not a time', () => {
+    expect(mealIsLate('', '07:00', 6)).toBe(false);
+    expect(mealIsLate(undefined, '07:00', 6)).toBe(false);
+    expect(mealIsLate('14:00', null, 6)).toBe(false);
+    expect(mealIsLate('after lunch', '07:00', 6)).toBe(false);
+    expect(mealIsLate('25:00', '07:00', 6)).toBe(false);
+  });
+  it('reads a night call across midnight', () => {
+    expect(mealIsLate('01:00', '20:00', 6)).toBe(false);
+    expect(mealIsLate('02:01', '20:00', 6)).toBe(true);
+  });
+  it('takes a time shortly before the call as before it, not as the next day', () => {
+    expect(mealIsLate('06:30', '07:00', 6)).toBe(false);
+  });
+  it('reads am and pm', () => {
+    expect(mealIsLate('2:00 pm', '07:00', 6)).toBe(true);
+    expect(mealIsLate('12:30 PM', '07:00', 6)).toBe(false);
   });
 });

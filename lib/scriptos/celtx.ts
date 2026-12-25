@@ -1,4 +1,4 @@
-// Celtx import (wishlist 4.9, BACKLOG 3.56). A desktop Celtx project (1.x to 2.9; the web app exports .fdx itself) is a
+// Celtx import (wishlist 4.9, BACKLOG 3.93). A desktop Celtx project (1.x to 2.9; the web app exports .fdx itself) is a
 // Zip with project.rdf and each script as HTML, script-*.html, its paragraphs classed by element: sceneheading, action,
 // character, dialog, parenthetical, transition, shot, act. They are read as the same paragraphs a Final Draft file has, so
 // forced headings, cues and the rest follow one set of rules. Celtx's notes and breakdown (in the RDF) are not read.

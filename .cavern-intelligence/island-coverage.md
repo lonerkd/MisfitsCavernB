@@ -2,7 +2,7 @@
 
 > **Generated** by `npm run island:coverage` from the source — never edit by hand. `lib/island/coverage.test.ts` fails when this file is stale. It is step 0 of [the island plan](plans/2026-11-02-island-at-every-size.md): the island is only as deep as what pages tell it, so this is what the design is argued from.
 
-**9 stages** (a page describing itself to the island) and **33 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
+**9 stages** (a page describing itself to the island) and **30 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
 
 ## Areas with no stage
 
@@ -20,9 +20,6 @@
 | `app/(suite)/jobs/page.tsx` | stage | (computed) | `Open` · `Shown (conditional)` · `Mine (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | stage | (computed) | `Works (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | zone | (computed) | `Role` · `Year (conditional)` | — | — | **2** `open-work-…` (computed) · **6** `share-work-…` Open link (conditional) |
-| `app/(suite)/profile/page.tsx` | zone | (computed) | `Script` | — | — | **3** `open-script-…` → Open in Write |
-| `app/(suite)/profile/page.tsx` | zone | (computed) | `Project` | — | — | **2** `open-project-…` → Open project |
-| `app/(suite)/profile/page.tsx` | zone | (computed) | `Job` | — | — | **2** `open-job-…` → Open jobs |
 | `app/(suite)/projects/page.tsx` | zone | (computed) | `Phase` · `Ready (conditional)` | — | — | **2** `open-project-…` → Open project · **3** `write-project-…` → Write · **9** `archive-project-…` (computed) (conditional) |
 | `app/(suite)/projects/page.tsx` | stage | Projects | `Total` | — | — | — |
 | `app/(suite)/settings/page.tsx` | zone | (none) | `Settings` | — | — | **7** `view-…` → … |

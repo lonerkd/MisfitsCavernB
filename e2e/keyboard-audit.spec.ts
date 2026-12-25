@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import { test, stackEnabled, stackSkipReason } from './support/stack';
+import { test, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 import type { Page } from '@playwright/test';
 
 // Keyboard-only audit: tabs through every page and reports what a person without a
@@ -104,11 +104,7 @@ test.describe('Keyboard-only audit (local Supabase)', () => {
     for (const r of ['/', '/auth', '/showcase', `/shared/${p!.share_token}`]) findings.push(...await audit(anon, r));
 
     const page = await (await browser.newContext()).newPage();
-    await page.goto('/auth');
-    await page.fill('input[name="email"]', email);
-    await page.fill('input[name="password"]', password);
-    await page.locator('button[type="submit"]').click();
-    await page.waitForURL((x) => !x.pathname.startsWith('/auth'), { timeout: 30_000 });
+    await signInAs(page, { email, password });
     const routes = [
       '/welcome', '/projects', `/projects/${p!.id}`,
       ...['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'].map((t) => `/studio?tab=${t}`),
