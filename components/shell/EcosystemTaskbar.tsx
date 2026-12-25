@@ -842,13 +842,18 @@ export default function EcosystemTaskbar() {
   // keyboard would drop and the dot would grow back before the swipe finished.
   const steppable = mode === 'dot' && typing;
   const onSwipeDown = (e: React.PointerEvent) => { swipeFrom.current = steppable ? { x: e.clientX, y: e.clientY } : null; };
-  const onSwipeUp = (e: React.PointerEvent) => {
+  // Stepping happens as soon as the finger has gone far enough (once per touch), so it does not wait for a lift that the
+  // browser may turn into a pointercancel.
+  const trySwipe = (e: React.PointerEvent, end: boolean) => {
     const from = swipeFrom.current;
-    swipeFrom.current = null;
-    if (!from || !steppable) return;
+    if (!from || !steppable) return false;
     const step = swipeStep(e.clientX - from.x, e.clientY - from.y);
+    if (!step && !end) return true;
+    swipeFrom.current = null;
     if (step && stepField(document, step)) swallowClick.current = true; // the swipe's click must not open the island
+    return true;
   };
+  const onSwipeUp = (e: React.PointerEvent) => { trySwipe(e, true); swipeFrom.current = null; };
   const onPressedClick = (e: React.MouseEvent) => {
     if (!swallowClick.current) return;
     swallowClick.current = false;
@@ -1019,6 +1024,7 @@ export default function EcosystemTaskbar() {
           onPointerUp={onSwipeUp}
           onMouseDown={(e) => { if (steppable) e.preventDefault(); }}
           onPointerMove={(e) => {
+            if (trySwipe(e, false)) return;
             if (arrival.current) { arriving(e); return; }
             if (e.pointerType === 'touch' || deck) return;
             if (mode === 'activity') { pointAtActivity(e); return; }
