@@ -373,7 +373,6 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 **This entry is the ledger.** Add one line per flaw found by the sweep, the copy audit or a person: *route · viewport/state · what is wrong · severity (S1 to S4, scale in `design-language.md`) · batch*. Delete a line when it is fixed and say so in the session note. Severity and batching rules live in `design-language.md`, not here.
 
 **First batch (area: shell and chrome, one pull request, S2 first).**
-- **S3 · Em dashes in guide step text.** *Project page and editor · all viewports · the step tips and “Walk me through it” lines inside Guide cards (the data under `lib/guides/`) still use em dashes (copy rule 2) · S3 · copy.* Seen 2026-12-25 while fixing the card chrome. **Done when:** no em dash in a guide string a person reads, pinned by a test over the guide data.
 
 **Not built yet (all free prep, no CI workflow, RULES 9):**
 - **The sweep's grid** (routes x 390/1440 x long/empty/dense): a script that signs in on the local stack, seeds a long-titled project and an empty one, visits the routes listed in `bible/inventory.md`, and writes shots to the scratchpad (not committed). Extends `scripts/bible-shots.mjs`; do not write a second shot tool. **Done when:** one command makes the grid for a slice of routes.
