@@ -1,0 +1,33 @@
+name: DB connection test (temporary)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    name: staging connection
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: SELECT 1 (staging)
+        env:
+          DB_URL: ${{ secrets.STAGING_MIGRATE_DB_URL }}
+          PGCONNECT_TIMEOUT: "10"
+        run: |
+          if [ -z "$DB_URL" ]; then echo "FAIL: secret missing"; exit 1; fi
+          if psql "$DB_URL" -v ON_ERROR_STOP=1 -tAc 'select 1' >/dev/null 2>&1; then echo "PASS: staging"; else echo "FAIL: staging"; exit 1; fi
+  production:
+    name: production connection
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: SELECT 1 (production)
+        env:
+          DB_URL: ${{ secrets.PRODUCTION_MIGRATE_DB_URL }}
+          PGCONNECT_TIMEOUT: "10"
+        run: |
+          if [ -z "$DB_URL" ]; then echo "FAIL: secret missing"; exit 1; fi
+          if psql "$DB_URL" -v ON_ERROR_STOP=1 -tAc 'select 1' >/dev/null 2>&1; then echo "PASS: production"; else echo "FAIL: production"; exit 1; fi
