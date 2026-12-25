@@ -33,6 +33,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   for launch. **Hit again 2026-12-19** at 09:29 UTC with about ten threads: a cancelled (skipped) deployment still
   counts, so the owner chose to stop automatic deployments for `claude/**` and bot branches (`vercel.json`
   `git.deploymentEnabled`); `main` deploys production, `preview/<name>` branches get a preview on request.
+- **Left over from closed items (2026-12-25):** (3.83) the QA account still appears under "People open to work" in production: delete it with the other throwaway accounts below. (3.66 e) World reference linkage (media or boards tied to world locations) is a schema call to make only if boards-as-convention proves thin: yours, when you see it.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
@@ -79,16 +80,13 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
 - **3.55** Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 - **3.65** The 2026-12-10 audit: what is left — M (found by reading the code; the cheap half fixed the same night, session `2026-12-10-audit-rest.md`)
-- **3.66** Studio IA: six tabs, Library as the material layer — M (owner, 2026-12-10: "Spec it, then build it")
 - **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
 - **3.56** The plan-versus-code audit of 2026-11-28: what the plans say is open and the code confirms — M (cheap read-only agents; found by reading the code, not by running it)
-- **3.39** The 2026-11-07 audit: fix what it found, in order — M/L (owner request, 2026-11-07)
 - **3.40** Governance that cannot go stale — M (owner request, 2026-11-07)
 - **3.33** Conflict-free co-writing (ADR 0008) — M/L (accepted by the owner, 2026-10-14)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
-- **3.32** Ad writing and copywriting — a format and an editor — L (owner, 2026-10-27: "probably the main one")
 - **3.20** The classifier and the importer — what is still wrong — S (found 2026-10-11; B2, B3, B5, B6 fixed the rest)
 - **3.21** The deep brain — the script engine, rung by rung — XL (owner direction, 2026-10-12)
 - **3.22** The reader's context: places, the previous draft — M (B7 follow-ups; rejections shipped in B8)
@@ -100,7 +98,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
 - **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
 - **3.84** Code scanning: the `Claude review` workflow's `pull_request_target` — S (owner choice; the CodeQL findings are settled 2026-12-25)
-- **3.83** The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
 - **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
 - **3.89** The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
