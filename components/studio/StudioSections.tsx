@@ -7,6 +7,7 @@ import { Archive, BookOpen, Briefcase, ClipboardList, Film, Globe, LayoutGrid, L
 import { FULL_SHAPE, sectionLabel, shapeShows, type PackShape, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
 import { Button } from '@/components/ui/Button';
 import { TabStrip } from '@/components/ui/TabStrip';
+import { Breadcrumb, Crumb } from '@/components/ui/Breadcrumb';
 import { cx } from './ui';
 import { studioPath } from '@/lib/os/studio-paths';
 import { PillZone } from '@/components/island/PillZone';
@@ -204,23 +205,17 @@ export function StudioBreadcrumb({ section, tool, onSection, project }: {
   const word = sectionLabel(section, usePackShape());
   const name = project?.title?.trim() || 'Untitled project';
   return (
-    <nav className={page.crumbs} aria-label="Breadcrumb">
-      <ol>
-        <li>Studio</li>
-        {project && (
-          <li className={page.crumbProject}>
-            <Link href={`/projects/${project.id}`} title={name}>{name}</Link>
-          </li>
-        )}
-        <li>
-          {tool ? (
-            <Button type="button" variant="ghost" size="sm" {...railLink(withProject(studioPath(section), project?.id), () => onSection(section))}>{word}</Button>
-          ) : (
-            <span aria-current="page">{word}</span>
-          )}
-        </li>
-        {tool && <li><span aria-current="page">{tool.label}</span></li>}
-      </ol>
-    </nav>
+    <Breadcrumb>
+      <Crumb>Studio</Crumb>
+      {project && (
+        <Crumb truncate>
+          <Link href={`/projects/${project.id}`} title={name}>{name}</Link>
+        </Crumb>
+      )}
+      <Crumb current={!tool}>
+        {tool ? <Link {...(railLink(withProject(studioPath(section), project?.id), () => onSection(section)) as unknown as React.ComponentProps<typeof Link>)}>{word}</Link> : word}
+      </Crumb>
+      {tool && <Crumb current>{tool.label}</Crumb>}
+    </Breadcrumb>
   );
 }
