@@ -156,7 +156,12 @@ const measure = () => {
 const shot = async (page, name, size) => {
   const png = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' });
   const img = sharp(png);
-  const { width, height } = await img.metadata();
+  const meta = await img.metadata();
+  const { height } = meta;
+  // A full-page capture on a phone can come out wider than the screen (off-screen items in a scrolling row):
+  // the person only sees the viewport's width.
+  const { viewport, deviceScaleFactor } = SIZES.find((s) => s.name === size);
+  const width = Math.min(meta.width, viewport.width * deviceScaleFactor);
   const cut = Math.min(height, MAX_HEIGHT[size] * (size === 'phone' ? 2 : 1));
   await img.extract({ left: 0, top: 0, width, height: cut })
     .resize({ width: size === 'phone' ? 390 : 1440 })
