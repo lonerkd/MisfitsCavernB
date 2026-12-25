@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase/notifications', () => ({ notify: h.notify }));
 vi.mock('@/lib/crafts/crafts', () => ({ loadCrafts: async () => [] }));
 vi.mock('@/lib/breakdown', () => ({ breakdown: { listCategories: async () => [], listElements: async () => [], listTags: async () => [] } }));
 vi.mock('@/lib/supabase/productionRecords', () => ({ listRecords: async () => [] }));
-vi.mock('./RecordLinks', () => ({ useRecordTargets: () => ({ scenes: [{ id: 's1', scene_number: '1' }], sceneById: new Map() }) }));
+vi.mock('./RecordLinks', () => ({ useRecordTargets: () => ({ scenes: [{ id: 's1', scene_number: '1' }], sceneById: new Map() }), useLinkTargets: () => ({ people: [], personById: new Map(), vendors: [], vendorById: new Map() }) }));
 vi.mock('@/lib/studio/editor-package', () => ({ editorPackage: () => ({ scenes: [{ id: 's1', label: '1', shots: [] }], attention: [], ready: true, cards: [] }) }));
 vi.mock('@/lib/hooks/usePresence', () => ({ useOnlinePresence: () => new Set<string>() }));
 vi.mock('@/lib/roles/capabilities', () => ({ loadCrewRights: async () => ({ extraCrafts: {}, overrides: {} }) }));

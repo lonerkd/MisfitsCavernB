@@ -28,11 +28,11 @@ test.describe('Your profile and data (local Supabase)', () => {
 
     // Profile: what I made is counted, and an edit saves.
     await page.goto('/profile');
-    await page.getByText('Jobs Posted', { exact: false }).click();
+    await page.getByRole('button', { name: /Jobs posted/ }).click();
     await expect(page.getByText(`Gaffer ${TAG}`)).toBeVisible({ timeout: 20_000 });
     await page.locator('textarea').fill(`Lights and lenses ${TAG}`);
-    await page.getByRole('button', { name: /^SAVE$/ }).click();
-    await expect(page.getByText('✓ SAVED')).toBeVisible();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     await expect.poll(async () => (await admin.from('profiles').select('bio').eq('id', me.id).single()).data?.bio).toBe(`Lights and lenses ${TAG}`);
 
     // The directory finds me; punctuation in the search is ignored, not an error.

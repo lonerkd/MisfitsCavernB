@@ -8,6 +8,10 @@ import { describe, expect, it } from 'vitest';
 const SCALE = new Set([0, 2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48]);
 const ON_THE_SCALE = [
   'app/(suite)/settings/settings.module.css',
+  'app/(suite)/profile/profile.module.css',
+  'app/(suite)/crew/crew.module.css',
+  'components/availability/away.module.css',
+  'app/(suite)/crew/[id]/member.module.css',
 ];
 
 describe('styles on the spacing scale', () => {

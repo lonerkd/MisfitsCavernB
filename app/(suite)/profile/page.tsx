@@ -10,15 +10,18 @@ import { getMyWork, getProfile, liveProjectCount, saveMyProfile } from '@/lib/su
 import { withTimeout } from '@/lib/supabase/withTimeout';
 import Avatar from '@/components/ui/Avatar';
 import { IconButton } from '@/components/ui/IconButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useConfirm } from '@/components/ui/Confirm';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { AwayEditor } from '@/components/availability/AwayEditor';
 import ProfileLoading from './loading';
 import { PillZone } from '@/components/island/PillZone';
+import type { PillZoneDescriptor } from '@/lib/os/PillContext';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import s from './profile.module.css';
+import css from './profile.module.css';
 
+const sentence = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 
 export default function ProfilePage() {
   const confirm = useConfirm();
@@ -55,7 +58,7 @@ export default function ProfilePage() {
       setLoading(false);
     }).catch((err) => {
       console.error('Failed to load profile:', err);
-      setMessage('Error: could not load your profile');
+      setMessage("Couldn't load your profile. Reload to try again.");
       setLoading(false);
     });
   }, []);
@@ -68,12 +71,12 @@ export default function ProfilePage() {
     try { await saveMyProfile(user.id, profile); } catch (e) { error = e as { message?: string }; }
 
     setSaving(false);
-    setMessage(error ? `Error: ${error.message ?? 'could not save'}` : '✓ SAVED');
+    setMessage(error ? `Couldn't save: ${error.message ?? 'try again'}` : 'Saved');
     setTimeout(() => setMessage(''), 3000);
   };
 
   const handleSignOut = async () => {
-    if (!await confirm({ message: 'Sign out of The Cavern?', confirmLabel: 'SIGN OUT', danger: false })) return;
+    if (!await confirm({ message: 'Sign out of The Cavern?', confirmLabel: 'Sign out', danger: false })) return;
     const { forgetThisDevicePush } = await import('@/lib/push/client');
     await forgetThisDevicePush();
     const { forgetMyCopies } = await import('@/lib/studio/live');
@@ -88,276 +91,133 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 16, color: 'var(--fg-dim)' }}>Not signed in.</p>
-          <Link href="/auth" style={{ color: 'var(--accent)', fontFamily: 'var(--mono)', fontSize: 11 }}>Sign in →</Link>
+      <div className={css.page}>
+        <div className={css.body}>
+          <p className={css.meta}>You&apos;re not signed in.</p>
+          <div><Button href="/auth" variant="primary" size="md">Sign in</Button></div>
         </div>
       </div>
     );
   }
 
+  const row = (key: string, href: string, descriptor: PillZoneDescriptor, title: React.ReactNode, meta: string) => (
+    <PillZone key={key} descriptor={descriptor}>
+      <Link href={href} className={css.row}>
+        <span className={css.rowTitle}>{title}</span>
+        <span className={css.meta}>{meta}</span>
+      </Link>
+    </PillZone>
+  );
+  const panelTitle = activeTab === 'scripts' ? 'My screenplays' : activeTab === 'projects' ? 'My productions' : 'Jobs I posted';
+
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
+    <div className={css.page}>
+      <header className={css.head}>
         <h1 className="sr-only">Profile</h1>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          {message && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>{message}</span>}
-          <button onClick={handleSave} disabled={saving}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 16px',
-              background: 'var(--accent)', color: 'var(--on-accent)', border: 'none',
-              fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: saving ? 'not-allowed' : 'pointer',
-              opacity: saving ? 0.6 : 1 }}>
-            <Save size={12} /> {saving ? 'SAVING...' : 'SAVE'}
-          </button>
-          <Link href="/settings" title="Settings" aria-label="Settings"
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px',
-              background: 'transparent', color: 'var(--fg-dim)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
-              fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', textDecoration: 'none' }}>
-            <Settings size={12} />
-          </Link>
-          <IconButton onClick={handleSignOut} label="Sign out"
-            style={{ width: 'auto', height: 'auto', borderRadius: 0, padding: '8px 12px',
-              background: 'transparent', color: 'var(--fg-dim)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
-              fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer' }}>
-            <LogOut size={12} aria-hidden />
-          </IconButton>
-        </div>
+        {message && <span role="status" className={css.message}>{message}</span>}
+        <Button onClick={handleSave} isLoading={saving} variant="primary" size="md" leftIcon={<Save size={16} aria-hidden />}>Save</Button>
+        <Button href="/settings" variant="icon" size="md" aria-label="Settings" title="Settings"><Settings size={16} aria-hidden /></Button>
+        <IconButton onClick={handleSignOut} label="Sign out"><LogOut size={16} aria-hidden /></IconButton>
       </header>
 
-      <div style={{ maxWidth: 'var(--w-reading)', margin: '8px auto 0', padding: '40px 24px 48px' }}>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'clamp(12px, 4vw, 24px)', marginBottom: 40 }}>
-          <div style={{ flexShrink: 0 }}>
-            <Avatar src={profile.avatar_url} name={profile.username || user.email} size={72} style={{ border: '2px solid rgba(var(--accent-rgb), 0.3)' }} />
-          </div>
-          <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-            <div style={{ fontFamily: 'var(--display)', fontSize: '1.4rem', letterSpacing: '-0.02em' }}>
-              {profile.username || 'unnamed'}
-            </div>
-            {profile.role && (
-              <div style={{ fontSize: 11, color: 'var(--accent)', letterSpacing: 'var(--caps-track)', marginTop: 4, fontFamily: 'var(--mono)' }}>
-                {profile.role.toUpperCase()}
-              </div>
-            )}
-            <div style={{ fontSize: 11, marginTop: 4, fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>{user.email}</div>
+      <div className={css.body}>
+        <div className={css.who}>
+          <Avatar src={profile.avatar_url} name={profile.username || user.email} size={72} />
+          <div className={css.whoText}>
+            <div className={css.name}>{profile.username || 'unnamed'}</div>
+            {profile.role && <div className={css.sub}>{profile.role}</div>}
+            <div className={css.sub}>{user.email}</div>
           </div>
           {user.id && (
-            <Link href={`/crew/${user.id}`} target="_blank"
-              style={{ marginLeft: 'auto', flexShrink: 0, minHeight: 44, display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-dim)', textDecoration: 'none', letterSpacing: 'var(--caps-track)' }}
-              title="View public profile">
-              <ExternalLink size={12} /> PUBLIC
-            </Link>
+            <Button href={`/crew/${user.id}`} external variant="quiet" size="md" leftIcon={<ExternalLink size={16} aria-hidden />}>Public profile</Button>
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: activeTab ? 12 : 40 }}>
-          {[
-            { id: 'scripts', icon: <FileText size={14} />, count: stats.scripts, label: 'Scripts' },
-            { id: 'projects', icon: <Film size={14} />, count: stats.projects, label: 'Projects' },
-            { id: 'jobs', icon: <Briefcase size={14} />, count: stats.jobs, label: 'Jobs Posted' },
-          ].map(({ id, icon, count, label }) => {
-            const isTabActive = activeTab === id;
-            return (
-              <div key={label} onClick={() => setActiveTab(activeTab === id ? null : (id as any))}
-                style={{
-                  padding: 16, background: isTabActive ? 'var(--accent-dim)' : 'var(--bg-2)',
-                  border: `1px solid ${isTabActive ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.06)'}`,
-                  textAlign: 'center', cursor: 'pointer', transition: 'all var(--dur)',
-                  borderRadius: 8
-                }}
-                onMouseEnter={e => { if (!isTabActive) e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.3)'; }}
-                onMouseLeave={e => { if (!isTabActive) e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.06)'; }}>
-                <div style={{ color: 'var(--accent)', marginBottom: 8, display: 'flex', justifyContent: 'center' }}>{icon}</div>
-                <div style={{ fontFamily: 'var(--display)', fontSize: '1.4rem', letterSpacing: '-0.02em', color: 'var(--fg)' }}>{count}</div>
-                <div style={{ fontSize: 11, letterSpacing: 'var(--caps-track)', fontFamily: 'var(--mono)', marginTop: 4, color: 'var(--fg-dim)' }}>{label.toUpperCase()}</div>
-              </div>
-            );
-          })}
+        <div className={css.counts}>
+          {([
+            { id: 'scripts', icon: <FileText size={16} aria-hidden />, count: stats.scripts, label: 'Scripts' },
+            { id: 'projects', icon: <Film size={16} aria-hidden />, count: stats.projects, label: 'Projects' },
+            { id: 'jobs', icon: <Briefcase size={16} aria-hidden />, count: stats.jobs, label: 'Jobs posted' },
+          ] as const).map(({ id, icon, count, label }) => (
+            <button key={id} type="button" className={css.count} aria-expanded={activeTab === id} onClick={() => setActiveTab(activeTab === id ? null : id)}>
+              {icon}
+              <strong>{count}</strong>
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
 
         {activeTab && (
-          <div style={{
-            background: 'rgba(var(--ink-rgb), 0.01)',
-            border: '1px solid rgba(var(--ink-rgb), 0.05)',
-            borderRadius: 8,
-            padding: 16,
-            marginBottom: 40,
-          }}>
-            <div style={{
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-              borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)', paddingBottom: 10, marginBottom: 12
-            }}>
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>
-                {activeTab === 'scripts' ? 'My Screenplays' : activeTab === 'projects' ? 'My Productions' : 'My Posted Jobs'}
-              </span>
-              <Button onClick={() => setActiveTab(null)} variant="ghost" size="sm">
-                [CLOSE]
-              </Button>
+          <section className={css.panel} aria-label={panelTitle}>
+            <div className={css.panelHead}>
+              <h2>{panelTitle}</h2>
+              <Button onClick={() => setActiveTab(null)} variant="ghost" size="sm">Close</Button>
             </div>
 
-            {activeTab === 'scripts' && (
-              <div style={{ display: 'grid', gap: 8 }}>
-                {scriptsList.length === 0 ? (
-                  <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 12, color: 'var(--fg-dim)' }}>No scripts created yet.</div>
-                ) : (
-                  scriptsList.map(s => (
-                    <PillZone key={s.id} descriptor={{ module: 'profile', title: s.title, fields: [{ label: 'Script', value: `Edited ${new Date(s.updated_at).toLocaleDateString()}` }], actions: [{ id: `open-script-${s.id}`, slot: 'edit', label: '→ Open in Write', onClick: () => router.push(`/editor?script=${s.id}`) }] }}>
-                    <Link
-                      href={`/editor?script=${s.id}`}
-                      style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
-                    >
-                      <span style={{ fontFamily: 'var(--display)', fontSize: '0.95rem', color: 'var(--fg)' }}>{s.title}</span>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
-                        EDITED {new Date(s.updated_at).toLocaleDateString()}
-                      </span>
-                    </Link>
-                    </PillZone>
-                  ))
-                )}
-              </div>
-            )}
+            {activeTab === 'scripts' && (scriptsList.length === 0
+              ? <p className={css.meta}>No scripts yet.</p>
+              : scriptsList.map(sc => row(sc.id, `/editor?script=${sc.id}`, { module: 'profile', title: sc.title, fields: [{ label: 'Script', value: `Edited ${new Date(sc.updated_at).toLocaleDateString()}` }], actions: [{ id: `open-script-${sc.id}`, slot: 'edit', label: '→ Open in Write', onClick: () => router.push(`/editor?script=${sc.id}`) }] },
+                  sc.title, `Edited ${new Date(sc.updated_at).toLocaleDateString()}`)))}
 
-            {activeTab === 'projects' && (
-              <div style={{ display: 'grid', gap: 8 }}>
-                {projectsList.length === 0 ? (
-                  <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 12, color: 'var(--fg-dim)' }}>No projects created yet.</div>
-                ) : (
-                  projectsList.map(p => (
-                    <PillZone key={p.id} descriptor={{ module: 'profile', title: p.title, accent: p.accent_color || undefined, fields: [{ label: 'Project', value: p.archived_at ? 'archived' : (p.status || 'production') }], actions: [{ id: `open-project-${p.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${p.id}`) }] }}>
-                    <Link
-                      href={`/projects/${p.id}`}
-                      style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
-                    >
-                      <span style={{ fontFamily: 'var(--display)', fontSize: '0.95rem', color: 'var(--fg)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: p.accent_color || '#e8431a' }} />
-                        {p.title}
-                      </span>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
-                        {p.archived_at ? 'archived' : (p.status || 'production')}
-                      </span>
-                    </Link>
-                    </PillZone>
-                  ))
-                )}
-              </div>
-            )}
+            {activeTab === 'projects' && (projectsList.length === 0
+              ? <p className={css.meta}>No projects yet.</p>
+              : projectsList.map(p => row(p.id, `/projects/${p.id}`, { module: 'profile', title: p.title, accent: p.accent_color || undefined, fields: [{ label: 'Project', value: p.archived_at ? 'archived' : (p.status || 'production') }], actions: [{ id: `open-project-${p.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${p.id}`) }] },
+                  <><span className={css.dot} style={{ background: p.accent_color || 'var(--accent)' }} />{p.title}</>, sentence(p.archived_at ? 'archived' : (p.status || 'production')))))}
 
-            {activeTab === 'jobs' && (
-              <div style={{ display: 'grid', gap: 8 }}>
-                {jobsList.length === 0 ? (
-                  <div style={{ fontFamily: 'var(--serif)', fontStyle: 'italic', fontSize: 12, color: 'var(--fg-dim)' }}>No jobs posted yet.</div>
-                ) : (
-                  jobsList.map(j => (
-                    <PillZone key={j.id} descriptor={{ module: 'profile', title: j.title, fields: [{ label: 'Job', value: j.role || (j.status || 'open') }], actions: [{ id: `open-job-${j.id}`, slot: 'open', label: '→ Open jobs', onClick: () => router.push('/jobs') }] }}>
-                    <Link
-                      href="/jobs"
-                      style={{
-                        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                        padding: '10px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.04)',
-                        borderRadius: 8, textDecoration: 'none', transition: 'background var(--dur)'
-                      }}
-                      onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.04)'}
-                      onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.02)'}
-                    >
-                      <div style={{ display: 'flex', flexDirection: 'column' }}>
-                        <span style={{ fontFamily: 'var(--display)', fontSize: '0.95rem', color: 'var(--fg)' }}>{j.title}</span>
-                        {j.role && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', marginTop: 2, color: 'var(--fg-dim)' }}>{j.role}</span>}
-                      </div>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>
-                        {(j.status || 'OPEN').toUpperCase()}
-                      </span>
-                    </Link>
-                    </PillZone>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
+            {activeTab === 'jobs' && (jobsList.length === 0
+              ? <p className={css.meta}>No jobs posted yet.</p>
+              : jobsList.map(j => row(j.id, '/jobs', { module: 'profile', title: j.title, fields: [{ label: 'Job', value: j.role || (j.status || 'open') }], actions: [{ id: `open-job-${j.id}`, slot: 'open', label: '→ Open jobs', onClick: () => router.push('/jobs') }] },
+                  <>{j.title}{j.role && <span className={css.meta}>{j.role}</span>}</>, sentence(j.status || 'open'))))}
+          </section>
         )}
 
-        <div style={{ display: 'grid', gap: 20 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div>
-              <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>USERNAME</label>
-              <Input className={s.field} type="text" value={profile.username || ''} onChange={e => setProfile({ ...profile, username: e.target.value })}
-                placeholder="your_handle" />
-            </div>
-            <div>
-              <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>LOCATION</label>
-              <Input className={s.field} type="text" value={profile.location || ''} onChange={e => setProfile({ ...profile, location: e.target.value })}
-                placeholder="Los Angeles, CA" />
-            </div>
-          </div>
-
+        <div className={css.pair}>
           <div>
-            <label htmlFor="profile-craft" style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>CRAFT</label>
-            <CraftPicker id="profile-craft" label="Your craft" value={profile.role || null} onChange={(craft) => setProfile({ ...profile, role: craft })} placeholder="What do you do on a set?" noneLabel="No craft yet" />
+            <label htmlFor="profile-username" className={css.fieldLabel}>Username</label>
+            <Input id="profile-username" type="text" value={profile.username || ''} onChange={e => setProfile({ ...profile, username: e.target.value })} placeholder="your_handle" />
           </div>
-
           <div>
-            <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>BIO</label>
-            <Textarea className={`${s.field} ${s.bio}`} autoResize={false} value={profile.bio || ''} onChange={e => setProfile({ ...profile, bio: e.target.value })}
-              placeholder="Tell the community about yourself, your style, what you're looking for..." />
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <div>
-              <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>DISCORD USERNAME</label>
-              <Input className={s.field} type="text" value={profile.discord_username || ''} onChange={e => setProfile({ ...profile, discord_username: e.target.value })}
-                placeholder="handle#0000" />
-            </div>
-            <div>
-              <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>AVATAR URL</label>
-              <Input className={s.field} type="url" value={profile.avatar_url || ''} onChange={e => setProfile({ ...profile, avatar_url: e.target.value })}
-                placeholder="https://..." />
-            </div>
-          </div>
-
-          <div>
-            <label style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', display: 'block', marginBottom: 8, color: 'var(--fg-dim)' }}>AVAILABILITY</label>
-            <div style={{ display: 'flex', gap: 12 }}>
-              {['OPEN', 'BUSY'].map(s => (
-                <button key={s} onClick={() => setProfile({ ...profile, status: s })}
-                  style={{
-                    flex: 1, padding: 12,
-                    background: profile.status === s ? (s === 'OPEN' ? 'color-mix(in srgb, var(--ok) 8%, transparent)' : 'rgba(var(--accent-rgb), 0.08)') : 'transparent',
-                    border: `1px solid ${profile.status === s ? (s === 'OPEN' ? 'var(--ok)' : 'var(--accent)') : 'rgba(var(--ink-rgb), 0.1)'}`,
-                    color: profile.status === s ? (s === 'OPEN' ? 'var(--ok)' : 'var(--accent)') : 'var(--fg-dim)',
-                    fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer',
-                  }}>
-                  {s === 'OPEN' ? '● OPEN TO WORK' : '○ BUSY'}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <AwayEditor userId={user?.id ?? null} />
-
-          <div style={{ borderTop: '1px solid rgba(var(--ink-rgb), 0.05)', paddingTop: 20, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <Link href="/portfolio/manage" style={{ fontSize: 11, letterSpacing: 'var(--caps-track)', fontFamily: 'var(--mono)', color: 'var(--fg-dim)', textDecoration: 'none' }}>
-              → MANAGE PORTFOLIO
-            </Link>
-            <Link href="/editor" style={{ fontSize: 11, letterSpacing: 'var(--caps-track)', fontFamily: 'var(--mono)', color: 'var(--fg-dim)', textDecoration: 'none' }}>
-              → OPEN EDITOR
-            </Link>
-            <Link href="/jobs?tab=mine" style={{ fontSize: 11, letterSpacing: 'var(--caps-track)', fontFamily: 'var(--mono)', color: 'var(--fg-dim)', textDecoration: 'none' }}>
-              → MY JOBS
-            </Link>
+            <label htmlFor="profile-location" className={css.fieldLabel}>Location</label>
+            <Input id="profile-location" type="text" value={profile.location || ''} onChange={e => setProfile({ ...profile, location: e.target.value })} placeholder="Los Angeles, CA" />
           </div>
         </div>
+
+        <div>
+          <label htmlFor="profile-craft" className={css.fieldLabel}>Craft</label>
+          <CraftPicker id="profile-craft" label="Your craft" value={profile.role || null} onChange={(craft) => setProfile({ ...profile, role: craft })} placeholder="What do you do on a set?" noneLabel="No craft yet" />
+        </div>
+
+        <div>
+          <label htmlFor="profile-bio" className={css.fieldLabel}>Bio</label>
+          <Textarea id="profile-bio" autoResize={false} rows={4} value={profile.bio || ''} onChange={e => setProfile({ ...profile, bio: e.target.value })}
+            placeholder="Tell the community about yourself, your style, what you're looking for..." />
+        </div>
+
+        <div className={css.pair}>
+          <div>
+            <label htmlFor="profile-discord" className={css.fieldLabel}>Discord username</label>
+            <Input id="profile-discord" type="text" value={profile.discord_username || ''} onChange={e => setProfile({ ...profile, discord_username: e.target.value })} placeholder="handle#0000" />
+          </div>
+          <div>
+            <label htmlFor="profile-avatar" className={css.fieldLabel}>Avatar link</label>
+            <Input id="profile-avatar" type="url" value={profile.avatar_url || ''} onChange={e => setProfile({ ...profile, avatar_url: e.target.value })} placeholder="https://..." />
+          </div>
+        </div>
+
+        <div>
+          <span className={css.fieldLabel} aria-hidden>Availability</span>
+          <SegmentedControl label="Availability" layoutId="profile-availability" size="lg" value={profile.status || ''}
+            onChange={(status: string) => setProfile({ ...profile, status })}
+            options={[{ value: 'OPEN', label: 'Open to work' }, { value: 'BUSY', label: 'Busy' }]} />
+        </div>
+
+        <AwayEditor userId={user?.id ?? null} />
+
+        <nav aria-label="Your work" className={css.links}>
+          <Button href="/portfolio/manage" variant="quiet" size="md">Manage portfolio</Button>
+          <Button href="/editor" variant="quiet" size="md">Open the editor</Button>
+          <Button href="/jobs?tab=mine" variant="quiet" size="md">My jobs</Button>
+        </nav>
       </div>
     </div>
   );
