@@ -32,7 +32,7 @@ const SECURITY_HEADERS = [
 // rewriting every link, forms post only here; framing only by this site
 // except on the embeddable share pages. (A script policy is BACKLOG 3.81.)
 function frameRules(ownFramesOnly) {
-  const csp = ["base-uri 'self'", "object-src 'none'", "form-action 'self'"];
+  const csp = ["base-uri 'self'", "object-src 'none'", "form-action 'self'", ...ENFORCED];
   if (!ownFramesOnly) return [{ key: 'Content-Security-Policy', value: csp.join('; ') }];
   return [
     { key: 'Content-Security-Policy', value: [...csp, "frame-ancestors 'self'"].join('; ') },
@@ -45,6 +45,7 @@ function frameRules(ownFramesOnly) {
 // routing-and-surface.md › Headers), and sends every miss to /api/csp-report. Server-side calls (Google, Geoapify, Wikipedia…)
 // are not the browser's and are not listed. Inline scripts are still allowed (the theme script, Next's own), and images and media
 // are left out on purpose: people paste any address there.
+const FRAME_HOSTS = ['https://sdk.scdn.co', 'https://open.spotify.com', 'https://www.youtube-nocookie.com', 'https://player.vimeo.com', 'https://drive.google.com'];
 const PRODUCTION_SUPABASE_URL = 'https://fxsryglwpwcqkfjljbrm.supabase.co';
 function reportOnlyCsp(supabaseUrl) {
   // REST, Auth and Storage on the project's origin, Realtime on the same host as a websocket (ws for a local http stack).
@@ -53,11 +54,23 @@ function reportOnlyCsp(supabaseUrl) {
   return [
     "script-src 'self' 'unsafe-inline' https://sdk.scdn.co",
     `connect-src 'self' ${api.origin} ${socket} https://api.spotify.com https://accounts.spotify.com https://*.spotify.com wss://*.spotify.com https://*.scdn.co https://api.open-meteo.com https://api.pwnedpasswords.com`,
-    "frame-src 'self' https://sdk.scdn.co https://open.spotify.com https://www.youtube-nocookie.com https://player.vimeo.com https://drive.google.com",
+    `frame-src 'self' ${FRAME_HOSTS.join(' ')}`,
     "worker-src 'self'",
     'report-uri /api/csp-report',
   ].join('; ');
 }
+
+// Stage two (BACKLOG 3.81): the part that is proven against the app is enforced. A script, frame or worker from a host that is not
+// on the list is refused. `connect-src` stays report-only (the finishing step's file check fetches whatever address was linked),
+// and inline scripts stay allowed until there is a nonce.
+function enforcedScriptPolicy({ dev, preview }) {
+  const script = ["'self'", "'unsafe-inline'", 'https://sdk.scdn.co'];
+  const frame = ["'self'", ...FRAME_HOSTS];
+  if (dev) script.push("'unsafe-eval'"); // `next dev` evaluates its hot-reload modules; a production build does not
+  if (preview) { script.push('https://vercel.live'); frame.push('https://vercel.live'); } // Vercel's preview toolbar
+  return [`script-src ${script.join(' ')}`, `frame-src ${frame.join(' ')}`, "worker-src 'self'", 'report-uri /api/csp-report'];
+}
+const ENFORCED = enforcedScriptPolicy({ dev: process.env.NODE_ENV === 'development', preview: process.env.VERCEL_ENV === 'preview' });
 
 const REPORT_ONLY = { key: 'Content-Security-Policy-Report-Only', value: reportOnlyCsp(process.env.NEXT_PUBLIC_SUPABASE_URL) };
 
@@ -100,4 +113,5 @@ const nextConfig = {
 module.exports = nextConfig;
 module.exports.SECURITY_HEADERS = SECURITY_HEADERS;
 module.exports.reportOnlyCsp = reportOnlyCsp;
+module.exports.enforcedScriptPolicy = enforcedScriptPolicy;
 
