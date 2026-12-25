@@ -13,7 +13,8 @@ import { useStudio } from '@/components/studio/StudioContext';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { useCurrentUser } from '@/lib/os';
 import { useGuidance } from '@/lib/guides/useGuidance';
-import { stepForTab, stepForTool } from '@/lib/guides/tool-guidance';
+import { stepForTab, stepForTool, structureAnswer } from '@/lib/guides/tool-guidance';
+import { useProjectBrief } from '@/lib/brief';
 import { useGuideView } from './useGuideView';
 import g from './guides.module.css';
 
@@ -25,8 +26,13 @@ export function ToolGuidance({ view, tab, section }: { view?: string; tab?: 'sto
   const signals = progressCtx?.signals ?? null;
   const { toast } = useToast();
   const guidance = useGuidance(project.id, project.settings?.guidanceOff === true);
+  // The structure answer the guide's step list depends on, read from the brief like the Path does (the hub passes the same answer).
+  const format = signals?.project_type ?? null;
+  const phase = progressCtx?.progress?.current.id ?? null;
+  const brief = useProjectBrief(phase ? project.id : null, format, phase);
+  const structure = structureAnswer(brief.answers);
   const { loaded, progress, progressLoaded, update, profile, view: guide } = useGuideView(project.id, signals, {
-    isOwner, format: signals?.project_type ?? null, structure: null, userId: user?.id ?? null, role: null,
+    isOwner, format, structure, userId: user?.id ?? null, role: null,
   });
   const [later, setLater] = useState(false);
   const [busy, setBusy] = useState(false);
