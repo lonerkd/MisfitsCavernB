@@ -8,6 +8,8 @@ Also: the scene colour swatches wrap (two of eight were off a phone screen), Hom
 an ellipsis, the job page's "Close the posting" switch wraps instead of running off the right, and a job card keeps its one meta line, ending a long
 project title in an ellipsis.
 
-`e2e/phone-clipping.spec.ts` guards the first four.
+Manage portfolio: the media title and link fields were about 30px wide on a phone. The row wraps.
+
+`e2e/phone-clipping.spec.ts` guards all of these but the job card, whose unit test pins its one meta line.
 
 **Verified:** see the PR's Verified line.

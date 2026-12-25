@@ -29,6 +29,7 @@ test.describe('Phone clipping (local Supabase)', () => {
     const job = await admin.from('jobs').insert({ title: 'Gaffer', role: 'Gaffer', description: 'Two nights', project_id: projectId, created_by: owner.id, status: 'open' }).select('id').single();
     expect(job.error).toBeNull();
     jobId = job.data!.id;
+    expect((await admin.from('portfolio_projects').insert({ user_id: owner.id, title: 'Clip piece' })).error).toBeNull();
   });
 
   test.afterAll(async () => {
@@ -73,6 +74,15 @@ test.describe('Phone clipping (local Supabase)', () => {
     await expect(close).toBeVisible({ timeout: 30_000 });
     await insideScreen(close);
     await page.screenshot({ path: 'test-results/clip-job.png' });
+
+    await page.goto('/portfolio/manage');
+    const link = page.getByLabel('Media link for Clip piece');
+    await expect(link).toBeVisible({ timeout: 30_000 });
+    for (const f of [link, page.getByLabel('Media title for Clip piece')]) {
+      expect((await f.boundingBox())!.width).toBeGreaterThan(150);
+      await insideScreen(f);
+    }
+    await page.screenshot({ path: 'test-results/clip-portfolio.png' });
 
     await page.goto('/jobs');
     await expect(page.getByText(TITLE).first()).toBeVisible({ timeout: 30_000 });
