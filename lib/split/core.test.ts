@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { FULL_SHAPE } from '@/lib/os/pack-shape';
 import { DEFAULT_LAYOUT, SPLIT_KEY, companionOf, followsActiveProject, projectOf, surfacesFor, phasePartner, projectPairSearch, isEcho, isSplitMessage, layoutFromSearch, layoutToSearch, safePanePath, SURFACES, surfaceOf } from './core';
 
 describe('safePanePath', () => {
@@ -331,6 +332,13 @@ describe('the project-aware pane picker', () => {
     expect(surfacesFor(null)).toBe(SURFACES);
     expect(surfacesFor('abc')[0]).toEqual({ id: 'project', label: 'This project', group: 'Project', href: '/projects/abc' });
     expect(surfacesFor('abc')).toHaveLength(SURFACES.length + 1);
+  });
+  it('lists the Studio surfaces by the project pack: a hidden tool is not offered, the suite always is', () => {
+    expect(surfacesFor(null, FULL_SHAPE)).toEqual(SURFACES);
+    const writing = { ...FULL_SHAPE, layers: ['core' as const, 'story' as const] };
+    const ids = surfacesFor('abc', writing).map((x) => x.id);
+    for (const hidden of ['breakdown', 'schedule', 'onset']) expect(ids).not.toContain(hidden);
+    for (const kept of ['script', 'overview', 'lounge', 'crew', 'project']) expect(ids).toContain(kept);
   });
 });
 

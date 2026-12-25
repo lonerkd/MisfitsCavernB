@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, createRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, createRef, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { ToolMap } from '@/components/island/ToolMap';
 import { SplitIsland, type SplitIslandProject } from '@/components/split/SplitIsland';
@@ -11,6 +11,9 @@ import { currentPlaceId, recordPlace } from '@/lib/island/places';
 import { readKeymapOverrides, resolveKeymap } from '@/lib/island/keymap';
 import { ACTIVE_PROJECT_KEY, useProject } from '@/lib/os';
 import { SWITCH_PROJECT_EVENT, dropScriptOnSwitch, projectNamedBy, repointHref, type SwitchProjectDetail } from '@/lib/os/project-switch';
+import { useFormats } from '@/lib/formats/formats';
+import { shapeForProject } from '@/lib/os/studio-sections';
+import type { PackShape } from '@/lib/os/pack-shape';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, ChevronDown, Columns2, Maximize2, Rows2, X } from 'lucide-react';
 import {
@@ -80,6 +83,9 @@ function Split({ search }: { search: string }) {
   const [mapOpen, setMapOpen] = useState(false);
   const [projectOpen, setProjectOpen] = useState(false);
   const { projects, loading: projectsLoading, activeProject, setActiveProject } = useProject();
+  // The Studio surfaces follow the active project, so the picker lists them by that project's pack (a hidden tool is not offered).
+  const { formats } = useFormats();
+  const shape = useMemo(() => shapeForProject(formats, activeProject?.project_type, activeProject?.settings?.packs), [formats, activeProject?.project_type, activeProject?.settings?.packs]);
   const [frames] = useState(() => ({ a: createRef<HTMLIFrameElement>(), b: createRef<HTMLIFrameElement>() }));
   const wrapRef = useRef<HTMLDivElement>(null);
   const phoneRef = useRef(false);
@@ -368,6 +374,7 @@ function Split({ search }: { search: string }) {
                 title={here[side].title}
                 projectTitle={projectTitleOf(here[side].href)}
                 projectId={projectOf(here.a.href) ?? projectOf(here.b.href)}
+                shape={shape}
                 onPick={(sf) => open(side, sf.href)}
                 onFull={() => full(side)}
                 onClose={() => full(side === 'a' ? 'b' : 'a')}
@@ -429,12 +436,13 @@ function Split({ search }: { search: string }) {
   );
 }
 
-function PaneBar({ current, title, projectTitle, projectId, onPick, onFull, onClose }: {
+function PaneBar({ current, title, projectTitle, projectId, shape, onPick, onFull, onClose }: {
   current: string;
   title: string;
   /** The project this pane works in, by name. */
   projectTitle: string | null;
   projectId: string | null;
+  shape: PackShape;
   onPick: (surface: Surface) => void;
   onFull: () => void;
   onClose: () => void;
@@ -443,7 +451,7 @@ function PaneBar({ current, title, projectTitle, projectId, onPick, onFull, onCl
   const menuRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const here = surfaceOf(current);
-  const surfaces = surfacesFor(projectId);
+  const surfaces = surfacesFor(projectId, shape);
   const groups = Array.from(new Set(surfaces.map((x) => x.group)));
 
   useEffect(() => {
