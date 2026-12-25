@@ -68,4 +68,28 @@ test.describe('Sync state per script (local Supabase)', () => {
     await menu.click();
     await expect(row('Kitchen')).toContainText('Synced', { timeout: 30_000 });
   });
+
+  test('a script the server has not accepted yet is still listed, then synced', async ({ page }) => {
+    test.setTimeout(180_000);
+    await signInAs(page, { email, password: PASSWORD });
+    await page.goto('/studio');
+    await chooseProject(page, projectId);
+    await page.goto(`/editor?view=write&script=${ids.Pier}`);
+    await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(/Quiet/, { timeout: 30_000 });
+    // Online, but every new row is refused: the script exists only on this device.
+    await page.route('**/rest/v1/scripts*', (route) => (route.request().method() === 'POST' ? route.abort() : route.continue()));
+    await page.getByRole('button', { name: /^Script: Pier/ }).click();
+    await page.getByRole('menuitem', { name: 'New script' }).click();
+    const menu = page.getByRole('button', { name: /^Script: Untitled/ });
+    await expect(menu).toBeVisible({ timeout: 30_000 });
+    await menu.click();
+    const row = page.getByRole('menuitem', { name: /^Untitled/ });
+    await expect(row).toContainText(/Not synced, save failed|Waiting to sync/, { timeout: 30_000 });
+    await page.keyboard.press('Escape');
+
+    await page.unroute('**/rest/v1/scripts*');
+    await expect.poll(async () => (await admin.from('scripts').select('id').eq('project_id', projectId)).data?.length, { timeout: 120_000 }).toBe(3);
+    await menu.click();
+    await expect(row).toContainText('Synced', { timeout: 30_000 });
+  });
 });

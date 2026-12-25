@@ -64,7 +64,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
   const nameOf = (rowId: string) => all.find((c) => c.row?.id === rowId)?.name ?? 'Unknown';
   const others = all.filter((c) => c.name !== char.name);
 
-  const run = async (what: string, fn: () => Promise<void>) => {
+  const run = async (what: string, fn: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
     try { await fn(); await depth.reload(); } catch (e) { toast(e instanceof Error ? e.message : `Could not ${what}`, 'error'); } finally { setBusy(false); }

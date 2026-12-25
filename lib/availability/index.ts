@@ -38,7 +38,7 @@ export function useMyUnavailability(userId: string | null | undefined) {
   }, [userId]);
 
   const remove = useCallback(async (id: string) => {
-    await undoableDelete({
+    const offered = await undoableDelete({
       label: 'Removed dates you’re away',
       sources: [{ table: 'unavailability', column: 'id', value: id }],
       remove: async () => {
@@ -48,6 +48,7 @@ export function useMyUnavailability(userId: string | null | undefined) {
       after: load,
     });
     setRows((xs) => xs.filter((x) => x.id !== id));
+    return offered;
   }, [load]);
 
   return { rows, loaded, error, add, remove };

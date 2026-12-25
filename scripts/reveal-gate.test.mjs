@@ -7,6 +7,13 @@ const run = (day, conclusion, jobs = full, time = '04:00') => ({ created_at: `20
 const nights = (...days) => days.map((d) => run(d, 'success'));
 
 describe('the full tier is not the smoke tier', () => {
+  it('asks a person only for the throwaway accounts on line 6: the ticker floor and 3.46 are done', () => {
+    const line = judge(green)[5];
+    expect(line.status).toBe('MANUAL');
+    expect(line.evidence).toContain('throwaway QA accounts');
+    expect(line.evidence).not.toMatch(/3\.46 findings.*need/);
+  });
+
   it('tells them apart by the jobs that ran', () => {
     expect(isFullRun(full)).toBe(true);
     expect(isFullRun(smoke)).toBe(false);
