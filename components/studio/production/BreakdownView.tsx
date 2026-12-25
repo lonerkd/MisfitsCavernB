@@ -49,7 +49,7 @@ import v from './breakdownView.module.css';
  * the categories and their unit costs are set.
  */
 import { BriefHints } from '@/components/brief/BriefHints';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
@@ -58,10 +58,7 @@ import { ListRow, SideSheet, StatStrip } from '../blocks';
 // The "From your script" offers load on demand: their engine and UI
 // stay out of the Studio page's first-load graph (the page sits at its
 // bundle cap), and the section simply appears when the chunk lands.
-const ScriptSuggestions = dynamic(
-  () => import('./ScriptSuggestions').then((m) => m.ScriptSuggestions),
-  { ssr: false },
-);
+const ScriptSuggestions = lazyPanel(() => import('./ScriptSuggestions').then((m) => m.ScriptSuggestions));
 
 
 export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: string; username: string }>; onNavigate?: (view: string) => void }) {

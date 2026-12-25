@@ -18,7 +18,7 @@ export interface Place { latitude: number | null; longitude: number | null; time
 export type PlaceChange = Place & { address?: string };
 
 // Place search (OpenStreetMap, free and keyless) loads on its own, only where the picker asks for a place.
-const PlaceSearch = lazyPanel(() => import('./PlaceSearch').then((m) => m.PlaceSearch), 'The address search');
+const PlaceSearch = lazyPanel(() => import('./PlaceSearch').then((m) => m.PlaceSearch), { what: 'The address search' });
 
 const zones = (): string[] => {
   // Not in this TypeScript lib target; every browser the suite supports has it.

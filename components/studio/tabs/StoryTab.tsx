@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Archive, BookOpen, Clapperboard, Globe, Users } from 'lucide-react';
 import { PRODUCTION_VIEW_LABELS, type Place, type StoryToolView } from '@/lib/os/progress';
 import { TabHeader } from '../TabHeader';
@@ -21,10 +21,10 @@ import { ToolGuidance } from '@/components/guides/ToolGuidance';
 // is opened, so the tab stays light on a phone. References and inspiration
 // are material, not canon — they live in the Library, one door away.
 const toolLoading = () => <PanelLoading />;
-const StoryView = dynamic(() => import('../production/StoryView').then((m) => m.StoryView), { loading: toolLoading });
-const WorldView = dynamic(() => import('../production/WorldView').then((m) => m.WorldView), { loading: toolLoading });
-const ScenesSection = dynamic(() => import('./ScenesTab').then((m) => m.ScenesTab), { loading: toolLoading });
-const CharacterBible = dynamic(() => import('../CharacterBible').then((m) => m.CharacterBible), { loading: toolLoading });
+const StoryView = lazyPanel(() => import('../production/StoryView').then((m) => m.StoryView), { loading: toolLoading });
+const WorldView = lazyPanel(() => import('../production/WorldView').then((m) => m.WorldView), { loading: toolLoading });
+const ScenesSection = lazyPanel(() => import('./ScenesTab').then((m) => m.ScenesTab), { loading: toolLoading });
+const CharacterBible = lazyPanel(() => import('../CharacterBible').then((m) => m.CharacterBible), { loading: toolLoading });
 
 /** The parts of the Story surface, in the order the work flows: story, characters, scenes, world. Characters is its own place (owner, 2026-12-11: "like world n scenes"), not a panel buried under the beat board. */
 export type StorySection = 'story' | 'characters' | 'scenes' | 'world';
