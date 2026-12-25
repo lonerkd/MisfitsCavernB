@@ -220,9 +220,13 @@ object-src 'none'; form-action 'self'`. Every page except the public share pages
 and `X-Frame-Options: SAMEORIGIN`: only the split screen may frame the app;
 nobody else can (clickjacking).
 
-**The script policy is report-only** (`Content-Security-Policy-Report-Only`,
-`reportOnlyCsp` in `next.config.js`): it blocks nothing. It lists only what the
-browser itself loads; add a host together with its row here.
+**Scripts, frames and workers are enforced** (`enforcedScriptPolicy` in
+`next.config.js`, part of the `Content-Security-Policy` header): a host that is
+not listed is refused. `next dev` adds `'unsafe-eval'` and Vercel previews add
+`vercel.live` (the toolbar). **Connections are still report-only**
+(`Content-Security-Policy-Report-Only`, `reportOnlyCsp`, which repeats the
+rest): it blocks nothing. Both list only what the browser itself loads; add a
+host together with its row here.
 
 | Host | Directive | Loaded by |
 |---|---|---|
@@ -243,7 +247,8 @@ blocked and document address, no query or fragment) to the server's output:
 Vercel › Logs, search `csp_report`. Hobby keeps those for one hour. To see them
 while developing, read the `next start` output. Known report sources that are
 not missing hosts: the finishing step's "Check the file" on a file linked from
-another site, and Vercel's toolbar on previews. Enforcing is BACKLOG 3.81.
+another site, and Vercel's toolbar on previews. Enforcing connections and the
+nonce step are BACKLOG 3.81.
 
 `app/robots.ts` (`lib/security/robots.ts`) welcomes every crawler, search
 engines and AI assistants included, to the public pages and the sitemap

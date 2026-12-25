@@ -3,7 +3,7 @@
 // alone live in `character-checks.ts`; these need a second source, so each says which two disagree and why it fired.
 import { nameKey } from './character-checks';
 
-export type ConsistencyRule = 'cast-without-scene' | 'location-not-in-tool' | 'scheduled-scene-cut' | 'story-day-order';
+export type ConsistencyRule = 'cast-without-scene' | 'location-not-in-tool';
 
 export interface ConsistencyFinding {
   /** Stable across edits (rule plus what it is about), so a dismissal survives the data changing. */
@@ -20,8 +20,6 @@ export interface ConsistencyFinding {
 export const CONSISTENCY_LABELS: Record<ConsistencyRule, string> = {
   'cast-without-scene': 'In the cast, in no scene',
   'location-not-in-tool': 'A place the Locations tool lacks',
-  'scheduled-scene-cut': 'Scheduled, but no longer in the script',
-  'story-day-order': 'Story days run backwards',
 };
 
 export interface ConsistencyScene {
@@ -29,10 +27,6 @@ export interface ConsistencyScene {
   sceneNumber: string;
   location: string;
   characters: string[];
-  /** The story day this scene sits on, when the project records one. */
-  storyDay?: number | null;
-  /** A layer of a story told in layers; order is only compared inside one layer. */
-  frame?: string;
 }
 
 export interface ConsistencyInput {
@@ -41,8 +35,6 @@ export interface ConsistencyInput {
   cast?: string[];
   /** Names in the Locations tool; null or undefined means the tool was not read, so nothing is claimed. */
   locations?: string[] | null;
-  /** Shoot days and the scene ids each one schedules; null or undefined means no schedule was read. */
-  shootDays?: { day: number; sceneIds: string[] }[] | null;
 }
 
 const label = (s: ConsistencyScene) => (s.sceneNumber ? `scene ${s.sceneNumber}` : 'a scene');
@@ -91,41 +83,6 @@ export function checkConsistency(input: ConsistencyInput): ConsistencyFinding[] 
       });
     });
   }
-
-  if (input.shootDays) {
-    const live = new Set(scenes.map((s) => s.id));
-    for (const d of input.shootDays) {
-      for (const id of d.sceneIds) {
-        if (live.has(id)) continue;
-        out.push({
-          id: `scheduled-scene-cut:${d.day}:${id}`,
-          rule: 'scheduled-scene-cut',
-          severity: 'warn',
-          message: `Shoot day ${d.day} schedules a scene that is no longer in the script.`,
-          reason: 'The scene id on this day matches no scene of the script as it stands.',
-          scene: null,
-        });
-      }
-    }
-  }
-
-  const lastByFrame = new Map<string, { day: number; at: number }>();
-  scenes.forEach((s, i) => {
-    if (typeof s.storyDay !== 'number') return;
-    const frame = s.frame ?? '';
-    const prev = lastByFrame.get(frame);
-    if (prev && s.storyDay < prev.day) {
-      out.push({
-        id: `story-day-order:${s.id}`,
-        rule: 'story-day-order',
-        severity: 'info',
-        message: `${label(s)} is on story day ${s.storyDay}, after a scene on day ${prev.day}.`,
-        reason: 'Scenes run in script order, so a story day that drops back reads as a flashback or a mistake; mark it if it is on purpose.',
-        scene: i,
-      });
-    }
-    lastByFrame.set(frame, { day: s.storyDay, at: i });
-  });
 
   return out;
 }
