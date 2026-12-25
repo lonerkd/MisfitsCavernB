@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { User } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
 import Link from 'next/link';
+import { ReportButton } from '@/components/ui/ReportButton';
 import EmptyState from '@/components/ui/EmptyState';
 import Avatar from '@/components/ui/Avatar';
 import { useOnlinePresence } from '@/lib/hooks/usePresence';
@@ -214,7 +215,7 @@ export default function CrewPage() {
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
             {displayList.map(member => (
-              <CrewCard key={member.key} member={member} online={onlineIds.has(member.presenceId)} />
+              <CrewCard key={member.key} member={member} online={onlineIds.has(member.presenceId)} canReport={!!viewerId && !!member.linkId && member.linkId !== viewerId} />
             ))}
           </div>
         )}
@@ -223,13 +224,14 @@ export default function CrewPage() {
   );
 }
 
-function CrewCard({ member, online }: { member: DisplayMember; online: boolean }) {
+function CrewCard({ member, online, canReport }: { member: DisplayMember; online: boolean; canReport: boolean }) {
   const router = useRouter();
   return (
     <PillZone descriptor={{ module: 'crew', title: member.username, fields: [{ label: 'Craft', value: member.role || 'Crew' }, { label: 'Status', value: online ? 'Online' : (member.statusLabel || '—'), color: online ? 'var(--ok)' : undefined }], actions: [
       { id: `open-crew-${member.linkId}`, slot: 'open', label: '→ Open profile', onClick: () => router.push(`/crew/${member.linkId}`) },
       { id: `message-crew-${member.linkId}`, slot: 'people', label: '→ Message in Lounge', onClick: () => router.push('/lounge') },
     ] }}>
+    <div style={{ position: 'relative', height: '100%' }}>
     <Link href={`/crew/${member.linkId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
       <div style={{
         padding: 24, background: 'var(--bg-2)',
@@ -289,6 +291,8 @@ function CrewCard({ member, online }: { member: DisplayMember; online: boolean }
         )}
       </div>
     </Link>
+    {canReport && <div style={{ position: 'absolute', right: 12, bottom: 12 }}><ReportButton kind="profile" targetId={member.linkId} /></div>}
+    </div>
     </PillZone>
   );
 }

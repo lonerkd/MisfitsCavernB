@@ -20,6 +20,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const STAGING = !!(process.env.E2E_SUPABASE_URL && process.env.E2E_SUPABASE_SERVICE_KEY);
 export const stackEnabled = STAGING || process.env.E2E_LOCAL_STACK === '1';
+/** The stack is this machine's own (not staging), so its helpers, the mail catcher among them, must be there. */
+export const localStack = !STAGING && stackEnabled;
 export const stackSkipReason =
   'set E2E_LOCAL_STACK=1 (local stack) or E2E_SUPABASE_URL + E2E_SUPABASE_SERVICE_KEY + E2E_BASE_URL (staging)';
 
