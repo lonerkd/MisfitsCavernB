@@ -18,13 +18,15 @@ import s from '@/components/studio/studio.module.css';
  * is part of the act itself. The document is built when a button is
  * pressed, so the page is what is on screen now.
  */
-export function PrintButton({ build, label, csv = true, excel, local = false }: {
+export function PrintButton({ build, label, csv = true, excel, local = false, sheet }: {
   build: () => PrintDoc;
   label: string;
   csv?: boolean;
   excel?: () => { fileName: string; xml: string };
   /** Keep the Print / PDF + CSV pair in place (ScriptOS, call sheet). */
   local?: boolean;
+  /** Said on the button where one view prints two documents, so the two can be told apart. */
+  sheet?: string;
 }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -50,8 +52,8 @@ export function PrintButton({ build, label, csv = true, excel, local = false }: 
   if (!local) {
     return (
       <>
-        <button type="button" className={`${s.btn} ${s.small}`} onClick={() => setOpen(true)} aria-label={`Print suite: ${label}`}>
-          <Printer size={12} aria-hidden /> Print suite
+        <button type="button" className={`${s.btn} ${s.small}`} onClick={() => setOpen(true)} aria-label={`Print suite: ${sheet ?? label}`}>
+          <Printer size={12} aria-hidden /> {sheet ? `Print suite: ${sheet}` : 'Print suite'}
         </button>
         {open && (
           <PrintSuiteDialog
