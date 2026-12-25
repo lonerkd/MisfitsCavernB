@@ -51,6 +51,60 @@ quiet.
    scene; a black strip is a company move; the stamp is the state of the
    document. Nothing is decoration.
 
+## How we look at it (owner doctrine, 2026-12-25)
+
+The Cavern is soil and a toolbox. The person brings the seed (the idea, the
+script, the choice); the suite gives them somewhere to grow it and tools to
+work it. **The AI suggests, sparks and supports expression, and never swallows
+it:** it offers, the person decides, and nothing it writes is dressed as theirs.
+A screen that feels like it is doing the making for them is a flaw, however
+well it works.
+
+So a screen is good only when it works **and** it feels good. Tests, lint, the
+census and the axe gate prove it works; none of them can say it feels good.
+**Pleasure** is a judgment, not a metric: the speed it *feels* (a tap answers at
+once, a wait is shown as a wait), the small animation or reward that says "that
+landed", and the visible change over time (a project looks further along this
+week than last, the suite remembers you). A person looks, and says what they
+saw. The systems below keep that look regular. Each has one owner doc, one
+cadence and one output; nothing here is a second copy of a rule that lives
+elsewhere.
+
+| System | What it is | State | Owner and cadence | Output |
+|---|---|---|---|---|
+| **Rules a machine can check** | lint, the design census, the page-weight budget, the axe and theme specs, the phone audit (`mobile-audit.yml`), `e2e/keyboard-audit.spec.ts` | **exists**: [design-tokens.md](design-tokens.md) "Enforcement", [tools-and-access.md](tools-and-access.md) §CI; this section only points at it | CI, every pull request | pass or fail |
+| **Visual sweep** | a person (or an agent with a browser) looks at each route in a grid: mobile 390 and desktop 1440, each with a long title, an empty state and a dense state | **new** (the shots in [bible/screens](bible/screens/README.md) are the demo world only, so they never show a long title or an empty page) | the nightly-review lane, one slice of routes a night so the whole suite is seen each week; an agent with a browser, free prep | flaws into the ledger, no fixes in the sweep |
+| **Copy audit** | every string a person reads, against the copy rules below | **new** (rule 1 above caps words; nothing governed the words themselves) | with the sweep, plus any pull request that adds text | flaws into the ledger |
+| **Primitive state matrix** | each `components/ui` primitive in default, hover, focus, active, disabled, loading, error, long text, empty and reduced motion | **new** (`primitives.test.tsx` proves behaviour; the matrix is a page that shows them side by side) | whoever changes a primitive | a screenshot in the pull request |
+| **Pleasure pass** | for one tool: does it answer fast, does the reward say it landed, does it look further on than last visit? Three questions, yes or no, with a sentence | **new** | the sweep, per tool, monthly, and before a tool is shown at the Reveal Gate | a line per tool in the ledger |
+| **Flaw ledger** | where a found flaw lives until it is fixed | **upgraded**: it is [backlog-detail.md](backlog-detail.md) 3.89, not a new file | the agent that finds it files it the same day | one entry per flaw, with a severity and a batch |
+| **Ship gate** | the pull request's `Verified:` line | **exists**: [RULES.md](RULES.md) 2; upgraded to say what "looked at" means (below) | every pull request | the gate check |
+
+**Copy rules** (what the copy audit checks):
+
+1. **One voice**: plain, warm, second person, sentence case ("Welcome back,
+   misfit." stays). It says what happened and what to do next.
+2. **No em dashes in what a person reads** (owner seed flaw, 2026-12-25: Guide
+   cards). Use a full stop, a comma or a colon. Code comments, session notes and
+   the legal text are not UI copy. Existing strings are fixed as they are
+   touched and by the sweep, not in one sweep-wide edit.
+3. **No filler and no fake effort**: no "Please", no "Oops", no "successfully".
+4. **The AI never speaks as the person**: a suggestion is labelled as one and is
+   easy to dismiss; accepted text becomes the person's own.
+5. **A wait says what it waits for**, and an error says what to do.
+
+**What "looked at" means for the ship gate.** The `Verified:` line names the
+route, the viewport (390 and 1440 unless the change is one-sided) and the state
+(a long title, empty, dense) that was looked at, and says what was seen. "Tests
+pass" is a different claim and belongs beside it, never in its place.
+
+**Severity** (one scale for every flaw): **S1** a leak, a lie or data loss;
+**S2** something broken or unreadable on a route people use (the skip link
+showing on a phone); **S3** looks wrong or reads wrong but works; **S4** polish.
+**Batching**: the ledger is worked by batch (one area, one pull request, one
+push, RULES 9), S1 and S2 first; S3 and S4 ride with the next change to that
+area.
+
 ## The pieces
 
 | Piece | Means | Where |
