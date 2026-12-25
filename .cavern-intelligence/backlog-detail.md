@@ -341,10 +341,11 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
-2. Studio production tools (breakdown, money, continuity, safety and risk, editor package, change impact): the same, plus em dashes.
+2. Studio production tools (breakdown, continuity, safety and risk, editor package, change impact): the same, plus em dashes. Money is done (2026-12-25).
 3. Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check).
 4. Shell, settings, projects and world (account sync, keymap, announcements, World editor).
 5. Admin pages: lowest, only admins read them.
+7. Money leftover, seen 2026-12-25 at 390: budget-line placeholders are clipped ("Daily rate", "Percent", "Cap per line"). Layout, not copy.
 6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash (seeded by `20260928020000_project_brief.sql`, so it needs a migration), and at 390 with a long project title the page was 440px wide (cause not checked).
 
 **Not built yet (all free prep, no CI workflow, RULES 9):**
