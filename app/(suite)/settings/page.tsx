@@ -22,7 +22,7 @@ import { GuideSetup } from '@/components/guides/GuideSetup';
 import { DEPTHS, EXPERIENCES, TEAMS, depthOf } from '@/lib/guides/profile';
 import DeleteAccount from '@/components/settings/DeleteAccount';
 import { CalendarFeed } from '@/components/settings/CalendarFeed';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import styles from './settings.module.css';
 import { OfflineChanges, useOfflineChanges } from '@/components/settings/OfflineChanges';
 import { PUSH_HINT, usePushSetting } from '@/components/settings/usePushSetting';
@@ -34,7 +34,7 @@ import { CURSOR_SIZE_DEFAULT, CURSOR_SIZE_MAX, CURSOR_SIZE_MIN, CURSOR_SIZE_STEP
 import { clearSplitButtonPref, readSplitButtonPref, splitButtonVisible, writeSplitButtonPref } from '@/lib/island/splitButton';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 // Lazy: the keymap editor's weight stays out of the settings first load (bundle budget).
-const KeymapSettings = dynamic(() => import('@/components/settings/KeymapSettings').then((m) => m.KeymapSettings), { ssr: false });
+const KeymapSettings = lazyPanel(() => import('@/components/settings/KeymapSettings').then((m) => m.KeymapSettings));
 import { forgetMyCopies } from '@/lib/studio/live';
 import { PillZone } from '@/components/island/PillZone';
 import { elementSearchText, matchesQuery } from '@/components/settings/settingsSearch';
@@ -63,8 +63,8 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 }
 
 // Lazy, with its flag check inside: the flag and the Google code stay out of the chunks other pages share.
-const SignInMethods = dynamic(() => import('@/components/settings/SignInMethods').then((m) => m.SignInMethods), { ssr: false });
-const GoogleSection = dynamic(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection), { ssr: false });
+const SignInMethods = lazyPanel(() => import('@/components/settings/SignInMethods').then((m) => m.SignInMethods));
+const GoogleSection = lazyPanel(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection));
 
 function Section({ icon, title, keywords, children }: { icon: React.ReactNode; title: string; keywords?: string; children: React.ReactNode }) {
   const id = `settings-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;

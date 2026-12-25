@@ -7,14 +7,13 @@
 // in its row of actions beside Branch from here. Open, the help takes the row's whole width.
 
 import React, { useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/Button';
 import type { UnstuckEntity, UnstuckLink } from '@/lib/craft/unstuck';
 
-const UnstuckHelp = dynamic(() => import('./UnstuckHelp').then((m) => m.UnstuckHelp), {
-  ssr: false,
-  loading: () => <p style={{ flexBasis: '100%', margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>Finding something to help…</p>,
+const UnstuckHelp = lazyPanel(() => import('./UnstuckHelp').then((m) => m.UnstuckHelp), {
+  loading: () => <p style={{ flexBasis: '100%', margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>Finding something to help…</p>
 });
 
 export interface UnstuckPanelProps {
