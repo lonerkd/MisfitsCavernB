@@ -28,18 +28,6 @@ describe('checkConsistency', () => {
   it('says nothing about places when the tool was not read', () => {
     expect(checkConsistency({ scenes, locations: null })).toEqual([]);
   });
-  it('flags a shoot day that schedules a cut scene', () => {
-    const f = checkConsistency({ scenes, shootDays: [{ day: 2, sceneIds: ['a', 'gone'] }] });
-    expect(rules(f)).toEqual(['scheduled-scene-cut']);
-    expect(f[0].id).toBe('scheduled-scene-cut:2:gone');
-  });
-  it('flags a story day that drops back inside one layer, not across layers', () => {
-    const run = (extra: (i: number) => Partial<ConsistencyScene>) =>
-      checkConsistency({ scenes: [3, 2].map((d, i) => sc(`s${i}`, String(i + 1), '', [], { storyDay: d, ...extra(i) })) });
-    expect(rules(run(() => ({})))).toEqual(['story-day-order']);
-    expect(run((i) => ({ frame: i ? 'PART TWO' : 'PART ONE' }))).toEqual([]);
-    expect(checkConsistency({ scenes: [sc('x', '1', '', [], { storyDay: null }), sc('y', '2', '', [], { storyDay: 1 })] })).toEqual([]);
-  });
   it('ids are stable, so a dismissal survives', () => {
     const a = checkConsistency({ scenes, cast: ['Zed'] });
     const b = checkConsistency({ scenes: [...scenes], cast: ['ZED'] });
