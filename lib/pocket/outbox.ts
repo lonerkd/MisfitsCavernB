@@ -7,7 +7,7 @@
 // the phone locking or the tab closing.
 
 import { studio } from '@/lib/studio';
-import { isOffline, sendOrder, type Capture } from './capture';
+import { isOffline, ownedBy, sendOrder, type Capture } from './capture';
 
 const DB = 'mc-pocket';
 const STORE = 'outbox';
@@ -52,7 +52,7 @@ async function announce() {
 
 /** Keep a capture on this device, then try to send everything waiting. */
 export async function capture(c: Capture, userId: string): Promise<FlushResult> {
-  await put(c);
+  await put({ ...c, userId });
   await announce();
   return flush(userId);
 }
@@ -77,7 +77,7 @@ export function flush(userId: string, retryFailed = false): Promise<FlushResult>
   running ??= (async () => {
     const result: FlushResult = { sent: [], waiting: 0, failed: [], offline: false };
     try {
-      for (const c of sendOrder(await listOutbox())) {
+      for (const c of sendOrder((await listOutbox()).filter((w) => ownedBy(w, userId)))) {
         if ((c.error && !retryFailed) || dropped.has(c.id)) continue;
         inFlight = c.id; // set before the first await, so a discard from here on is told it is too late
         try {
@@ -93,7 +93,7 @@ export function flush(userId: string, retryFailed = false): Promise<FlushResult>
         } finally { inFlight = null; }
       }
     } finally {
-      result.waiting = (await announce()).length;
+      result.waiting = (await announce()).filter((w) => ownedBy(w, userId)).length;
       running = null;
     }
     return result;
