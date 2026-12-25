@@ -374,6 +374,11 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 **First batch (area: shell and chrome, one pull request, S2 first).**
 
+- **S3 · Raw status slug on the project page.** *Project page · both widths · empty · the four area lines read "Story · not-started" · S3 · copy.*
+- **S3 · A 120-character title fills most of a phone screen.** *Project page · 390 · long · the heading does not scale down or clamp · S3 · shell.*
+- **S3 · Room cards' dismiss button covers their text.** *Project page · both widths · dense and empty · the × sits on the card's second line · S3 · shell.*
+- **S3 · Em dash in the empty logline prompt.** *Project page · empty · "The logline — who wants what…" · S3 · copy.*
+
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
 2. Studio production tools (breakdown, money, continuity, safety and risk, editor package, change impact): the same, plus em dashes.
@@ -383,7 +388,6 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash (seeded by `20260928020000_project_brief.sql`, so it needs a migration), and at 390 with a long project title the page was 440px wide (cause not checked).
 
 **Not built yet (all free prep, no CI workflow, RULES 9):**
-- **The sweep's grid** (routes x 390/1440 x long/empty/dense): a script that signs in on the local stack, seeds a long-titled project and an empty one, visits the routes listed in `bible/inventory.md`, and writes shots to the scratchpad (not committed). Extends `scripts/bible-shots.mjs`; do not write a second shot tool. **Done when:** one command makes the grid for a slice of routes.
 - **The primitive state matrix page** (a dev-only route or a story under `components/ui`) for rule "Primitive state matrix".
 - **A census key for em dashes in UI strings**, only after the first batch removes the Guide ones (the census only ever shrinks).
 - **The recurring job (lane-ready prompt):** *"Nightly visual and copy sweep. Take tonight's slice of routes (the list in `bible/inventory.md`, one seventh per night, in order). On the local stack at 390 and 1440, in the long, empty and dense states, look at each screen and read its text against `design-language.md` 'How we look at it'. File each flaw as a line in `backlog-detail.md` 3.89 with a severity and a batch; answer the three pleasure questions once per tool a month. Do not fix in the sweep. Open one pull request that only edits the ledger. S1 or S2: also open a reveal-blocking issue."* Owner: the nightly-review lane. Prep is free (local stack, no paid service); fixes are batched into one pull request per area on main.
