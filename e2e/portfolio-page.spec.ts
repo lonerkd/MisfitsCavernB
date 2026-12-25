@@ -95,7 +95,7 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     await me.goto('/portfolio');
     await expect(me.getByRole('link', { name: 'Your public page →' })).toHaveAttribute('href', `/u/${owner.name}`);
     await me.goto(`/crew/${owner.id}`);
-    await expect(me.getByRole('link', { name: 'PUBLIC PAGE →' })).toHaveAttribute('href', `/u/${owner.name}`);
+    await expect(me.getByRole('link', { name: 'Public page' })).toHaveAttribute('href', `/u/${owner.name}`);
 
     // The directory lists a public page and links to it; a search page is never indexed, the plain directory is.
     const dir = await visitor(browser);

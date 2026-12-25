@@ -19,9 +19,12 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
 import { useRouter } from 'next/navigation';
+import { TabStrip } from '@/components/ui/TabStrip';
+import { FilterBar } from '@/components/ui/FilterBar';
+import css from './crew.module.css';
 
-const NEXT_BTN: React.CSSProperties = { display: 'inline-block', padding: '8px 16px', background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', fontWeight: 600, textDecoration: 'none' };
-
+/** Database words ("OPEN", "confirmed") as they are read: "Open", "Confirmed". */
+const sentence = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 
 type DisplayMember = {
   key: string;
@@ -88,7 +91,7 @@ export default function CrewPage() {
         username: m.username || 'Unknown',
         avatarUrl: m.avatar_url ?? null,
         role: m.role,
-        statusLabel: m.status ? m.status.toUpperCase() : null,
+        statusLabel: m.status ? sentence(m.status) : null,
         statusOpen: m.status === 'confirmed',
         presenceId: m.user_id ?? '',
       }))
@@ -98,7 +101,7 @@ export default function CrewPage() {
         username: m.username,
         avatarUrl: m.avatar_url ?? null,
         role: m.role ?? null,
-        statusLabel: m.status ?? null,
+        statusLabel: m.status ? sentence(m.status) : null,
         statusOpen: m.status === 'OPEN',
         presenceId: m.id,
         bio: m.bio,
@@ -123,70 +126,49 @@ export default function CrewPage() {
   });
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
-        <h1 className="sr-only">Crew directory</h1>
-      </header>
-
-      <div style={{ padding: 24, maxWidth: 'var(--w-content)', margin: '8px auto 0' }}>
+    <div className={css.page}>
+      <h1 className="sr-only">Crew directory</h1>
+      <div className={css.body}>
         {activeProject && (
-          // A long project name ellipsizes in its tab instead of pushing the switch off a phone screen.
-          <div style={{ display: 'inline-flex', maxWidth: '100%', gap: 4, marginBottom: 20, padding: 4, background: 'rgba(var(--ink-rgb), 0.04)', borderRadius: 8, border: '1px solid var(--hairline)' }}>
-            {([
-              { id: 'all' as const, label: 'ALL TALENT' },
-              { id: 'project' as const, label: `${activeProject.title.toUpperCase()} CREW` },
-            ]).map(t => (
-              <button
-                key={t.id}
-                onClick={() => setMode(t.id)}
-                title={t.label}
-                style={{
-                  padding: '6px 12px', borderRadius: 8, border: 'none', cursor: 'pointer',
-                  minWidth: 0, flexShrink: t.id === 'all' ? 0 : 1, overflow: 'hidden', textOverflow: 'ellipsis',
-                  fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', whiteSpace: 'nowrap',
-                  background: mode === t.id ? 'var(--accent)' : 'transparent',
-                  color: mode === t.id ? 'var(--bg)' : 'var(--fg-dim)',
-                  transition: 'background var(--dur), color var(--dur)',
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <TabStrip
+            className={css.tabs}
+            label="Whose crew"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'all', label: 'All talent' },
+              { value: 'project', label: `${activeProject.title} crew`, title: `${activeProject.title} crew` },
+            ]}
+          />
         )}
 
         {mode === 'all' && (
           <>
             {/* One compact row, like the Projects board: search, then who's free. */}
-            <div role="search" aria-label="Crew" style={{ display: 'flex', gap: 10, marginBottom: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div role="search" aria-label="Crew" className={css.filters}>
               <SearchField value={search} onChange={setSearch} label="Search crew" placeholder="Search by name, skill, bio…" />
-              <div role="group" aria-label="Availability" style={{ display: 'flex', gap: 6 }}>
-                {(['all', 'OPEN', 'BUSY'] as const).map(a => (
-                  <button key={a} type="button" aria-pressed={availFilter === a} onClick={() => setAvailFilter(a)}
-                    style={{ minHeight: 40, borderRadius: 8, padding: '8px 12px', background: availFilter === a ? (a === 'OPEN' ? 'color-mix(in srgb, var(--ok) 12%, transparent)' : a === 'BUSY' ? 'rgba(var(--accent-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.08)') : 'transparent', border: `1px solid ${availFilter === a ? (a === 'OPEN' ? 'var(--ok)' : a === 'BUSY' ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.3)') : 'rgba(var(--ink-rgb), 0.1)'}`, color: availFilter === a ? (a === 'OPEN' ? 'var(--ok)' : a === 'BUSY' ? 'var(--accent)' : 'var(--fg)') : 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                    {a === 'all' ? 'ALL' : a}
-                  </button>
-                ))}
-              </div>
+              <FilterBar groups={[{ name: 'Availability', value: availFilter, onChange: setAvailFilter, options: [
+                { value: 'all', label: 'All' }, { value: 'OPEN', label: 'Open' }, { value: 'BUSY', label: 'Busy' },
+              ] }]} />
             </div>
-            <div style={{ marginBottom: 24, maxWidth: 360 }}>
+            <div className={css.craft}>
               <CraftPicker label="Filter by craft" value={roleFilter === 'All' ? null : roleFilter} onChange={(craft) => setRoleFilter(craft ?? 'All')} noneLabel="Any craft" />
             </div>
           </>
         )}
 
         {loading ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
+          <div className={css.grid}>
             {[0, 1, 2, 3, 4, 5].map(i => (
-              <div key={i} style={{ padding: 24, background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, height: 160 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+              <div key={i} className={`${css.card} ${css.ghost}`}>
+                <div className={css.top}>
                   <Skeleton height={44} width={44} radius="full" />
-                  <div style={{ flex: 1 }}>
-                    <Skeleton height={12} width="60%" radius="xs" style={{ marginBottom: 6 }} />
+                  <div className={css.who}>
+                    <Skeleton height={12} width="60%" radius="xs" style={{ marginBottom: 8 }} />
                     <Skeleton height={8} width="40%" radius="xs" />
                   </div>
                 </div>
-                <Skeleton height={10} width="100%" radius="xs" style={{ marginBottom: 8 }} />
+                <Skeleton height={10} width="100%" radius="xs" />
                 <Skeleton height={10} width="80%" radius="xs" />
               </div>
             ))}
@@ -196,7 +178,7 @@ export default function CrewPage() {
             icon={<User size={28} />}
             title={mode === 'project' ? "Couldn't load this project's crew" : "Couldn't load the crew directory"}
             subtitle={loadError}
-            action={<Button onClick={retry} variant="primary" size="sm" style={{ marginTop: 16 }}>Retry</Button>}
+            action={<Button onClick={retry} variant="primary" size="md" style={{ marginTop: 16 }}>Retry</Button>}
           />
         ) : displayList.length === 0 ? (
           <EmptyState
@@ -204,16 +186,16 @@ export default function CrewPage() {
             title={mode === 'project' ? 'No crew on this project yet' : 'No crew members found'}
             subtitle={mode === 'project' ? 'Recruit from Studio or accept a job application.' : 'Try other words or filters.'}
             action={mode === 'project' ? (
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                <Link href="/studio?tab=production&view=crew" style={NEXT_BTN}>Recruit in Studio</Link>
-                <Link href="/jobs" style={{ ...NEXT_BTN, background: 'transparent', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.18)' }}>Post a role</Link>
+              <div className={css.actions}>
+                <Button href="/studio?tab=production&view=crew" variant="primary" size="md">Recruit in Studio</Button>
+                <Button href="/jobs" variant="quiet" size="md">Post a role</Button>
               </div>
             ) : (search || roleFilter !== 'All' || availFilter !== 'all') ? (
-              <button type="button" style={NEXT_BTN} onClick={() => { setSearch(''); setRoleFilter('All'); setAvailFilter('all'); }}>Clear filters</button>
+              <Button variant="quiet" size="md" style={{ marginTop: 16 }} onClick={() => { setSearch(''); setRoleFilter('All'); setAvailFilter('all'); }}>Clear filters</Button>
             ) : undefined}
           />
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 20 }}>
+          <div className={css.grid}>
             {displayList.map(member => (
               <CrewCard key={member.key} member={member} online={onlineIds.has(member.presenceId)} canReport={!!viewerId && !!member.linkId && member.linkId !== viewerId} />
             ))}
@@ -231,67 +213,34 @@ function CrewCard({ member, online, canReport }: { member: DisplayMember; online
       { id: `open-crew-${member.linkId}`, slot: 'open', label: '→ Open profile', onClick: () => router.push(`/crew/${member.linkId}`) },
       { id: `message-crew-${member.linkId}`, slot: 'people', label: '→ Message in Lounge', onClick: () => router.push('/lounge') },
     ] }}>
-    <div style={{ position: 'relative', height: '100%' }}>
-    <Link href={`/crew/${member.linkId}`} style={{ textDecoration: 'none', color: 'inherit' }}>
-      <div style={{
-        padding: 24, background: 'var(--bg-2)',
-        border: '1px solid var(--hairline)', transition: 'all var(--dur)', height: '100%',
-        borderRadius: 14,
-      }}
-        onMouseEnter={e => {
-          e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.3)';
-          e.currentTarget.style.transform = 'translateY(-2px)';
-          e.currentTarget.style.boxShadow = '0 12px 40px rgba(var(--scrim-rgb), 0.6), 0 0 28px rgba(var(--accent-rgb), 0.06)';
-        }}
-        onMouseLeave={e => {
-          e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.06)';
-          e.currentTarget.style.transform = 'translateY(0)';
-          e.currentTarget.style.boxShadow = 'none';
-        }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-          <div style={{ position: 'relative', flexShrink: 0 }}>
+    <div className={canReport ? `${css.wrap} ${css.reportable}` : css.wrap}>
+    <Link href={`/crew/${member.linkId}`} className={css.cardLink}>
+      <div className={css.card}>
+        <div className={css.top}>
+          <div className={css.face}>
             <Avatar src={member.avatarUrl} name={member.username} size={44} />
-            {online && (
-              <span title="Online now" style={{ position: 'absolute', bottom: 0, right: 0, width: 11, height: 11, borderRadius: '50%', background: 'var(--success)', border: '2px solid var(--bg-2)', boxShadow: '0 0 6px rgba(var(--ok-rgb), 0.8)' }} />
-            )}
+            {online && <span title="Online now" className={css.online} />}
           </div>
-          <div>
-            <div style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 'bold' }}>{member.username}</div>
-            {member.role && <div style={{ fontSize: 11, color: 'var(--accent)', letterSpacing: 'var(--caps-track)', marginTop: 2 }}>{member.role.toUpperCase()}</div>}
+          <div className={css.who}>
+            <div className={css.name}>{member.username}</div>
+            {member.role && <div className={css.meta}>{member.role}</div>}
           </div>
           {member.statusLabel && (
-            <div style={{ marginLeft: 'auto' }}>
-              <span style={{
-                fontSize: 11, padding: '2px 8px',
-                border: `1px solid ${member.statusOpen ? 'var(--ok)' : '#666'}`,
-                color: member.statusOpen ? 'var(--ok)' : 'var(--fg-dim)',
-                fontFamily: 'var(--mono)'
-              }}>
-                {member.statusLabel}
-              </span>
-            </div>
+            <span className={member.statusOpen ? `${css.status} ${css.statusOpen}` : css.status}>{member.statusLabel}</span>
           )}
         </div>
 
-        {member.bio && (
-          <p style={{ fontSize: 12, lineHeight: 1.5, marginBottom: 12, color: 'var(--fg-dim)' }}>{member.bio}</p>
-        )}
+        {member.bio && <p className={css.bio}>{member.bio}</p>}
 
         {(member.location || member.discord) && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
-            {member.location && (
-              <div style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{member.location}</div>
-            )}
-            {member.discord && (
-              <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>
-                Discord: {member.discord}
-              </div>
-            )}
+          <div className={css.foot}>
+            {member.location && <div className={css.meta}>{member.location}</div>}
+            {member.discord && <div className={css.meta}>Discord: {member.discord}</div>}
           </div>
         )}
       </div>
     </Link>
-    {canReport && <div style={{ position: 'absolute', right: 12, bottom: 12 }}><ReportButton kind="profile" targetId={member.linkId} /></div>}
+    {canReport && <div className={css.report}><ReportButton kind="profile" targetId={member.linkId} /></div>}
     </div>
     </PillZone>
   );
