@@ -19,15 +19,19 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import {
-  changeRefs, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
+  changeRefs, compareShares, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
   type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
 } from '@/lib/scriptos/compare';
+import { readScriptFile } from '@/lib/scriptos/read-file';
+import { FileButton } from '@/components/ui/FileButton';
 import { compareDoc } from '@/lib/studio/compare-print';
 import { ReviewChanges } from './ReviewChanges';
 import type { Revision } from '@/lib/scriptos/revisions';
 
 const DRAFT = 'draft';
 const OTHER = 'script:';
+/** A file opened only to compare against: nothing is imported or saved. */
+const FILE = 'file';
 type OtherScript = { id: string; title: string; content: string };
 
 const FILTERS: { id: ChangeFilter; label: string }[] = [
@@ -178,30 +182,33 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
   );
 }
 
-function Stat({ label, value, mark }: { label: string; value: React.ReactNode; mark?: string }) {
+function Stat({ label, value, mark, note }: { label: string; value: React.ReactNode; mark?: string; note?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <dt style={{ fontSize: 11, fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>{label}</dt>
-      <dd style={{ margin: 0, fontSize: 15, fontFamily: 'var(--mono)', color: 'var(--fg-strong)' }}>{mark ? <span aria-hidden>{mark} </span> : null}{value}</dd>
+      <dd style={{ margin: 0, fontSize: 15, fontFamily: 'var(--mono)', color: 'var(--fg-strong)' }}>{mark ? <span aria-hidden>{mark} </span> : null}{value}{note ? <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}> {note}</span> : null}</dd>
     </div>
   );
 }
 
 function Stats({ c }: { c: Comparison }) {
   const { scenes, lines, words, pages } = c.stats;
+  const share = compareShares(c);
+  const pct = (n: number | null) => (n === null ? undefined : `${n}%`);
   return (
     <div style={{ padding: '10px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', flexDirection: 'column', gap: 8 }}>
       <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))', gap: '8px 12px' }}>
         <Stat label="Scenes added" value={scenes.added} mark="+" />
         <Stat label="Scenes cut" value={scenes.removed} mark="−" />
         <Stat label="Scenes changed" value={scenes.changed} mark="~" />
+        <Stat label="Scenes that differ" value={pct(share.scenes) ?? '—'} note={pct(share.scenes) ? 'of the scenes' : undefined} />
         <Stat label="Scenes moved" value={scenes.moved} mark="↕" />
-        <Stat label="Dialogue changed" value={lines.dialogue} />
-        <Stat label="Action changed" value={lines.action} />
-        <Stat label="Headings changed" value={lines.heading} />
+        <Stat label="Dialogue changed" value={lines.dialogue} note={pct(share.dialogue)} />
+        <Stat label="Action changed" value={lines.action} note={pct(share.action)} />
+        <Stat label="Headings changed" value={lines.heading} note={pct(share.heading)} />
         {c.stats.movedLines > 0 && <Stat label="Lines moved" value={c.stats.movedLines} mark="↕" />}
         <Stat label="Words" value={`+${words.added} −${words.removed}`} />
-        <Stat label="Pages changed" value={`${pages.changed} of ${pages.after}`} />
+        <Stat label="Pages changed" value={`${pages.changed} of ${pages.after}`} note={pct(share.pages)} />
       </dl>
       {c.renames.length > 0 && (
         <p style={{ margin: 0, fontSize: 12, color: 'var(--fg)' }}>
@@ -277,9 +284,26 @@ export function CompareVersions({
   const chosen = useRef(false);
   useEffect(() => { if (!chosen.current && versions[0]) setFromId(versions[0].id); }, [versions]);
 
+  const [file, setFile] = useState<{ name: string; content: string } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const openFile = async (picked: File) => {
+    setOpening(true);
+    try {
+      const { text, note } = await readScriptFile(picked);
+      setFile({ name: picked.name, content: text });
+      // Draft to file, so the marks read as what the file would change (Swap turns it round).
+      chosen.current = true; setFromId(DRAFT); setToId(FILE); resetView();
+      if (note) toast(note.trim(), 'info');
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    } finally {
+      setOpening(false);
+    }
+  };
+
   const otherOf = (id: string) => (id.startsWith(OTHER) ? others.find((o) => OTHER + o.id === id) : undefined);
-  const nameOf = (id: string) => (id === DRAFT ? 'Current draft' : otherOf(id)?.title ?? versions.find((v) => v.id === id)?.label ?? 'That revision');
-  const textOf = (id: string) => (id === DRAFT ? draft : otherOf(id)?.content ?? revisions.find((r) => r.id === id)?.snapshot ?? '');
+  const nameOf = (id: string) => (id === DRAFT ? 'Current draft' : id === FILE && file ? file.name : otherOf(id)?.title ?? versions.find((v) => v.id === id)?.label ?? 'That revision');
+  const textOf = (id: string) => (id === DRAFT ? draft : id === FILE && file ? file.content : otherOf(id)?.content ?? revisions.find((r) => r.id === id)?.snapshot ?? '');
   const fromText = textOf(fromId);
   const toText = textOf(toId);
   const gone = [fromId, toId].some((id) => id.startsWith(OTHER) && !otherOf(id));
@@ -349,6 +373,7 @@ export function CompareVersions({
       >
         <option value={DRAFT}>Current draft</option>
         {versions.map((v) => <option key={v.id} value={v.id}>{v.label}{v.date ? ` · ${when(v.date)}` : ''}</option>)}
+        {file && <option value={FILE}>{file.name} (file)</option>}
         {others.length > 0 && (
           <optgroup label="Other scripts">
             {others.map((o) => <option key={o.id} value={OTHER + o.id}>{o.title || 'Untitled'}</option>)}
@@ -361,6 +386,9 @@ export function CompareVersions({
   const reading = loading || (revisions.length === 0 && read.state === 'loading');
   const nothingToCompare = revisions.length === 0 && read.state === 'ready' && others.length === 0;
   const message = (text: string, role?: 'status') => <div role={role} style={{ padding: 24, textAlign: 'center', fontSize: 13, color: 'var(--fg-muted)' }}>{text}</div>;
+  const fileButton = (
+    <FileButton label="File to compare" accept=".fountain,.txt,.fdx,.pdf,.highland,.celtx" onFile={openFile} disabled={opening}>{opening ? 'Reading the file…' : 'Compare a file…'}</FileButton>
+  );
 
   return (
     <>
@@ -381,7 +409,12 @@ export function CompareVersions({
 
         {reading ? message('Reading the versions…', 'status')
           : revisions.length === 0 && read.state === 'error' ? message('The other scripts could not be read. Check your connection, then open Compare again.', 'status')
-          : nothingToCompare ? message('Only one version so far — lock a revision or save a draft to compare.')
+          : nothingToCompare && !file ? (
+            <div style={{ textAlign: 'center', paddingBottom: 24 }}>
+              {message('Only one version so far. Lock a revision, or compare the draft with a file.')}
+              {fileButton}
+            </div>
+          )
           : (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
@@ -389,6 +422,7 @@ export function CompareVersions({
                 <button aria-label="Swap A and B" title="Swap A and B" onClick={() => { chosen.current = true; setFromId(toId); setToId(fromId); resetView(); }} style={{ ...BTN, padding: '6px 8px' }}><ArrowLeftRight size={14} aria-hidden /></button>
                 <ArrowRight size={14} aria-hidden style={{ color: 'var(--fg-dim)', display: stacked ? 'none' : undefined }} />
                 {select(toId, setToId, 'Version B')}
+                {fileButton}
               </div>
 
               {comparison && <Stats c={comparison} />}

@@ -310,10 +310,10 @@ export async function readProjectSettings(projectId: string): Promise<ProjectSet
   return (data.settings ?? {}) as unknown as ProjectSettings;
 }
 
-/** A finishing step's file as it is now. */
-export async function readStepFile(itemId: string): Promise<{ asset_url: string | null; asset_media_id: string | null }> {
-  const { data, error } = await supabase.from('post_items').select('asset_url, asset_media_id').eq('id', itemId).single();
-  if (error) throw new Error(error.message || 'Could not read that step');
+/** Puts a file back on a finishing step, only while the step has none: null when it has another one now, or is gone. */
+export async function putStepFileBack(itemId: string, file: { asset_url: string | null; asset_media_id: string | null }) {
+  const { data, error } = await supabase.from('post_items').update(file).eq('id', itemId).is('asset_url', null).is('asset_media_id', null).select('*').maybeSingle();
+  if (error) throw new Error(error.message || 'Could not put the file back');
   return data;
 }
 
