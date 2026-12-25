@@ -2,6 +2,10 @@
 
 Docs only. Closed because built or retired: 3.24 (owner retired it; the cap, server clock and nine-account spec exist), 3.25
 (`e2e/story-interview.spec.ts`, `lib/story/interview.ts`), 3.26 (`lib/story/structures.ts`, `e2e/story-structure-apply.spec.ts`);
-their two real leftovers (a beat on the scene row, branching templates) moved into 3.80. Moved to the owner (section 1): 3.48,
+their two real leftovers (a beat on the scene row, branching templates) moved into 3.80. Moved to the owner (section 1): 3.47, 3.48,
 3.59, 3.61, 3.67, 3.68, 3.71, plus 3.25's co-writer decision. Closed because stale: none. Everything else was read and left open
 (real build work or owner-eye work remains alongside it).
+
+Checked live afterwards (local stack, production build): `e2e/story-interview.spec.ts` and `e2e/story-structure-apply.spec.ts` pass; 3.25's
+persistence line is asserted in the PR that follows (the spec now reads the database and reloads). 3.47 moved too: its phone spec
+(`e2e/split-phone.spec.ts`) exists, so only the owner's use is left.

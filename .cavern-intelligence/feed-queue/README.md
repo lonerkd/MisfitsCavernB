@@ -5,6 +5,7 @@ Specs and proposals that existed only in chat sessions, saved here so a later se
 | File | Source | Status |
 |---|---|---|
 | [2026-12-25-s3-scale-contract-proposal.md](2026-12-25-s3-scale-contract-proposal.md) | project thread "Map and burn down the backlog", 2026-12-25 19:58 UTC | **Proposal, not approved by the owner.** BACKLOG 3.58 S3 is a one-line entry only; no code. |
+| [2026-12-20-lane-assignments.md](2026-12-20-lane-assignments.md) | opening messages of two cloud sessions, 2026-12-20 | Brief Slice 4 built (#1285); the other partly built, rest unknown. |
 | [2026-12-25-lane-prompt-format.md](2026-12-25-lane-prompt-format.md) | the owner's lane prompts (inventory session `session_01BBGjowaPqnzmvU4LDH6XQn`, 2026-12-25, and the Dec 25 burn-down order) | Format in use; the inventory itself was never produced (the session hit its weekly limit). |
 
 ## Checked and already in the repo (nothing saved)
@@ -15,4 +16,7 @@ Specs and proposals that existed only in chat sessions, saved here so a later se
 
 ## Not read
 
-The Dec 19-22 owner specs inside older Cavern sessions (design and execution audit, Kingsavyt completion, Brief slice 4 / Brain merge, gifted-edison, editor budget and past-due timing, Studio slice, Brain next slice, Swarm lanes, E2E hardening, Jobs/Admin/Game slice) could only be read from the end of each transcript, where the events are tool output, not the owner's first message. Their opening prompts were **not captured**. Anyone who still needs one should open that session in the app and copy the first message into a new file here.
+- **Cloud sessions from Dec 20, opening messages not reached** (a transcript can only be paged back from the end, many pages each): "Code scanning alerts in MisfitsCavernB", "Editor budget and past-due timing branches", "Finish gifted-edison branch to main". Their goals are in the repo already as 3.84, the editor timing work and the intake slice (3.87).
+- **PC sessions from Dec 22** (Studio slice implementation, Brain next slice, Swarm lanes A and G, E2E/test hardening, Jobs/Admin/Game slice completion, Editor/Island next slice): left to the PC harvest thread, which can read local transcripts.
+- No Cavern session created Dec 19-22 is in the archived list.
+- The "Cavern Intelligence project inventory" session never produced its inventory (weekly limit).
