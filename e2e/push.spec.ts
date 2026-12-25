@@ -1,6 +1,8 @@
 import { createECDH, randomBytes, randomUUID } from 'node:crypto';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
+import type { IncomingMessage } from 'node:http';
+import { createServer, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { pushStandInCert } from './support/push-tls';
 import { test, expect, stackEnabled, stackSkipReason } from './support/stack';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Client as Pg } from 'pg';
@@ -42,7 +44,7 @@ test.describe('Web Push (local Supabase)', () => {
     userId = (await stack.createUser({ email: `push.${TAG}@journey.test`, password: randomUUID(), username: `push${TAG}` })).id;
 
     // The stand-in push service: records what it's sent and says Created.
-    server = createServer((req, res) => {
+    server = createServer(pushStandInCert(), (req, res) => {
       const chunks: Buffer[] = [];
       req.on('data', (c) => chunks.push(c));
       req.on('end', () => { received.push({ req, body: Buffer.concat(chunks) }); res.statusCode = 201; res.end(); });
@@ -52,7 +54,7 @@ test.describe('Web Push (local Supabase)', () => {
 
     ecdh.generateKeys();
     await admin.from('push_subscriptions').insert({
-      user_id: userId, endpoint: `http://127.0.0.1:${port}/device/${TAG}`,
+      user_id: userId, endpoint: `https://127.0.0.1:${port}/device/${TAG}`,
       p256dh: ecdh.getPublicKey('base64url'), auth: authSecret.toString('base64url'),
     });
     const app = new URL(process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000');
