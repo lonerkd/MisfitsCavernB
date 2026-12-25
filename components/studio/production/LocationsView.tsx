@@ -7,6 +7,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { ArrowRight, ChevronDown, MapPin, PenLine, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -36,7 +37,7 @@ import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 
 // Open-data photos and details load on demand, so their code stays off the page until a location is placed.
-const PlaceAbout = dynamic(() => import('./PlaceAbout').then((m) => m.PlaceAbout), { ssr: false });
+const PlaceAbout = lazyPanel(() => import('./PlaceAbout').then((m) => m.PlaceAbout), 'Photos and details');
 
 // The cross-place checks and the world bible load when the view does, not with the Studio.
 const WorldInsights = dynamic(() => import('../WorldInsights').then((m) => m.WorldInsights), { ssr: false, loading: () => <p className={s.hint}>Reading what the script says about its places…</p> });
