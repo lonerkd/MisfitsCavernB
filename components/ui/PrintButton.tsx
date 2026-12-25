@@ -5,7 +5,7 @@ import { Download, Printer, Sheet } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { PrintSuiteDialog } from '@/components/ui/PrintSuiteDialog';
 import { printDocument } from '@/lib/print/print';
-import { downloadCsv, downloadText } from '@/lib/print/download';
+import { downloadBytes, downloadCsv, downloadText } from '@/lib/print/download';
 import { hasTable } from '@/lib/print/csv';
 import type { PrintDoc } from '@/lib/print/kit';
 import s from '@/components/studio/studio.module.css';
@@ -22,7 +22,7 @@ export function PrintButton({ build, label, csv = true, excel, local = false }: 
   build: () => PrintDoc;
   label: string;
   csv?: boolean;
-  excel?: () => { fileName: string; xml: string };
+  excel?: () => { fileName: string; xml: string } | { fileName: string; bytes: Uint8Array; type: string };
   /** Keep the Print / PDF + CSV pair in place (ScriptOS, call sheet). */
   local?: boolean;
 }) {
@@ -44,7 +44,8 @@ export function PrintButton({ build, label, csv = true, excel, local = false }: 
   const saveExcel = () => {
     try {
       const f = excel!();
-      if (!downloadText(f.fileName, f.xml, 'application/xml')) toast('Could not save the file.', 'error');
+      const saved = 'bytes' in f ? downloadBytes(f.fileName, f.bytes, f.type) : downloadText(f.fileName, f.xml, 'application/xml');
+      if (!saved) toast('Could not save the file.', 'error');
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not prepare the spreadsheet.', 'error'); }
   };
   if (!local) {
