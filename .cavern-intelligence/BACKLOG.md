@@ -123,11 +123,13 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **4.13** Offline and installable
 - **4.14** Table read with AI voices
 - **4.15** Casting
+- **3.24** Voice rooms beyond eight — an SFU — RETIRED (owner, 2026-11-22: "we don't need rooms bigger than 8, for that we'll use the discord connection")
 - **3.23** Owner's workflow: View as everywhere, announcements, an owner dashboard — M (owner request, 2026-10-12)
 - **3.28** The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
 - **3.64** Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
 - **3.59** The Lounge's phone list is one long scroll — S/M (owner shots, 2026-12-03; design call, not a defect fix)
 - **3.25** Story interview — a guided path from idea to skeleton — S left (owner idea, 2026-10-20)
+- **3.26** Story-structure templates — S/M (owner idea, 2026-10-20)
 - **3.27** Open core: the license and the free / paid boundary — M (owner decision; lawyer review)
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 - **3.73** The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
