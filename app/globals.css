@@ -1357,3 +1357,8 @@ html[data-typing='true'] .main-content-container { padding-bottom: calc(var(--kb
   .craft-filter-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: flex-start; }
   .craft-filter-more { flex-basis: 100%; }
 }
+
+/* In the phone's Tools sheet the whole panel scrolls to whatever has focus, so the tool tabs hold the top of the sheet: a note
+   being typed (keyboard up, a short sheet sideways) used to push them out of reach. -4px is the sheet body's own top padding. */
+[role='dialog'] .mc-editor-tooltabs { position: sticky; top: -4px; z-index: 1; background: var(--bg-2); }
+[role='dialog']:has(.mc-editor-tooltabs) :is(input, textarea) { scroll-margin-top: 48px; }

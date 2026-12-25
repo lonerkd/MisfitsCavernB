@@ -42,7 +42,7 @@ test.describe('A tap in the editor’s phone sheet (local Supabase)', () => {
 
   // The keyboard's height held each way: a sideways iPhone's is much shorter.
   for (const [name, device, keyboard] of [['portrait', PHONE, 300], ['landscape', SIDEWAYS, 200]] as const) {
-    test(`${name}: the Scene tab takes the first tap while a note is being typed`, async ({ browser }) => {
+    test(`${name}: the tool tabs stay and take the first tap while a note is being typed`, async ({ browser }) => {
       test.setTimeout(90_000);
       const ctx = await browser.newContext(device);
       const page = await ctx.newPage();
@@ -68,9 +68,10 @@ test.describe('A tap in the editor’s phone sheet (local Supabase)', () => {
       await kb(keyboard);
 
       const scene = sheet.getByRole('tab', { name: 'Scene' });
-      // Sideways the sheet is short and the note box scrolls the tabs away; a finger scrolls back to them.
-      if (name === 'landscape') await scene.scrollIntoViewIfNeeded();
-      await expect(scene).toBeInViewport();
+      // Sideways the sheet is short and scrolls to the note box: the tabs stay, whole, above it, and the box keeps focus.
+      await expect(scene).toBeInViewport({ ratio: 1 });
+      await expect(note).toBeInViewport();
+      await expect(note).toBeFocused();
       const box = (await scene.boundingBox())!;
       await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
       await expect(scene).toHaveAttribute('aria-selected', 'true');

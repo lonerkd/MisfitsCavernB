@@ -179,7 +179,7 @@ export function EditorRightPanels({
   return (
     <>
               {/* Navigation is the TabStrip language (Run B), same as the header's view strip. */}
-              <TabStrip fit label="Tools" value={rightPanel} onChange={setRightPanel}
+              <TabStrip fit label="Tools" value={rightPanel} onChange={setRightPanel} className="mc-editor-tooltabs"
                 style={{ padding: '6px 8px 0' }}
                 options={TABS.map(([key, Icon, label]) => ({
                   value: key,
