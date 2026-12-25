@@ -34,6 +34,17 @@ describe('the stages a format adds (brief/guide redesign, Slice 4)', () => {
     expect((data!.stages as unknown[]).length).toBe(6);
     expect((await adminClient().from('project_formats').update({ stages: { not: 'a list' } }).eq('name', 'Anime')).error).not.toBeNull();
   });
+
+  it('a signed-in person who is not an admin, or a visitor, cannot write them', async () => {
+    const before = (await anonClient().from('project_formats').select('stages').eq('name', 'Anime').single()).data!.stages;
+    const mine = [{ id: 'mine', label: 'Mine', phase: 'production', milestones: ['wrap-all'] }];
+    for (const client of [cast.sam.client, cast.jordan.client, cast.riley.client, anonClient()]) {
+      const changed = await client.from('project_formats').update({ stages: mine }).eq('name', 'Anime').select('name');
+      expect(changed.data ?? []).toEqual([]);
+      expect((await client.from('project_formats').insert({ name: 'Stage Show', stages: mine })).error).not.toBeNull();
+    }
+    expect((await anonClient().from('project_formats').select('stages').eq('name', 'Anime').single()).data!.stages).toEqual(before);
+  });
 });
 
 describe('the list', () => {

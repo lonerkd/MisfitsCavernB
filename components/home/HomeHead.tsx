@@ -49,9 +49,11 @@ export function HomeHead({ activeProjectTitle }: { activeProjectTitle: string | 
           Home
         </h1>
       </div>
-      {/* A long title ends in an ellipsis; it never pushes the button off a phone screen. */}
-      <Button href={activeProjectTitle ? '/studio' : '/projects'} variant="primary" size="lg" style={{ maxWidth: '100%', minWidth: 0 }}>
-        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{activeProjectTitle ? `Open ${activeProjectTitle}` : 'Your projects'}</span>
+      {/* A long project title ends in an ellipsis; the button never runs off a phone. */}
+      <Button href={activeProjectTitle ? '/studio' : '/projects'} variant="primary" size="lg" style={{ maxWidth: '100%' }}>
+        <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {activeProjectTitle ? `Open ${activeProjectTitle}` : 'Your projects'}
+        </span>
       </Button>
     </header>
   );

@@ -17,6 +17,7 @@ import { tint } from '@/lib/util/color';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { TwoPanesOffer } from '@/components/projects/TwoPanesOffer';
 import { updateProjectVisibility } from '@/lib/supabase/projects';
+import { PhaseGateHistory } from '@/components/path/PhaseGateHistory';
 import { phaseIndexIn, useProject, useCurrentUser } from '@/lib/os';
 import { findFormat, formatPhases, useFormats } from '@/lib/formats/formats';
 import { getProjectModules } from '@/lib/types/settings';
@@ -294,6 +295,8 @@ export default function ProjectHubPage() {
               projectType={progressState.signals?.project_type} packs={progressState.signals?.packs} />
           </motion.div>
         )}
+
+        {isRealProject && <PhaseGateHistory projectId={id} />}
 
         {/* The brain's next-ups on the island (Dec 3 2026): the hub can open
             every fix place, so the needs the Studio deck must refuse are
