@@ -59,6 +59,7 @@ test.describe('Money (local Supabase)', () => {
     });
     const values = async (tag: string) => console.log(`${n} [values ${tag}] ` + JSON.stringify(await page.locator('form[aria-label="Add spend"]').evaluate((f) => [...f.querySelectorAll('input,select')].map((e) => (e as HTMLInputElement).value))));
     test.setTimeout(120_000);
+    await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 6 });
     await signInAs(page, { email: owner.email, password: PASSWORD });
 
     await page.goto('/studio?tab=production&view=money');
