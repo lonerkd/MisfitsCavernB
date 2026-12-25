@@ -59,11 +59,25 @@ test.describe('Schedule versions (local Supabase)', () => {
     await expect(page.getByRole('region', { name: /compared with the live schedule/ })).toContainText('1 scene moved');
     await expect(page.getByText('Scene 2: day 1 → day 2')).toBeVisible();
 
+    // Two saved versions against each other: the moved board is saved, then set against the first.
+    await page.getByLabel('Version name').fill('Roof later');
+    await page.getByRole('button', { name: 'Save a version' }).click();
+    await expect(page.getByTestId('schedule-version')).toHaveCount(2);
+    await page.getByRole('combobox', { name: 'Compare “Kitchen first” against' }).selectOption({ index: 1 });
+    const both = page.getByRole('region', { name: '“Kitchen first” compared with “Roof later”' });
+    await expect(both).toContainText('“Kitchen first” → “Roof later”: 1 scene moved');
+    await both.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: '/tmp/pw-out/versions-two.png' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await both.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: '/tmp/pw-out/versions-two-phone.png' });
+    await page.setViewportSize({ width: 1280, height: 720 });
+
     await page.getByRole('button', { name: 'Restore “Kitchen first”' }).click();
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect.poll(async () => (await admin.from('scenes').select('shoot_day').eq('id', moved).single()).data?.shoot_day).toBe(1);
 
-    await expect(page.getByTestId('schedule-version')).toHaveCount(2);
+    await expect(page.getByTestId('schedule-version')).toHaveCount(3);
     const rows = (await admin.from('schedule_versions').select('label, auto, snapshot').eq('project_id', projectId).order('created_at')).data as Array<{ label: string; auto: boolean; snapshot: { scenes: Array<{ id: string; shoot_day: number }> } }>;
     const auto = rows.find((r) => r.auto)!;
     expect(auto.label).toContain('Kitchen first');

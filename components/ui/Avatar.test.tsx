@@ -23,4 +23,20 @@ describe('Avatar', () => {
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).toContain('M');
   });
+
+  it.each([
+    ['https://cdn.example/a%20b.png?sig=x%2Fy%3D&v=1#top', 'https://cdn.example/a%20b.png?sig=x%2Fy%3D&v=1#top'],
+    ['https://[::1]:8080/a.png', 'https://[::1]:8080/a.png'],
+    ['https://example.com/%5Ba%5D%25.png', 'https://example.com/%5Ba%5D%25.png'],
+    ['https://example.com/a b"<c>.png', 'https://example.com/a%20b%22%3Cc%3E.png'],
+    ['blob:https://example.com/1b4e28ba', 'blob:https://example.com/1b4e28ba'],
+  ])('gives the picture %s as %s', (src, shown) => {
+    const { container } = render(<Avatar src={src} name="Mara" />);
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(shown);
+  });
+
+  it('falls back to the initial for text that cannot be an address', () => {
+    const { container } = render(<Avatar src={'https://example.com/\uD800'} name="Mara" />);
+    expect(container.querySelector('img')).toBeNull();
+  });
 });
