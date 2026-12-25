@@ -535,6 +535,6 @@
 /* A phone held sideways has 393px of height (BACKLOG 3.41). The section strip and the breadcrumb already say Prep or Office, so
    that heading is left for screen readers only, and a section's one-line description gives its room to the tool. */
 @media (pointer: coarse) and (max-height: 500px) {
-  .header:has([id='production-title']) { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .header:has([id='production-title']) { position: absolute; margin: 0; padding: 0; clip-path: inset(50%); pointer-events: none; }
   .header .subtitle { display: none; }
 }
