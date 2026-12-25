@@ -13,6 +13,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Decision, 2026-11-30 (3.52):** after a project has had a finishing path, only the owner sets it up again (built, `20261130000100`).
 - **Decisions, 2026-11-29 (do not reopen):** (1) frosted mode is saved to the account (built; 3.48). (2) Only the project owner removes a built-in finishing-path step (built; 3.52). (3) Shoot days renumber until a call sheet is issued, then the numbers freeze (built, per day: a sent sheet fixes its own day, `20261129000600`; still open: deleting a sent sheet frees its number, and moving readers to `shoot_day_id`, 3.18 / plan 8). (4) No SMS for now. (5) Email is sent with Resend. (6) Places come from Google.
 
+- **Moved here 2026-12-25 (lane E: the code is built and checked; only your eye, device or call is left):** (3.68) look at the loading waits on a slow connection (`useLoadingHold`, the census at 0). (3.67) use the split on desktop, and the phone's one-pane split on a real device (keyboard rise in a pane, landscape rail, updated-dot). (3.48) use frosted mode in the themes you care about (all 14 pass the scan on desktop and phone, `sessions/2026-12-24-frosted-recheck.md`). (3.59) choose the Lounge phone list's order: People first, its own stop, or stay stacked. (3.61) say whether "a screenplay's scenes can be its own reference" means attaching a scene to a scene; if yes, a link table keyed by scene ids with RLS through `can_access_project`, shown in the References panel with a jump. (3.71) feel-check Run D on a long project; name the stage names and the Shaping ladder order. (3.25) decide whether contributors who co-write may answer the story interview (its table is owner-write only).
 - **Supabase usage** — the dashboard says the free-plan grace period is over
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
@@ -63,7 +64,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.44** The portfolio — an audit and an upgrade — L (owner, 2026-11-08: "the next major upgrade needed")
 - **3.45** Print and export, one kit for the whole suite — L (owner, 2026-11-08)
 - **3.47** Every tool at the project page's level, and the project in two panes — L (owner, 2026-11-09)
-- **3.48** Frosted mode for every theme — M (owner, 2026-11-09: "Slate's glass mode is sexy, might gotta make a frosted mode for each of them")
 - **3.49** The Reveal Gate: a stealth launch behind a written checklist — M (owner, 2026-11-12)
 - **3.53** Notifications that know the project — L (owner, 2026-11-22: "design and build around the deep knowledge we can get from these tools and the context")
 - **3.80** The creative core: every kind of creative project, film as the richest pack — XL (owner, 2026-12-19: "the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind")
@@ -80,7 +80,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.55** Review of the 2026-11-01 to 11-27 merges: found and not yet fixed — M (Haiku sweep of 88 merges, verified by the lead; 2026-11-27)
 - **3.65** The 2026-12-10 audit: what is left — M (found by reading the code; the cheap half fixed the same night, session `2026-12-10-audit-rest.md`)
 - **3.66** Studio IA: six tabs, Library as the material layer — M (owner, 2026-12-10: "Spec it, then build it")
-- **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
 - **3.56** The plan-versus-code audit of 2026-11-28: what the plans say is open and the code confirms — M (cheap read-only agents; found by reading the code, not by running it)
@@ -124,20 +123,13 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **4.13** Offline and installable
 - **4.14** Table read with AI voices
 - **4.15** Casting
-- **3.24** Voice rooms beyond eight — an SFU — RETIRED (owner, 2026-11-22: "we don't need rooms bigger than 8, for that we'll use the discord connection")
 - **3.23** Owner's workflow: View as everywhere, announcements, an owner dashboard — M (owner request, 2026-10-12)
 - **3.28** The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
 - **3.64** Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
-- **3.59** The Lounge's phone list is one long scroll — S/M (owner shots, 2026-12-03; design call, not a defect fix)
-- **3.25** Story interview — a guided path from idea to skeleton — S left (owner idea, 2026-10-20)
-- **3.26** Story-structure templates — S/M (owner idea, 2026-10-20)
 - **3.27** Open core: the license and the free / paid boundary — M (owner decision; lawyer review)
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 - **3.73** The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
-- **3.67** Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
-- **3.68** The loading system — one language, defined roles — M (owner, 2026-12-11: "we never globalized the loading… I don't mind having those and the custom ones, I just want a designed unified system that reads intentionally"; addendum same night: fast placeholders flash buggy — "the png before the 3d… instantly switches")
 - **3.69** Island switching: the island switches, workflows control — M (owner, 2026-12-11: "the islands never really recovered since trying to put the tools in there, maybe we just add tool switching much like project switching controls instead of direct tool controls")
 - **3.70** ScriptOS overhaul: preview first, theme truth, design/logic/tools — L (owner, 2026-12-11 22:19: "the preview should be the first one and the whole thing needs optimization and a whole look and overhaul design and logic and tool wise")
-- **3.71** Run D lifecycle: idea → massive project — L (owner, 2026-12-11 02:21 vision; approved 2026-12-12 "Okay on em")
 - **3.76** Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)
 - **3.77** Google inside the Cavern: Maps, Contacts, Meet and Gmail — L (owner, 2026-12-12: "all the g suite stuff like Gmail, maps, contacts, meet maybe"; inside the suite, not Workspace on the domain)
