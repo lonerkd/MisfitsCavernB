@@ -44,6 +44,11 @@ describe('inferStory', () => {
     const g = inferStory([sc('INT. A - DAY'), sc('INT. B - FLASHBACK - NIGHT'), sc('INT. C - EVENING')]);
     expect(g.map((x) => x.story_day)).toEqual([1, null, 1]);
   });
+  it.each(['FLASHBACK', 'DREAM', 'MEMORY'])('a confirmed %s keeps its own day and time and moves nothing', (mark) => {
+    const g = inferStory([sc('INT. A - DAY'), sc(`INT. B (${mark}) - NIGHT`, { story_confirmed: true, story_day: 9, story_time: 'night' }), sc('INT. C - DAY')]);
+    expect(g.map((x) => x.story_day)).toEqual([1, 9, 1]);
+    expect(g[1].story_time).toBe('night');
+  });
   it('keeps a confirmed scene as it is and carries on from it', () => {
     const g = inferStory([sc('INT. A - DAY'), sc('INT. B - DAY', { story_confirmed: true, story_day: 5, story_time: 'day' }), sc('INT. C - EVENING')]);
     expect(g.map((x) => x.story_day)).toEqual([1, 5, 5]);
