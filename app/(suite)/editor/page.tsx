@@ -8,7 +8,7 @@ import { matchChord } from '@/lib/os/chords';
 import { flushSync } from 'react-dom';
 import React, { useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Minimize } from 'lucide-react';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
 import { renameLocationRecord, placeNames } from '@/lib/film/rename-location';
@@ -49,8 +49,8 @@ import { usePillStage } from '@/lib/os/PillContext';
 import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
 // Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
-const ScriptAnalytics = dynamic(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics), { ssr: false });
-const CharacterWarnings = dynamic(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings), { ssr: false });
+const ScriptAnalytics = lazyPanel(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics));
+const CharacterWarnings = lazyPanel(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings));
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
@@ -60,7 +60,7 @@ import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 import { SoundPanel } from '@/components/editor/SoundPanel';
 // The interview opens on a tap: its questions for every form load then, not with the editor.
-const StoryInterview = dynamic(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview), { ssr: false });
+const StoryInterview = lazyPanel(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview));
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
@@ -84,14 +84,14 @@ import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResi
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
 // The revision diff (and its diff library) loads the first time it's opened.
-const DiffModal = dynamic(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { ssr: false });
-const ScriptBranches = dynamic(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches), { ssr: false });
+const DiffModal = lazyPanel(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { dialog: true });
+const ScriptBranches = lazyPanel(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches));
 // Phone only: kept out of the desktop bundle, fetched as soon as the page knows it is on a phone (below), so it is
 // there before the first tap into the script.
-const EditorNextCard = dynamic(() => import('@/components/editor/EditorNextCard').then((m) => m.EditorNextCard), { ssr: false });
+const EditorNextCard = lazyPanel(() => import('@/components/editor/EditorNextCard').then((m) => m.EditorNextCard));
 const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').then((m) => m.PhoneToolStrip);
-const PhoneToolStrip = dynamic(loadPhoneToolStrip, { ssr: false });
-const CompareVersions = dynamic(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { ssr: false });
+const PhoneToolStrip = lazyPanel(loadPhoneToolStrip);
+const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
