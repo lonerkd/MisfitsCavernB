@@ -375,6 +375,14 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 **First batch (area: shell and chrome, one pull request, S2 first).**
 - **S3 · Em dashes in guide step text.** *Project page and editor · all viewports · the step tips and “Walk me through it” lines inside Guide cards (the data under `lib/guides/`) still use em dashes (copy rule 2) · S3 · copy.* Seen 2026-12-25 while fixing the card chrome. **Done when:** no em dash in a guide string a person reads, pinned by a test over the guide data.
 
+**Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
+1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
+2. Studio production tools (breakdown, money, continuity, safety and risk, editor package, change impact): the same, plus em dashes.
+3. Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check).
+4. Shell, settings, projects and world (account sync, keymap, announcements, World editor).
+5. Admin pages: lowest, only admins read them.
+6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash (seeded by `20260928020000_project_brief.sql`, so it needs a migration), and at 390 with a long project title the page was 440px wide (cause not checked).
+
 **Not built yet (all free prep, no CI workflow, RULES 9):**
 - **The sweep's grid** (routes x 390/1440 x long/empty/dense): a script that signs in on the local stack, seeds a long-titled project and an empty one, visits the routes listed in `bible/inventory.md`, and writes shots to the scratchpad (not committed). Extends `scripts/bible-shots.mjs`; do not write a second shot tool. **Done when:** one command makes the grid for a slice of routes.
 - **The primitive state matrix page** (a dev-only route or a story under `components/ui`) for rule "Primitive state matrix".

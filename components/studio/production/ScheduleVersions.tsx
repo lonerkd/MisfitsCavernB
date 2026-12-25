@@ -47,7 +47,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
   const load = useCallback(async () => {
     setLoadError(null);
     try { setVersions(await scheduleVersions.listVersions(projectId)); }
-    catch (e) { setLoadError(e instanceof Error ? e.message : 'Could not load the versions'); }
+    catch (e) { setLoadError(e instanceof Error ? e.message : 'Couldn’t load the versions'); }
   }, [projectId]);
   const toggle = () => {
     if (!open && versions === null) void load();
@@ -74,25 +74,25 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
       toast(`Saved “${v.label}”`, 'success');
       onAnnounce(`Saved schedule version ${v.label}.`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the version', 'error');
+      toast(e instanceof Error ? e.message : 'Couldn’t save the version', 'error');
     }
     setBusy(false);
   };
 
   const remove = async (v: ScheduleVersion) => {
-    if (!await confirm({ title: 'Delete this version?', message: `“${v.label}” is removed. The live schedule is not touched. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true })) return;
+    if (!await confirm({ title: 'Delete this version?', message: `“${v.label}” is removed. Your live schedule isn’t touched. Ctrl/⌘ Z brings it back.`, confirmLabel: 'Delete', danger: true })) return;
     try {
       await undoableDelete({ label: `Deleted the version “${v.label}”`, sources: [{ table: 'schedule_versions', column: 'id', value: v.id }], remove: () => scheduleVersions.removeVersion(v.id), after: () => load(), redoAfter: () => { setVersions((cur) => (cur ?? []).filter((x) => x.id !== v.id)); setComparing((cur) => (cur === v.id ? null : cur)); } });
       setVersions((cur) => (cur ?? []).filter((x) => x.id !== v.id));
       if (comparing === v.id) setComparing(null);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not delete the version', 'error');
+      toast(e instanceof Error ? e.message : 'Couldn’t delete the version', 'error');
     }
   };
 
   const restore = async (v: ScheduleVersion) => {
     const snap = parseSnapshot(v.snapshot);
-    if (!snap) { toast('That version is unreadable, so it cannot be restored.', 'error'); return; }
+    if (!snap) { toast('That version is unreadable, so it can’t be restored.', 'error'); return; }
     const plan = restorePlan(snap, live);
     if (!plan.moves.length && !plan.dates.length) { toast('The schedule already matches this version.', 'info'); return; }
     const parts = [
@@ -111,7 +111,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
       const auto = await scheduleVersions.saveVersion(projectId, autoVersionLabel(v.label), live, true);
       setVersions((cur) => [auto, ...(cur ?? [])]);
     } catch (e) {
-      toast(`${e instanceof Error ? e.message : 'Could not save the current schedule'} — nothing was restored.`, 'error');
+      toast(`${e instanceof Error ? e.message : 'Couldn’t save the current schedule'}. Nothing was restored.`, 'error');
       setBusy(false);
       return;
     }
@@ -124,7 +124,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
     }
     setBusy(false);
     setComparing(null);
-    if (failed) toast(`Restored with ${failed} change${failed === 1 ? '' : 's'} that could not be written — try again.`, 'error');
+    if (failed) toast(`Restored with ${failed} change${failed === 1 ? '' : 's'} that couldn’t be written. Try again.`, 'error');
     else { toast(`Restored “${v.label}”`, 'success'); onAnnounce(`Restored schedule version ${v.label}.`); }
   };
 
@@ -141,7 +141,7 @@ export function ScheduleVersions({ projectId, live, canWrite, upsertScene, upser
               <Button type="submit" variant="quiet" size="sm" disabled={busy || !label.trim()}><Save size={12} aria-hidden /> Save a version</Button>
             </form>
           ) : (
-            <p className={b.hint}>Saving and restoring versions is for the owner, and for leads and contributors on a project that is not private.</p>
+            <p className={b.hint}>Saving and restoring versions is for the owner, and for leads and contributors on a project that isn’t private.</p>
           )}
           {versions === null && !loadError && <SkeletonList label="Loading schedule versions" rows={2} height={44} />}
           {versions === null && loadError && <p className={b.hint} role="alert">{loadError} <Button type="button" variant="quiet" size="sm" onClick={() => void load()}>Try again</Button></p>}
