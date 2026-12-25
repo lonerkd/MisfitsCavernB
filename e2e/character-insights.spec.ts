@@ -35,6 +35,45 @@ async function axe(page: Page, scope: string) {
 test.describe('Character insights (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
 
+  test('the editor’s Script panel carries the warnings, jumps to the line, and a dismissal holds in the Characters window too', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const sam = await stack.createUser({ label: 'insightpanel' });
+    const project = await stack.createProject(sam, { title: `Panel ${stack.tag}`, status: 'pre-production' });
+    const script = (await stack.insert('scripts', { title: 'Ferry', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id })).id;
+    await signInAs(page, sam);
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    await page.goto(`/editor?view=write&script=${script}`);
+    await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(SCRIPT, { timeout: 30_000 });
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    const panel = page.getByRole('region', { name: 'Consistency warnings' });
+    if (!(await panel.isVisible())) await page.getByRole('button', { name: /Analytics/ }).first().click();
+    await expect(panel).toContainText('MAYAH and MAYA look like one character spelled two ways', { timeout: 30_000 });
+    await panel.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: '/tmp/pw-out/warnings-panel.png' });
+    await panel.getByRole('button', { name: 'It is on purpose: MAYAH and MAYA look like one character spelled two ways.' }).click();
+    await expect(panel.getByText('Dismissed · 1')).toBeVisible();
+    // The other open list hears it at once.
+    await page.getByRole('button', { name: 'Characters', exact: true }).click();
+    await expect(page.getByTestId('character-warnings').last().getByText('Dismissed · 1')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('character-warnings')).toHaveCount(2);
+    await page.screenshot({ path: '/tmp/pw-out/warnings-window.png' });
+    await page.getByRole('button', { name: /^Close/ }).last().click();
+    await expect(page.getByTestId('character-warnings')).toHaveCount(1);
+    await panel.getByRole('button', { name: /^Go to line/ }).first().click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload();
+    await expect(page.getByRole('textbox', { name: 'Script', exact: true })).toHaveValue(SCRIPT, { timeout: 30_000 });
+    await page.getByRole('button', { name: /^Tools: breakdown/ }).click();
+    await page.getByRole('tab', { name: 'Script', exact: true }).click();
+    // The sheet starts with Analytics closed.
+    await page.getByRole('button', { name: 'Analytics', exact: true }).click();
+    await expect(panel).toContainText('Dismissed · 1', { timeout: 30_000 });
+    await panel.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: '/tmp/pw-out/warnings-phone.png' });
+    await panel.getByRole('button', { name: /^Go to line/ }).first().click();
+    await expect(panel).toBeHidden();
+  });
+
   test('warnings with a jump, the relationship list, the diagram and the bible PDF', async ({ page, stack }) => {
     test.setTimeout(150_000);
     const sam = await stack.createUser({ label: 'insight' });

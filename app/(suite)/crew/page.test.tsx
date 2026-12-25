@@ -158,4 +158,13 @@ describe('CrewPage', () => {
     expect(screen.getByRole('link', { name: 'Recruit in Studio' }).getAttribute('href')).toBe('/studio?tab=production&view=crew');
     expect(screen.getByRole('link', { name: 'Post a role' }).getAttribute('href')).toBe('/jobs');
   });
+
+  it('a directory card carries a Report flag for someone else, never for the viewer', async () => {
+    h.listDirectory.mockResolvedValue([profile(), profile({ id: 'viewer-1', username: 'Me', key: 'x' })]);
+    render(<CrewPage />);
+    await screen.findByText('Ada');
+    await screen.findByText('Me');
+    const flags = await screen.findAllByRole('button', { name: 'Report this profile' });
+    expect(flags).toHaveLength(1);
+  });
 });

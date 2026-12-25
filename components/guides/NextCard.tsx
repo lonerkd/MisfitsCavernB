@@ -10,7 +10,6 @@ import { ArrowRight, Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { accentVars } from '@/components/progress/Bricks';
 import { placeHref, type ProjectSignals } from '@/lib/os/progress';
-import { describeWeeks } from '@/lib/guides';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { useGuideView } from './useGuideView';
 import g from './guides.module.css';
@@ -53,7 +52,7 @@ export function NextCard({ projectId, signals, isOwner, format, structure, accen
           </div>
         </>
       ) : (
-        <h2 id={bare ? 'path-title' : undefined} className={g.pace} style={{ margin: '2px 0 0' }}>Every step is done — {describeWeeks(0)}.</h2>
+        <h2 id={bare ? 'path-title' : undefined} className={g.pace} style={{ margin: '2px 0 0' }}>Every step is done.</h2>
       )}
     </>
   );

@@ -14,7 +14,7 @@ import { ToolFindProvider, ToolHereContext } from '@/components/studio/toolFind'
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Lock } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import GrainOverlay from '@/components/ui/GrainOverlay';
@@ -28,10 +28,7 @@ import { StudioProvider } from '@/components/studio/StudioContext';
 // The brain's island controls load on demand: their read (assembly,
 // memory, guidance) is deck furniture, not first paint — and the Studio
 // page sits at its bundle cap, so the weight rides in its own chunk.
-const BrainIslandControls = dynamic(
-  () => import('@/components/studio/BrainIslandControls').then((m) => m.BrainIslandControls),
-  { ssr: false },
-);
+const BrainIslandControls = lazyPanel(() => import('@/components/studio/BrainIslandControls').then((m) => m.BrainIslandControls));
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { lifecycleOf } from '@/lib/os/lifecycle';
@@ -53,14 +50,14 @@ import { useLoadingHold } from '@/components/ui/useLoadingHold';
 // Each tab's code loads when it's opened, so the Studio opens fast on a phone
 // (it used to ship every tab — the stripboard, money, post — up front).
 const tabLoading = () => <div className={page.tabLoading}><PanelLoading minHeight={0} /></div>;
-const OverviewTab = dynamic(() => import('@/components/studio/tabs/OverviewTab').then((m) => m.OverviewTab), { loading: tabLoading });
-const LibraryTab = dynamic(() => import('@/components/studio/tabs/LibraryTab').then((m) => m.LibraryTab), { loading: tabLoading });
-const StoryTab = dynamic(() => import('@/components/studio/tabs/StoryTab').then((m) => m.StoryTab), { loading: tabLoading });
-const ProductionTab = dynamic(() => import('@/components/studio/tabs/ProductionTab').then((m) => m.ProductionTab), { loading: tabLoading });
-const PostTab = dynamic(() => import('@/components/studio/tabs/PostTab').then((m) => m.PostTab), { loading: tabLoading });
-const ShareTab = dynamic(() => import('@/components/studio/tabs/ShareTab').then((m) => m.ShareTab), { loading: tabLoading });
-const PromosTab = dynamic(() => import('@/components/studio/tabs/PromosTab').then((m) => m.PromosTab), { loading: tabLoading });
-const PrintSuite = dynamic(() => import('@/components/studio/PrintSuite').then((m) => m.PrintSuite), { loading: tabLoading });
+const OverviewTab = lazyPanel(() => import('@/components/studio/tabs/OverviewTab').then((m) => m.OverviewTab), { loading: tabLoading });
+const LibraryTab = lazyPanel(() => import('@/components/studio/tabs/LibraryTab').then((m) => m.LibraryTab), { loading: tabLoading });
+const StoryTab = lazyPanel(() => import('@/components/studio/tabs/StoryTab').then((m) => m.StoryTab), { loading: tabLoading });
+const ProductionTab = lazyPanel(() => import('@/components/studio/tabs/ProductionTab').then((m) => m.ProductionTab), { loading: tabLoading });
+const PostTab = lazyPanel(() => import('@/components/studio/tabs/PostTab').then((m) => m.PostTab), { loading: tabLoading });
+const ShareTab = lazyPanel(() => import('@/components/studio/tabs/ShareTab').then((m) => m.ShareTab), { loading: tabLoading });
+const PromosTab = lazyPanel(() => import('@/components/studio/tabs/PromosTab').then((m) => m.PromosTab), { loading: tabLoading });
+const PrintSuite = lazyPanel(() => import('@/components/studio/PrintSuite').then((m) => m.PrintSuite), { loading: tabLoading });
 
 type TabId = StudioTab;
 /** The tabs the address names, in order; the page shows them as sections. */

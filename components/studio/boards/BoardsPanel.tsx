@@ -10,7 +10,7 @@
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { printHtmlString } from '@/lib/print/print';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUpToLine, LayoutGrid, Search, ChevronUp, ChevronDown, X, Presentation, Boxes, Users, Spline, Frame, GitBranch, CornerUpLeft, Merge } from 'lucide-react';
 import { saveVersion } from '@/lib/review/versions';
 import EmptyState from '@/components/ui/EmptyState';
@@ -47,7 +47,7 @@ import s from '../studio.module.css';
 import b from './boards.module.css';
 
 // The presenter is loaded when it is first opened, so the Studio's bundle does not carry it.
-const BoardSlideshow = dynamic(() => import('@/components/boards/BoardSlideshow'), { ssr: false });
+const BoardSlideshow = lazyPanel(() => import('@/components/boards/BoardSlideshow').then((m) => m.default));
 
 /** `text` with the words of the search marked. */
 function Hl({ text, query }: { text: string; query: string }) {

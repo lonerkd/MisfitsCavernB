@@ -14,7 +14,8 @@ census (`scripts/design-census.mjs`, committed counts in
 literal colours in CSS modules and `lib/`, off-scale spacing, raw
 `<button>`/`<input>`/`<select>` outside `components/ui`, shadow recipes, icon
 sizes, tint alphas, design suppressions — and its test fails when a count
-grows. Refresh it with `npm run design:census` after a shrink; the ceiling
+grows. What no count can see (how it feels, how it reads) is
+[design-language.md](design-language.md) "How we look at it". Refresh it with `npm run design:census` after a shrink; the ceiling
 only moves down.
 
 ## Density (the rule the suite already lives by, stated)

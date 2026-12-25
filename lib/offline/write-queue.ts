@@ -343,10 +343,12 @@ const columnKey = (table: string, record: Record<string, unknown>) =>
   `${table}|${Object.keys(record).sort().map((c) => `${c}=${encodeURIComponent(String(record[c]))}`).join('&')}`;
 
 /**
- * An upsert matched on columns other than `id` (a production record: project, kind, item), with the rows it names.
- * Null when it is not one, or a row lacks a value for one of those columns.
+ * An upsert matched on columns other than `id` (a production record: project, kind, item), with the rows it names
+ * (`rows`) and the rows that lack a value for one of those columns (`loose`: the database fills the column, or the row
+ * cannot match an existing one, so it is an insert and there is nothing newer to protect). Null when it is not one, or
+ * no row names its record.
  */
-function keyedUpsert(e: QueuedWrite): { columns: string[]; rows: Record<string, unknown>[] } | null {
+function keyedUpsert(e: QueuedWrite): { columns: string[]; rows: Record<string, unknown>[]; loose: Record<string, unknown>[] } | null {
   if (e.method !== 'POST' || e.table.startsWith('rpc/') || !e.body) return null;
   if (!/resolution=merge-duplicates/.test(e.headers.prefer ?? '')) return null;
   const conflict = new URLSearchParams(e.url.split('?')[1] ?? '').get('on_conflict');
@@ -356,7 +358,8 @@ function keyedUpsert(e: QueuedWrite): { columns: string[]; rows: Record<string, 
     const parsed = JSON.parse(e.body) as unknown;
     const rows = (Array.isArray(parsed) ? parsed : [parsed]) as Record<string, unknown>[];
     const named = (r: Record<string, unknown>) => !!r && columns.every((c) => ['string', 'number'].includes(typeof r[c]));
-    return rows.length && rows.every(named) ? { columns, rows } : null;
+    const keyed = rows.filter(named);
+    return keyed.length ? { columns, rows: keyed, loose: rows.filter((r) => !named(r)) } : null;
   } catch { return null; }
 }
 
@@ -482,7 +485,7 @@ async function skippedRows(res: Response, probeUrl: string, guardAt: string, cal
 }
 
 /** `replayWrite` for a `keyedUpsert`: the newer rows are left out, matched on every conflict column together. */
-async function replayKeyed(e: QueuedWrite, { columns, rows }: { columns: string[]; rows: Record<string, unknown>[] }, headers: Record<string, string>, call: ReplayFetch): Promise<SendOutcome> {
+async function replayKeyed(e: QueuedWrite, { columns, rows, loose }: { columns: string[]; rows: Record<string, unknown>[]; loose: Record<string, unknown>[] }, headers: Record<string, string>, call: ReplayFetch): Promise<SendOutcome> {
   const send = async (body: string | null) => judge(await call(e.url, e.method, headers, body), e.method);
   const quoted = (v: unknown) => `"${String(v).replace(/["\\]/g, '\\$&')}"`;
   const filters = columns.map((c) => `${c}=in.(${encodeURIComponent([...new Set(rows.map((r) => quoted(r[c])))].join(','))})`);
@@ -499,8 +502,8 @@ async function replayKeyed(e: QueuedWrite, { columns, rows }: { columns: string[
     .map((r) => columnKey(e.table, pick(r, columns))));
   const kept = rows.filter((r) => !newer.has(columnKey(e.table, pick(r, columns))));
   if (kept.length === rows.length) return send(e.body);
-  if (!kept.length) return { kind: 'refused', message: STALE_MESSAGE };
-  const outcome = await send(JSON.stringify(kept));
+  if (!kept.length && !loose.length) return { kind: 'refused', message: STALE_MESSAGE };
+  const outcome = await send(JSON.stringify([...kept, ...loose]));
   return outcome.kind === 'sent' ? { kind: 'sent', skipped: partlyStale(rows.length - kept.length) } : outcome;
 }
 

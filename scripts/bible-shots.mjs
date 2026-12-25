@@ -8,6 +8,13 @@
 // scripts/demo (projects at every stage, a crew, a shoot, a cut), makes it an
 // admin for the admin pages, signs in for real and photographs each route.
 // Local only: it refuses to run against anything but the local stack.
+//
+// The flaw sweep's grid (design-language.md "How we look at it"): the same routes, each at both widths with the demo project
+// (dense), with that project under a 120-character title (long) and with an empty project (empty).
+//
+//   npm run bible:shots -- --sweep=<folder> [--slice=1/7] [slugs...]
+//
+// It writes <slug>--<state>--<size>.webp to <folder> (outside the repository) and leaves the bible's screens alone.
 import { execSync } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
@@ -16,10 +23,14 @@ import pg from 'pg';
 import sharp from 'sharp';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
-const OUT = '.cavern-intelligence/bible/screens';
+const ARGS = process.argv.slice(2);
+const flag = (name) => ARGS.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const SWEEP = flag('sweep');
+const SLICE = flag('slice')?.split('/').map(Number); // [which, of how many]
+const OUT = SWEEP || '.cavern-intelligence/bible/screens';
 const EMAIL = 'bible@cavern.local';
 const PASSWORD = 'bible-local-only-1';
-const ONLY = process.argv.slice(2); // optional: slugs to (re)take
+const ONLY = ARGS.filter((a) => !a.startsWith('--')); // optional: slugs to (re)take
 
 const status = JSON.parse(execSync('npx supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
 if (!/127\.0\.0\.1|localhost/.test(status.API_URL) || !/localhost/.test(BASE)) {
@@ -63,7 +74,15 @@ const job = await one(`select id from jobs where created_by = $1 order by create
 const person = await one(`select user_id as id from project_crew where project_id = $1 and user_id <> $2 limit 1`, [project.id, userId]);
 const portfolio = await one(`select share_token from portfolio_projects where user_id = $1 and share_token is not null limit 1`, [userId]).catch(() => ({}));
 const sharedScript = await one(`select share_token from scripts where project_id = $1 and share_token is not null limit 1`, [project.id]);
-await db.end();
+// The sweep's two other states. The long title is put back at the end; the empty project is reused between runs.
+const LONG_TITLE = 'The Extraordinarily Long Working Title of a Film About a Lighthouse Keeper, Her Three Estranged Daughters and the Sea'.padEnd(120, '!');
+let empty;
+if (SWEEP) {
+  empty = await one(`select id from projects where creator_id = $1 and title = 'Sweep: empty'`, [userId]);
+  if (!empty.id) empty = await one(`insert into projects (title, creator_id) values ('Sweep: empty', $1) returning id`, [userId]);
+}
+const retitle = (title) => db.query('update projects set title = $1 where id = $2', [title, project.id]);
+const STATES = SWEEP ? ['dense', 'long', 'empty'] : [null];
 
 // ── What to photograph ──────────────────────────────────────────────────────
 const studio = (tab, view) => `/studio?tab=${tab}${view ? `&view=${view}` : ''}`;
@@ -111,6 +130,8 @@ const SIGNED_IN = [
   ['admin-errors', '/admin/errors'],
   ['admin-audit-logs', '/admin/audit-logs'],
 ].filter(Boolean);
+const pick = (list) => (SLICE ? list.filter((_, i) => i % SLICE[1] === SLICE[0] - 1) : list);
+const routes = { out: pick(SIGNED_OUT), in: pick(SIGNED_IN) };
 
 const SIZES = [
   { name: 'desktop', viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
@@ -119,10 +140,10 @@ const SIZES = [
 const MAX_HEIGHT = { desktop: 2400, phone: 3200 }; // long pages are cut, not shrunk
 
 mkdirSync(OUT, { recursive: true });
-if (!ONLY.length) for (const f of readdirSync(OUT)) rmSync(`${OUT}/${f}`);
+if (!SWEEP && !ONLY.length) for (const f of readdirSync(OUT)) rmSync(`${OUT}/${f}`);
 
 const browser = await chromium.launch(process.env.MC_LOCAL_CHROMIUM ? { executablePath: process.env.MC_LOCAL_CHROMIUM } : {});
-const shot = async (page, slug, size) => {
+const shot = async (page, name, size) => {
   const png = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' });
   const img = sharp(png);
   const { width, height } = await img.metadata();
@@ -130,7 +151,7 @@ const shot = async (page, slug, size) => {
   await img.extract({ left: 0, top: 0, width, height: cut })
     .resize({ width: size === 'phone' ? 390 : 1440 })
     .webp({ quality: 58 })
-    .toFile(`${OUT}/${slug}--${size}.webp`);
+    .toFile(`${OUT}/${name}--${size}.webp`);
 };
 const settle = async (page) => {
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
@@ -148,8 +169,12 @@ const settle = async (page) => {
 };
 
 const taken = [];
-for (const size of SIZES) {
-  for (const signedIn of [false, true]) {
+for (const state of STATES) {
+  if (state === 'long') await retitle(LONG_TITLE);
+  const active = state === 'empty' ? empty.id : project.id;
+  for (const size of SIZES) {
+  // Signed-out pages have no project state of their own, so the sweep takes them once.
+  for (const signedIn of state && state !== 'dense' ? [true] : [false, true]) {
     const ctx = await browser.newContext({ ...size, colorScheme: 'dark', reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     if (signedIn) {
@@ -158,17 +183,18 @@ for (const size of SIZES) {
       await page.fill('input[name="password"]', PASSWORD);
       await page.locator('button[type="submit"]').click();
       await page.waitForURL((u) => !u.pathname.startsWith('/auth'), { timeout: 30_000 });
-      await page.evaluate((id) => localStorage.setItem('mc_active_project', id), project.id);
+      await page.evaluate((id) => localStorage.setItem('mc_active_project', id), active);
     }
-    for (const [slug0, path] of signedIn ? SIGNED_IN : SIGNED_OUT) {
+    for (const [slug0, path0] of signedIn ? routes.in : routes.out) {
+      const path = path0.replaceAll(project.id, active);
       const slug = signedIn || slug0 === 'auth' ? slug0 : `public-${slug0}`;
       if (ONLY.length && !ONLY.includes(slug)) continue;
       try {
         await page.goto(`${BASE}${path}`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
         await settle(page);
-        await shot(page, slug, size.name);
+        await shot(page, state ? `${slug}--${state}` : slug, size.name);
         taken.push({ slug, path, size: size.name, landed: new URL(page.url()).pathname });
-        console.log(`${size.name.padEnd(7)} ${slug}`);
+        console.log(`${size.name.padEnd(7)} ${state ? `${state.padEnd(6)}` : ''}${slug}`);
       } catch (e) {
         console.warn(`${size.name.padEnd(7)} ${slug} FAILED: ${e.message.split('\n')[0]}`);
       }
@@ -176,10 +202,14 @@ for (const size of SIZES) {
     await ctx.close();
   }
 }
+  if (state === 'long') await retitle(project.title);
+}
 await browser.close();
 
+await db.end();
+
 // ── Index ───────────────────────────────────────────────────────────────────
-if (!ONLY.length) {
+if (!SWEEP && !ONLY.length) {
   const slugs = [...new Set(taken.map((t) => t.slug))];
   const md = ['# Screens (generated)', '',
     `> Taken by \`npm run bible:shots\` on the demo world (project "${project.title}"), dark theme, ${new Date().toISOString().slice(0, 10)}. Desktop 1440 wide, phone 390; long pages are cut at ${MAX_HEIGHT.desktop}/${MAX_HEIGHT.phone}px. What each screen is for is in the chapters.`, '',

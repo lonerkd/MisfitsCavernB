@@ -1,7 +1,8 @@
-// What real files do that the generator never does.
+// The shapes other producers' PDFs have that the generator never makes, built by hand. No real
+// producer's file is read here (that is BACKLOG 3.20's open need for real PDFs from the owner).
 // Every case in pdf-layout.test.ts feeds the reader our own renderer's output: one
 // text item per line, one speech column, a heading on every page. Files from other
-// tools are not like that, and each case here was a real misread before it was fixed.
+// tools are not like that; each case here is such a shape, and was a misread before it was fixed.
 
 import { describe, expect, it } from 'vitest';
 import { layoutPages } from './pdfLayout';

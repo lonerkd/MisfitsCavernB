@@ -9,7 +9,7 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { BriefOption, BriefQuestion } from '@/lib/brief/core';
-import { BRIEF_PHASES, ONE_ANSWER_KEYS } from '@/lib/brief/check';
+import { BRIEF_PHASES, NUMBER_KEYS, ONE_ANSWER_KEYS, canBecomeNumber, checkQuestion } from '@/lib/brief/check';
 import {
   checkAskWhen, checkOptionLabel, checkOptionRules, checkWords, draftFromAskWhen, draftFromOption, newOptionId,
   type AskWhenDraft, type OptionRulesDraft, type RuleVocab,
@@ -25,7 +25,7 @@ import { IconButton } from '@/components/ui/IconButton';
 const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 
-export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown>; kind?: 'one' | 'many' };
+export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown>; kind?: BriefQuestion['kind']; unit?: string | null; min_value?: number | null; max_value?: number | null };
 
 export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, onRemove, onRemoveOption, onSave }: {
   q: BriefQuestion;
@@ -54,13 +54,16 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
   // Options typed in this panel and not saved yet; they take their id when saved.
   const [added, setAdded] = useState<{ tid: number; label: string }[]>([]);
   const [nextTid, setNextTid] = useState(1);
-  const choice = q.kind !== 'number';
+  const [range, setRange] = useState({ min: '', max: '', unit: '' });
+  const choice = kind !== 'number';
+  const kindChanges = q.kind === 'number' ? !NUMBER_KEYS.includes(q.key) : !ONE_ANSWER_KEYS.includes(q.key);
+  const numberOffered = q.kind === 'number' || canBecomeNumber(q, all);
 
   const reset = () => {
     setLabel(q.label); setHint(q.hint); setPhase(q.phase); setKind(q.kind); setWhen(draftFromAskWhen(q.ask_when));
     setRules(Object.fromEntries(q.options.map((o) => [o.id, draftFromOption(o)])));
     setOptLabels(Object.fromEntries(q.options.map((o) => [o.id, o.label])));
-    setAdded([]);
+    setAdded([]); setRange({ min: '', max: '', unit: '' });
   };
 
   const save = async () => {
@@ -68,23 +71,32 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
     if (!words.ok) { toast(words.error, 'error'); return; }
     const askWhen = checkAskWhen(when, all, q.key, vocab);
     if (!askWhen.ok) { toast(askWhen.error, 'error'); return; }
+    // A new number needs its range, checked as on the add form; it has no options.
+    let shape: Partial<QuestionPatch> = kind !== q.kind ? { kind } : {};
+    if (kind === 'number' && q.kind !== 'number') {
+      const made = checkQuestion({ key: q.key, phase: q.phase, label: words.value.label, hint: words.value.hint, kind, optionsText: '', ...range });
+      if (!made.ok) { toast(made.error, 'error'); return; }
+      shape = { kind, unit: made.value.unit, min_value: made.value.min_value, max_value: made.value.max_value };
+    }
+    if (kind !== 'number' && q.kind === 'number') shape = { kind, unit: null, min_value: null, max_value: null };
     const options: BriefOption[] = [];
-    for (const o of q.options) {
+    for (const o of choice ? q.options : []) {
       const text = checkOptionLabel(optLabels[o.id] ?? o.label);
       if (!text.ok) { toast(text.error, 'error'); return; }
       const checked = checkOptionRules({ ...o, label: text.value }, rules[o.id] ?? draftFromOption(o), vocab);
       if (!checked.ok) { toast(checked.error, 'error'); return; }
       options.push(checked.value);
     }
-    for (const a of added) {
+    for (const a of choice ? added : []) {
       const text = checkOptionLabel(a.label);
       if (!text.ok) { toast(text.error, 'error'); return; }
       options.push({ id: newOptionId(text.value, options.map((o) => o.id)), label: text.value });
     }
     const dupe = options.find((o, i) => options.findIndex((p) => p.label.toLowerCase() === o.label.toLowerCase()) !== i);
     if (dupe) { toast(`Two options are called “${dupe.label}”: make each one different.`, 'error'); return; }
+    if (choice && q.kind === 'number' && options.length < 2) { toast('Give at least two options.', 'error'); return; }
     setSaving(true);
-    const error = await onSave({ ...words.value, phase, options: choice ? options : q.options, ask_when: askWhen.value, ...(kind !== q.kind && kind !== 'number' ? { kind } : {}) });
+    const error = await onSave({ ...words.value, phase, options, ask_when: askWhen.value, ...shape });
     setSaving(false);
     if (error) { toast(`Could not save it: ${error}`, 'error'); return; }
     toast('Question saved', 'success');
@@ -125,13 +137,27 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
             <label style={labelStyle}>Phase
               <Select value={phase} onChange={(e) => setPhase(e.target.value)} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
             </label>
-            {choice && !ONE_ANSWER_KEYS.includes(q.key) && (
+            {kindChanges && (
               <label style={labelStyle}>Answer is
-                <Select value={kind} onChange={(e) => setKind(e.target.value as 'one' | 'many')} size="sm">
+                <Select value={kind} onChange={(e) => setKind(e.target.value as BriefQuestion['kind'])} size="sm">
                   <option value="one">one choice</option>
                   <option value="many">several choices</option>
+                  {numberOffered && <option value="number">a number</option>}
                 </Select>
               </label>
+            )}
+            {kind === 'number' && q.kind !== 'number' && (
+              <>
+                <label style={labelStyle}>Lowest
+                  <Input type="number" value={range.min} onChange={(e) => setRange({ ...range, min: e.target.value })} style={{ width: 90 }} />
+                </label>
+                <label style={labelStyle}>Highest
+                  <Input type="number" value={range.max} onChange={(e) => setRange({ ...range, max: e.target.value })} style={{ width: 90 }} />
+                </label>
+                <label style={labelStyle}>Unit (optional)
+                  <Input value={range.unit} onChange={(e) => setRange({ ...range, unit: e.target.value })} maxLength={20} style={{ width: 120 }} />
+                </label>
+              </>
             )}
           </div>
 
@@ -157,7 +183,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
             </label>
           </fieldset>
 
-          {q.options.map((o) => {
+          {choice && q.options.map((o) => {
             const d = rules[o.id] ?? draftFromOption(o);
             return (
               <fieldset key={o.id} style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 10, display: 'flex', flexWrap: 'wrap', gap: 10 }}>

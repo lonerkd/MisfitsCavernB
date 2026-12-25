@@ -7801,6 +7801,15 @@ export type Database = {
         Args: { p_ids: string[]; p_made_at?: string; p_positions: number[] };
         Returns: undefined;
       };
+      set_meal_plan: {
+        Args: {
+          p_day: string;
+          p_plan: Json;
+          p_project_id: string;
+          p_was: Json;
+        };
+        Returns: Json;
+      };
       set_my_ui_prefs: { Args: { p_patch: Json }; Returns: Json };
       set_paper_edit: {
         Args: { p_line_ids: string[]; p_made_at?: string; p_project: string };

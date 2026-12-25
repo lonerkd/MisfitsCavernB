@@ -76,5 +76,10 @@ test.describe('Character cards (local Supabase)', () => {
     // A phone: nothing scrolls sideways.
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+    // Who talks to whom fits: neither the table nor the diagram is cut off at the screen's edge.
+    for (const id of ['relationship-list', 'relationship-diagram']) {
+      const box = await page.getByTestId(id).boundingBox();
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    }
   });
 });

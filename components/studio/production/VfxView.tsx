@@ -59,7 +59,7 @@ export function VfxView() {
             <span className={s.label}>Shot</span>
             <Input size="sm" value={draft.shot} onChange={(e) => setDraft({ ...draft, shot: e.target.value })} placeholder="VFX-001" />
           </label>
-          <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
+          <SceneLinkField scenes={t.scenes} loading={t.scenesLoading} failed={t.scenesFailed} onRetry={t.reloadScenes} sceneById={t.sceneById} ids={draft.scene_ids ?? []} text={draft.scene} onChange={(n) => setDraft({ ...draft, scene: n.text, scene_ids: n.ids })} placeholder="12" />
           <LinkField label="Vendor" options={links.vendors} id={draft.vendor_id} text={draft.vendor} placeholder="Vendor name" otherLabel="A vendor not in the budget yet…"
             onChange={(n) => setDraft({ ...draft, vendor_id: n.id, vendor: n.text })} />
           <label className={s.field} style={{ flex: '1 1 200px' }}>

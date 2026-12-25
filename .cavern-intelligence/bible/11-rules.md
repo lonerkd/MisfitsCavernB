@@ -79,6 +79,7 @@ milestones — never the first or last.
 - Motion respects reduced motion; touch targets ≥ 44px on coarse pointers;
   fields 16px on phones (no iOS zoom); no sideways scroll.
 - Feedback only by toast, confirmation only by the confirm dialog.
+- A screen is good when it works **and** feels good; the look, the copy rules, the severity scale and the ledger are in `design-language.md` "How we look at it".
 
 ## Code rules (`RULES.md`, `conventions.md`)
 

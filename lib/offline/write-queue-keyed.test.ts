@@ -65,6 +65,16 @@ describe('an upsert matched on other columns', () => {
     expect(s.titles()).toEqual({ a: 'online' });
   });
 
+  it('still guards the records it names when another row lacks a key column, and sends that row as it is', async () => {
+    const s = server([row('a', 'online', NEWER), row('b', 'before')]);
+    const e = write('w', [{ item_id: 'a', title: 'mine' }, { item_id: 'b', title: 'mine' }]);
+    const loose = { project_id: 'p1', title: 'no key' };
+    const mixed = { ...e, body: JSON.stringify([...JSON.parse(e.body ?? '[]'), loose]) };
+    expect(await replayWrite(mixed, s.call)).toEqual({ kind: 'sent', skipped: partlyStale(1) });
+    expect(s.sent).toEqual([['b', undefined]]);
+    expect(s.titles().a).toBe('online');
+  });
+
   it('matches a whole key, not each column on its own, and quotes values that hold commas', async () => {
     const s = server([row('a,1', 'before'), { ...row('b', 'online', NEWER), kind: 'comms' }]);
     expect(await replayWrite(write('w', [{ item_id: 'a,1', title: 'mine' }, { item_id: 'b', title: 'mine' }]), s.call)).toEqual({ kind: 'sent' });

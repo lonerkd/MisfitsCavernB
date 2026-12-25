@@ -68,7 +68,7 @@ describe('BudgetLines (the one budget, in Studio › Money)', () => {
   it('offers no posting while what is already posted is unknown, and Retry reads it', async () => {
     api.getBudgetItemIdsWithJobs.mockRejectedValueOnce(new Error('offline'));
     render(<BudgetLines projectId="p1" userId="u1" lines={[line('b1', 'Camera', 1000), line('b2', 'Sound', 500)]} onChange={() => {}} />);
-    await screen.findByText(/Could not read which lines are already on the Jobs board/);
+    await screen.findByText(/Couldn’t read which lines are already on the Jobs board/);
     const post = screen.getByRole('button', { name: 'Post Sound as a job' });
     expect(post).toHaveProperty('disabled', true);
     fireEvent.click(post);
@@ -111,7 +111,7 @@ describe('BudgetLines when a read fails', () => {
   it('says the templates were not read, and Retry offers them', async () => {
     api.listBudgetTemplates.mockRejectedValueOnce(new Error('offline'));
     render(<BudgetLines projectId="p1" userId="u1" lines={[]} onChange={() => {}} />);
-    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the starting templates.');
+    expect((await screen.findByRole('alert')).textContent).toContain('Couldn’t read the starting templates.');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('group', { name: 'Start from a template' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
@@ -119,7 +119,7 @@ describe('BudgetLines when a read fails', () => {
   it('says the fringes were not read, and Retry clears it', async () => {
     fringes.listFringes.mockRejectedValueOnce(new Error('offline'));
     render(<BudgetLines projectId="p1" userId="u1" lines={[line('b1', 'Camera', 1000)]} onChange={() => {}} />);
-    expect((await screen.findByRole('alert')).textContent).toContain('Could not read the fringes');
+    expect((await screen.findByRole('alert')).textContent).toContain('Couldn’t read the fringes');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });

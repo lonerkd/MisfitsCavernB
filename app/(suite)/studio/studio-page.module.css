@@ -153,21 +153,6 @@
   color: var(--fg-dim);
 }
 .railRule { height: 1px; margin: 12px 8px; background: var(--border); border: 0; }
-.crumbs { margin: 0 0 16px; }
-.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--fg-dim); }
-.crumbs li + li::before { content: '›'; margin-right: 4px; opacity: 0.6; }
-/* The section step is a link in a button's clothes (it carries a real address). */
-.crumbs li:not(.crumbProject) > a { all: unset; position: relative; cursor: pointer; color: var(--fg-muted); }
-.crumbs li:not(.crumbProject) > a:hover, .crumbs li:not(.crumbProject) > a:focus-visible { color: var(--fg); text-decoration: underline; }
-/* A thumb's height on touch: the global touch rule reaches buttons, not links. */
-@media (pointer: coarse) {
-  .crumbs li:not(.crumbProject) > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--mc-touch); min-height: var(--mc-touch); }
-}
-.crumbs [aria-current='page'] { color: var(--fg); }
-/* The open project, in every section: as long as it fits, then cut with an ellipsis (the full name is its title). */
-.crumbProject { min-width: 0; max-width: min(40ch, 60vw); }
-.crumbProject a { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-muted); font-weight: 600; text-decoration: none; }
-.crumbProject a:hover, .crumbProject a:focus-visible { color: var(--fg); text-decoration: underline; }
 .toolStrip { margin: 0 0 16px; }
 
 @media (min-width: 1100px) {
@@ -194,5 +179,3 @@
   .frame[data-rail] .content { max-width: none; margin: 0; padding: 32px 0 48px; }
   .toolStrip { display: none; }
 }
-/* A thumb, on a phone: the project's name is a link, so it is as tall as the other controls there. */
-@media (max-width: 640px) { .crumbProject a { display: flex; align-items: center; min-height: var(--mc-touch, 44px); } }
