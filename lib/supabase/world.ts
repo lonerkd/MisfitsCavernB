@@ -22,6 +22,7 @@ export async function saveWorld(world: World) {
     rules: world.rules,
     timeline: world.timeline,
     updated_at: new Date().toISOString(),
-  });
+  // Named so the offline queue can tell which row this is and keep a newer online change (lib/offline/write-queue.ts).
+  }, { onConflict: 'project_id' });
   if (error) throw new Error(error.message);
 }

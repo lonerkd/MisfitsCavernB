@@ -50,6 +50,7 @@ import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
 // Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
 const ScriptAnalytics = dynamic(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics), { ssr: false });
+const CharacterWarnings = dynamic(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings), { ssr: false });
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
@@ -251,6 +252,8 @@ export default function EditorPage() {
   // A long script is read in a worker so typing never waits on it; a short one is read in place (useScriptReading.ts).
   const { lines, parsedScenes, charStats, lintIssues } = useScriptReading(parseSource, readingFormat(scriptFormat), readContext, currentScript?.id);
   const doubts = useMemo(() => doubtfulReads(lines), [lines]);
+  // One list per change of the rows, so the warnings are not worked out again on every render.
+  const rejectedNames = useMemo(() => corrections.rows.filter((r) => r.kind === 'not_character').map((r) => r.name), [corrections.rows]);
   const knowledge = useMemo(() => scriptKnowledge({ lines, scenes: parsedScenes }), [lines, parsedScenes]);
   const previousDraftUsed = useMemo(() => previousDraftUse(lines), [lines]);
   const suiteUsed = useMemo(() => suiteUse(lines, readContext.suite), [lines, readContext.suite]);
@@ -1215,7 +1218,7 @@ export default function EditorPage() {
         lintIssues={lintIssues} onJumpToLine={jumpToLine}
         stash={stash} textareaRef={textareaRef}
         currentScript={currentScript}
-        analyticsPanel={
+        analyticsPanel={<>
           <ScriptAnalytics
             currentScriptTitle={currentScript?.title} wordCount={wordCount} pageEst={pageEst}
             scenesList={scenesList} uniqueLocations={uniqueLocations} chars={chars} charStats={charStats}
@@ -1229,7 +1232,11 @@ export default function EditorPage() {
             targetMinutes={typeof targetRuntime === 'number' ? targetRuntime : null}
             briefHref={currentScript?.project_id ? `/projects/${currentScript.project_id}#brief` : undefined}
           />
-        }
+          <CharacterWarnings
+            lines={lines} scenes={parsedScenes} rejectedNames={rejectedNames} storageKey={currentScript?.id ?? ''}
+            onJump={(line) => { jumpToLine(line); if (isMobile) closeSheet(); }}
+          />
+        </>}
         readingPanel={
           <>
             <DoubtfulReads doubts={doubts} projectId={currentScript?.project_id ?? null} scriptId={currentScript?.id ?? null} onSaved={corrections.upsertLocal} onOverridden={() => { lineOverrides.reload(); }} />
