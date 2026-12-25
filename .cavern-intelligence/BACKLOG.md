@@ -42,6 +42,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Make `mobile-audit` a required check** (GitHub › Settings › Rules) once it has run green on a few real pull requests (2026-11-18: it now also runs the page-error spec and the Paper theme scan, which found real defects); and `claude-review` is still not required, so a "high-risk" label cannot stop a merge (RULES 11 asks for an independent review instead). Only you can change the ruleset.
 - **Optional — more required checks.** Branch protection is done: the `main-2` ruleset (2026-11-07) requires `conventional`, `checks`, `database` and `gate`, no bypass. Left, only if you want it: make `mobile-audit` required (above), and turn on GitHub auto-merge so a green PR merges itself instead of waiting for a session to notice. (`e2e-local` is a nightly scheduled check, not a PR gate.)
 - **Fork pull request settings (2026-12-24)** — a session cannot read these; check each. (1) GitHub › Settings › Actions › General › "Approval for running fork pull request workflows from contributors": require approval for all external contributors. (2) Same page › "Workflow permissions": read-only, and Actions may not create or approve pull requests. (3) Vercel › each Git-connected project › Settings › Security: Git Fork Protection on. (4) Vercel › `misfits-cavern-b` › Settings › Environment Variables: which secrets apply to Preview.
+- **Script policy, two calls (3.81, 2026-12-25)** — (1) allow the `csp_report_counts` migration (or set up a log drain), so blocked connections can be read back before they are enforced. (2) Decide whether dropping inline scripts is worth making every page dynamic (more function calls on the free plan).
 - **Leaked-password protection** — Supabase dashboard › Auth › Passwords.
   Still flagged by the security advisor (`auth_leaked_password_protection`).
 - **Stashes**: the cloud container's ("legal") is dropped (every line was on `main`). **Old stashes on the Windows machine** (the one that made the island branch): `stash@{1}` and `stash@{2}`, from June–July, predate the rewrites and were never reconciled. Not reachable from a cloud session (checked 2026-11-18: no computer folder is attached): look at each there (`git stash show -p stash@{n}`); anything not on `main` goes into a branch, then drop them.
@@ -97,7 +98,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.15** Email — M
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 - **3.78** Close the red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207; updated 2026-12-19)
-- **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
+- **3.81** A script Content-Security-Policy — S left (security review, 2026-12-19)
 - **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
 - **3.84** Code scanning: what a local CodeQL run still reports — S (2026-12-20)
 - **3.83** The live walk of 2026-12-19: what it found and did not fix — M (owner: "a full e2e and true depth on all", judged as design logic and workflow)
