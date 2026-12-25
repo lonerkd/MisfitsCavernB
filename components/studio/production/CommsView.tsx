@@ -9,6 +9,8 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { useStudio } from '../StudioContext';
 import { ToolHeader } from '../ToolHeader';
+import { useLinkTargets } from './RecordLinks';
+import { linkedName, matchOption } from '@/lib/studio/record-links';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
@@ -18,7 +20,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 
-type CommEntry = { id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' };
+type CommEntry = { person_id?: string | null; vendor_id?: string | null; id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending' };
 
 const CHANNELS: CommEntry['channel'][] = ['call', 'email', 'text', 'in-person'];
 const STATUSES: CommEntry['status'][] = ['pending', 'sent', 'replied'];
@@ -36,6 +38,10 @@ export function CommsView() {
   });
   const [filter, setFilter] = useState<'all' | CommEntry['status']>('all');
   const namesListId = useId();
+  // A name that is exactly one person or vendor of the project links the record to them (3.79), so they can count it.
+  const targets = useLinkTargets({ money: true });
+  const person = matchOption(draft.to, targets.people);
+  const vendor = person ? null : matchOption(draft.to, targets.vendors);
 
   // Crew usernames on this project, so a "to" names a real person. A failed read says so and leaves the field free-text.
   const crew = useProjectCrew(project.id);
@@ -50,7 +56,7 @@ export function CommsView() {
 
   const add = async () => {
     if (!draft.to.trim() || !draft.subject.trim()) return;
-    const entry: CommEntry = { ...draft, id: `c-${Date.now()}` };
+    const entry = { ...draft, id: `c-${Date.now()}`, person_id: person?.id ?? null, vendor_id: vendor?.id ?? null };
     if (!(await save([...items, entry]))) return;
     setDraft({ date: new Date().toISOString().slice(0, 10), to: '', channel: 'email', subject: '', notes: '', status: 'pending' });
   };
@@ -78,6 +84,7 @@ export function CommsView() {
             <datalist id={namesListId}>
               {names.map((n) => <option key={n} value={n} />)}
             </datalist>
+            {(person ?? vendor) && <span className={s.hint} role="status">Linked to {(person ?? vendor)!.label}</span>}
           </label>
           <label className={s.field} style={{ flex: '0 0 110px' }}>
             <span className={s.label}>Channel</span>
@@ -108,7 +115,7 @@ export function CommsView() {
             <li key={c.id} className={s.panel} style={{ padding: 12 }}>
               <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span className={s.hint} style={{ fontSize: 11 }}>{c.date}</span>
-                <span style={{ fontWeight: 600 }}>{c.to}</span>
+                <span style={{ fontWeight: 600 }}>{linkedName(c.person_id, linkedName(c.vendor_id, c.to, targets.vendorById), targets.personById)}</span>
                 <span className={s.tagText}>{c.channel}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>{c.subject}</span>
                 {waited !== null && (

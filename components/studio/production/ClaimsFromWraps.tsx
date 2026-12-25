@@ -8,7 +8,7 @@ import { cx } from '../ui';
 import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
 
-export interface ClaimEntry { id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string }
+export interface ClaimEntry { id: string; incident: string; date: string; policy: string; amount: string; status: 'filed' | 'in review' | 'paid' | 'denied'; notes: string; shoot_day_id?: string | null }
 
 const INCIDENT_LIMIT = 140;
 
@@ -31,6 +31,8 @@ export function ClaimsFromWraps({ items, save }: { items: ClaimEntry[]; save: (n
     setBusy(true);
     try {
       const next = list.map((w): ClaimEntry => ({
+        // The wrap's own day: the claim counts toward it.
+        shoot_day_id: (w as { shoot_day_id?: string | null }).shoot_day_id ?? null,
         id: `cl-${crypto.randomUUID()}`,
         incident: w.incidents.trim().slice(0, INCIDENT_LIMIT),
         date: w.date,

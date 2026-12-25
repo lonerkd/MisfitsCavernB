@@ -6,6 +6,8 @@ import { useSettingsList } from './useSettingsList';
 import { ReadOnlyNote } from './ReadOnlyNote';
 import { GearFromReports } from './GearFromReports';
 import { ToolHeader } from '../ToolHeader';
+import { useLinkTargets } from './RecordLinks';
+import { linkedName, matchOption } from '@/lib/studio/record-links';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
@@ -20,13 +22,17 @@ const STATUSES: GearEntry['status'][] = ['needed', 'packed', 'on-set', 'returned
 export function GearView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('gear');
   const [draft, setDraft] = useState<Omit<GearEntry, 'id'>>({ item: '', category: 'camera', owner: '', status: 'needed' });
+  // An owner that is exactly one vendor or person of the project links the item to them (3.79).
+  const targets = useLinkTargets({ money: true });
+  const vendor = matchOption(draft.owner, targets.vendors);
+  const person = vendor ? null : matchOption(draft.owner, targets.people);
   const [filter, setFilter] = useState<'all' | GearEntry['status']>('all');
 
   const filtered = useMemo(() => (filter === 'all' ? shown : shown.filter((i) => i.status === filter)), [shown, filter]);
 
   const add = async () => {
     if (!draft.item.trim()) return;
-    if (!(await save([...items, { ...draft, id: `g-${Date.now()}` }]))) return;
+    if (!(await save([...items, { ...draft, id: `g-${Date.now()}`, vendor_id: vendor?.id ?? null, person_id: person?.id ?? null }]))) return;
     setDraft({ item: '', category: 'camera', owner: '', status: 'needed' });
   };
 
@@ -56,6 +62,7 @@ export function GearView() {
           <label className={s.field} style={{ flex: '0 0 140px' }}>
             <span className={s.label}>Owner</span>
             <Input size="sm" value={draft.owner} onChange={(e) => setDraft({ ...draft, owner: e.target.value })} placeholder="Rental house" />
+            {(vendor ?? person) && <span className={s.hint} role="status">Linked to {(vendor ?? person)!.label}</span>}
           </label>
           <Button variant="primary" size="sm" onClick={add} disabled={!draft.item.trim()}>
             <Plus size={12} /> Add
@@ -70,7 +77,7 @@ export function GearView() {
             <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{g.item}</span>
               <span className={s.tagText}>{g.category}</span>
-              {g.owner && <span className={s.hint}>{g.owner}</span>}
+              {g.owner && <span className={s.hint}>{linkedName(g.vendor_id, linkedName(g.person_id, g.owner, targets.personById), targets.vendorById)}</span>}
               <SteppedDisc compact label={`Status of ${g.item}`} value={g.status} disabled={!canWrite}
                 options={STATUSES.map((st) => ({ value: st, label: st }))} onChange={(st) => updateStatus(g.id, st)} />
               {canWrite && (
