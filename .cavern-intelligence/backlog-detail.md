@@ -38,6 +38,7 @@ Last audited: 2026-11-23 (every item checked against `main` by file, migration a
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
 - **Password reset needs the redirect allowed** (3.4 shipped) — Supabase dashboard › Auth › URL Configuration: add `https://<production domain>/auth/reset` (and each Vercel preview you test on) to the Redirect URLs, or reset links land on the Site URL instead. Then send yourself one reset email on production to check it, and the custom SMTP sender (below) before strangers use it.
+- **Release housekeeping (from 3.16, closed 2026-12-25: every repository practice is in place and CI enforces it):** turn on signed commits if you want them (the `main-2` ruleset), cut the first `v*` tag (bump `package.json`, move Unreleased in `CHANGELOG.md`, tag `vX.Y.Z`; `release.yml` checks it), and have the lawyer confirm the `LICENSE` wording.
 - **Lawyer review** of `/privacy` and `/terms` (`lib/legal/legal.ts` names the operator).
 - **Make `mobile-audit` a required check** (GitHub › Settings › Rules) once it has run green on a few real pull requests (2026-11-18: it now also runs the page-error spec and the Paper theme scan, which found real defects); and `claude-review` is still not required, so a "high-risk" label cannot stop a merge (RULES 11 asks for an independent review instead). Only you can change the ruleset.
 - **Optional — more required checks.** Branch protection is done: the `main-2` ruleset (2026-11-07) requires `conventional`, `checks`, `database` and `gate`, no bypass. Left, only if you want it: make `mobile-audit` required (above), and turn on GitHub auto-merge so a green PR merges itself instead of waiting for a session to notice. (`e2e-local` is a nightly scheduled check, not a PR gate.)
@@ -276,47 +277,6 @@ hourly limit). With a custom SMTP sender (owner, §1): branded auth emails
 responses, honouring `notification_prefs`. Done when a call sheet issue
 emails the crew who opted in (e2e with the local mail catcher).
 
-### 3.16 Launch-grade repository practice — S each, start now
-The owner will open a new repository at launch and wants it to stand up to
-investor and acquirer due diligence (`restructure-proposal.md` › *Launch
-repository*). Start the practices here so they're real by then: conventional
-commit messages; semantic-version releases with tags and a `CHANGELOG.md`;
-`LICENSE` (proprietary — owner/lawyer), `SECURITY.md`, `CODEOWNERS`; an
-`adr/` folder for decisions; a coverage report in CI; a full-history secret
-scan and a dependency licence report (SBOM). Owner: branch protection and
-signed commits. Done when each is in place and CI enforces the commit and
-coverage rules.
-
-**In place (2026-10-08, `claude/repo-practice`):**
-- `LICENSE` (proprietary — lawyer confirms the exact wording), `SECURITY.md`
-  (private reporting through the Security tab or the privacy contact),
-  `CODEOWNERS` (already existed).
-- `CHANGELOG.md` — Keep a Changelog, a baseline entry for everything up to
-  2026-10-08, and the release process (bump `package.json`, move
-  Unreleased → version, tag `vX.Y.Z`); `release.yml` refuses a tag that
-  isn't the version in `package.json`.
-- `adr/` — nine files now (the first four: RLS as the security boundary, data access through
-  `lib/`, PWA before the App Store, push dispatched from the database) with
-  an index and template.
-- Conventional commits: `pr-title.yml` fails any PR whose title isn't one —
-  the title is the commit a squash-merge leaves on main (the PR template
-  says so too).
-- Coverage: `npm run test:coverage`, scoped to `lib/`, with thresholds in
-  `vitest.config.ts` (floors 56 / 55 / 57 / 56, measured 58 / 58 / 59 / 58 on 2026-10-12); the `checks` job runs it and uploads the report — CI enforces both rules the done-state asks for.
-- Full-history secret scan: `secret-scan.yml` (gitleaks over every
-  reachable commit; weekly + main + PRs). Three historical findings, all
-  reviewed: two are the R2/S3-compatible docs phrase,
-  one an expired localhost session JWT (committed 2026-07-05, removed) —
-  accepted in `.gitleaksignore`, reasons in the PR.
-- SBOM: `sbom.yml` — SPDX (full and production-only) plus a licence
-  summary, uploaded as artifacts on main pushes and weekly.
-
-**Owner:** (branch protection is done: the `main-2` ruleset requires `conventional`, `checks`, `database` and `gate`); signed commits; the first `v*` tag; the lawyer's OK on
-the `LICENSE` wording.
-
-
----
-
 ### 3.75 The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 The direction (a Claude Doc the owner approved, written from four parallel reviews of the whole Studio plus a walk of the live suite): **seven sections** Home, Write, Library, Prep, Shoot, Post and Release, plus an Office drawer for the business tools; Breakdown moves to Prep, Promos to Release, and the project page and the Studio Overview become one Home. A **left rail** with a breadcrumb on desktop, `/studio/<section>/<tool>` addresses (old ones rewritten by `resolveStudioAddress`), and the island naming the section and tool (it stays a switcher, 3.69). **One accent** from the theme's Studio colour (red only for limits and danger), **five type sizes** (11, 13, 16, 20 and the display face), spacing on 4/8/12/16/24/32, and eight shared blocks (ToolHeader, Section, ListRow, RecordCard, StatStrip, EmptyState, InlineAdd, SideSheet). **Built 2026-12-12** (session `2026-12-12-studio-header-colour-reset.md`): one flat ToolHeader (type over a hairline, title 20 px, no card, glow or pill stats), a tool's header under its tab's header renders as the second level (16 px, h3, no icon), the first-open tool note is a slim line, and the Studio's one accent (`--accent` and friends derived from `--studio-color` inside `.page`, no hard-coded indigo). **Built 2026-12-12, build 3** (session `2026-12-12-studio-seven-sections.md`): the seven sections and the Office drawer as a layer over the six tabs the address still names (`lib/os/studio-sections.ts`): a side rail on a wide screen (the sections, then the open section's tools, Prep and Shoot under their group names), the strip of sections on a narrow one with a row of tools for Prep, Shoot, Office and Release, a breadcrumb (Studio › section › tool), the island naming the section; the breakdown is a Production view again and opens in Prep (`?tab=story&section=breakdown` links land there), promos open in Release. **Left, in the doc's order:** (1) the phone bar Home, Projects, Studio, Lounge, More on first paint (overlaps the editor/phone work); (3b) `/studio/<section>/<tool>` path addresses (the query addresses stay the format for now: `proxy.ts`, the auth redirect, split panes, the Spotify callback, `StudioContext` and about 50 files of links and e2e specs name them; rewrite at the URL boundary only); Production's own tool finder still lists all 45 tools (keep it as the search, or fold it into the rail's search); (4) one Home (settle with the One Path panel first); (5) the rest of the visual reset: the remaining `var(--violet)` and `accent-rgb` uses in Studio views (the Studio views' `var(--violet)` and indigo literals are gone but for the editorial department colour; `accent-rgb` is derived from the Studio colour and stays), the Library's section headers under the same two-level rule (built 2026-12-23 for Library § Pitch, the one section with a second header: the deck is a level-two `ToolHeader`, `sessions/2026-12-23-studio-pitch-deck.md`); (6) rebuild the heaviest tools on the eight blocks, label the progress dots; (7) the phone's wide views; (8) speed (3.76's speed thread); (9) Home's project cards; (10) settings on the shared parts. **Item 6, Paperwork and Permits (2026-12-24, `sessions/2026-12-24-studio-paperwork-blocks.md`):** on `Section`, `RecordList`, `RecordCard` and `InlineAdd`. **Item 10:** no Studio settings screen found (the breakdown's Categories & rates dialog already uses the shared `Modal`, `Input` and `Button`); name the screen meant before building it. Done when the Studio reads as the seven sections on desktop and phone, every tool opens with the one header, and the design census's Studio literals reach zero.
 
@@ -374,16 +334,21 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 **First batch (area: shell and chrome, one pull request, S2 first).**
 
+- **S3 · Raw status slug on the project page.** *Project page · both widths · empty · the four area lines read "Story · not-started" · S3 · copy.*
+- **S3 · A 120-character title fills most of a phone screen.** *Project page · 390 · long · the heading does not scale down or clamp · S3 · shell.*
+- **S3 · Room cards' dismiss button covers their text.** *Project page · both widths · dense and empty · the × sits on the card's second line · S3 · shell.*
+- **S3 · Em dash in the empty logline prompt.** *Project page · empty · "The logline — who wants what…" · S3 · copy.*
+
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
-2. Studio production tools (breakdown, money, continuity, safety and risk, editor package, change impact): the same, plus em dashes.
+2. Studio production tools (breakdown, continuity, safety and risk, editor package, change impact): the same, plus em dashes. Money is done (2026-12-25).
 3. Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check).
 4. Shell, settings, projects and world (account sync, keymap, announcements, World editor).
 5. Admin pages: lowest, only admins read them.
+7. Money leftover, seen 2026-12-25 at 390: budget-line placeholders are clipped ("Daily rate", "Percent", "Cap per line"). Layout, not copy.
 6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash (seeded by `20260928020000_project_brief.sql`, so it needs a migration), and at 390 with a long project title the page was 440px wide (cause not checked).
 
 **Not built yet (all free prep, no CI workflow, RULES 9):**
-- **The sweep's grid** (routes x 390/1440 x long/empty/dense): a script that signs in on the local stack, seeds a long-titled project and an empty one, visits the routes listed in `bible/inventory.md`, and writes shots to the scratchpad (not committed). Extends `scripts/bible-shots.mjs`; do not write a second shot tool. **Done when:** one command makes the grid for a slice of routes.
 - **The primitive state matrix page** (a dev-only route or a story under `components/ui`) for rule "Primitive state matrix".
 - **A census key for em dashes in UI strings**, only after the first batch removes the Guide ones (the census only ever shrinks).
 - **The recurring job (lane-ready prompt):** *"Nightly visual and copy sweep. Take tonight's slice of routes (the list in `bible/inventory.md`, one seventh per night, in order). On the local stack at 390 and 1440, in the long, empty and dense states, look at each screen and read its text against `design-language.md` 'How we look at it'. File each flaw as a line in `backlog-detail.md` 3.89 with a severity and a batch; answer the three pleasure questions once per tool a month. Do not fix in the sweep. Open one pull request that only edits the ledger. S1 or S2: also open a reveal-blocking issue."* Owner: the nightly-review lane. Prep is free (local stack, no paid service); fixes are batched into one pull request per area on main.
@@ -657,13 +622,10 @@ A set of owner specs written 2026-11-26 outside the repo (workspace files, named
 
 **Jobs** (spec: workspace `JOBS-UPGRADE.md`):
 - **J2 — Rate tells the truth (M).** A posting gains a rate unit (per hour / per day / flat), so a flat fee is never again dressed as `{rate}/hr` ("$2800/hr"); new posts choose the unit, existing rows render as posted until the poster edits (no silent rewriting — the spec's lean, an owner call if it is ever challenged), and the board can filter by rate shape once units exist. Needs a migration and a persona test if the unit is database-held. **BUILT (checked 2026-12-05): `20261203000100_jobs_rate_type_daily`, `rateLabel` in `lib/supabase/jobs.ts`; the board's filter by rate shape not checked.**
-- **J3 — The board itself (M). BUILT (checked against the code 2026-12-20): `useJobsBoard`, `JobsFilter`, the shared `SegmentedControl` and `SearchField`; no work left.** The board's chrome adopts the shared kit (the kit bullet below): the Open / My Jobs segmented control, the role filters and the search field take the suite's shared shapes instead of Jobs' own periwinkle Post button, clipped text chips and one-off search box; the filters fit a phone as one slim row; the phase-7 thin-jobs extraction (`useJobsBoard`, `JobsTopBar`, `RoleFilter`, `MyJobsPanel`) lands as the structure under this design, not as its own invisible PR; the board's empty and applied states get the same care as the card.
-- **J4 — My Jobs + applications (S/M). BUILT (checked 2026-12-20): `MyJobCard` leads with the title and one meta line; an applied job reads "Applied · status" (`applicationStatusLabel`).** `MyJobCard` gets the J1 anatomy (title lead, one quiet meta line), and the applied state reads as a status, not a second button.
 
 **Sound** (spec: workspace `SOUND-UPGRADE.md`; the programme's home is 3.42, whose deck, timeline, library and phone layout are built — these bullets are the Nov 26 delta, not a rebuild):
 - **S2 — Scenes first (built 2026-12-06 except the timeline's scene names on blocks).** Cards, headline count, filter and the Scenes default are in (`SceneCards`); the legend sits above the lanes. Original spec:  The scenes view leads with the work: each scene a card (number, heading, mood colour, its music or a clear **no music yet** state with one tap to fix it); the "n with no music" line becomes the view's headline count and its filter; the timeline stays as the shaping tool under the cards but gains lane labels, a legend where the eye already is, and scene names on the blocks; the bottom caption dies. Default view on open becomes scenes (the spec's lean).
 - **S3 — built in part 2026-12-07:** Find shows what the project already has that matches the search, with its scene (`ProjectMatches`), and states the Premium / preview reality once. **Tag in place built 2026-12-20** (a scene picker on each saved song in "Already in this project", one conditional write, `ProjectMatches.test.tsx`). Left: one tab for Find and Library (a design call). Original spec:  Search and library become one finding surface: Spotify results, the person's library and the project's existing tags in one list, preview in place, tag to the open scene without leaving the list; what previews vs full playback mean (the `ListenWithoutPremium` reality) is stated once, in place.
-- **S4 — built 2026-12-06** (island stage with the scene counts and what plays; page padding for the island). Original spec:  What 3.42's phone pass did not cover: Sound publishes an island descriptor (scene count, scenes without music, what is playing) so the pill and the caps layer carry it like the editor's (feeds 4.1), and the page pads for the island so it no longer covers the page's last line.
 
 **The Cavern game** (spec: workspace `CAVERN-GAME-UPGRADE.md`):
 - **G4 — Beat sync (built in part 2026-12-06):** Spotify closed audio analysis to new apps (blog 2024-11-27), so the beat comes from client-side detection on shared audio: a Listen button in the cave's corner (`lib/cavern/capture.ts`, Chrome and Edge) lights the cave on the beat and the tempo sets the runner's pace (`createTempoTracker`, `paceForTempo`); no sound, a calm cave. The teeth ahead flash on the beat (`lib/cavern/hazards.ts`). No Player-settings opt-in: every share already asks through the browser's dialog and a saved "on" cannot start one. **Tested on synthetic audio 2026-12-20** (`lib/cavern/beat-sync.test.ts`: a kick train at 90, 120 and 140 BPM through the real chain lands within 4 BPM, a drone makes no beats). **Left:** a look in a browser with a real shared tab's audio (needs a person and desktop Chrome or Edge).
@@ -687,11 +649,7 @@ A set of owner specs written 2026-11-26 outside the repo (workspace files, named
 - **P4 — Per-view depth pass (L). Audit 2026-12-21; slices in order.** Ranked the 43 views by what a person doing the role's job can actually do (add, correct, find, empty state, print, tests): the weakest are the add-and-delete-only report logs. **Slice 1 built:** Sound and Camera reports (correct a record in place, empty state; `RecordInlineEdit`). **Next, in order:** (2) Makeup and Rehearsal logs (same two gaps, same component), (3) Extras, Stills, Editorial, Spotting, VFX, Claims (editable already; no empty state and no print), (4) Doods, Titles, Colour, Permit (thin wrappers: what the role needs beyond a list), (5) the large tools: walked 2026-12-21, only OnSet's loading line needed fixing (built). P4 is done; role depth continues under 3.51/3.52. Original: Each of the 43 views checked against its role's real workflow (the role-completeness doctrine), weakest first; this is the overhaul's long tail. (3.51 and 3.52 carry the role suites and phase requirements it reads against.)
 
 **The project brain** (spec: workspace `PROJECT-BRAIN.md`; owner decisions closed 2026-11-26: Home loudness is QUIET — a per-project line, spoken only when something is blocked — and the cavern visualization sits ABOVE the hub's stat sections):
-- **B0 — The needs-read (M).** One typed, RLS-scoped read per project that walks the project's graph (script, breakdown, cast, schedule, budget, paperwork, brief/guide gaps) and returns its open needs — each with what it is, which role can act on it, what it unblocks, and a deep link to the exact place the fix happens. It generalises Readiness' checks beyond Studio data and replaces the hub's several counters that share one name. **BUILT (checked 2026-12-05): `sessions/2026-12-03-brain-shared-read.md`, `components/projects/hub/useProjectBrain.ts`.**
-- **B1 — Ranking + decision rules (M).** Needs ranked by unblock value (dependencies first, leaves last; nothing unactionable surfaced), and a recommendation shows only when the need is actionable now, the viewing role can act on it, and the surface's context matches; dismissals and completions feed back so a need is never nagged twice. Tests pin the quiet cases (nothing blocked → nothing shown; wrong role → not shown). **BUILT (checked 2026-12-05): `20261203000300_brain_decisions`, `sessions/2026-12-03-brain-decisions-migration.md`; each done-when not checked.**
-- **B2 — Island controls driven by the read (M).** Where a project is in scope, the island's context controls stop being purely route-static and become the project's top needs for that place. (The slot registrations themselves are 4.1's work, cross-referenced below.) **BUILT (checked 2026-12-05): `components/studio/BrainIslandControls.tsx`; done-when not checked.**
 - **B4 — Offers, Why this?, Undo on the hub (built 2026-12-20, `sessions/2026-12-20-brain-offers-why-undo.md`).** The cavern shows the suggestion lane, "Why this?" and the set-aside list with Undo. "Why this?" on the Studio island is a second pill button (built 2026-12-21, `2026-12-21-island-why-this.md`; the hub's island carries it too, `2026-12-21-hub-island-why-this.md`). Left: the breakdown's offers on the hub (its assembly carries no script text).
-- **B3 — The per-project picture (M).** The project's state at a glance: its cavern — departments as rooms, lit where work is flowing, dark or marked where a need blocks — fed by the same read, on the project hub above the stat sections (owner's placement call), and Home carries the quiet per-project line. **BUILT (checked 2026-12-05): `components/projects/hub/ProjectCavern.tsx`, `sessions/2026-12-04-hub-leads-with-the-brain.md`; done-when not checked.**
 
 **Portfolio redesign** (spec: workspace `PORTFOLIO-REDESIGN.md`; 3.44 is the public person page and directory — a different surface; these bullets are the in-suite portfolio at `app/(suite)/portfolio`):
 - **D1 — Hero + covers (M). Built 2026-12-12, waiting on the owner's preview before it merges** (his condition: it is his public face): the hero puts the name and the first piece side by side, and a piece with no still gets a typographic cover (title in its accent, the mark, a gradient from the title). Done when the owner has looked at the preview and said yes. The typographic cover on `/u/<username>` is built (2026-12-20); `/p/<token>` keeps its own title hero (a cover there would repeat the title). The repeat rule on `/u/<username>` is built (2026-12-20, `withoutRepeats` keeps the database's order, pins first).
