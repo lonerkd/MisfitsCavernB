@@ -64,9 +64,18 @@ test.describe('Story interview (local Supabase)', () => {
     expect(value.startsWith(BASE.trimEnd())).toBe(true);
     expect(value.match(/INT\. TBD - DAY/g)).toHaveLength(6);
 
-    // Reopened, the finished interview opens on its review; applying again adds nothing.
+    // The skeleton is in the database, and a reload still shows it (3.25's done-when: it persists).
+    await expect.poll(async () => {
+      const { data } = await stack.admin.from('scripts').select('content').eq('id', scriptId).single();
+      return ((data as { content: string } | null)?.content.match(/INT\. TBD - DAY/g) ?? []).length;
+    }, { timeout: 30_000 }).toBe(6);
+    await page.goto(`/editor?view=write&script=${scriptId}`);
+    await expect(script).toHaveValue(/INT\. TBD - DAY/, { timeout: 30_000 });
+    expect((await script.inputValue()).match(/INT\. TBD - DAY/g)).toHaveLength(6);
     await page.getByRole('tab', { name: 'Outline' }).first().click();
     await page.getByRole('button', { name: 'Interview', exact: true }).click();
+
+    // Reopened after the reload, the finished interview opens on its review; applying again adds nothing.
     await page.getByRole('button', { name: /Add 6 scenes to the script/ }).click();
     await expect(page.getByText('Every beat of this skeleton is already in the script.')).toBeVisible();
     await page.getByRole('tab', { name: 'Write', exact: true }).first().click();
