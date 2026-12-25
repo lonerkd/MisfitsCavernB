@@ -218,3 +218,42 @@ describe('brief options and their answers', () => {
     expect(log).toEqual([{ user_id: cast.sam.id, action: 'admin_remove_brief_option', details: { option: 'a', label: 'A', answers_cleared: 2 } }]);
   });
 });
+
+// An edit to a question's words, phase, answer kind or an option's words is audit-logged by the database.
+describe('brief question edits in the audit log', () => {
+  const KEY2 = 'qa_edit_log';
+  const options = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
+  const logs = async () => (await adminClient().from('audit_logs').select('user_id, details').eq('action', 'admin_edit_brief_question').eq('resource_id', KEY2).order('created_at')).data ?? [];
+  const edit = async (who: Cast['sam'], patch: Record<string, unknown>) => expect((await who.client.from('brief_questions').update(patch as never).eq('key', KEY2)).error).toBeNull();
+
+  beforeAll(async () => {
+    const admin = adminClient();
+    await admin.from('profiles').update({ is_admin: true }).eq('id', cast.sam.id);
+    await admin.from('brief_questions').delete().eq('key', KEY2);
+    await admin.from('audit_logs').delete().eq('resource_id', KEY2);
+    expect((await admin.from('brief_questions').insert({ ...row, key: KEY2, options, position: 910 })).error).toBeNull();
+  });
+  afterAll(async () => {
+    const admin = adminClient();
+    await admin.from('brief_questions').delete().eq('key', KEY2);
+    await admin.from('audit_logs').delete().eq('resource_id', KEY2);
+    await admin.from('profiles').update({ is_admin: false }).eq('id', cast.sam.id);
+  });
+
+  it('records who changed the words, phase, kind and an option’s words, from what to what', async () => {
+    await edit(cast.sam, { label: 'Probe again?', phase: 'delivery', kind: 'many', options: [{ id: 'a', label: 'Ay' }, options[1]] });
+    expect(await logs()).toEqual([{ user_id: cast.sam.id, details: {
+      label: { from: 'Probe?', to: 'Probe again?' }, phase: { from: 'development', to: 'delivery' }, kind: { from: 'one', to: 'many' },
+      options: [{ option: 'a', from: 'A', to: 'Ay' }],
+    } }]);
+  });
+
+  it('logs nothing for an unchanged save, a move, an added option, or a person who may not edit', async () => {
+    const before = (await logs()).length;
+    await edit(cast.sam, { label: 'Probe again?', phase: 'delivery' });
+    await edit(cast.sam, { position: 911, hint: 'x' });
+    await edit(cast.sam, { options: [{ id: 'a', label: 'Ay' }, options[1], { id: 'c', label: 'C' }] });
+    for (const who of [cast.jordan, cast.riley]) await edit(who, { label: 'Hacked' });
+    expect((await logs()).length).toBe(before);
+  });
+});
