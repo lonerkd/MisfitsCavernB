@@ -42,12 +42,12 @@ export function AccountsSection({ lines, summary }: { lines: BudgetLine[]; summa
       await refreshProject(project.id);
       toast(value ? 'Filed under that account' : 'Back to the default account', 'success');
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the account', 'error');
+      toast(e instanceof Error ? e.message : 'Couldn’t save the account', 'error');
     }
   };
   const dash = (v: number) => (v ? money(v) : '—');
   const left = (v: number) => (v < 0 ? <span style={{ color: 'var(--danger)' }}>{money(-v)} over</span> : money(v));
-  const name = (l: AccountedLine) => (l.description ? `${l.category} — ${l.description}` : l.category);
+  const name = (l: AccountedLine) => (l.description ? `${l.category}: ${l.description}` : l.category);
 
   return (
     <details className={s.stack} style={{ gap: 12 }} data-testid="accounts-section">
