@@ -55,6 +55,8 @@ interface SceneFieldProps {
   scenes: LinkableScene[];
   /** The scenes are still being read: nothing to choose yet (the list used to hold only "Other", which a quick pick took). */
   loading: boolean;
+  /** The read failed with nothing to show: the field says so, not that there is nothing to choose. */
+  failed: boolean;
   sceneById: ReadonlyMap<string, LinkableScene>;
   ids: string[];
   text: string;
@@ -62,7 +64,7 @@ interface SceneFieldProps {
   placeholder?: string;
 }
 
-export function SceneLinkField({ label = 'Scene', scenes, loading, sceneById, ids, text, onChange, placeholder = '12' }: SceneFieldProps) {
+export function SceneLinkField({ label = 'Scene', scenes, loading, failed, sceneById, ids, text, onChange, placeholder = '12' }: SceneFieldProps) {
   const [other, setOther] = useState(false);
   const free = other || (ids.length === 0 && text.trim() !== '');
   const available = scenes.filter((sc) => !ids.includes(sc.id));
@@ -97,7 +99,7 @@ export function SceneLinkField({ label = 'Scene', scenes, loading, sceneById, id
             if (e.target.value) link([...ids, e.target.value]);
           }}
         >
-          <option value="">{loading ? 'Loading scenes…' : ids.length ? 'Add another scene…' : 'Choose a scene…'}</option>
+          <option value="">{loading ? 'Loading scenes…' : failed ? 'Scenes could not be read' : ids.length ? 'Add another scene…' : 'Choose a scene…'}</option>
           {available.map((sc) => <option key={sc.id} value={sc.id}>{sceneOption(sc)}</option>)}
           {!loading && ids.length === 0 && <option value={OTHER}>Other (not written yet)…</option>}
         </Select>
