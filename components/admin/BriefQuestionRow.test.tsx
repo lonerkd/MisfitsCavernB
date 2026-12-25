@@ -180,14 +180,14 @@ describe('BriefQuestionRow', () => {
     expect(p.onSave.mock.calls[0][0].kind).toBe('many');
   });
 
-  it('sends no kind unless it was changed, and offers none for a number', async () => {
+  it('sends no kind unless it was changed, and offers none for a number the suite reads', async () => {
     const p = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Edit What is the goal?' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
     await waitFor(() => expect(p.onSave).toHaveBeenCalled());
     expect(p.onSave.mock.calls[0][0]).not.toHaveProperty('kind');
     cleanup();
-    const n: BriefQuestion = { ...goal, key: 'days', label: 'Shoot days?', kind: 'number', options: [], min_value: 1, max_value: 90, unit: 'days' };
+    const n: BriefQuestion = { ...goal, key: 'shoot_days', label: 'Shoot days?', kind: 'number', options: [], min_value: 1, max_value: 90, unit: 'days' };
     setup({ q: n, all: [n] });
     fireEvent.click(screen.getByRole('button', { name: 'Edit Shoot days?' }));
     expect(screen.queryByLabelText('Answer is')).toBeNull();
@@ -202,5 +202,56 @@ describe('BriefQuestionRow', () => {
       expect(screen.queryByLabelText('Answer is'), key).toBeNull();
       cleanup();
     }
+  });
+
+  const plain: BriefQuestion = { ...goal, key: 'crew_size', label: 'How many crew?', options: [{ id: 'few', label: 'Few' }, { id: 'many', label: 'Many' }] };
+  const count: BriefQuestion = { ...goal, key: 'cameras', label: 'How many cameras?', kind: 'number', options: [], min_value: 1, max_value: 9, unit: 'cameras' };
+  const open = (q: BriefQuestion, all: BriefQuestion[] = [q]) => {
+    const p = setup({ q, all });
+    fireEvent.click(screen.getByRole('button', { name: `Edit ${q.label}` }));
+    return p;
+  };
+  const answerIs = () => screen.queryByLabelText('Answer is') as HTMLSelectElement | null;
+  const offersNumber = () => [...(answerIs()?.options ?? [])].some((o) => o.value === 'number');
+
+  it('turns a choice question into a number with its range', async () => {
+    const p = open(plain);
+    fireEvent.change(answerIs()!, { target: { value: 'number' } });
+    expect(screen.queryByLabelText('Option label')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    expect(toast).toHaveBeenCalledWith('A number question needs a lowest and a highest value.', 'error');
+    fireEvent.change(screen.getByLabelText('Lowest'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Highest'), { target: { value: '50' } });
+    fireEvent.change(screen.getByLabelText('Unit (optional)'), { target: { value: 'people' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    await waitFor(() => expect(p.onSave).toHaveBeenCalled());
+    expect(p.onSave.mock.calls[0][0]).toMatchObject({ kind: 'number', options: [], min_value: 1, max_value: 50, unit: 'people' });
+  });
+
+  it('turns a number question into a choice with two options, and drops the range', async () => {
+    const p = open(count);
+    fireEvent.change(answerIs()!, { target: { value: 'many' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    expect(toast).toHaveBeenCalledWith('Give at least two options.', 'error');
+    for (const label of ['One', 'Two']) {
+      fireEvent.click(screen.getByRole('button', { name: 'Add option' }));
+      fireEvent.change(screen.getAllByLabelText('New option').at(-1)!, { target: { value: label } });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Save question' }));
+    await waitFor(() => expect(p.onSave).toHaveBeenCalled());
+    expect(p.onSave.mock.calls[0][0]).toMatchObject({ kind: 'many', options: [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }], min_value: null, max_value: null, unit: null });
+  });
+
+  it('keeps the kind of numbers the suite reads, and of choices that carry rules or are asked about', () => {
+    for (const key of ['target_runtime', 'shoot_days', 'target_words']) {
+      open({ ...count, key });
+      expect(answerIs(), key).toBeNull();
+      cleanup();
+    }
+    open(goal);
+    expect(offersNumber()).toBe(false);
+    cleanup();
+    open(plain, [plain, { ...extra, ask_when: { answer: { crew_size: ['few'] } } }]);
+    expect(offersNumber()).toBe(false);
   });
 });

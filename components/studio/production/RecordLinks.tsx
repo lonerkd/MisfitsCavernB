@@ -57,6 +57,7 @@ interface SceneFieldProps {
   loading: boolean;
   /** The read failed with nothing to show: the field says so, not that there is nothing to choose. */
   failed: boolean;
+  onRetry: () => unknown;
   sceneById: ReadonlyMap<string, LinkableScene>;
   ids: string[];
   text: string;
@@ -64,7 +65,7 @@ interface SceneFieldProps {
   placeholder?: string;
 }
 
-export function SceneLinkField({ label = 'Scene', scenes, loading, failed, sceneById, ids, text, onChange, placeholder = '12' }: SceneFieldProps) {
+export function SceneLinkField({ label = 'Scene', scenes, loading, failed, onRetry, sceneById, ids, text, onChange, placeholder = '12' }: SceneFieldProps) {
   const [other, setOther] = useState(false);
   const free = other || (ids.length === 0 && text.trim() !== '');
   const available = scenes.filter((sc) => !ids.includes(sc.id));
@@ -87,6 +88,12 @@ export function SceneLinkField({ label = 'Scene', scenes, loading, failed, scene
             );
           })}
         </div>
+      )}
+      {/* Above the control, so the row's inputs stay on one line. */}
+      {failed && (
+        <p className={s.hint} role="alert" style={{ marginBottom: 4 }}>
+          Could not load the scenes. <Button type="button" variant="quiet" size="sm" onClick={() => void onRetry()}>Try again</Button>
+        </p>
       )}
       {!free && (
         <Select

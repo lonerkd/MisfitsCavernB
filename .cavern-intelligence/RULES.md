@@ -51,7 +51,7 @@ Storage; the production and staging projects are in `tools-and-access.md` ยง2) ย
    a change to a flow runs its spec** (the `run-misfits-cavern` skill). The pull
    request says so on a `Verified: <what you ran, what you saw>` line, and **a
    pull request that says it was not run, or not looked at, is not ready: the
-   gate fails it.** A residual gap only a real device, a real account or a
+   gate fails it.** What "looked at" means (route, viewport, state) and the copy rules are in `design-language.md` "How we look at it". A residual gap only a real device, a real account or a
    person can check may be named ("Not verified: a real nine-person room");
    work that is simply not done goes in the backlog, not in a merge.
 3. **One cohesive system.** Feedback through `useToast()`, confirmation
