@@ -19,3 +19,7 @@ by default) holds in code (`useRoleSentence`, `lib/roles/capabilities.ts`) and i
 2026-12-25 against the local stack and a production build: `production-records` and `records-by-department` persona tests (30
 pass), `line-override-boneyard` and `useSettingsList` unit tests (21 pass), `e2e/crew-records.spec.ts` (3 pass). Leftovers moved:
 the department map's change feed and the cast-call seeding to 3.51, the editor's left-bar redesign to the owner list.
+
+3.36 moved to the owner (not closed): the two Community specs pass on the local stack with a production build (5 tests); two of its
+leftovers were stale (the `TheCavern` component no longer exists; the phone loading state is 3.68's); what is left is a real-phone
+look and the owner's call on the Lounge's island entry. 3.57's three remaining parts are recorded in its entry.

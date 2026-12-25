@@ -19,6 +19,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 - **Moved here 2026-12-25 (lane E: the code is built and checked; only your eye, device or call is left):** (3.68) look at the loading waits on a slow connection (`useLoadingHold`, the census at 0). (3.67) use the split on desktop, and the phone's one-pane split on a real device (keyboard rise in a pane, landscape rail, updated-dot). (3.48) use frosted mode in the themes you care about (all 14 pass the scan on desktop and phone, `sessions/2026-12-24-frosted-recheck.md`). (3.59) choose the Lounge phone list's order: People first, its own stop, or stay stacked. (3.61) say whether "a screenplay's scenes can be its own reference" means attaching a scene to a scene; if yes, a link table keyed by scene ids with RLS through `can_access_project`, shown in the References panel with a jump. (3.71) feel-check Run D on a long project; name the stage names and the Shaping ladder order. (3.47) use the project's Two panes pair and the tool headers; the phone's stacked panes have their spec (`e2e/split-phone.spec.ts`). (3.25) decide whether contributors who co-write may answer the story interview (its table is owner-write only).
 - **Left over from 3.38 (closed 2026-12-25):** whether the editor's left bar should be redesigned is a design call, yours.
+- **Moved here from 3.36 (2026-12-25):** look at Community on a real phone, and decide whether the Lounge keeps its own island entry. The code side holds: `e2e/community-personas.spec.ts` and `e2e/community-phone.spec.ts` pass (5 tests, 2026-12-25); "Home sharing `TheCavern`'s data" is stale (no such component exists any more) and the phone's loading state is the 3.68 system.
 - **Supabase usage** — the dashboard says the free-plan grace period is over
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
@@ -77,7 +78,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.52** Phase requirements, by role and for the project — M/L (owner, 2026-11-21: "what each role and the project need to actually and accurately advance, with real assets")
 - **3.43** The Cavern experience — an explorable cave that listens — M/L (owner, 2026-11-08)
 - **3.41** The phone experience (iPhone 15 Pro, both orientations) — L (owner, 2026-11-07)
-- **3.36** Community — one page for Today, the Hub, the Lounge, crew discovery and the front door — S (owner, 2026-11-03)
 - **3.35** Paper as the default: what the walk did not cover — S (owner, 2026-11-03)
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
 - **3.65** The 2026-12-10 audit: what is left — M (found by reading the code; the cheap half fixed the same night, session `2026-12-10-audit-rest.md`)
