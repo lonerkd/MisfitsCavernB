@@ -11,6 +11,7 @@ import { useStudio } from '../StudioContext';
 import { Modal, Toggle, cx } from '../ui';
 import { useCanShape } from '@/lib/brief';
 import { MediaViewer } from './MediaViewer';
+import { MediaVersions } from './MediaVersions';
 import { TranscriptPanel } from './TranscriptPanel';
 import { kindLabel } from './MediaThumb';
 import s from '../studio.module.css';
@@ -233,6 +234,9 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
               </div>
             </>
           )}
+
+          <div className={s.divider} />
+          <MediaVersions mediaId={item.id} canShape={canShape} />
 
           {item.created_by && item.created_by !== userId && (
             <>

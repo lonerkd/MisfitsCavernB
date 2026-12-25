@@ -1,0 +1,81 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { adminClient, createCast, destroyCast, type Cast } from './support/personas';
+import { createCrewedProject } from './support/project';
+
+// Media versions (3.91): everyone who can see a media item sees its versions and which one is approved; only
+// people who shape the project add, approve, withdraw or remove them; one approved version at a time; the
+// number and the approver are never the client's to set; an outsider sees nothing.
+let cast: Cast;
+let mediaId: string;
+const sam = () => cast.sam.client;
+
+beforeAll(async () => {
+  cast = await createCast();
+  const { projectId } = await createCrewedProject(cast, 'Versions project');
+  const m = await sam().from('media').insert({ project_id: projectId, kind: 'link', title: 'Poster', external_url: 'https://example.com/p', created_by: cast.sam.id }).select('id').single();
+  expect(m.error).toBeNull();
+  mediaId = m.data!.id;
+}, 60_000);
+afterAll(async () => { await destroyCast(cast); });
+
+const add = (client: typeof cast.sam.client, label: string, extra: Record<string, unknown> = {}) =>
+  client.from('media_versions').insert({ media_id: mediaId, label, external_url: `https://example.com/${label}`, ...extra }).select('id, version_no, approved_at, approved_by').single();
+
+describe('media versions', () => {
+  let v1: string;
+  let v2: string;
+
+  it('the owner adds versions and the database numbers them', async () => {
+    const a = await add(sam(), 'rough');
+    const b = await add(sam(), 'final');
+    expect(a.error).toBeNull();
+    expect(b.error).toBeNull();
+    expect([a.data!.version_no, b.data!.version_no]).toEqual([1, 2]);
+    expect(a.data!.approved_at).toBeNull();
+    v1 = a.data!.id; v2 = b.data!.id;
+  });
+
+  it('a client cannot choose the number or arrive approved', async () => {
+    const r = await add(sam(), 'forged', { version_no: 99 });
+    expect(r.error).not.toBeNull(); // version_no is not an insertable column
+    const s = await add(sam(), 'sneaky', { approved_at: new Date().toISOString() });
+    expect(s.error).not.toBeNull();
+  });
+
+  it('the owner approves one, and approving a second needs the first withdrawn', async () => {
+    const ok = await sam().from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v1).select('approved_by').single();
+    expect(ok.error).toBeNull();
+    expect(ok.data!.approved_by).toBe(cast.sam.id);
+    const two = await sam().from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v2);
+    expect(two.error).not.toBeNull();
+    const withdraw = await sam().from('media_versions').update({ approved_at: null }).eq('id', v1).select('approved_by').single();
+    expect(withdraw.error).toBeNull();
+    expect(withdraw.data!.approved_by).toBeNull();
+    const now = await sam().from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v2);
+    expect(now.error).toBeNull();
+  });
+
+  it('crew see the versions and the approved one but change nothing', async () => {
+    const read = await cast.jordan.client.from('media_versions').select('id, approved_at').eq('media_id', mediaId);
+    expect(read.data).toHaveLength(2);
+    expect(read.data!.find((v) => v.id === v2)!.approved_at).not.toBeNull();
+    const w = await cast.jordan.client.from('media_versions').update({ approved_at: null }).eq('id', v2).select('id');
+    expect(w.data ?? []).toHaveLength(0);
+    const i = await add(cast.jordan.client, 'crew-added');
+    expect(i.error).not.toBeNull();
+    const d = await cast.jordan.client.from('media_versions').delete().eq('id', v1).select('id');
+    expect(d.data ?? []).toHaveLength(0);
+  });
+
+  it('an outsider sees nothing and can add nothing', async () => {
+    const read = await cast.riley.client.from('media_versions').select('id').eq('media_id', mediaId);
+    expect(read.data ?? []).toHaveLength(0);
+    expect((await add(cast.riley.client, 'outsider')).error).not.toBeNull();
+  });
+
+  it('the owner removes a version', async () => {
+    const d = await sam().from('media_versions').delete().eq('id', v1).select('id');
+    expect(d.data).toHaveLength(1);
+    expect((await adminClient().from('media_versions').select('id').eq('media_id', mediaId)).data).toHaveLength(1);
+  });
+});

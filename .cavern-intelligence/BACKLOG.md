@@ -99,7 +99,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
-- **3.91** Guest review beyond scripts (plan 9) — M (owner call on shape first; from the 2026-11-28 audit)
+- **3.91** Guest review beyond scripts (plan 9) — S left (from the 2026-11-28 audit)
 - **3.92** The editor page in parts (plan 2) — L (from the 2026-11-28 audit, checked 2026-12-25)
 - **3.33** Conflict-free co-writing (ADR 0008) — M/L (accepted by the owner, 2026-10-14)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
