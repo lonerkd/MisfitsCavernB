@@ -24,7 +24,7 @@ export function BranchedBoards({ projectId, entityId, onOpen }: { projectId: str
   if (!read.rows) {
     return (
       <p role="alert" style={{ color: 'var(--danger)', fontSize: 12 }}>
-        Could not load the boards branched from this. <Button type="button" variant="ghost" size="sm" onClick={() => setTries((n) => n + 1)}>Try again</Button>
+        Couldn’t load the boards branched from this. <Button type="button" variant="ghost" size="sm" onClick={() => setTries((n) => n + 1)}>Try again</Button>
       </p>
     );
   }

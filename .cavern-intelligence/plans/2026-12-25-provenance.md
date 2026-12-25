@@ -11,7 +11,7 @@
 | Script → script | `scripts.branch_of` | "A branch of" (`ScriptBranches.tsx`) |
 | Cut → cut | `post_cuts.parent_cut_id` | "from Rough v2" (`lib/studio/cuts.ts` `lineageLabel`) |
 | Reference → its outside source | text in `media.notes` (`lib/references/films.ts` `stillNotes`, `open-sources.ts`) | wherever the notes show; not a field |
-| Thing ↔ thing | `links` (`kind` "about" or "mentions"; who and when) | the card's connected lists. **An association, not an origin: it must never be shown as "came from".** |
+| Thing ↔ thing | `links` (`kind` "about", "mentions", or "reference" from a script to an ad reference; who and when) | the card's connected lists. **An association, not an origin: it must never be shown as "came from".** |
 
 ## What is absent
 No record says that a jotted spark became a reference, a reference fed a concept, or a concept became a piece of craft. "Spark" is a
