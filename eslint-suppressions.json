@@ -37,11 +37,6 @@
       "count": 1
     }
   },
-  "app/(suite)/crew/[id]/page.tsx": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "app/(suite)/editor/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 2
@@ -72,7 +67,7 @@
   },
   "app/(suite)/profile/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
-      "count": 6
+      "count": 5
     }
   },
   "app/(suite)/projects/[id]/page.tsx": {
