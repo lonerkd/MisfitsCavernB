@@ -244,7 +244,9 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
   (60 commits) and, after a force-push, the previous deployment's commit from the public repository; before
   that, every rebased push built. **When it cannot tell** (no previous deployment and no main, or no
   network) **it builds**: judging only the last commit once hid an app change under a notes commit (#662,
-  2026-11-18). Add a path the app reads to that script's list (and its test) if one is ever skipped
+  2026-11-18). **A production redeploy of the commit already live always builds** (someone asked for it by hand,
+  usually after an environment variable changed; 2026-12-25 the Geoapify key sat unused because the redeploy was
+  skipped), and so does a change to `scripts/vercel-ignore.sh` itself. Add a path the app reads to that script's list (and its test) if one is ever skipped
   wrongly. A skipped preview shows as Ignored on the PR; when the cap is hit anyway the `Vercel` status
   fails with `api-deployments-free-per-day`. Neither is a required check, so merging is unaffected.
 - **Docs-only PRs** (only `*.md` and `.cavern-intelligence/`) skip `database`
