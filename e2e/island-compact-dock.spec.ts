@@ -75,6 +75,17 @@ test.describe('Compact dock (local Supabase)', () => {
     await expect(row).toHaveAttribute('data-more-left', 'true');
     await expect(row).not.toHaveAttribute('data-more-right', 'true');
     await page.screenshot({ path: 'test-results/island-row-phone.png' });
+    // The fade is a mask on the row, and the project list opens from inside it: the list must still be there to tap.
+    await row.evaluate((el) => { el.scrollLeft = 0; });
+    await expect(row).toHaveAttribute('data-more-right', 'true');
+    await row.getByRole('button', { name: 'Switch project' }).tap();
+    const list = page.getByRole('listbox', { name: 'Projects' });
+    await expect(list).toBeVisible();
+    await expect.poll(() => list.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + 20);
+      return !!hit && el.contains(hit);
+    })).toBe(true);
   });
 
   // Wider than 760 px, so it gets the desk dock: it is still a phone, and Capture comes with it.

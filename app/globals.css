@@ -435,6 +435,9 @@ body.custom-cursor-active * {
 .mc-edge-fade[data-more-right] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .mc-edge-fade[data-more-left] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
 .mc-edge-fade[data-more-left][data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+/* A mask clips every descendant to its box, and the island's popovers (projects, sound, notifications) open from inside the row:
+   while one is open the row's fade is off, or the list is cut away and cannot be tapped (the scheduled e2e, 2026-12-26). */
+.mc-edge-fade:has(.island-popover):is([data-more-left], [data-more-right]) { -webkit-mask-image: none; mask-image: none; }
 
 /* A project page on a phone. */
 @media (max-width: 760px) {
