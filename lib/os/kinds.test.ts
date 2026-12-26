@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { kindsText, parseKindsText, withField, withoutField, BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, packOf, slugOfKind, toCustomKinds, toFields, unitCoverage } from './kinds';
+import { kindsText, parseKindsText, withField, withoutField, BUILT_IN_KINDS, cleanFields, fieldKeyOf, kindDefOf, kindsFor, packKinds, SPARK, packOf, slugOfKind, toCustomKinds, toFields, unitCoverage } from './kinds';
 
 describe('packs', () => {
   it('a podcast has episodes and guests; every project has ideas', () => {
@@ -171,5 +171,19 @@ describe('who answers a kind', () => {
   it('refuses a department the suite does not have, and drops one in stored data', () => {
     expect(parseKindsText('Guest [catering]: Who')).toHaveProperty('error');
     expect(toCustomKinds([{ kind: 'guest', label: 'Guest', fields: [], departments: ['catering'] }])[0]).not.toHaveProperty('departments');
+  });
+});
+
+describe('the spark kind and tiers (3.88 slice 5)', () => {
+  it('knows the spark kind, though no pack and nothing free offers it', () => {
+    expect(kindDefOf([], 'spark')).toBe(SPARK);
+    expect(SPARK.tier).toBe('spark');
+    expect(kindsFor('Feature', []).some((k) => k.kind === 'spark')).toBe(false);
+    expect(kindsFor(null, []).some((k) => k.kind === 'spark')).toBe(false);
+  });
+  it('keeps a stored tier, but never lets an owner’s kind claim the spark tier', () => {
+    expect(toCustomKinds([{ kind: 'beat', label: 'Beat', tier: 'craft' }])[0].tier).toBe('craft');
+    expect(toCustomKinds([{ kind: 'beat', label: 'Beat', tier: 'spark' }])[0].tier).toBeUndefined();
+    expect(toCustomKinds([{ kind: 'beat', label: 'Beat', tier: 'nope' }])[0].tier).toBeUndefined();
   });
 });

@@ -105,3 +105,81 @@ export function changeMessage(a: { title: string; notes: string; sceneNumbers: s
   const note = a.notes.trim() ? `${a.notes.trim().slice(0, 300)}\n` : '';
   return { title: head, body: `${note}For you: ${a.why.slice(0, 4).join('; ')}`.slice(0, 600) };
 }
+
+// A saved revision tells the plan (BACKLOG 3.51, slice 20): which scenes the revision changed, and the *Changes the plan* note it
+// proposes. The note is only proposed: it is written as a draft (never notified) and the director sends it from the notebook.
+
+export interface TouchedScene { id: string | null; scene_number: number; how: 'changed' | 'added' | 'removed' }
+
+/**
+ * The scenes a revision touched. `marks` are `diffSnapshots(previous, next)` (line indexes in the new text; a deletion sits at the
+ * line after the removed text, so a pure deletion at a scene's first line is counted to the scene before it). `next` is each scene of the
+ * new text with its first line and the id of its stored scene when it has one; `stored` are the scenes the Studio held before. A
+ * scene in the new text with no stored row is added; a stored scene missing from the new text is removed.
+ */
+export function scenesTouched(
+  marks: ReadonlyArray<{ lineIndex: number; type: string }>,
+  next: ReadonlyArray<{ id: string | null; scene_number: number; startLine: number }>,
+  stored: ReadonlyArray<{ id: string; scene_number: number }>,
+): TouchedScene[] {
+  const ordered = [...next].sort((a, b) => a.startLine - b.startLine);
+  const starts = new Set(ordered.map((s) => s.startLine));
+  const sceneAt = (line: number) => {
+    let found: (typeof ordered)[number] | null = null;
+    for (const s of ordered) { if (s.startLine <= line) found = s; else break; }
+    return found;
+  };
+  const storedIds = new Set(stored.map((s) => s.id));
+  const out = new Map<string, TouchedScene>();
+  const key = (s: { id: string | null; scene_number: number }) => s.id ?? `new:${s.scene_number}`;
+  for (const s of ordered) if (!s.id || !storedIds.has(s.id)) out.set(key(s), { id: s.id && storedIds.has(s.id) ? s.id : null, scene_number: s.scene_number, how: 'added' });
+  // A pure deletion right before a scene heading was the end of the scene before it; one replaced in place stays where it is.
+  const addedAt = new Set(marks.filter((m) => m.type !== 'deleted').map((m) => m.lineIndex));
+  for (const m of marks) {
+    const line = m.type === 'deleted' && m.lineIndex > 0 && starts.has(m.lineIndex) && !addedAt.has(m.lineIndex) ? m.lineIndex - 1 : m.lineIndex;
+    const s = sceneAt(line);
+    if (s && !out.has(key(s))) out.set(key(s), { id: s.id, scene_number: s.scene_number, how: 'changed' });
+  }
+  const nextIds = new Set(ordered.map((s) => s.id).filter(Boolean));
+  for (const s of stored) if (!nextIds.has(s.id)) out.set(s.id, { id: s.id, scene_number: s.scene_number, how: 'removed' });
+  return [...out.values()].sort((a, b) => a.scene_number - b.scene_number || (a.how === 'removed' ? 1 : 0) - (b.how === 'removed' ? 1 : 0));
+}
+
+/** "4, 7 and 12 (removed)". */
+export function touchedLabel(touched: readonly TouchedScene[]): string {
+  const parts = touched.map((t) => `${t.scene_number}${t.how === 'removed' ? ' (removed)' : ''}`);
+  return parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
+
+export interface RevisionNoteDraft {
+  title: string;
+  notes: string;
+  change: true;
+  scene_ids: string[];
+  revision_id: string;
+  notified_at: null;
+}
+
+/**
+ * The *Changes the plan* note a revision proposes: "{colour} revision: {n} scenes changed", the touched scenes' headings, the stored
+ * scenes it links (a removed scene keeps its link so the departments that held it are told; an added one has none yet). Null when the
+ * revision touched no scene.
+ */
+export function revisionNoteDraft(a: { revisionId: string; colour: string; touched: readonly TouchedScene[]; headingOf: (id: string | null, n: number) => string }): RevisionNoteDraft | null {
+  if (!a.touched.length) return null;
+  const n = a.touched.length;
+  const word = (t: TouchedScene) => (t.how === 'added' ? ' (new)' : t.how === 'removed' ? ' (removed)' : '');
+  return {
+    title: `${a.colour.trim() || 'New'} revision: ${n} scene${n === 1 ? '' : 's'} changed`.slice(0, 140),
+    notes: a.touched.map((t) => `Scene ${t.scene_number}${word(t)}: ${a.headingOf(t.id, t.scene_number).trim()}`.replace(/: $/, '')).join('\n').slice(0, 2000),
+    change: true,
+    scene_ids: [...new Set(a.touched.map((t) => t.id).filter((x): x is string => !!x))],
+    revision_id: a.revisionId,
+    notified_at: null,
+  };
+}
+
+/** The note already added for a revision, if any: then the card says so instead of offering another. */
+export function noteForRevision<T extends { revision_id?: string | null; data?: { revision_id?: string | null } | null }>(notes: readonly T[], revisionId: string): T | null {
+  return notes.find((n) => (n.revision_id ?? n.data?.revision_id) === revisionId) ?? null;
+}

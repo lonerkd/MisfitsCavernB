@@ -76,7 +76,7 @@ export function StatStrip({ items }: { items: Array<{ value: React.ReactNode; la
  */
 export function ListRow({ lead, title, sub, end, selected, onClick }: { lead?: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; end?: React.ReactNode; selected?: boolean; onClick: () => void }) {
   return (
-    <Button variant="ghost" size="sm" className={[b.listRow, selected && b.listRowOn].filter(Boolean).join(' ')} aria-expanded={!!selected} onClick={onClick}>
+    <Button variant="ghost" size="sm" className={[b.listRow, selected && b.listRowOn].filter(Boolean).join(' ')} aria-expanded={!!selected} data-longlist-row onClick={onClick}>
       {lead ?? <span aria-hidden />}
       <span style={{ minWidth: 0 }}>
         <span className={b.listRowTitle}>{title}</span>

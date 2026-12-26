@@ -5,7 +5,7 @@
 // (`ReviewChanges`); the merge itself is `lib/scriptos/merge.ts`.
 
 import React from 'react';
-import type { MergeChoice, MergeChunk } from '@/lib/scriptos/merge';
+import { changedWords, type MergeChoice, type MergeChunk } from '@/lib/scriptos/merge';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 
 export const CHUNK_BTN: React.CSSProperties = { fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer', minHeight: 28 };
@@ -13,13 +13,17 @@ const BTN = CHUNK_BTN;
 const tint = (tone: string, pct: number) => `color-mix(in srgb, ${tone} ${pct}%, transparent)`;
 
 /** The lines of a chunk, shown as text with its line breaks; an empty stretch says so. */
-function Lines({ lines, tone, mark, label }: { lines: string[]; tone: string; mark: string; label: string }) {
+function Lines({ lines, tone, mark, label, against }: { lines: string[]; tone: string; mark: string; label: string; against?: string[] }) {
   const text = lines.join('\n').trim();
+  // With `against`, the words this side changed are underlined and bold, so a clash inside one line shows which words differ.
+  const runs = against && text ? changedWords(against.join('\n'), lines.join('\n')) : null;
   return (
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontSize: 11, color: 'var(--fg-muted)', marginBottom: 4 }}><span aria-hidden>{mark} </span>{label}</div>
       <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'var(--mono)', fontSize: 12, lineHeight: 1.5, color: 'var(--fg)', background: tint(tone, 12), border: `1px solid ${tint(tone, 30)}`, borderRadius: 8, padding: '6px 8px', minHeight: 28 }}>
-        {text || <em style={{ color: 'var(--fg-dim)' }}>(nothing: cut)</em>}
+        {!text ? <em style={{ color: 'var(--fg-dim)' }}>(nothing: cut)</em>
+          : runs ? runs.map((r, n) => (r.changed ? <strong key={n} style={{ textDecoration: 'underline', color: 'var(--fg-strong)' }}>{r.text}</strong> : <span key={n}>{r.text}</span>))
+          : text}
       </pre>
     </div>
   );
@@ -54,6 +58,8 @@ export function ChunkCard({ chunk, idx, choice, onPick, stacked, otherTitle, num
   }
   if (chunk.kind !== 'clash') return null;
   const options: { id: MergeChoice; label: string }[] = [{ id: 'ours', label: 'Keep mine' }, { id: 'theirs', label: 'Take theirs' }, { id: 'both', label: 'Both, mine first' }];
+  // The two sides changed different words of the same lines: one more way out, keeping both edits.
+  if (chunk.combined) options.push({ id: 'words', label: 'Combine the words' });
   return (
     <li style={{ border: `1px solid ${choice ? 'rgba(var(--ink-rgb), 0.1)' : tint('var(--warn)', 55)}`, borderRadius: 8, padding: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
@@ -68,8 +74,8 @@ export function ChunkCard({ chunk, idx, choice, onPick, stacked, otherTitle, num
         </div>
       </div>
       <div style={row}>
-        <Lines lines={chunk.ours} tone="var(--info)" mark="◧" label="Mine" />
-        <Lines lines={chunk.theirs} tone="var(--warn)" mark="◨" label={`“${otherTitle}”`} />
+        <Lines lines={chunk.ours} tone="var(--info)" mark="◧" label="Mine" against={chunk.base} />
+        <Lines lines={chunk.theirs} tone="var(--warn)" mark="◨" label={`“${otherTitle}”`} against={chunk.base} />
       </div>
       {chunk.base.length > 0 && <details style={{ marginTop: 8, fontSize: 12, color: 'var(--fg-muted)' }}><summary style={{ cursor: 'pointer' }}>What it said before either change</summary><Lines lines={chunk.base} tone="var(--fg-dim)" mark="" label="Before" /></details>}
     </li>
