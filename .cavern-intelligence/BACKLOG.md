@@ -19,6 +19,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   - **Google in the Cavern (was 3.77).** Create the Google Cloud project, consent screen, OAuth client and the four Vercel variables (steps in `plans/2026-12-12-google-in-the-cavern.md`); then connect your own account and look at Contacts, Meet and Gmail send in a browser. Also: a Geoapify key (`GEOAPIFY_API_KEY`) for place search, a free Mapillary token for street-level photos. The contact picker is already on Locations, the casting shortlist and the vendor field.
   - **Alignment leftovers (was 3.64).** Say whether `20261129000600_shoot_day_number_freeze.sql` settles the day-renumbering decision (3.18; `lib/supabase/today.ts` still reads the integer `shoot_day`). Delete the superseded remote branches (list in the 2026-12-05 audit note). Decide `cavern-offline`. The old CourtListener value is the rotate line below. By design, not defects: `island-onset-clock` skips near midnight and `coverage` skips before 04:00 and from 21:00 (their times are relative to now).
 
+- **Moved from 3.28, the Lounge overhaul and the hub (2026-12-26, none closed; every slice L0 to L6 is built, and the leftovers each need a migration or your call, so none can be built without you).** (a) *Per-channel mute and pin*: the account keeps its choices through `set_my_ui_prefs`, whose validator is in the database, so a new key needs a migration (apply to production then staging). (b) *A screenshot on a support case* (`lib/hub/support.ts`): needs a storage bucket and its policy, a migration. (c) *The production's media on a case study* (`lib/hub/caseStudies.ts`): a public page must read a project's media, so it needs a definer function and a persona test, a migration. (d) *A voice room's roster for people outside the call*: needs a presence topic rule in `realtime.messages`, a migration. (e) *Email for support answers*: waits on the email sender (3.15, below). Say which of (a) to (d) you want and a session writes that migration solo, for you to apply.
 - **Rotate the CourtListener token:** the value in `.perch/mcp.json` is still in public git history (Perch's own token; RULES 6 forbids rewriting history). Confirm it was reported for rotation. (Moved from 3.55, 2026-12-25.)
 - **Drop `internal.cast_list_backup`** (made by hand when `scenes.cast_list` was dropped, `20261117200000`; due about 2026-12-17). Check it exists, then `drop table`; no migration file carries it. (From the 2026-11-28 audit.)
 - **Services:** the places, SMS and Resend accounts the audit listed; the reveal gate's other lines are already above.
@@ -26,6 +27,9 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Decision, 2026-11-30 (3.52):** after a project has had a finishing path, only the owner sets it up again (built, `20261130000100`).
 - **Decisions, 2026-11-29 (do not reopen):** (1) frosted mode is saved to the account (built; 3.48). (2) Only the project owner removes a built-in finishing-path step (built; 3.52). (3) Shoot days renumber until a call sheet is issued, then the numbers freeze (built, per day: a sent sheet fixes its own day, `20261129000600`; still open: deleting a sent sheet frees its number, and moving readers to `shoot_day_id`, 3.18 / plan 8). (4) No SMS for now. (5) Email is sent with Resend. (6) Places come from Google.
 
+- **Moved here 2026-12-25 (lane E: the code is built and checked; only your eye, device or call is left):** (3.68) look at the loading waits on a slow connection (`useLoadingHold`, the census at 0). (3.67) use the split on desktop, and the phone's one-pane split on a real device (keyboard rise in a pane, landscape rail, updated-dot). (3.48) use frosted mode in the themes you care about (all 14 pass the scan on desktop and phone, `sessions/2026-12-24-frosted-recheck.md`). (3.59) choose the Lounge phone list's order: People first, its own stop, or stay stacked. (3.61) say whether "a screenplay's scenes can be its own reference" means attaching a scene to a scene; if yes, a link table keyed by scene ids with RLS through `can_access_project`, shown in the References panel with a jump. (3.71) feel-check Run D on a long project; name the stage names and the Shaping ladder order. (3.47) use the project's Two panes pair and the tool headers; the phone's stacked panes have their spec (`e2e/split-phone.spec.ts`). (3.25) decide whether contributors who co-write may answer the story interview (its table is owner-write only).
+- **Left over from 3.38 (closed 2026-12-25):** whether the editor's left bar should be redesigned is a design call, yours.
+- **Moved here from 3.36 (2026-12-25):** look at Community on a real phone, and decide whether the Lounge keeps its own island entry. The code side holds: `e2e/community-personas.spec.ts` and `e2e/community-phone.spec.ts` pass (5 tests, 2026-12-25); "Home sharing `TheCavern`'s data" is stale (no such component exists any more) and the phone's loading state is the 3.68 system.
 - **Supabase usage** — the dashboard says the free-plan grace period is over
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
@@ -73,6 +77,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 2. To verify
 
+- **Phone feel-check on a real iPhone 15 Pro (3.41, 3.13; owner).** (1) Safari › Share › Add to Home Screen, open the icon: no browser chrome, nothing under the notch or home indicator, both ways up. (2) Turn a Studio tool (Office › Money) sideways: the tool's heading shows without scrolling. (3) Home with your longest project title: the Open button ends in "…". (4) Project page: tap a room card's × without opening the card. (5) Tap a field near the foot of a form: it stays above the keyboard. (6) Airplane mode, open On set: the day still loads. (7) Send yourself a call sheet: it arrives as a notification and the icon shows a count.
 - **`e2e/onset-offline.spec.ts` on Windows with the older local Chromium
   (1228)**: after an offline reload the day stays on "Loading the schedule…".
   Same on plain `main`, passes in CI and in the cloud container. Check on a
@@ -85,22 +90,16 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.42** Information architecture and the sound desk — L (owner, 2026-11-07)
 - **3.44** The portfolio — an audit and an upgrade — L (owner, 2026-11-08: "the next major upgrade needed")
 - **3.45** Print and export, one kit for the whole suite — L (owner, 2026-11-08)
-- **3.47** Every tool at the project page's level, and the project in two panes — L (owner, 2026-11-09)
-- **3.48** Frosted mode for every theme — M (owner, 2026-11-09: "Slate's glass mode is sexy, might gotta make a frosted mode for each of them")
 - **3.49** The Reveal Gate: a stealth launch behind a written checklist — M (owner, 2026-11-12)
 - **3.53** Notifications that know the project — L (owner, 2026-11-22: "design and build around the deep knowledge we can get from these tools and the context")
 - **3.80** The creative core: every kind of creative project, film as the richest pack — XL (owner, 2026-12-19: "the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind")
 - **3.54** Play, and a suite that is not only film — a direction, L (owner, 2026-11-22)
-- **3.50** The role model: from Sam, Jordan and Riley to every role on a production — L (owner, 2026-11-13)
 - **3.51** Role suites: close the gaps the audit found — L (owner, 2026-11-15: "each role's full suite built, well made and interconnected")
 - **3.52** Phase requirements, by role and for the project — M/L (owner, 2026-11-21: "what each role and the project need to actually and accurately advance, with real assets")
 - **3.43** The Cavern experience — an explorable cave that listens — M/L (owner, 2026-11-08)
 - **3.41** The phone experience (iPhone 15 Pro, both orientations) — L (owner, 2026-11-07)
-- **3.36** Community — one page for Today, the Hub, the Lounge, crew discovery and the front door — S (owner, 2026-11-03)
 - **3.35** Paper as the default: what the walk did not cover — S (owner, 2026-11-03)
-- **3.38** The 26 production tools: what review found and is left — M (found 2026-11-07, PR #427)
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
-- **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
 - **3.91** Guest review beyond scripts (plan 9) — M (owner call on shape first; from the 2026-11-28 audit)
@@ -136,17 +135,9 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **4.13** Offline and installable
 - **4.14** Table read with AI voices
 - **4.15** Casting
-- **3.24** Voice rooms beyond eight — an SFU — RETIRED (owner, 2026-11-22: "we don't need rooms bigger than 8, for that we'll use the discord connection")
 - **3.23** Owner's workflow: View as everywhere, announcements, an owner dashboard — M (owner request, 2026-10-12)
-- **3.28** The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
-- **3.59** The Lounge's phone list is one long scroll — S/M (owner shots, 2026-12-03; design call, not a defect fix)
-- **3.25** Story interview — a guided path from idea to skeleton — S left (owner idea, 2026-10-20)
-- **3.26** Story-structure templates — S/M (owner idea, 2026-10-20)
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 - **3.73** The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
-- **3.67** Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
-- **3.68** The loading system — one language, defined roles — M (owner, 2026-12-11: "we never globalized the loading… I don't mind having those and the custom ones, I just want a designed unified system that reads intentionally"; addendum same night: fast placeholders flash buggy — "the png before the 3d… instantly switches")
 - **3.69** Island switching: the island switches, workflows control — M (owner, 2026-12-11: "the islands never really recovered since trying to put the tools in there, maybe we just add tool switching much like project switching controls instead of direct tool controls")
 - **3.70** ScriptOS overhaul: preview first, theme truth, design/logic/tools — L (owner, 2026-12-11 22:19: "the preview should be the first one and the whole thing needs optimization and a whole look and overhaul design and logic and tool wise")
-- **3.71** Run D lifecycle: idea → massive project — L (owner, 2026-12-11 02:21 vision; approved 2026-12-12 "Okay on em")
 - **3.76** Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)

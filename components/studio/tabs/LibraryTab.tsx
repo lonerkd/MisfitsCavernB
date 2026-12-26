@@ -7,6 +7,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { pasteIsForThePage, readPaste } from '@/lib/studio/paste';
+import { keepOnce } from '@/lib/intake/keep';
 import type { Media } from '@/lib/studio';
 import type { Pin } from '@/lib/integrations/links';
 import type { LibrarySection } from '@/lib/os/studio-tabs';
@@ -92,8 +93,11 @@ export function LibraryTab({ section, sections, onSection }: {
       e.preventDefault();
       const c = capture.current;
       if (got.kind === 'files') { void c.uploader.add(got.files); return; }
-      void captureLink(project.id, userId, got.url, c.board)
-        .then((r) => {
+      // A link kept before is not added again (3.87); a pasted board still waits for its pins, so it notes no key yet.
+      void keepOnce(project.id, userId, got.url, () => captureLink(project.id, userId, got.url, c.board), (r) => r.kind !== 'board')
+        .then((kept) => {
+          if (kept.repeat) { c.toast('Already kept — that link is in your library', 'info'); return; }
+          const r = kept.value;
           if (r.kind === 'board') { setPastedLink({ url: got.url, board: r.board, pins: r.pins }); setAdding(true); setWriting(false); return; }
           c.onUploaded(r.media);
           c.toast('Kept in References', 'success');

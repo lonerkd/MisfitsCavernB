@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 const page: TitlePage = {
   title: 'The Pier', credit: 'Written by', author: 'Alex Writer', source: '',
-  draftDate: 'December 12, 2026', contact: '', copyright: '', notes: '',
+  draftDate: 'December 12, 2026', contact: '', copyright: '', notes: '', header: '',
 };
 
 describe('TitlePageModal (S5 preview-first)', () => {
