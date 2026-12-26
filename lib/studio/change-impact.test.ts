@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { changeImpact, changeMessage, type ImpactInput } from './change-impact';
+import { changeImpact, changeMessage, noteForRevision, revisionNoteDraft, scenesTouched, touchedLabel, type ImpactInput } from './change-impact';
+import { diffSnapshots } from '@/lib/scriptos/revisions';
 
 const base = (extra: Partial<ImpactInput> = {}): ImpactInput => ({
   sceneIds: ['s1'],
@@ -83,5 +84,55 @@ describe('changeMessage', () => {
     const m = changeMessage({ title: 'x'.repeat(400), notes: 'y'.repeat(900), sceneNumbers: '', why: ['a'] });
     expect(m.title.length).toBeLessThanOrEqual(140);
     expect(m.body.length).toBeLessThanOrEqual(600);
+  });
+});
+
+describe('scenesTouched', () => {
+  const old = ['INT. ONE - DAY', 'Ann sits.', '', 'INT. TWO - DAY', 'Ben waits.', 'He leaves.', '', 'INT. THREE - DAY', 'Cal reads.'].join('\n');
+  const stored = [{ id: 'one', scene_number: 1 }, { id: 'two', scene_number: 2 }, { id: 'three', scene_number: 3 }];
+  const starts = (text: string, ids: Array<string | null>) => text.split('\n').flatMap((l, i) => (l.startsWith('INT.') ? [i] : []))
+    .map((startLine, k) => ({ id: ids[k], scene_number: k + 1, startLine }));
+
+  it('names a scene whose lines changed, and only it', () => {
+    const next = old.replace('Ben waits.', 'Ben paces.');
+    expect(scenesTouched(diffSnapshots(old, next), starts(next, ['one', 'two', 'three']), stored)).toEqual([{ id: 'two', scene_number: 2, how: 'changed' }]);
+  });
+
+  it('counts a deleted last line to its own scene, not the next one', () => {
+    const next = old.replace('He leaves.\n', '');
+    expect(scenesTouched(diffSnapshots(old, next), starts(next, ['one', 'two', 'three']), stored)).toEqual([{ id: 'two', scene_number: 2, how: 'changed' }]);
+  });
+
+  it('lists an added scene and a removed one', () => {
+    const next = ['INT. ONE - DAY', 'Ann sits.', '', 'INT. TWO - DAY', 'Ben waits.', 'He leaves.', '', 'EXT. NEW - NIGHT', 'Dee runs.'].join('\n')
+      .replace('EXT.', 'INT.');
+    const t = scenesTouched(diffSnapshots(old, next), starts(next, ['one', 'two', null]), stored);
+    expect(t).toEqual([{ id: null, scene_number: 3, how: 'added' }, { id: 'three', scene_number: 3, how: 'removed' }]);
+    expect(touchedLabel(t)).toBe('3 and 3 (removed)');
+  });
+
+  it('is empty when nothing changed', () => {
+    expect(scenesTouched(diffSnapshots(old, old), starts(old, ['one', 'two', 'three']), stored)).toEqual([]);
+  });
+});
+
+describe('revisionNoteDraft', () => {
+  const touched = [{ id: 'two', scene_number: 2, how: 'changed' as const }, { id: null, scene_number: 4, how: 'added' as const }, { id: 'six', scene_number: 6, how: 'removed' as const }];
+  const heading = (_id: string | null, n: number) => (n === 6 ? '' : `INT. ROOM ${n} - DAY`);
+
+  it('proposes a change note that is never notified', () => {
+    expect(revisionNoteDraft({ revisionId: 'r1', colour: 'Blue', touched, headingOf: heading })).toEqual({
+      title: 'Blue revision: 3 scenes changed',
+      notes: 'Scene 2: INT. ROOM 2 - DAY\nScene 4 (new): INT. ROOM 4 - DAY\nScene 6 (removed)',
+      change: true, scene_ids: ['two', 'six'], revision_id: 'r1', notified_at: null,
+    });
+    expect(touchedLabel(touched)).toBe('2, 4 and 6 (removed)');
+  });
+
+  it('proposes nothing when no scene was touched, and finds a note already added', () => {
+    expect(revisionNoteDraft({ revisionId: 'r1', colour: 'Blue', touched: [], headingOf: heading })).toBeNull();
+    const notes = [{ id: 'n1', data: { revision_id: 'r0' } }, { id: 'n2', revision_id: 'r1' }];
+    expect(noteForRevision(notes, 'r1')?.id).toBe('n2');
+    expect(noteForRevision(notes, 'r9')).toBeNull();
   });
 });

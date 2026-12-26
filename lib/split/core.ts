@@ -1,8 +1,9 @@
 // Split screen, pure: the messages panes exchange, the layout in the URL, and
 // the surfaces a pane can show. No DOM, so it's testable anywhere.
 
-import { PRODUCTION_VIEW_GROUP, type ProductionView } from '@/lib/os/progress';
-import { sectionOfView, STUDIO_SECTION_LABELS } from '@/lib/os/studio-sections';
+import { PRODUCTION_VIEW_GROUP, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
+import { placeShown, sectionOfView, STUDIO_SECTION_LABELS } from '@/lib/os/studio-sections';
+import type { PackShape } from '@/lib/os/pack-shape';
 
 export const SPLIT_KEY = 'mcSplit';
 
@@ -150,8 +151,17 @@ export function followsActiveProject(href: string): boolean {
 }
 
 /** The surfaces a pane can show: the suite's, plus this project's own page when either pane is on a project. */
-export function surfacesFor(projectId: string | null): Surface[] {
-  return projectId ? [{ id: 'project', label: 'This project', group: 'Project', href: `/projects/${projectId}` }, ...SURFACES] : SURFACES;
+export function surfacesFor(projectId: string | null, shape?: PackShape): Surface[] {
+  const base = shape ? SURFACES.filter((x) => surfaceShown(shape, x)) : SURFACES;
+  return projectId ? [{ id: 'project', label: 'This project', group: 'Project', href: `/projects/${projectId}` }, ...base] : base;
+}
+
+/** Does the project's pack show the Studio place this surface opens? Surfaces outside the Studio always show. */
+function surfaceShown(shape: PackShape, surface: Surface): boolean {
+  if (surface.group !== 'Studio') return true;
+  const q = new URLSearchParams(surface.href.split('?')[1] ?? '');
+  const tab = q.get('tab') as StudioTab | null;
+  return placeShown(shape, { kind: 'studio', tab: tab ?? undefined, view: (q.get('view') as ProductionView | null) ?? undefined, section: (q.get('section') as StudioSection | null) ?? undefined });
 }
 
 /** The surface a path is on (most specific match), or null. */

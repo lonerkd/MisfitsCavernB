@@ -13,6 +13,8 @@ export interface DrawOp {
   line: number | null;
   /** The scene number printed in both margins, on a scene heading's first line. */
   sceneNumber?: string;
+  /** Drawn centred on `x` (an act title) instead of starting at it. */
+  center?: boolean;
 }
 
 export interface Page { ops: DrawOp[] }
@@ -55,6 +57,19 @@ export function paginate(lines: PageLine[], opts: PaginateOptions): Page[] {
   for (const [index, line] of lines.entries()) {
     const type = line.type;
     if (type === 'empty') { y += PAGE.lineHeight; continue; }
+    // Outline lines are not script: a synopsis is never printed, a deeper section neither, and a top-level section ("# ACT ONE") is
+    // an act break, a new page with its title centred (the Fountain rule; the markers are not typed on the page).
+    if (type === 'synopsis') continue;
+    if (type === 'section') {
+      const level = /^\s*(#+)/.exec(line.text)?.[1].length ?? 0;
+      const title = line.text.replace(/^\s*#+\s*/, '').trim().toUpperCase();
+      if (level === 1 && title) {
+        if (here().ops.length) newPage();
+        here().ops.push({ text: title, x: 4.25, y, line: index, center: true });
+        y += PAGE.lineHeight * 2;
+      }
+      continue;
+    }
     if (type === 'slug') speaker = null;
     if (type === 'character') speaker = line.text.trim().toUpperCase();
 

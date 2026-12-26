@@ -30,8 +30,7 @@ import { insertSnippet, startElement, acceptCompletion, wrapInParens, enterInHea
 import { caretCoords } from '@/components/editor/caretCoords';
 import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
-import { saveTitlePage, getDefaultTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
-import type { CharacterProfile } from '@/lib/scriptos/bible';
+import { saveTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
 import { useToast } from '@/components/ui/Toast';
 import { useScriptSync } from '@/lib/scriptos/sync';
 import { useProject } from '@/lib/os';
@@ -53,6 +52,10 @@ const ScriptAnalytics = lazyPanel(() => import('@/components/editor/ScriptAnalyt
 const CharacterWarnings = lazyPanel(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings));
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
+import { useEditorPanels } from '@/components/editor/useEditorPanels';
+import { useFilm } from '@/components/editor/useFilm';
+import { useScriptDocument } from '@/components/editor/useScriptDocument';
+import { useScriptSelection } from '@/components/editor/useScriptSelection';
 import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
 import { useScriptAnnotations } from '@/components/editor/useScriptAnnotations';
 import { useScriptCasting } from '@/components/editor/useScriptCasting';
@@ -116,7 +119,7 @@ import { typedWords, useWritingLoop } from '@/lib/writing';
 import { WritingLoopPanel, useSprint } from '@/components/editor/WritingLoop';
 import { useActivity } from '@/lib/island/activities';
 import { sprintActivity } from '@/lib/island/sprintActivity';
-import { useCharacters, useReadingCorrections, useProjectLocations, useLineOverrides, useReadingMemory, useSuitePriors, useSceneStates, useShootDays, type LineCutNote } from '@/lib/studio';
+import { type LineCutNote } from '@/lib/studio';
 
 import { useScriptOpening } from '@/components/editor/useScriptOpening';
 import { useScriptSaving } from '@/components/editor/useScriptSaving';
@@ -171,6 +174,8 @@ export default function EditorPage() {
   // Where the caret goes once the text the editor itself reshaped (an opening parenthesis, a Tab, an inserted element) is on screen.
   const caretAfterEdit = useRef<number | null>(null);
   const [cursorLine, setCursorLine] = useState(0);
+  // The completion menu at the caret (components/editor/useScriptSelection).
+  const { cursorPos, setCursorPos, showAutocomplete, setShowAutocomplete, autocompleteItems, setAutocompleteItems, autocompleteIdx, setAutocompleteIdx, completionRange, setCompletionRange } = useScriptSelection();
   // Tab is a formatting key in the script. Escape hands it back, once, so a keyboard can leave the page.
   const tabLeavesScript = useRef(false);
   const highlightRef = useRef<HTMLDivElement>(null);
@@ -227,16 +232,9 @@ export default function EditorPage() {
   const canTagMusic = useCanShape(activeProject?.id, !!sessionUser?.id && activeProject?.creator_id === sessionUser.id);
   const _canShareScript = useCanShareScript(currentScript, activeProject?.id === currentScript?.project_id ? activeProject?.creator_id : null);
   const { castings, projectCrew, crewKnown, crewFailed, reloadCrew, castCharacter: handleCastCharacter } = useScriptCasting(activeProject?.id);
-  const corrections = useReadingCorrections(currentScript?.project_id ?? null);
-  const locations = useProjectLocations(activeProject?.id ?? null);
-  const lineOverrides = useLineOverrides(currentScript?.id ?? null);
-  const { writerMemory, refresh: refreshWriterMemory } = useReadingMemory(sessionUser?.id ?? null);
   // What the rest of the suite knows (the bible a person wrote, the breakdown's cast and things, the roles being cast): priors for
   // the reader, under a person's own verdicts (lib/scriptos/suite-priors.ts). The Studio's sync reads with the same.
-  const suitePriors = useSuitePriors(currentScript?.project_id ?? null, currentScript?.id ?? null);
-  useEffect(() => {
-    if (suitePriors.failed) toast(`Could not load part of what the project knows (${suitePriors.failed}), so the script may be read without it`, 'error');
-  }, [suitePriors.failed, toast]);
+  const { corrections, locations, lineOverrides, writerMemory, refreshWriterMemory, suitePriors, shootDays, projectCharacters, sceneStates } = useFilm({ scriptId: currentScript?.id, scriptProjectId: currentScript?.project_id, activeProjectId: activeProject?.id, userId: sessionUser?.id, toast });
   // The previous draft: the script's latest locked revision. It is read once for this context and kept (reading-context.ts), so a
   // keystroke re-reads only the text being typed; a line the earlier draft read with confidence is likelier read that way again.
   const [revisions, setRevisions] = useState<Revision[]>([]);
@@ -272,7 +270,8 @@ export default function EditorPage() {
   const { playing: tableReadPlaying, lineIdx: tableReadLineIdx, start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead } =
     useTableRead({ lines, scriptId: currentScript?.id, saveReadRef, textareaRef });
 
-  const [_scripts, setScripts] = useState<StoredScript[]>([]);
+  // The scripts to pick from, the title page, the character profiles and the starting word count (components/editor/useScriptDocument).
+  const { setScripts, titlePage, setTitlePage, charProfiles, setCharProfiles, sessionStartWords, setSessionStartWords } = useScriptDocument();
   // The screenplays to pick from (titles only: a long script is never read to fill a list).
   const [scriptChoices, setScriptChoices] = useState<ScriptChoice[]>([]);
 
@@ -331,41 +330,26 @@ export default function EditorPage() {
 
   const [revisionMode, setRevisionMode] = useState(false);
 
-  const [cursorPos, setCursorPos] = useState({ top: 0, left: 0 });
-  const [showAutocomplete, setShowAutocomplete] = useState(false);
-  const [autocompleteItems, setAutocompleteItems] = useState<string[]>([]);
-  const [autocompleteIdx, setAutocompleteIdx] = useState(0);
-
-  const [completionRange, setCompletionRange] = useState<{ start: number; end: number }>({ start: 0, end: 0 });
 
   const { open: showFindReplace, setOpen: setShowFindReplace, findText, setFindText, replaceText, setReplaceText, matchCase, setMatchCase, findCount, replaceAll: handleFindReplace, replaceOne: handleFindReplaceOne } =
     useFindReplace(content, setContent, stopUndoCapturing);
 
+
   const [rightPanel, setRightPanel] = useState<RightPanelTab>('scene');
   const [revisionsFor, setRevisionsFor] = useState<string | null>(null);
-  const [showWatermark, setShowWatermark] = useState(false);
-
-  const [titlePage, setTitlePage] = useState<TitlePage>(getDefaultTitlePage());
-  const [showTitleEditor, setShowTitleEditor] = useState(false);
-  const [showSceneNumbers, setShowSceneNumbers] = useState(true);
-  const [charProfiles, setCharProfiles] = useState<CharacterProfile[]>([]);
-  const [showCharBible, setShowCharBible] = useState(false);
-  const [bibleAt, setBibleAt] = useState<string | null>(null);
-
-  const [sessionStartWords, setSessionStartWords] = useState(0);
-  const [showStoryInterview, setShowStoryInterview] = useState(false);
-  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
   const [showGoToScene, setShowGoToScene] = useState(false);
-  const [goToSceneNum, setGoToSceneNum] = useState('');
-  const [showCompare, setShowCompare] = useState(false);
+  // Which dialogs are open (components/editor/useEditorPanels).
+  const { showWatermark, setShowWatermark, showTitleEditor, setShowTitleEditor, showCharBible, setShowCharBible, bibleAt, setBibleAt, showStoryInterview, setShowStoryInterview, goToSceneNum, setGoToSceneNum, showCompare, setShowCompare, showDiff, setShowDiff, diffRevisionId, setDiffRevisionId } = useEditorPanels();
+
+  const [showSceneNumbers, setShowSceneNumbers] = useState(true);
+
+  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
   const [navHistory, setNavHistory] = useState<HistoryState>(NO_HISTORY);
   const [typewriterMode, setTypewriterMode] = useState(false);
   const [nightModePreview, setNightModePreview] = useState(false);
 
   const [dragSceneIdx, setDragSceneIdx] = useState<number | null>(null);
   const [dropSceneIdx, setDropSceneIdx] = useState<number | null>(null);
-  const [showDiff, setShowDiff] = useState(false);
-  const [diffRevisionId, setDiffRevisionId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Which script opens, and following the session's project to its script
@@ -399,7 +383,7 @@ export default function EditorPage() {
     } else {
       toast('Could not create script — check your connection', 'error');
     }
-  }, [flushSave, createScriptHere, openScript, toast, activeProject?.title]);
+  }, [flushSave, createScriptHere, openScript, toast, activeProject?.title, setScripts]);
 
   useEffect(() => {
     if (!currentScript) return;
@@ -486,7 +470,7 @@ export default function EditorPage() {
       if (currentScript) saveTitlePage(currentScript.id, updated);
       return updated;
     });
-  }, [currentScript]);
+  }, [currentScript, setTitlePage]);
 
   // Where the caret goes after an edit: the textarea is controlled, so set it once React has rendered.
   const placeCaret = (editor: HTMLTextAreaElement, caret: number) => {
@@ -1044,10 +1028,8 @@ export default function EditorPage() {
     [lineCutNotes.notes, parsedScenes, sceneIndex.rows, lines],
   );
   // When in the story each scene is, and its shoot day: the left margin.
-  const shootDays = useShootDays(currentScript?.project_id ?? null);
   const datedDays = useMemo(() => new Set(shootDays.rows.filter((d) => d.shoot_date).map((d) => d.day_number)), [shootDays.rows]);
   // The character whose cue the caret is on: who plays them, their look in this scene.
-  const projectCharacters = useCharacters(currentScript?.project_id ?? null);
   const nameToId = useMemo(() => {
     const map = new Map<string, string>();
     for (const char of projectCharacters.rows) {
@@ -1055,7 +1037,6 @@ export default function EditorPage() {
     }
     return map;
   }, [projectCharacters.rows]);
-  const sceneStates = useSceneStates(currentScript?.project_id ?? null);
   const cue = useMemo(() => {
     const l = lines[cursorLine];
     if (!l || l.type !== 'character') return { card: null, line: cursorLine };

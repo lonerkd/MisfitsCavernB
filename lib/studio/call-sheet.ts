@@ -150,3 +150,10 @@ export function issueTally(states: IssueState[]): { issued: number; draft: numbe
   for (const st of states) t[st.status]++;
   return t;
 }
+
+/** Who starts on the general call when a sheet is seeded (the owner's rule, 2026-12-25): each speaking cast member, by character id,
+ *  when the sheet has a general call and the person has no call yet. Nobody otherwise. People change their own row by hand. */
+export function castSeedTargets(entries: readonly { id: string; name: string }[], generalCall: string | null | undefined, has: (id: string) => boolean): { character_id: string; character_name: string }[] {
+  if (!generalCall) return [];
+  return entries.filter((e) => !has(e.id)).map((e) => ({ character_id: e.id, character_name: e.name }));
+}

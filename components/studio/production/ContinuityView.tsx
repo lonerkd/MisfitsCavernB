@@ -130,7 +130,7 @@ export function ContinuityView() {
       )}
       <ToolHeader icon={<Eye size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.continuity} title="Continuity" purpose="Scenes by story day, with each character's look and the changes to check."
         progress={null} stats={warnings.length ? [{ label: 'look changes to check', value: warnings.length }] : []}
-        actions={<><PrintButton label="the continuity sheet" build={() => continuityDoc({
+        actions={<><PrintButton label="the continuity sheet" sheet="Continuity" build={() => continuityDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           warnings: warnings.map((w) => lookChangeText(nameOf.get(w.character_id) ?? 'Someone', w)),
           days: groups.map((g) => ({
@@ -142,7 +142,7 @@ export function ContinuityView() {
           })),
           generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
         })} />
-        <PrintButton label="the wardrobe and make-up sheet" build={() => wardrobeDoc({
+        <PrintButton label="the wardrobe and make-up sheet" sheet="Wardrobe" build={() => wardrobeDoc({
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           characters: characters.rows.map((ch) => ({
             name: ch.name,

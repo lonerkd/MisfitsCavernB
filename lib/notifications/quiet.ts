@@ -33,3 +33,19 @@ export function inQuietHours(q: QuietHours, now: Date = new Date()): boolean {
 export function holdPush(type: string, prefs: NotificationPrefs, now: Date = new Date()): boolean {
   return !isUrgent(type) && inQuietHours(prefs.quiet, now);
 }
+
+/** Is `now` in the hour after the person's digest time (their zone)? The worker asks every five minutes, so one ask lands in it. */
+export function inDigestWindow(prefs: NotificationPrefs, now: Date = new Date()): boolean {
+  const a = minutes(prefs.digest.at);
+  const tz = validZone(prefs.quiet.tz) ? prefs.quiet.tz : 'UTC';
+  if (!prefs.digest.on || a == null) return false;
+  const d = (minutesIn(tz, now) - a + 1440) % 1440;
+  return d < 60;
+}
+
+/** Why a push waits in the bell, or null to send it now. Quiet hours first; then the digest (everything normal waits for its time). */
+export function heldReason(type: string, prefs: NotificationPrefs, now: Date = new Date()): 'quiet-hours' | 'digest' | null {
+  if (isUrgent(type)) return null;
+  if (inQuietHours(prefs.quiet, now)) return 'quiet-hours';
+  return prefs.digest.on ? 'digest' : null;
+}

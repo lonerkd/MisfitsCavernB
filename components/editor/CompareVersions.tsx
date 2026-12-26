@@ -314,7 +314,7 @@ export function CompareVersions({
     if (unpicked) return [null, false];
     try { return [compareScripts(fromText, toText), false]; } catch { return [null, true]; }
   }, [fromText, toText, unpicked]);
-  useEffect(() => { if (failed) toast('Could not compare these two versions.', 'error'); }, [failed, toast]);
+  useEffect(() => { if (failed) toast('Could not compare these two versions. Try again.', 'error'); }, [failed, toast]);
 
   const refs = useMemo(() => (comparison ? changeRefs(comparison, filter) : []), [comparison, filter]);
   const items = useMemo(() => (comparison ? groupScenes(comparison, filter) : []), [comparison, filter]);
@@ -458,7 +458,7 @@ export function CompareVersions({
 
               <div ref={bodyRef} style={{ flex: 1, overflowY: 'auto', padding: '6px 12px 20px' }}>
                 {unpicked ? message(gone ? 'That script is not available. Pick another version.' : others.length ? 'Pick a script as Version A or Version B to compare.' : 'Pick two different versions to compare.', 'status')
-                  : !comparison ? message('These two versions could not be compared.')
+                  : !comparison ? message('These two versions could not be compared. Pick two others, or try again.')
                   : comparison.identical ? message(`No changes between ${nameOf(fromId)} and ${nameOf(toId)}.`)
                   : items.length === 0 || (refs.length === 0 && filter === 'all') ? message(comparison.renames.length ? 'Nothing else differs: the only change is the renamed character.' : 'No scenes differ.')
                   : refs.length === 0 ? message('Nothing differs under this filter.')

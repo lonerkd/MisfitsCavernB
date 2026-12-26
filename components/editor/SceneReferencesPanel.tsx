@@ -149,7 +149,7 @@ export function SceneReferencesPanel({
           {CARD_COLORS.map((c, ci) => (
             <Button key={c} type="button" variant="ghost" size="sm" disabled={!row} aria-label={`Colour ${COLOUR_NAMES[ci] ?? c}`} aria-pressed={color === c} title={COLOUR_NAMES[ci] ?? c}
               onClick={() => { setTagSave('saving'); void onTag(c).then((ok) => setTagSave(ok ? 'idle' : 'failed')); }}
-              style={{ width: 28, height: 28, minHeight: 28, borderRadius: '50%', background: c, padding: 0, border: color === c ? '3px solid var(--fg)' : '3px solid transparent', outline: color === c ? '1px solid rgba(var(--fg-rgb), 0.4)' : 'none', outlineOffset: 1 }} />
+              style={{ width: 28, height: 28, minHeight: 28, borderRadius: '50%', background: c, padding: 0, border: color === c ? '3px solid var(--fg)' : '3px solid transparent', boxShadow: color === c ? '0 0 0 1px rgba(var(--fg-rgb), 0.4)' : undefined }} />
           ))}
         </div>
       </div>

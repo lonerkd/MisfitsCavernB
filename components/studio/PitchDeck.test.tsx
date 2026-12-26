@@ -3,12 +3,15 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { listScriptCharacters } from '@/lib/supabase/scripts';
+import { fetchScriptContent } from '@/lib/studio';
+import { loadReadingContext } from '@/lib/studio/reading-context';
 import { ProjectPitchDeck } from './PitchDeck';
 import { UnderTabHeaderContext } from './ToolHeader';
 import type { Project } from '@/lib/os';
 
 vi.mock('@/lib/supabase/scripts', () => ({ listScriptCharacters: vi.fn(async () => []) }));
 vi.mock('@/lib/studio', () => ({ fetchScriptContent: vi.fn(async () => '') }));
+vi.mock('@/lib/studio/reading-context', () => ({ loadReadingContext: vi.fn(async () => ({})) }));
 vi.mock('@/lib/os/PresenceContext', () => ({ usePresence: () => ({ onlineUsers: [] }) }));
 vi.mock('@/lib/os', () => ({ useCurrentUser: () => ({ user: null }) }));
 
@@ -58,5 +61,32 @@ describe('ProjectPitchDeck when the characters cannot be read', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByText(/Develop the Character Bible/);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('ProjectPitchDeck reads the script with the project\'s verdicts', () => {
+  const SCRIPT = 'INT. KITCHEN - DAY\n\nMARA stirs.\n\nMARA\nIt is late.\n\nNURSE\nGo home.\n';
+  it('lists the names the script gives it', async () => {
+    vi.mocked(fetchScriptContent).mockResolvedValueOnce(SCRIPT);
+    render(<ProjectPitchDeck project={project} concepts={[]} beats={[]} scriptId="s1" />);
+    await screen.findByText(/MARA/);
+    expect(loadReadingContext).toHaveBeenCalledWith('s1');
+  });
+  it('drops a name a person said is not a character', async () => {
+    vi.mocked(fetchScriptContent).mockResolvedValueOnce(SCRIPT);
+    vi.mocked(loadReadingContext).mockResolvedValueOnce({ rejectedNames: ['NURSE'] });
+    render(<ProjectPitchDeck project={project} concepts={[]} beats={[]} scriptId="s1" />);
+    await screen.findByText(/MARA/);
+    expect(screen.queryByText(/NURSE/)).toBeNull();
+  });
+});
+
+describe('ProjectPitchDeck with a picture that will not load', () => {
+  it('drops the picture instead of showing a broken-image mark', () => {
+    const concept = { id: 'm1', image_url: 'https://example.invalid/gone.jpg', title: null } as never;
+    const { container } = render(<ProjectPitchDeck project={project} concepts={[concept]} beats={[]} scriptId={null} />);
+    const img = container.querySelector('img') as HTMLImageElement;
+    fireEvent.error(img);
+    expect(img.style.display).toBe('none');
   });
 });

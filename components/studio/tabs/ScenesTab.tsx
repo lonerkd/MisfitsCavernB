@@ -7,6 +7,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
+import { scriptPickerLabel } from '@/lib/studio/script-picker';
 import { studio, useSignedUrls, mediaSrc, type Media, type SceneRow, type ShotNote } from '@/lib/studio';
 import { sceneCosts, sceneCostFact, type SceneCost } from '@/lib/studio/scene-cost';
 import { useBreakdown } from '@/lib/breakdown';
@@ -106,7 +107,7 @@ export function ScenesTab() {
                 <span className={s.srOnly}>Script</span>
                 {/* Picking a script here opens it in the editor pane too (identity sync, linked or not). Only the picker posts: following the editor's script switch must never echo back. */}
                 <select className={s.select} style={{ height: 34, paddingTop: 0, paddingBottom: 0 }} value={scriptId ?? ''} onChange={(e) => { setScriptId(e.target.value); postToSplit({ type: 'open-script', scriptId: e.target.value }); }}>
-                  {scripts.map((sc) => <option key={sc.id} value={sc.id}>{sc.title}</option>)}
+                  {scripts.map((sc) => <option key={sc.id} value={sc.id}>{scriptPickerLabel(sc, scripts)}</option>)}
                 </select>
               </label>
             )}

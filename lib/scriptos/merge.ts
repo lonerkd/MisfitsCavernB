@@ -24,10 +24,10 @@ export type MergeChunk =
   /** Both made the very same change. */
   | { kind: 'both'; base: string[]; lines: string[]; scene: string }
   /** Both changed it, differently: the writer picks. */
-  | { kind: 'clash'; base: string[]; ours: string[]; theirs: string[]; scene: string };
+  | { kind: 'clash'; base: string[]; ours: string[]; theirs: string[]; scene: string; combined?: string[] };
 
 /** What the writer decided for a chunk: for `theirs`, take or leave; for a clash, mine, theirs or both (mine first). */
-export type MergeChoice = 'ours' | 'theirs' | 'both';
+export type MergeChoice = 'ours' | 'theirs' | 'both' | 'words';
 
 export interface MergeResult {
   chunks: MergeChunk[];
@@ -41,6 +41,55 @@ export interface MergeResult {
   kept: number;
   /** True when the other side holds nothing the open script lacks. */
   upToDate: boolean;
+}
+
+/** Words and the spaces between them, each its own token, so joining the tokens gives the text back. */
+const wordTokens = (text: string) => text.split(/(\s+)/).filter((t) => t !== '');
+
+/**
+ * A word-level three-way merge of one clashing stretch: the same alignment as the line merge, over words. When the two sides
+ * changed different words (or the same words the same way) the result holds both edits; when they changed the very same
+ * words differently there is no honest combination and it returns null, so the writer picks a side.
+ */
+export function mergeWords(base: string, ours: string, theirs: string): string | null {
+  const B = wordTokens(base);
+  const A = wordTokens(ours);
+  const T = wordTokens(theirs);
+  const inA = survivors(B, A);
+  const inT = survivors(B, T);
+  const out: string[] = [];
+  let i = 0;
+  let a = 0;
+  let t = 0;
+  while (i < B.length || a < A.length || t < T.length) {
+    if (i < B.length && inA[i] === a && inT[i] === t) { out.push(B[i]); i++; a++; t++; continue; }
+    let k = i;
+    while (k < B.length && (inA[k] === -1 || inT[k] === -1)) k++;
+    const aEnd = k < B.length ? inA[k] : A.length;
+    const tEnd = k < B.length ? inT[k] : T.length;
+    const b = B.slice(i, k);
+    const o = A.slice(a, aEnd);
+    const th = T.slice(t, tEnd);
+    if (same(o, b)) out.push(...th);
+    else if (same(th, b) || same(o, th)) out.push(...o);
+    else return null;
+    i = k; a = aEnd; t = tEnd;
+  }
+  return out.join('');
+}
+
+/** The text cut into runs, each marked when it is not in `base` (a word the side added or rewrote), for showing what changed. */
+export function changedWords(base: string, side: string): { text: string; changed: boolean }[] {
+  const runs: { text: string; changed: boolean }[] = [];
+  for (const part of Diff.diffArrays(wordTokens(base), wordTokens(side))) {
+    if (part.removed) continue;
+    const text = part.value.join('');
+    const changed = !!part.added;
+    const last = runs[runs.length - 1];
+    if (last && last.changed === changed) last.text += text;
+    else runs.push({ text, changed });
+  }
+  return runs;
 }
 
 /** For each line of `base`, the line of `other` it survives as, or -1 when it was cut or rewritten. Monotonic. */
@@ -111,7 +160,10 @@ export function mergeScripts(base: string, ours: string, theirs: string): MergeR
     if (same(o, b)) chunks.push({ kind: 'theirs', base: b, lines: th, scene });
     else if (same(th, b)) chunks.push({ kind: 'ours', base: b, lines: o, scene });
     else if (same(o, th)) chunks.push({ kind: 'both', base: b, lines: o, scene });
-    else chunks.push({ kind: 'clash', base: b, ours: o, theirs: th, scene });
+    else {
+      const combined = mergeWords(b.join('\n'), o.join('\n'), th.join('\n'));
+      chunks.push({ kind: 'clash', base: b, ours: o, theirs: th, scene, ...(combined !== null ? { combined: combined.split('\n') } : {}) });
+    }
     i = k;
     a = aEnd;
     t = tEnd;
@@ -139,6 +191,7 @@ export function resolveMerge(chunks: MergeChunk[], choices: ReadonlyMap<number, 
         if (!pick) throw new Error('A clash has no choice yet');
         if (pick === 'ours') out.push(...c.ours);
         else if (pick === 'theirs') out.push(...c.theirs);
+        else if (pick === 'words') out.push(...(c.combined ?? c.ours));
         else out.push(...c.ours, ...c.theirs);
         break;
     }
@@ -151,9 +204,28 @@ export function takenFromTheirs(chunks: MergeChunk[], choices: ReadonlyMap<numbe
   return chunks.reduce((n, c, idx) => {
     const pick = choices.get(idx);
     if (c.kind === 'theirs') return n + (pick === 'ours' ? 0 : 1);
-    if (c.kind === 'clash') return n + (pick === 'theirs' || pick === 'both' ? 1 : 0);
+    if (c.kind === 'clash') return n + (pick === 'theirs' || pick === 'both' || pick === 'words' ? 1 : 0);
     return n;
   }, 0);
+}
+
+/**
+ * Changes that are one move: the other side cut a block of lines in one place (a chunk whose lines are gone) and put the very
+ * same lines somewhere else (a chunk that adds them). Maps the cut chunk's index to the added chunk's index. A block counts
+ * only when it holds at least two lines of text, so a single repeated line is never read as a move.
+ */
+export function movedBlocks(chunks: MergeChunk[]): Map<number, number> {
+  const key = (lines: string[]) => lines.map((l) => l.trim()).filter(Boolean).join('\n');
+  const adds = new Map<string, number>();
+  chunks.forEach((c, i) => { if (c.kind === 'theirs' && !key(c.base) && key(c.lines).split('\n').length >= 2) adds.set(key(c.lines), i); });
+  const out = new Map<number, number>();
+  chunks.forEach((c, i) => {
+    if (c.kind !== 'theirs' || key(c.lines)) return;
+    const k = key(c.base);
+    const to = adds.get(k);
+    if (to !== undefined && k.split('\n').length >= 2) { out.set(i, to); adds.delete(k); }
+  });
+  return out;
 }
 
 /** Clashes not yet picked. */

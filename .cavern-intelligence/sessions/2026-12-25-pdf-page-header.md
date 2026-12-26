@@ -1,0 +1,5 @@
+# 2026-12-25: an optional running header in the screenplay PDF (4.9)
+
+The Title Page gains a "Page header" line (`TitlePage.header`, default empty, stored with the title page in `script_metadata.title_page`; no migration). `pageHeaderText` fills `{title}`, `{author}` and `{date}`; `exportScriptAsPdf` draws it at the top left of every script page, never on the title page, and only when it is not empty, so every existing export is unchanged. Choice of fields and the single free line is the coordinator's default, not Peter's; custom element styles are left in 4.9 for his choice of elements and storage.
+
+Verified: `vitest run lib/scriptos/titlepage components/editor/TitlePage` (17 pass), typecheck, eslint; on a production build against the local stack I set a header on a script and clicked Export › PDF in the editor (a throwaway Playwright run, not committed): the downloaded PDF has no header on the title page and "Rooftops — Ana — December 25, 2026" on the script pages, with the act titles from #1629. Not verified: typing the header into the Title Page dialog by hand (the spec set it in the database).
