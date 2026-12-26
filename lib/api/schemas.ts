@@ -74,6 +74,7 @@ export const IntakeAddBody = z.strictObject({
 export type IntakeAddBody = z.infer<typeof IntakeAddBody>;
 
 export const IntakeListQuery = z.strictObject({
+  view: z.enum(['sparks', 'all']).optional(),
   state: z.enum(['kept', 'promoted', 'dismissed', 'all']).optional(),
   limit: z.string().regex(/^\d{1,4}$/).optional(),
   cursor: z.string().min(1).max(300).optional(),
@@ -102,4 +103,22 @@ export function parseIntakeBody(text: string): IntakeAddBody {
   else if (path.startsWith('items.')) reason = 'item_not_string';
   const unknownKey = issue && 'keys' in issue ? String((issue as { keys: string[] }).keys[0]) : '';
   throw new ApiError('invalid', { reason, path: path || unknownKey || 'items' });
+}
+
+/** The states a person may set on their own intake item; promotion has its own route. */
+export const INTAKE_SETTABLE_STATES = ['kept', 'dismissed'] as const;
+export const IntakePatchBody = z.strictObject({ state: z.enum(INTAKE_SETTABLE_STATES) });
+export type IntakePatchBody = z.infer<typeof IntakePatchBody>;
+
+/** Parse a dismiss or restore body: not JSON, an unknown field or a state outside the two is a 400 naming it. */
+export function parseIntakePatch(text: string): IntakePatchBody {
+  let json: unknown;
+  try { json = JSON.parse(text); } catch { throw new ApiError('invalid', { reason: 'not_json' }); }
+  const out = IntakePatchBody.safeParse(json);
+  if (out.success) return out.data;
+  const issue = out.error.issues[0];
+  if (issue?.code === 'unrecognized_keys') {
+    throw new ApiError('invalid', { reason: 'unknown_field', path: String((issue as { keys: string[] }).keys[0] ?? '') });
+  }
+  throw new ApiError('invalid', { reason: 'bad_state', path: 'state' });
 }

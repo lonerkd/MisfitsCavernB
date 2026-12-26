@@ -2,12 +2,12 @@
 // passes its browser client (lib/breakdown/index.ts), integration tests pass a
 // signed-in persona, so the tests exercise this exact code.
 
-import { describeFailure, type Client } from '@/lib/studio/api';
+import { describeFailure, withNextStep, type Client } from '@/lib/studio/api';
 import type { BreakdownCategory, BreakdownElement, ElementStatus, RememberedElement, SceneElementTag } from './core';
 import { categoryKey, nameKey } from './core';
 
 function fail(error: { message?: string } | null, fallback: string): never {
-  throw new Error(error?.message || fallback);
+  throw new Error(error?.message || withNextStep(fallback));
 }
 
 const num = (v: unknown) => (v == null ? null : Number(v));
