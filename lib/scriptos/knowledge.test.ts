@@ -79,11 +79,29 @@ Bye.
   });
 });
 
+describe('scriptKnowledge: a language carries through a conversation', () => {
+  const text = [
+    'INT. KITCHEN - DAY', '', 'ABUELA (Spanish)', 'Ven aqui.', '', 'MARA', 'Voy.', '', 'ABUELA', 'Come.', '',
+    'ABUELA (English)', 'Eat.', '', 'ABUELA', 'More.', '',
+    'INT. YARD - DAY', '', 'ABUELA', 'Hola.', '',
+  ].join('\n');
+  const k = scriptKnowledge(parseScript(text));
+  it('keeps a speaker\'s tagged language for their untagged cues in the same scene', () => {
+    const spanish = k.languages.find((l) => l.language === 'Spanish')!;
+    expect([spanish.speeches, spanish.carriedSpeeches]).toEqual([2, 1]);
+  });
+  it('a new tag replaces it, and a new scene starts fresh', () => {
+    const english = k.languages.find((l) => l.language === 'English')!;
+    expect([english.speeches, english.carriedSpeeches]).toEqual([2, 1]);
+    expect(k.untaggedSpeeches).toBe(2); // MARA, and ABUELA in the yard
+  });
+});
+
 describe('scriptKnowledge: what the script says about itself', () => {
   const k = scriptKnowledge(parseScript(SCRIPT));
   it('languages: who speaks what, how often, where', () => {
     expect(k.languages.map((l) => [l.language, l.speeches, l.speakers])).toEqual([
-      ['Portuguese', 2, ['HOST', 'MARA']],
+      ['Portuguese', 3, ['HOST', 'MARA']], // one of them carried: HOST kept speaking it after the tagged cue
       ['Spanish', 2, ['ABUELA']],
     ]);
     expect(k.languages.find((l) => l.language === 'Spanish')?.scenes).toEqual([1]);

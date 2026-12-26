@@ -131,7 +131,7 @@ export function ScriptKnowledgePanel({ knowledge: k, previousDraft, suite, proje
             {k.languages.map((l) => (
               <div key={l.language} style={row}>
                 <span>{l.language} <span style={dim}>· {l.speakers.join(', ')}</span></span>
-                <span style={dim}>{plural(l.speeches, 'speech', 'speeches')}, {plural(l.scenes.length, 'scene')}</span>
+                <span style={dim}>{plural(l.speeches, 'speech', 'speeches')}{l.carriedSpeeches > 0 ? ` (${l.carriedSpeeches} carried on from an earlier tag)` : ''}, {plural(l.scenes.length, 'scene')}</span>
               </div>
             ))}
             {k.untaggedSpeeches > 0 && <div style={{ ...row, ...dim }}>{plural(k.untaggedSpeeches, 'speech', 'speeches')} in the script’s own language</div>}
