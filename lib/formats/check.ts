@@ -2,8 +2,8 @@
 // saved. The database enforces the same limits; this says them in words. Pure.
 
 import { toCustomKinds, type KindDef } from '@/lib/os/kinds';
-import { PHASES, type Phase } from '@/lib/os/phases';
-import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
+import { PHASES, type FormatStage, type Phase } from '@/lib/os/phases';
+import { MILESTONE_RULES, type MilestoneRule } from '@/lib/os/rules/milestones';
 import { packShapeRow, packToolList, toPackShape, type PackLayer, type PackWords } from '@/lib/os/studio-sections';
 
 export const FORMAT_ICONS = ['film', 'clapperboard', 'tv', 'globe', 'music', 'video', 'megaphone', 'mic', 'sparkles', 'notebook-pen', 'book-open', 'palette'] as const;
@@ -33,13 +33,70 @@ export interface FormatInput {
   tools?: string[];
   /** What it calls its sections and tools. */
   words?: PackWords;
+  /** Stages it adds inside the phases, in order, each closed by milestones. Left out: the column is not touched. */
+  stages?: FormatStage[];
 }
 
 /** Every milestone a pack can switch off, for the pack editor's list. */
 export const PACK_MILESTONES: readonly { id: string; label: string; stage: Phase }[] = MILESTONE_RULES.map((m) => ({ id: m.id, label: m.label, stage: m.stage }));
+export const MAX_STAGES = 12;
+/** The database's cap on the column (`project_formats_stages_check`). */
+const MAX_STAGES_BYTES = 6000;
+
+/** The milestones a stage of this format can be closed by: everyone's, plus the format's own pack. `rules` are those in
+ * force (Admin › Path edits laid over the shipped ones); left out, the shipped ones. */
+export function stageMilestones(formatName: string, rules: readonly MilestoneRule[] = MILESTONE_RULES): readonly { id: string; label: string; stage: Phase }[] {
+  const name = formatName.trim().toLowerCase();
+  return rules.filter((m) => !m.formats?.length || m.formats.some((f) => f.toLowerCase() === name)).map((m) => ({ id: m.id, label: m.label, stage: m.stage }));
+}
+
+/** An upper bound on `pg_column_size` of a jsonb value: headers, one entry per child, the text itself and alignment. */
+function jsonbSize(v: unknown): number {
+  if (typeof v === 'string') return new TextEncoder().encode(v).length;
+  if (Array.isArray(v)) return 8 + v.reduce<number>((n, x) => n + 4 + jsonbSize(x), 0);
+  if (v && typeof v === 'object') return 8 + Object.entries(v).reduce((n, [k, x]) => n + 8 + jsonbSize(k) + jsonbSize(x), 0);
+  return 12;
+}
+
+/** An id from a stage's name: lower-case, starts with a letter, not one already taken. */
+function stageId(label: string, taken: Set<string>): string {
+  const base = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+/, '').slice(0, 27).replace(/-+$/, '') || 'stage';
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+/** The stages as they will be stored. An existing id is kept when the stage is renamed; a new stage gets one from its name. */
+export function checkStages(stages: FormatStage[], format: { name: string; skip_phases: readonly string[]; skip_milestones: readonly string[] }, rules: readonly MilestoneRule[] = MILESTONE_RULES): { ok: true; value: FormatStage[] } | { ok: false; error: string } {
+  if (stages.length > MAX_STAGES) return { ok: false, error: `A format can have at most ${MAX_STAGES} stages.` };
+  const usable = new Set(stageMilestones(format.name, rules).map((m) => m.id).filter((id) => !format.skip_milestones.includes(id)));
+  const taken = new Set(stages.map((s) => s.id).filter(Boolean));
+  const seen = new Set<string>();
+  const out: FormatStage[] = [];
+  for (const [i, s] of stages.entries()) {
+    const label = s.label.trim().replace(/\s+/g, ' ');
+    if (!label) return { ok: false, error: `Give stage ${i + 1} a name.` };
+    if (label.length > 30) return { ok: false, error: `Keep the stage name “${label.slice(0, 30)}…” under 30 characters.` };
+    const phase = PHASES.find((p) => p.id === s.phase);
+    if (!phase) return { ok: false, error: `Pick the phase “${label}” belongs to.` };
+    if (format.skip_phases.includes(s.phase)) return { ok: false, error: `“${label}” is in ${phase.label}, which this format skips.` };
+    const id = s.id || stageId(label, taken);
+    if (!/^[a-z][a-z0-9-]{0,30}$/.test(id) || seen.has(id)) return { ok: false, error: `“${label}” has an id that cannot be saved. Remove it and add it again.` };
+    taken.add(id);
+    seen.add(id);
+    const milestones = [...new Set(s.milestones)];
+    if (!milestones.length) return { ok: false, error: `Pick at least one milestone that closes “${label}”.` };
+    // One that is switched off or gone stays listed, but cannot be the only thing closing the stage.
+    if (!milestones.some((m) => usable.has(m))) return { ok: false, error: `None of the milestones of “${label}” apply to this format, so it would never show.` };
+    out.push({ id, label, phase: s.phase, milestones });
+  }
+  if (jsonbSize(out) > MAX_STAGES_BYTES) return { ok: false, error: 'The stages are too large to save. Use fewer stages or milestones.' };
+  return { ok: true, value: out };
+}
+
 export type FormatCheck = { ok: true; value: FormatInput } | { ok: false; error: string };
 
-export function checkFormat(input: FormatInput, existing: string[] = []): FormatCheck {
+export function checkFormat(input: FormatInput, existing: string[] = [], rules?: readonly MilestoneRule[]): FormatCheck {
   const name = input.name.trim().replace(/\s+/g, ' ');
   const blurb = input.blurb.trim();
   if (!name) return { ok: false, error: 'Give the format a name.' };
@@ -59,12 +116,15 @@ export function checkFormat(input: FormatInput, existing: string[] = []): Format
   }
   const known = new Set(PACK_MILESTONES.map((m) => m.id));
   const skipMilestones = PACK_MILESTONES.map((m) => m.id).filter((id) => (input.skip_milestones ?? []).includes(id) && known.has(id));
+  const stages = input.stages ? checkStages(input.stages, { name, skip_phases: skip, skip_milestones: skipMilestones }, rules) : null;
+  if (stages && !stages.ok) return stages;
   return {
     ok: true,
     value: {
       name, blurb, icon: input.icon, script_format: input.script_format, skip_phases: skip, approval_gates: gates,
       phase_labels: labels, skip_milestones: skipMilestones, phased: input.phased === false ? false : true,
       ...(input.kinds ? { kinds: toCustomKinds(input.kinds) } : {}),
+      ...(stages ? { stages: stages.value } : {}),
       // The shape is read the way the app reads the row, so what is saved is what shows (unknown tools and empty words dropped).
       ...(input.layers || input.tools || input.words ? packShapeRow(toPackShape({ layers: input.layers ?? ['core', 'story', 'production'], tools: input.tools ?? [], words: input.words ?? {} })) : {}),
     },

@@ -7,7 +7,7 @@ import { spotifyEmbedSrc } from '../spotify/refs';
 
 const require = createRequire(import.meta.url);
 type Rule = { source: string; headers: { key: string; value: string }[] };
-const config = require('../../next.config.js') as { poweredByHeader: boolean; headers: () => Promise<Rule[]>; reportOnlyCsp: (url?: string) => string };
+const config = require('../../next.config.js') as { poweredByHeader: boolean; headers: () => Promise<Rule[]>; reportOnlyCsp: (url?: string) => string; enforcedScriptPolicy: (env: { dev?: boolean; preview?: boolean }) => string[] };
 const sources = (policy: string, name: string) => policy.split('; ').find((d) => d.startsWith(`${name} `))?.split(' ').slice(1) ?? [];
 
 const headerOf = (rule: Rule, key: string) => rule.headers.find((h) => h.key === key)?.value;
@@ -52,6 +52,13 @@ describe('security headers', () => {
     for (const host of ['googleapis.com', 'www.google.com', 'maps.google.com', 'openstreetmap.org', 'www.youtube.com', 'blob:']) expect(policy).not.toContain(host);
   });
 
+  it('allows eval only for the dev server, and the Vercel toolbar only on previews', () => {
+    const of = (env: { dev?: boolean; preview?: boolean }) => config.enforcedScriptPolicy(env).join('; ');
+    expect(of({})).not.toMatch(/unsafe-eval|vercel\.live/);
+    expect(sources(of({ dev: true }), 'script-src')).toContain("'unsafe-eval'");
+    expect(sources(of({ preview: true }), 'frame-src')).toContain('https://vercel.live');
+  });
+
   it('every page carries the baseline; only the share pages may be framed by others', async () => {
     const [app, share] = await config.headers();
     for (const rule of [app, share]) {
@@ -64,12 +71,17 @@ describe('security headers', () => {
     expect(headerOf(app, 'X-Frame-Options')).toBe('SAMEORIGIN');
     expect(headerOf(share, 'Content-Security-Policy')).not.toContain('frame-ancestors');
     expect(headerOf(share, 'X-Frame-Options')).toBeUndefined();
-    // The script policy only reports (stage one of 3.81): it must never be the enforcing header.
+    // Both policies report to the same place. Connections only report: enforcing them would break the delivery file check.
     for (const rule of [app, share]) {
       const ro = headerOf(rule, 'Content-Security-Policy-Report-Only') ?? '';
       expect(ro).toContain("script-src 'self'");
       expect(ro).toContain('report-uri /api/csp-report');
-      expect(headerOf(rule, 'Content-Security-Policy')).not.toContain('script-src');
+      const enforced = headerOf(rule, 'Content-Security-Policy') ?? '';
+      expect(sources(enforced, 'script-src')).toEqual(["'self'", "'unsafe-inline'", 'https://sdk.scdn.co']);
+      expect(sources(enforced, 'frame-src')).toEqual(sources(ro, 'frame-src'));
+      expect(sources(enforced, 'worker-src')).toEqual(["'self'"]);
+      expect(sources(enforced, 'report-uri')).toEqual(['/api/csp-report']);
+      expect(enforced).not.toContain('connect-src');
     }
     // Camera, microphone and fullscreen stay usable: voice rooms, capture and video embeds need them.
     expect(headerOf(app, 'Permissions-Policy')).not.toMatch(/camera|microphone|fullscreen/);

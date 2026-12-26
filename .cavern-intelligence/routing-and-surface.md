@@ -112,6 +112,7 @@ mid-OAuth from an authed session.
 | `/api/push/dispatch` | POST | shared secret (`PUSH_DISPATCH_SECRET`) | sends queued Web Push notifications |
 | `/api/time` | GET | — (public) | the server's clock in ms, so a voice room orders seats the same for everyone |
 | `/api/calendar/[token]` | GET | the token is the secret | a person's calendar feed (`calendar_feed(token)`), empty for an unknown token |
+| `/api/v1/projects/[pid]/events` | GET | the signed-in person's session cookie (a bearer token is 401 `tokens_not_enabled`); shapers only (403 `not_a_shaper`), outsiders 404 | the project event log (BACKLOG 3.88): feed mode `after=<cursor>` oldest first and replay-safe, page mode `before=<id>` newest first; the product API's error shape (`lib/api/errors.ts`); not metered yet (the meter is slice 2b) |
 | `/m/[id]` | GET | — (public) | stable permalink to a published file: `get_published_media`, then a 302 to a short-lived signed URL (`no-store`) |
 
 `/api/discord/notify` uses `SUPABASE_SERVICE_ROLE_KEY` server-side to read
@@ -220,9 +221,13 @@ object-src 'none'; form-action 'self'`. Every page except the public share pages
 and `X-Frame-Options: SAMEORIGIN`: only the split screen may frame the app;
 nobody else can (clickjacking).
 
-**The script policy is report-only** (`Content-Security-Policy-Report-Only`,
-`reportOnlyCsp` in `next.config.js`): it blocks nothing. It lists only what the
-browser itself loads; add a host together with its row here.
+**Scripts, frames and workers are enforced** (`enforcedScriptPolicy` in
+`next.config.js`, part of the `Content-Security-Policy` header): a host that is
+not listed is refused. `next dev` adds `'unsafe-eval'` and Vercel previews add
+`vercel.live` (the toolbar). **Connections are still report-only**
+(`Content-Security-Policy-Report-Only`, `reportOnlyCsp`, which repeats the
+rest): it blocks nothing. Both list only what the browser itself loads; add a
+host together with its row here.
 
 | Host | Directive | Loaded by |
 |---|---|---|
@@ -243,7 +248,8 @@ blocked and document address, no query or fragment) to the server's output:
 Vercel › Logs, search `csp_report`. Hobby keeps those for one hour. To see them
 while developing, read the `next start` output. Known report sources that are
 not missing hosts: the finishing step's "Check the file" on a file linked from
-another site, and Vercel's toolbar on previews. Enforcing is BACKLOG 3.81.
+another site, and Vercel's toolbar on previews. Enforcing connections and the
+nonce step are BACKLOG 3.81.
 
 `app/robots.ts` (`lib/security/robots.ts`) welcomes every crawler, search
 engines and AI assistants included, to the public pages and the sitemap

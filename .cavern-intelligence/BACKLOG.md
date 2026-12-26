@@ -9,7 +9,17 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ---
 
 ## 1. For the owner (outside the code)
+- **Wishlist items that wait on one decision of yours (moved from 4.2, 4.3, 4.4 and 3.27 on 2026-12-25, none closed; nothing in them is buildable until you decide).** Ranking and scope: [wishlist-ranking.md](wishlist-ranking.md) 12 to 14.
+  - **Discord, the mirror and a bot (was 4.2).** Decide which parts of the suite mirror (Lounge channels first?), one-way or two-way posting, who may connect a server (project owner only?), what "project management through an API" means for a first slice (an outbound event log and a small authenticated API for tasks and call sheets?), and who hosts a two-way bot and pays for it (webhooks need no host). Built already: Discord sign-in and posting a channel's messages to a webhook. Still to do once decided: the person's servers and real stats (`guilds` scope), presence on profiles, Discord roles to suite roles (which side is the source of truth), rich embeds for shared scripts, pitches and call sheets.
+  - **Translation (was 4.3).** Choose and pay for a translation service. Then: a script translated side by side with the original with formatting kept, a translation memory and per-project glossary, translator review and credits, flagging lines whose original changed, bilingual export. Built: SRT/VTT from a screenplay's dialogue (estimated times). Also yours: whether the suite's own interface gets other languages (i18n).
+  - **Learning (was 4.4).** Decide who makes the content (video tutorials, lessons, exercises, script analyses with rights cleared, courses, masterclasses) and whether mentor matching and certificates are wanted. Built: in-app guides by workflow and experience (`lib/guides`) and the writing loop's streaks, sprints and badges.
+  - **Open core (was 3.27).** (a) Choose the license with a lawyer (a permissive one, AGPL, or source-available such as BSL: each answers "may a competitor host a fork" differently); the repo is public today under a proprietary `LICENSE`. Then the free / paid boundary is built in order: (b) one entitlements layer (plan limits in the database, RLS-safe, persona-tested; the suite has no plan concept today), (c) the pre-publication pass (personal data in docs and session notes, third-party assets and fonts, a final secret scan: `secret-scan.yml` covers history). Done when the license is committed, a free account hits a real limit through the entitlements layer, and the publication checklist is clean.
 
+- **Moved from 3.77 and 3.64 on 2026-12-25 (none closed; only your steps are left, nothing in them is buildable without you):**
+  - **Google in the Cavern (was 3.77).** Create the Google Cloud project, consent screen, OAuth client and the four Vercel variables (steps in `plans/2026-12-12-google-in-the-cavern.md`); then connect your own account and look at Contacts, Meet and Gmail send in a browser. Also: a Geoapify key (`GEOAPIFY_API_KEY`) for place search, a free Mapillary token for street-level photos. The contact picker is already on Locations, the casting shortlist and the vendor field.
+  - **Alignment leftovers (was 3.64).** Say whether `20261129000600_shoot_day_number_freeze.sql` settles the day-renumbering decision (3.18; `lib/supabase/today.ts` still reads the integer `shoot_day`). Delete the superseded remote branches (list in the 2026-12-05 audit note). Decide `cavern-offline`. The old CourtListener value is the rotate line below. By design, not defects: `island-onset-clock` skips near midnight and `coverage` skips before 04:00 and from 21:00 (their times are relative to now).
+
+- **Moved from 3.28, the Lounge overhaul and the hub (2026-12-26, none closed; every slice L0 to L6 is built, and the leftovers each need a migration or your call, so none can be built without you).** (a) *Per-channel mute and pin*: the account keeps its choices through `set_my_ui_prefs`, whose validator is in the database, so a new key needs a migration (apply to production then staging). (b) *A screenshot on a support case* (`lib/hub/support.ts`): needs a storage bucket and its policy, a migration. (c) *The production's media on a case study* (`lib/hub/caseStudies.ts`): a public page must read a project's media, so it needs a definer function and a persona test, a migration. (d) *A voice room's roster for people outside the call*: needs a presence topic rule in `realtime.messages`, a migration. (e) *Email for support answers*: waits on the email sender (3.15, below). Say which of (a) to (d) you want and a session writes that migration solo, for you to apply.
 - **Rotate the CourtListener token:** the value in `.perch/mcp.json` is still in public git history (Perch's own token; RULES 6 forbids rewriting history). Confirm it was reported for rotation. (Moved from 3.55, 2026-12-25.)
 - **Drop `internal.cast_list_backup`** (made by hand when `scenes.cast_list` was dropped, `20261117200000`; due about 2026-12-17). Check it exists, then `drop table`; no migration file carries it. (From the 2026-11-28 audit.)
 - **Services:** the places, SMS and Resend accounts the audit listed; the reveal gate's other lines are already above.
@@ -17,6 +27,9 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Decision, 2026-11-30 (3.52):** after a project has had a finishing path, only the owner sets it up again (built, `20261130000100`).
 - **Decisions, 2026-11-29 (do not reopen):** (1) frosted mode is saved to the account (built; 3.48). (2) Only the project owner removes a built-in finishing-path step (built; 3.52). (3) Shoot days renumber until a call sheet is issued, then the numbers freeze (built, per day: a sent sheet fixes its own day, `20261129000600`; still open: deleting a sent sheet frees its number, and moving readers to `shoot_day_id`, 3.18 / plan 8). (4) No SMS for now. (5) Email is sent with Resend. (6) Places come from Google.
 
+- **Moved here 2026-12-25 (lane E: the code is built and checked; only your eye, device or call is left):** (3.68) look at the loading waits on a slow connection (`useLoadingHold`, the census at 0). (3.67) use the split on desktop, and the phone's one-pane split on a real device (keyboard rise in a pane, landscape rail, updated-dot). (3.48) use frosted mode in the themes you care about (all 14 pass the scan on desktop and phone, `sessions/2026-12-24-frosted-recheck.md`). (3.59) choose the Lounge phone list's order: People first, its own stop, or stay stacked. (3.61) say whether "a screenplay's scenes can be its own reference" means attaching a scene to a scene; if yes, a link table keyed by scene ids with RLS through `can_access_project`, shown in the References panel with a jump. (3.71) feel-check Run D on a long project; name the stage names and the Shaping ladder order. (3.47) use the project's Two panes pair and the tool headers; the phone's stacked panes have their spec (`e2e/split-phone.spec.ts`). (3.25) decide whether contributors who co-write may answer the story interview (its table is owner-write only).
+- **Left over from 3.38 (closed 2026-12-25):** whether the editor's left bar should be redesigned is a design call, yours.
+- **Moved here from 3.36 (2026-12-25):** look at Community on a real phone, and decide whether the Lounge keeps its own island entry. The code side holds: `e2e/community-personas.spec.ts` and `e2e/community-phone.spec.ts` pass (5 tests, 2026-12-25); "Home sharing `TheCavern`'s data" is stale (no such component exists any more) and the phone's loading state is the 3.68 system.
 - **Supabase usage** — the dashboard says the free-plan grace period is over
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
@@ -39,15 +52,23 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   `git.deploymentEnabled`); `main` deploys production, `preview/<name>` branches get a preview on request.
 - **Left over from closed items (2026-12-25):** (3.83) the QA account still appears under "People open to work" in production: delete it with the other throwaway accounts below. (3.66 e) World reference linkage (media or boards tied to world locations) is a schema call to make only if boards-as-convention proves thin: yours, when you see it.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
+- **Cast calls on a seeded call sheet** — *Seed from schedule* fills the location and the scene list; it does not give the cast a call time because the rule is yours: each actor's call as the general call, or the general call minus a make-up and wardrobe lead time (how long, by character?). Say which and it is an S change in `CallSheetsPanel.tsx` (`autoFill`); until then the cast's calls are typed by hand.
 - **Email sender** — a custom SMTP provider (Resend, Postmark…) in Supabase ›
   Auth › SMTP, on a domain you own, before strangers sign up (3.15).
 - **Password reset needs the redirect allowed** (3.4 shipped) — Supabase dashboard › Auth › URL Configuration: add `https://<production domain>/auth/reset` (and each Vercel preview you test on) to the Redirect URLs, or reset links land on the Site URL instead. Then send yourself one reset email on production to check it, and the custom SMTP sender (below) before strangers use it.
 - **Release housekeeping (from 3.16, closed 2026-12-25: every repository practice is in place and CI enforces it):** turn on signed commits if you want them (the `main-2` ruleset), cut the first `v*` tag (bump `package.json`, move Unreleased in `CHANGELOG.md`, tag `vX.Y.Z`; `release.yml` checks it), and have the lawyer confirm the `LICENSE` wording.
 - **Name the Studio settings screen** (3.75 item 10): the direction says "settings on the shared parts", but no Studio settings screen exists (the breakdown's Categories & rates dialog already uses the shared `Modal`, `Input` and `Button`). Say which screen is meant.
 - **Lawyer review** of `/privacy` and `/terms` (`lib/legal/legal.ts` names the operator).
+- **`claude-review.yml` and `pull_request_target`** (was 3.84; the CodeQL findings there are settled, `sessions/2026-12-25-codeql-settled.md`): the `Claude review` workflow ends in `startup_failure` on every `pull_request_target` run since GitHub blocked that event by default on public repositories (2026-12-02); its `issue_comment` runs succeed, so `claude-review` is only set when a review comment is posted. Not a required check. Choose: allow the event for `claude-review.yml` alone in the Actions policy, or have a session drop that trigger.
+- **Governance leftovers** (was 3.40; the gate, the lint ratchet, the head-bound `claude-review` status, the state-freshness check and the `main-2` ruleset are built; the gate now reads git in two calls, `sessions/2026-12-25-gate-speed.md`): (a) make `claude-review` a required check once it has run green on a real PR, which needs the choice above first; (b) the autonomous Claude reviewer workflow that posts the marker cannot be tested from a session; (c) a PR-level browser job (accessibility, editor, Studio specs) is not built because RULES 9 allows no new job without removing one: say which job goes, or leave the browser specs to the nightly `e2e-scheduled`. Done when a PR that skips tests, docs, review or a contrast check cannot merge, whoever opened it.
+- **Database grants for `anon`** (was 3.65): `anon` still holds the platform default write privileges on about 80 tables, with RLS the only wall. Revoking them table by table is a hardening migration that needs a persona test for each and only matters if a policy is ever missing. Decide whether to do it (S per table group); `supabase/schema.fingerprint` lists every grant.
+- **Rooms and town suffixes** (was 3.65): a town suffix (`DOCK OFFICE - HARBOR TOWN`) reads as a set of the first part, and a room kept as its own record stays separate until renamed into its place. A trigger cannot tell a room from a town, so this needs your rule (for example, only treat the part after ` - ` as a room when the place already has a record of that name).
+- **Accepted limits of the offline queue** (was 3.65): a device clock changed while offline is not seen (the difference is read from online requests only); `island-call`'s 200 s timeout (#1062) stays until a week of green `e2e-scheduled` runs would allow 120 s again.
 - **Make `mobile-audit` a required check** (GitHub › Settings › Rules) once it has run green on a few real pull requests (2026-11-18: it now also runs the page-error spec and the Paper theme scan, which found real defects); and `claude-review` is still not required, so a "high-risk" label cannot stop a merge (RULES 11 asks for an independent review instead). Only you can change the ruleset.
 - **Optional — more required checks.** Branch protection is done: the `main-2` ruleset (2026-11-07) requires `conventional`, `checks`, `database` and `gate`, no bypass. Left, only if you want it: make `mobile-audit` required (above), and turn on GitHub auto-merge so a green PR merges itself instead of waiting for a session to notice. (`e2e-local` is a nightly scheduled check, not a PR gate.)
 - **Fork pull request settings (2026-12-24)** — a session cannot read these; check each. (1) GitHub › Settings › Actions › General › "Approval for running fork pull request workflows from contributors": require approval for all external contributors. (2) Same page › "Workflow permissions": read-only, and Actions may not create or approve pull requests. (3) Vercel › each Git-connected project › Settings › Security: Git Fork Protection on. (4) Vercel › `misfits-cavern-b` › Settings › Environment Variables: which secrets apply to Preview.
+- **Script policy, two calls (3.81, 2026-12-25)** — (1) allow the `csp_report_counts` migration (or set up a log drain), so blocked connections can be read back before they are enforced. (2) Decide whether dropping inline scripts is worth making every page dynamic (more function calls on the free plan).
+- **Sign-ins and search (3.82, 2026-12-25)** — (a) check GitHub sign-in on production, and make the second OAuth app for staging (callback `https://srltiosyxvvtlsitiqqy.supabase.co/auth/v1/callback`); (b) Supabase › Authentication › Providers › Spotify: the existing app's client id and secret, its callback in the app's Redirect URIs (Development Mode allows only allowlisted accounts); (c) Discord on staging, if wanted; (d) "Allow manual linking" on, then sign in with each provider and connect a second one. Also: `SPOTIFY_CLIENT_SECRET` in Vercel for Spotify search by everyone; whether to pay for a news and article search; and the go-ahead for the one-line migration that lets a non-Spotify song be saved (spec in 3.82).
 - **Leaked-password protection** — Supabase dashboard › Auth › Passwords.
   Still flagged by the security advisor (`auth_leaked_password_protection`).
 - **Stashes**: the cloud container's ("legal") is dropped (every line was on `main`). **Old stashes on the Windows machine** (the one that made the island branch): `stash@{1}` and `stash@{2}`, from June–July, predate the rewrites and were never reconciled. Not reachable from a cloud session (checked 2026-11-18: no computer folder is attached): look at each there (`git stash show -p stash@{n}`); anything not on `main` goes into a branch, then drop them.
@@ -56,6 +77,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 ## 2. To verify
 
+- **Phone feel-check on a real iPhone 15 Pro (3.41, 3.13; owner).** (1) Safari › Share › Add to Home Screen, open the icon: no browser chrome, nothing under the notch or home indicator, both ways up. (2) Turn a Studio tool (Office › Money) sideways: the tool's heading shows without scrolling. (3) Home with your longest project title: the Open button ends in "…". (4) Project page: tap a room card's × without opening the card. (5) Tap a field near the foot of a form: it stays above the keyboard. (6) Airplane mode, open On set: the day still loads. (7) Send yourself a call sheet: it arrives as a notification and the icon shows a count.
 - **`e2e/onset-offline.spec.ts` on Windows with the older local Chromium
   (1228)**: after an offline reload the day stays on "Loading the schedule…".
   Same on plain `main`, passes in CI and in the cloud container. Check on a
@@ -68,28 +90,20 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.42** Information architecture and the sound desk — L (owner, 2026-11-07)
 - **3.44** The portfolio — an audit and an upgrade — L (owner, 2026-11-08: "the next major upgrade needed")
 - **3.45** Print and export, one kit for the whole suite — L (owner, 2026-11-08)
-- **3.47** Every tool at the project page's level, and the project in two panes — L (owner, 2026-11-09)
-- **3.48** Frosted mode for every theme — M (owner, 2026-11-09: "Slate's glass mode is sexy, might gotta make a frosted mode for each of them")
 - **3.49** The Reveal Gate: a stealth launch behind a written checklist — M (owner, 2026-11-12)
 - **3.53** Notifications that know the project — L (owner, 2026-11-22: "design and build around the deep knowledge we can get from these tools and the context")
 - **3.80** The creative core: every kind of creative project, film as the richest pack — XL (owner, 2026-12-19: "the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind")
 - **3.54** Play, and a suite that is not only film — a direction, L (owner, 2026-11-22)
-- **3.50** The role model: from Sam, Jordan and Riley to every role on a production — L (owner, 2026-11-13)
 - **3.51** Role suites: close the gaps the audit found — L (owner, 2026-11-15: "each role's full suite built, well made and interconnected")
 - **3.52** Phase requirements, by role and for the project — M/L (owner, 2026-11-21: "what each role and the project need to actually and accurately advance, with real assets")
 - **3.43** The Cavern experience — an explorable cave that listens — M/L (owner, 2026-11-08)
 - **3.41** The phone experience (iPhone 15 Pro, both orientations) — L (owner, 2026-11-07)
-- **3.36** Community — one page for Today, the Hub, the Lounge, crew discovery and the front door — S (owner, 2026-11-03)
 - **3.35** Paper as the default: what the walk did not cover — S (owner, 2026-11-03)
-- **3.38** The 26 production tools: what review found and is left — M (found 2026-11-07, PR #427)
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
-- **3.65** The 2026-12-10 audit: what is left — M (found by reading the code; the cheap half fixed the same night, session `2026-12-10-audit-rest.md`)
-- **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
-- **3.91** Guest review beyond scripts (plan 9) — M (from the 2026-11-28 audit, checked against main 2026-12-25)
+- **3.91** Guest review beyond scripts (plan 9) — M (owner call on shape first; from the 2026-11-28 audit)
 - **3.92** The editor page in parts (plan 2) — L (from the 2026-11-28 audit, checked 2026-12-25)
-- **3.40** Governance that cannot go stale — M (owner request, 2026-11-07)
 - **3.33** Conflict-free co-writing (ADR 0008) — M/L (accepted by the owner, 2026-10-14)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
 - **3.20** The classifier and the importer — what is still wrong — S (found 2026-10-11; B2, B3, B5, B6 fixed the rest)
@@ -100,9 +114,8 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.15** Email — M
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 - **3.78** Close the red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207; updated 2026-12-19)
-- **3.81** A script Content-Security-Policy — M (security review, 2026-12-19)
+- **3.81** A script Content-Security-Policy — S left (security review, 2026-12-19)
 - **3.82** Sign-ins and search: what is left after the 2026-12-19 pass — S (owner, 2026-12-19: "make sure all signing modes and connections types are working… fix and improve the search")
-- **3.84** Code scanning: the `Claude review` workflow's `pull_request_target` — S (owner choice; the CodeQL findings are settled 2026-12-25)
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
 - **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
 - **3.89** The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
@@ -111,9 +124,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 - **4.1** The island: live activities
-- **4.2** Discord
-- **4.3** Translation and localisation
-- **4.4** Learning
 - **4.5** Mood boards
 - **4.6** Budget and money
 - **4.7** Editor: navigation and power editing
@@ -125,20 +135,9 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **4.13** Offline and installable
 - **4.14** Table read with AI voices
 - **4.15** Casting
-- **3.24** Voice rooms beyond eight — an SFU — RETIRED (owner, 2026-11-22: "we don't need rooms bigger than 8, for that we'll use the discord connection")
 - **3.23** Owner's workflow: View as everywhere, announcements, an owner dashboard — M (owner request, 2026-10-12)
-- **3.28** The Lounge overhaul and the platform hub — L (owner, 2026-10-25)
-- **3.64** Alignment leftovers: small things the 2026-12-05 audit found and did not fix — S each (checked against the code 2026-12-05)
-- **3.59** The Lounge's phone list is one long scroll — S/M (owner shots, 2026-12-03; design call, not a defect fix)
-- **3.25** Story interview — a guided path from idea to skeleton — S left (owner idea, 2026-10-20)
-- **3.26** Story-structure templates — S/M (owner idea, 2026-10-20)
-- **3.27** Open core: the license and the free / paid boundary — M (owner decision; lawyer review)
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 - **3.73** The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
-- **3.67** Split screen, linked panes, project + tool switching — M (owner, 2026-12-10: "fix split screen, linked.. switch projects and use the islands.. switch and use tools.. intuitively.. the syncs of both")
-- **3.68** The loading system — one language, defined roles — M (owner, 2026-12-11: "we never globalized the loading… I don't mind having those and the custom ones, I just want a designed unified system that reads intentionally"; addendum same night: fast placeholders flash buggy — "the png before the 3d… instantly switches")
 - **3.69** Island switching: the island switches, workflows control — M (owner, 2026-12-11: "the islands never really recovered since trying to put the tools in there, maybe we just add tool switching much like project switching controls instead of direct tool controls")
 - **3.70** ScriptOS overhaul: preview first, theme truth, design/logic/tools — L (owner, 2026-12-11 22:19: "the preview should be the first one and the whole thing needs optimization and a whole look and overhaul design and logic and tool wise")
-- **3.71** Run D lifecycle: idea → massive project — L (owner, 2026-12-11 02:21 vision; approved 2026-12-12 "Okay on em")
 - **3.76** Speed on a real account: what is left after the Home pass — M (owner, 2026-12-12: the suite felt slow on his own account)
-- **3.77** Google inside the Cavern: Maps, Contacts, Meet and Gmail — L (owner, 2026-12-12: "all the g suite stuff like Gmail, maps, contacts, meet maybe"; inside the suite, not Workspace on the domain)

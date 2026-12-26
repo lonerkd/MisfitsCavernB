@@ -1,0 +1,3 @@
+# Session - 2026-12-25: the phase history is read (BACKLOG 3.91, part)
+
+`phase_gates` was written by the gate function and read by nothing. The project page now lists the gates passed (newest first, up to 20: from, to, carried, archived, date) under the Path map, nothing before a first gate, and an alert if the read fails. No migration; the table's read policy is `can_access_project`. **Verified:** unit tests (summary wording, list, empty, error), typecheck, lint. Not looked at in a browser. **Left in 3.91:** versions and an approved state for media and documents, which wait on the owner's call on what approval means.

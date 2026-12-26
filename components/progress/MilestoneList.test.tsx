@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import type { ProjectProgress } from '@/lib/os/progress';
 
-vi.mock('next/dynamic', () => ({ default: () => () => null }));
+vi.mock('@/components/ui/lazyPanel', () => ({ lazyPanel: () => () => null }));
 vi.mock('./Bricks', () => ({
   Brick: () => null,
   accentVars: () => ({}),
