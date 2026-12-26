@@ -207,13 +207,15 @@ export function nextScheduledDays(ahead: ScheduledDay[], per = 3): ScheduledDay[
  * acknowledgement of the current version). Reads through the person's own access; throws if any part fails.
  */
 export async function getDirectorDay(projectId: string, today: string): Promise<import('@/lib/today/director').GlanceInput | null> {
-  const days = await supabase.from('shoot_days').select('day_number, shoot_date').eq('project_id', projectId).gte('shoot_date', today).order('shoot_date').limit(1);
+  const days = await supabase.from('shoot_days').select('id, day_number, shoot_date').eq('project_id', projectId).gte('shoot_date', today).order('shoot_date').limit(1);
   if (days.error) throw days.error;
-  const day = (days.data ?? [])[0] as { day_number: number; shoot_date: string | null } | undefined;
-  if (!day) return null;
+  const found = (days.data ?? [])[0] as { id: string; day_number: number; shoot_date: string | null } | undefined;
+  if (!found) return null;
+  // The scenes and the sheet are those linked to this day's record (`shoot_day_id`), not those that happen to carry its number.
+  const day = { day_number: found.day_number, shoot_date: found.shoot_date };
   const [scenes, sheet, crew] = await Promise.all([
-    supabase.from('scenes').select('id, scene_number, title, time_of_day, location, status, scene_characters(characters(name))').eq('project_id', projectId).eq('shoot_day', day.day_number).eq('omitted', false).is('removed_at', null).order('scene_number'),
-    supabase.from('call_sheets').select('id, issued_at, version, general_call, location_address, weather').eq('project_id', projectId).eq('shoot_day', day.day_number).maybeSingle(),
+    supabase.from('scenes').select('id, scene_number, title, time_of_day, location, status, scene_characters(characters(name))').eq('project_id', projectId).eq('shoot_day_id', found.id).eq('omitted', false).is('removed_at', null).order('scene_number'),
+    supabase.from('call_sheets').select('id, issued_at, version, general_call, location_address, weather').eq('project_id', projectId).eq('shoot_day_id', found.id).maybeSingle(),
     supabase.from('project_crew').select('user_id').eq('project_id', projectId).eq('status', 'confirmed'),
   ]);
   for (const r of [scenes, sheet, crew]) if (r.error) throw r.error;

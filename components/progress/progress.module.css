@@ -178,8 +178,9 @@
 .lockedIcon { width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 12px; display: grid; place-items: center; background: rgba(var(--fg-rgb), 0.05); color: var(--fg-muted); }
 .lockedTitle { font-family: var(--display); font-size: var(--display-4); letter-spacing: -0.02em; margin: 0; font-weight: 800; color: var(--fg); }
 .lockedText { font-family: var(--mono); font-size: 11px; color: var(--fg-dim); line-height: 1.6; margin: 10px 0 16px; }
-.lockedLine { display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; max-width: 100%; }
-.lockedGlyph { position: static !important; flex: none; align-self: center; }
+/* The padlock is part of the sentence, so a wrapped line never leaves it stranded at one side. */
+.lockedLine { display: block; text-wrap: balance; }
+.lockedGlyph { position: static !important; display: inline-block; vertical-align: -1px; margin-right: 6px; }
 .needs { text-align: left; margin: 0 0 20px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--sunken); }
 .needsHead { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 10px; font-weight: 600; }
 .needsList { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
