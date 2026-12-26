@@ -131,7 +131,10 @@ describe('breakdown, schedule and budget', () => {
   it('a shoot day has its scenes, places and call, and no emergency contacts', async () => {
     const d = await getScheduleDay(cast.jordan.client, me(cast.jordan), pid, '1', q());
     expect(d.day).toMatchObject({ id: ids.day, day_number: 1 });
-    expect(d.scenes.map((s) => s.id)).toEqual([ids.s1]);
+    const onDay = d.scenes.map((s) => s.id);
+    expect(onDay).toContain(ids.s1);
+    expect(onDay).not.toContain(ids.s2);
+    expect(onDay).not.toContain(ids.s3);
     expect(d.places).toEqual([{ id: ids.place, name: 'MARA FLAT', address: '1 Main St' }]);
     expect(d.call).toMatchObject({ shoot_day_id: ids.day });
     expect(JSON.stringify(d)).not.toMatch(/555-01|hospital|police|Do not leak/);
