@@ -36,7 +36,7 @@ test.describe('Settings › Google (local Supabase)', () => {
     await expect(page.getByText('Google isn’t set up on this site yet.')).toBeVisible();
     await expect(page.getByRole('button', { name: /Connect Google/ })).toHaveCount(0);
 
-    const connect = await page.request.post('/api/google/connect', { data: { features: ['gmail'] } });
+    const connect = await page.request.post('/api/google/connect', { data: { features: ['meet'] } });
     expect(connect.status()).toBe(503);
   });
 });

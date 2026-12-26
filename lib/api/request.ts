@@ -32,7 +32,7 @@ export async function apiRequest(
   fn: (client: Client, principal: Principal) => Promise<{ status?: number; body?: unknown }>,
 ): Promise<NextResponse> {
   const requestId = randomUUID();
-  const session = await routeSession(req);
+  const session = await routeSession(req, { requestId });
   try {
     const principal = principalFrom(req.headers, session.userId);
     if (!session.client) throw new Error('Supabase is not configured');
