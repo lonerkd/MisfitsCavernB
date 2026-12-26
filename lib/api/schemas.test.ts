@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './errors';
-import { EventsQuery, parseId, parseIntakeBody, parseQuery } from './schemas';
+import { EventsQuery, IntakeListQuery, parseId, parseIntakeBody, parseIntakePatch, parseQuery } from './schemas';
 
 const fail = (fn: () => unknown) => { try { fn(); } catch (e) { return e as ApiError; } throw new Error('did not throw'); };
 
@@ -53,5 +53,27 @@ describe('the intake body', () => {
     const e = fail(() => parseIntakeBody(JSON.stringify({ items: Array.from({ length: 51 }, (_, i) => `n${i}`) })));
     expect(e.status).toBe(413);
     expect(e.details).toEqual({ reason: 'items', max: 50, got: 51 });
+  });
+});
+
+describe('the intake list view and the state body', () => {
+  const details = (f: () => unknown) => { try { f(); } catch (e) { return (e as ApiError).details; } throw new Error('expected a refusal'); };
+
+  it('takes view=sparks and view=all, and names an unknown view', () => {
+    expect(parseQuery(IntakeListQuery, new URLSearchParams('view=sparks&state=kept')).view).toBe('sparks');
+    expect(parseQuery(IntakeListQuery, new URLSearchParams('view=all')).view).toBe('all');
+    expect(details(() => parseQuery(IntakeListQuery, new URLSearchParams('view=mine')))).toMatchObject({ path: 'view' });
+  });
+
+  it('takes kept and dismissed only', () => {
+    expect(parseIntakePatch('{"state":"kept"}')).toEqual({ state: 'kept' });
+    expect(parseIntakePatch('{"state":"dismissed"}')).toEqual({ state: 'dismissed' });
+    expect(details(() => parseIntakePatch('{"state":"promoted"}'))).toEqual({ reason: 'bad_state', path: 'state' });
+    expect(details(() => parseIntakePatch('{}'))).toEqual({ reason: 'bad_state', path: 'state' });
+  });
+
+  it('names an unknown field and a body that is not JSON', () => {
+    expect(details(() => parseIntakePatch('{"state":"kept","why":"x"}'))).toEqual({ reason: 'unknown_field', path: 'why' });
+    expect(details(() => parseIntakePatch('nope'))).toEqual({ reason: 'not_json' });
   });
 });

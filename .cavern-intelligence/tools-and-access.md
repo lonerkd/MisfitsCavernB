@@ -349,7 +349,9 @@ Vercel previews talk to staging (`adr/0006`), so a build thread that wants to lo
 
 `app/api/v1/**` is the suite's own HTTP API (BACKLOG 3.88), for scripts and, later, agents. What exists:
 `GET /api/v1/projects/{pid}/events` (the event log, shapers only), `POST` and `GET /api/v1/projects/{pid}/intake` and
-`DELETE /api/v1/projects/{pid}/intake/{id}` (a person's own intake). **People only for now:** every call runs under the
+`PATCH` and `DELETE /api/v1/projects/{pid}/intake/{id}` (a person's own intake; `GET …?view=sparks` is the Sparks list,
+which leaves out Capture's bookkeeping rows by `intake_gate`, and `PATCH { state: 'kept' | 'dismissed' }` dismisses or
+restores one). **People only for now:** every call runs under the
 caller's Supabase session cookie, with RLS, never the service role; any `Authorization: Bearer` header is `401`
 `tokens_not_enabled` until agent tokens are decided. Each request takes from the API meter (`public.api_take`,
 `lib/api/meter.ts`; weights in `lib/api/limits.ts`; ceilings and the `paused` breaker in `internal.api_limits`, changed
