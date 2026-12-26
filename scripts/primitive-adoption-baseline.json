@@ -607,11 +607,6 @@
     "button": 4,
     "input": 5
   },
-  "components/studio/tabs/ReviewPanel.tsx": {
-    "button": 9,
-    "input": 3,
-    "select": 2
-  },
   "components/studio/tabs/ScenesTab.tsx": {
     "button": 6,
     "select": 1,
