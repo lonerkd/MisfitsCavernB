@@ -1,8 +1,6 @@
 /* Studio — shared styles for the Library, Scenes, Share and media surfaces.
    Built on the global design tokens (app/globals.css). */
 
-/* Undo the marketing-page `section { padding }` in app/globals.css. */
-.page section { padding: 0; }
 
 .page {
   --studio: var(--studio-color, #4f46e5);
@@ -448,7 +446,7 @@
 
 /* ── Post-production ───────────────────────────────────────────────────── */
 .postLayout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
-@media (max-width: 900px) { .postLayout { grid-template-columns: 1fr; } }
+@media (max-width: 960px) { .postLayout { grid-template-columns: 1fr; } }
 .cutRow { display: flex; align-items: center; gap: 4px; border: 1px solid transparent; border-radius: 8px; }
 .cutRowOn { border-color: var(--studio-line); background: var(--studio-dim); }
 .cutPick { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: none; color: inherit; padding: 8px 10px; cursor: pointer; }

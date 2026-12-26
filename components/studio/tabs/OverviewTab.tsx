@@ -12,6 +12,8 @@ import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { NotesPanel } from '@/components/notes/NotesPanel';
 import { NotesOverview } from './NotesOverview';
+import { usePackShape } from '../StudioSections';
+import { noBudgetHint, noScriptHint } from '@/lib/os/overview-hints';
 // Loaded when the Overview opens, not with the page: it is the one part that needs the kinds, the item editor and the intake reader.
 const ThingsPanel = lazyPanel(() => import('./ThingsPanel').then((m) => m.ThingsPanel));
 import { TabHeader } from '../TabHeader';
@@ -25,6 +27,8 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
   const progressState = useProgressContext();
   const guidance = useGuidance(project.id, project.settings?.guidanceOff === true);
   const activity = useProjectActivity(project.id);
+  // A pack without the production layer (a song, a book, a post) has no Breakdown to push a budget from, and its text is not a screenplay.
+  const withProduction = usePackShape().layers.includes('production');
 
   const budget = (project.budget_items ?? []).reduce((sum, b) => sum + Number(b.amount || 0) + Number(b.fringe_amount || 0), 0);
   const linkedScenes = new Set(links.rows.map((l) => l.scene_id)).size;
@@ -105,7 +109,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
               </div>
             </>
           ) : (
-            <p className={s.hint}>No budget lines yet. Prep › Breakdown can build one from the script (“Push to budget”), or add lines in Office › Money.</p>
+            <p className={s.hint}>{noBudgetHint(withProduction)}</p>
           )}
         </div>
 
@@ -123,7 +127,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
       </div>
 
       {scripts.length === 0 && (
-        <p className={s.hint}>Start the screenplay in ScriptOS and its scenes appear under Story › Scenes automatically.</p>
+        <p className={s.hint}>{noScriptHint(withProduction)}</p>
       )}
     </section>
   );

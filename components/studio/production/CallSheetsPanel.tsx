@@ -14,6 +14,7 @@ import {
   EMERGENCY_FIELDS, callTextBody, findCall, issueState, issuedCallFor, locationKey, smsHref, studio, toSnapshot, useCallSheetAcks, useCastings, useCallSheets, useCallSheetCalls, useProjectLocations, useSetLog, useShootDays,
   type CallSheet, type CallSheetAck, type CallSheetCall, type CallSheetPatch, type CallTarget, type IssueState, type SceneRow, issueTally,
 } from '@/lib/studio';
+import { castSeedTargets } from '@/lib/studio/call-sheet';
 import { dayClock, type DayClock } from '@/lib/studio/onset';
 import { lightLine, lightNoteText, type FilmDay } from '@/lib/film/days';
 import { lightNoteBrief } from '@/lib/film/sky';
@@ -346,8 +347,19 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
     const patch: CallSheetPatch = {};
     if (facts.locations.length === 1) patch.location_address = facts.locations[0];
     if (facts.dayScenes.length) patch.notes = facts.dayScenes.map((sc) => `${sceneLabel(sc)}. ${sc.heading ?? sc.title ?? ''}`).join('\n');
+    // The general call of the day before, when there is one, is the starting point; people change it by hand.
+    if (previous?.general_call) patch.general_call = previous.general_call;
     const row = await saveSheet(patch);
-    if (row) toast('Call sheet seeded from the schedule', 'success');
+    if (!row) return;
+    // Each speaking cast member starts on the general call (the owner's rule, 2026-12-25); an edit to their row changes only theirs.
+    let seeded = 0;
+    if (row.general_call) {
+      for (const target of castSeedTargets(facts.castEntries, row.general_call, () => false)) {
+        try { onCall(await studio.saveCall(row, target, undefined, { call_time: row.general_call, remarks: null }), undefined); seeded++; }
+        catch (e) { toast(e instanceof Error ? e.message : 'Could not seed a cast call', 'error'); break; }
+      }
+    }
+    toast(seeded ? `Call sheet seeded from the schedule, with ${seeded} cast on the general call` : 'Call sheet seeded from the schedule', 'success');
   };
 
   const field = (key: keyof CallSheetPatch, value: string) => {

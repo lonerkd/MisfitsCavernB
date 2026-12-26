@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { entriesOf, bytesOf } from '../lib/scriptos/zip';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
 import { openPrintSuite } from './support/print';
 
@@ -39,20 +40,24 @@ test.describe('Budget Excel export (local Supabase)', () => {
 
       await openPrintSuite(page, 'the budget');
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Excel: the budget' }).click()]);
-      expect(download.suggestedFilename()).toBe(`budget-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.xml`);
-      const xml = readFileSync((await download.path())!, 'utf8');
-      expect(xml).toContain('<Workbook');
+      expect(download.suggestedFilename()).toBe(`budget-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.xlsx`);
+      // A real workbook: a Zip with a worksheet part.
+      const zip = new Uint8Array(readFileSync((await download.path())!));
+      const sheetEntry = entriesOf(zip, 'xlsx').find((e) => e.name === 'xl/worksheets/sheet1.xml');
+      expect(sheetEntry).toBeTruthy();
+      const xml = new TextDecoder().decode(await bytesOf(zip, sheetEntry!));
+      expect(xml).toContain('<worksheet');
       expect(xml).toContain('Camera &lt;rental&gt; &amp; &quot;lenses&quot;');
 
       // It parses (in the browser, which has an XML parser), and the grand total row carries the planned total the screen shows.
       const parsed = await page.evaluate((x) => {
         const doc = new DOMParser().parseFromString(x, 'application/xml');
-        const rows = [...doc.getElementsByTagName('Row')].map((r) => [...r.getElementsByTagName('Data')].map((d) => d.textContent));
+        const rows = [...doc.getElementsByTagName('row')].map((r) => [...r.getElementsByTagName('c')].map((c) => c.textContent));
         return { errors: doc.getElementsByTagName('parsererror').length, rows };
       }, xml);
       expect(parsed.errors).toBe(0);
-      const grand = parsed.rows.find((r) => r[0] === 'GRAND TOTAL');
-      expect(Number(grand?.[1])).toBe(750.5);
+      const grand = parsed.rows.find((r) => r[1] === 'GRAND TOTAL');
+      expect(Number(grand?.[3])).toBe(750.5);
       expect(parsed.rows.flat()).toContain(awkward);
     } finally { await ctx.close(); await browser.close(); }
   });

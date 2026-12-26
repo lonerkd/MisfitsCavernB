@@ -49,7 +49,7 @@ export function LoglineEditor({ projectId, value, isOwner, onSaved }: {
         rows={2}
         maxLength={MAX}
         value={draft}
-        placeholder="The logline — who wants what, and what stands in the way."
+        placeholder="The logline: who wants what, and what stands in the way."
         onChange={(e) => setDraft(e.target.value)}
         onBlur={save}
         onKeyDown={(e) => {

@@ -66,3 +66,17 @@ export function dayGlance(i: GlanceInput): DayGlance {
     shots: scenes.reduce((n, s) => n + s.shots, 0), attention, sheet: i.sheet,
   };
 }
+
+export interface OwnerCrewRow { project_id: string; user_id: string; status: string | null; craft: string | null; crafts?: string[] }
+
+/**
+ * The productions an owner directs without holding the craft (BACKLOG 3.51, slice 19): each project the person owns that has a
+ * dated call sheet and on which no confirmed crew member holds a Direction craft (the main craft or any extra one). The owner then
+ * sees the director's day card. A project with a director on the crew is left to that director.
+ */
+export function ownerDirects(ownedIds: readonly string[], datedSheetProjects: ReadonlySet<string>, crew: readonly OwnerCrewRow[]): string[] {
+  const directed = new Set(
+    crew.filter((c) => c.status === 'confirmed' && [c.craft, ...(c.crafts ?? [])].some(isDirectionCraft)).map((c) => c.project_id),
+  );
+  return ownedIds.filter((id) => datedSheetProjects.has(id) && !directed.has(id));
+}
