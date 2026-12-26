@@ -1,25 +1,20 @@
-// What each Google feature in the suite asks Google for. A person connects once, and each feature adds only its own
+// What each Google feature in the suite asks Google for. Meet only (owner, 2026-12-26: Contacts and Gmail were taken out;
+// the suite's own mail goes through Resend). A person connects once, and each feature adds only its own
 // permission the first time it is used (incremental authorization), so an account never holds more than it needs.
 // Pure: no network, no secrets.
 
-export type GoogleFeature = 'contacts' | 'meet' | 'gmail';
+export type GoogleFeature = 'meet';
 
 /** Every connection asks who the account is, so the suite can show which Google account is connected. */
 export const IDENTITY_SCOPES = ['openid', 'email'] as const;
 
 export const FEATURE_SCOPES: Record<GoogleFeature, readonly string[]> = {
-  /** Read the person's contacts, to add one as crew, cast, a vendor or a location contact. Read only. */
-  contacts: ['https://www.googleapis.com/auth/contacts.readonly'],
   /** Make a Meet meeting the person owns, for a call link. Not their calendar, not other meetings. */
   meet: ['https://www.googleapis.com/auth/meetings.space.created'],
-  /** Send mail as the person. Cannot read, list or delete their mail. */
-  gmail: ['https://www.googleapis.com/auth/gmail.send'],
 };
 
 export const FEATURE_LABEL: Record<GoogleFeature, { name: string; what: string }> = {
-  contacts: { name: 'Contacts', what: 'Pick people from your Google contacts. Read only.' },
   meet: { name: 'Meet', what: 'Make a Meet link for a call. Nothing else in your calendar.' },
-  gmail: { name: 'Gmail', what: 'Send mail from your own address when you press Send. It cannot read your mail.' },
 };
 
 export const GOOGLE_FEATURES = Object.keys(FEATURE_SCOPES) as GoogleFeature[];

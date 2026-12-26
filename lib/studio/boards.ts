@@ -114,10 +114,6 @@ export const SHARE_EXPIRY_CHOICES: { days: number | null; label: string }[] = [
   { days: 30, label: 'Expires in 30 days' },
 ];
 
-/** The moment a link set to live `days` days from `now` stops working (ISO), or null for no expiry. */
-export const shareExpiryFromDays = (days: number | null, now: Date): string | null =>
-  days == null ? null : new Date(now.getTime() + days * 86_400_000).toISOString();
-
 /** Is the link without expiry, live, or already dead at `now`? (The database makes the same call, with its own clock.) */
 export function shareExpiryState(expiresAt: string | null | undefined, now: Date): 'never' | 'live' | 'expired' {
   if (!expiresAt) return 'never';

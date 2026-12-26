@@ -1,0 +1,5 @@
+# 2026-12-26 — 3.21 read against the code and the corpus (lane E)
+
+- **Stale text fixed:** 3.21's B7c leftovers said the bible and casting candidates still wait for focus. `useSuitePriors` (`lib/studio/index.ts`) already listens on a private `project:<id>:suite-priors` channel to `breakdown_elements`, `breakdown_categories`, `casting_candidates`, `character_media` and `script_characters`, reading once after a burst.
+- **Measured, nothing to move:** `lib/scriptos/corpus/corpus.test.ts` passes (27 tests); every synthetic style sits at its 0.99 text and 0.98 PDF floor. The talking-prop widening ("Beep." with no speech marks) cannot be measured here: the generated corpus has no plainly speaking object, and the 2026-11-28 attempt to merge every head fell below the floors, so it waits for a real script (the private corpus is on the owner's machine).
+- **Left, each needing something the repository does not hold:** the breakdown's memory across projects as a weaker thing prior (`breakdown_memory()`; needs a person's real projects to measure), and story-time day rollovers from confirmed story time (a plan table and a product call).

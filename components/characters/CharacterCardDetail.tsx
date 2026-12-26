@@ -15,9 +15,12 @@ import {
   type ArcBeat, type NamedRelationship,
 } from '@/lib/characters/arcs';
 import type { ScriptCharacter, SavedCharacter } from '@/components/studio/production/useScriptCharacters';
-import { cx } from '@/components/studio/ui';
 import s from '@/components/studio/studio.module.css';
 import { IconButton } from '@/components/ui/IconButton';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 export interface CharacterDepth {
   cards: CharacterCard[];
@@ -109,9 +112,9 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
   const filled = filledFields(card);
   return (
     <div style={{ marginTop: 10, borderTop: '1px solid var(--border)', paddingTop: 8 }} data-testid="character-card-detail">
-      <button type="button" className={s.iconBtn} style={{ width: 'auto', gap: 4, display: 'inline-flex', alignItems: 'center' }} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button type="button" variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden />} Card, arc and relationships{filled.length + beats.length + rels.length ? ` · ${filled.length + beats.length + rels.length}` : ''}
-      </button>
+      </Button>
       {open && (
         <div className={s.stack} style={{ gap: 12, marginTop: 8 }}>
           {weight && (
@@ -126,19 +129,19 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
               <div className={s.stack} style={{ gap: 6 }}>
                 {CARD_FIELDS.map((k) => (
                   k === 'occupation'
-                    ? <input key={k} className={s.input} style={{ padding: '6px 8px', ...area }} aria-label={CARD_LABELS[k].label} placeholder={`${CARD_LABELS[k].label}: ${CARD_LABELS[k].hint}`} maxLength={CARD_LABELS[k].max} value={editing[k]} onChange={(e) => setEditing({ ...editing, [k]: e.target.value })} />
-                    : <textarea key={k} className={s.textarea} style={area} aria-label={CARD_LABELS[k].label} placeholder={`${CARD_LABELS[k].label}: ${CARD_LABELS[k].hint}`} rows={2} maxLength={CARD_LABELS[k].max} value={editing[k]} onChange={(e) => setEditing({ ...editing, [k]: e.target.value })} />
+                    ? <Input key={k} size="sm" style={{ ...area }} aria-label={CARD_LABELS[k].label} placeholder={`${CARD_LABELS[k].label}: ${CARD_LABELS[k].hint}`} maxLength={CARD_LABELS[k].max} value={editing[k]} onChange={(e) => setEditing({ ...editing, [k]: e.target.value })} />
+                    : <Textarea key={k} style={area} aria-label={CARD_LABELS[k].label} placeholder={`${CARD_LABELS[k].label}: ${CARD_LABELS[k].hint}`} rows={2} maxLength={CARD_LABELS[k].max} value={editing[k]} onChange={(e) => setEditing({ ...editing, [k]: e.target.value })} />
                 ))}
                 <div className={s.row}>
-                  <button type="button" className={cx(s.btnPrimary, s.small)} disabled={busy} onClick={() => void saveCard()}>Save card</button>
-                  <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => setEditing(null)}>Cancel</button>
+                  <Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => void saveCard()}>Save card</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)}>Cancel</Button>
                 </div>
               </div>
             ) : (
               <div className={s.mono} style={{ fontSize: 11, color: 'var(--fg-muted)', lineHeight: 1.7 }}>
                 {filled.length === 0 && <div className={s.dim}>No card yet{canShape ? ': what they want, need, fear, and how they talk' : ''}.</div>}
                 {filled.map(([k, label, text]) => <div key={k}><span className={s.dim}>{label}:</span> <span style={{ color: 'var(--fg)' }}>{text}</span></div>)}
-                {canShape && <button type="button" className={cx(s.btnGhost, s.small)} style={{ marginTop: 4 }} onClick={() => setEditing(draftFromCard(card))}>{filled.length ? 'Edit card' : 'Fill the card'}</button>}
+                {canShape && <Button type="button" variant="ghost" size="sm" style={{ marginTop: 4 }} onClick={() => setEditing(draftFromCard(card))}>{filled.length ? 'Edit card' : 'Fill the card'}</Button>}
               </div>
             )}
           </section>
@@ -162,14 +165,14 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
               ))}
             </ol>
             {canShape && <div className={s.stack} style={{ gap: 6 }}>
-              <input className={s.input} style={{ padding: '6px 8px', ...area }} aria-label="Beat" placeholder="A beat: where they change" value={beatLabel} onChange={(e) => setBeatLabel(e.target.value)} maxLength={200} />
+              <Input size="sm" style={{ ...area }} aria-label="Beat" placeholder="A beat: where they change" value={beatLabel} onChange={(e) => setBeatLabel(e.target.value)} maxLength={200} />
               <div className={s.row} style={{ gap: 6 }}>
-                <input className={s.input} style={{ padding: '6px 8px', ...area, flex: 1 }} aria-label="Beat note" placeholder="Note" value={beatNote} onChange={(e) => setBeatNote(e.target.value)} maxLength={1000} />
-                <input className={s.input} style={{ padding: '6px 8px', ...area, width: 84 }} aria-label="Scene" placeholder="Scene" value={beatScene} onChange={(e) => setBeatScene(e.target.value)} maxLength={60} />
+                <Input size="sm" style={{ ...area, flex: 1 }} aria-label="Beat note" placeholder="Note" value={beatNote} onChange={(e) => setBeatNote(e.target.value)} maxLength={1000} />
+                <Input size="sm" style={{ ...area, width: 84 }} aria-label="Scene" placeholder="Scene" value={beatScene} onChange={(e) => setBeatScene(e.target.value)} maxLength={60} />
               </div>
               <div className={s.row} style={{ flexWrap: 'wrap', gap: 6 }}>
-                <button type="button" className={cx(s.btnPrimary, s.small)} disabled={busy || !beatLabel.trim()} onClick={() => void add(beatLabel)}><Plus size={11} /> Add beat</button>
-                {beats.length === 0 && BEAT_STARTERS.map((l) => <button key={l} type="button" className={cx(s.btnGhost, s.small)} disabled={busy} onClick={() => void add(l)}>{l}</button>)}
+                <Button type="button" variant="primary" size="sm" disabled={busy || !beatLabel.trim()} onClick={() => void add(beatLabel)}><Plus size={11} /> Add beat</Button>
+                {beats.length === 0 && BEAT_STARTERS.map((l) => <Button key={l} type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void add(l)}>{l}</Button>)}
               </div>
             </div>}
           </section>
@@ -187,14 +190,14 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
             </ul>
             {canShape && others.length > 0 && (
               <div className={s.row} style={{ flexWrap: 'wrap', gap: 6 }}>
-                <select className={s.input} style={{ padding: '6px 8px', ...area }} aria-label="Relationship" value={relKind} onChange={(e) => setRelKind(e.target.value)}>
+                <Select size="sm" style={area} aria-label="Relationship" value={relKind} onChange={(e) => setRelKind(e.target.value)}>
                   {RELATIONSHIP_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
-                </select>
-                <select className={s.input} style={{ padding: '6px 8px', ...area }} aria-label="With" value={relOther} onChange={(e) => setRelOther(e.target.value)}>
+                </Select>
+                <Select size="sm" style={area} aria-label="With" value={relOther} onChange={(e) => setRelOther(e.target.value)}>
                   <option value="">With…</option>
                   {others.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                </select>
-                <button type="button" className={cx(s.btnPrimary, s.small)} disabled={busy || !relOther} onClick={() => void addRel()}>Add</button>
+                </Select>
+                <Button type="button" variant="primary" size="sm" disabled={busy || !relOther} onClick={() => void addRel()}>Add</Button>
               </div>
             )}
           </section>
