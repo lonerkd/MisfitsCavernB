@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
 
-// The table read's pace and bookmarks (migration 20261227040000): ui_prefs.read_rate is private to its owner and bounded;
+// The table read's pace and bookmarks (migration 20261228000200): ui_prefs.read_rate is private to its owner and bounded;
 // script_metadata.read_bookmarks is kept with the script for every member (owner ✅, crew ✅, outsider ❌).
 let cast: Cast;
 let scriptId: string;
