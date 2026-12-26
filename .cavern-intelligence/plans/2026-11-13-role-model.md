@@ -1,5 +1,7 @@
 # The role model: Sam, Jordan and Riley, expanded to the roles on a production (owner, 2026-11-13)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **Owner's ask (the message was cut off after "in a integrated intuitive way that"):** the three-person model must grow into the specific roles we expect on any project, designed in depth so each action a role may want is catered for, integrated and intuitive. This plan is the design; nothing is built. Companion to [the role completeness map](2026-11-13-role-completeness-map.md) (what each role must be able to finish) and [the Reveal Gate](2026-11-13-reveal-gate.md).
 
 ## What exists (checked 2026-11-13)

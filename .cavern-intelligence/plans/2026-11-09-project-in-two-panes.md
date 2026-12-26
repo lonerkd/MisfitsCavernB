@@ -1,5 +1,7 @@
 # The project in two panes, and every tool at the project page's level (owner, 2026-11-09)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **Owner:** "I need every tool and everything designed to at minimum the level of the project page ... nothing else is as functional, but still beautiful, cohesive ... and we need to improve the split screen and make it more auto ... a dual page is the best and ideal use state for the project."
 
 ## What the project page does that the tools mostly don't

@@ -1,5 +1,7 @@
 # The editor on the film graph — plan
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **Status: decisions 1–3 made by the owner 2026-10-11; 4 settled below. Built so far: see the session notes.** Owner
 direction: *the editor is the core of the suite; it has to be cut over to the
 film graph to be fully integrated, and that is a major expansion, not a

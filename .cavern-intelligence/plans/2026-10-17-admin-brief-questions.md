@@ -1,5 +1,7 @@
 # Admin catalogues — brief questions (design, 2026-10-17)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Crafts, channel presets and project formats already have `/admin/*` screens.
 Brief questions were the last catalogue changed only by migration (BACKLOG 3.14).
 This is the design for that screen and what was built from it.

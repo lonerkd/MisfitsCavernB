@@ -1,5 +1,7 @@
 # The Reveal Gate (owner direction, 2026-11-12)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **Direction.** The owner has no film or tech network, so the launch is a private, finite **reveal** of the whole suite, not an early public golden-path launch. The reveal happens when a fixed, written checklist is green, not when it feels ready. Before it: secret testing by 3-5 trusted people, and the first creative drop ready.
 
 ## The gate (every line is checkable)

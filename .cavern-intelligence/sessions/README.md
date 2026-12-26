@@ -1,5 +1,7 @@
 # Session notes
 
+> Direction, rulings and the build queue: [CANON.md](../CANON.md).
+
 One file per PR (or per stretch of work), newest first by name. This replaces
 the "Latest Session" section that used to live in `STATE.md`, which every PR
 edited at the same spot — so every merge conflicted. A new file never conflicts.

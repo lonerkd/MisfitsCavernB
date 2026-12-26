@@ -1,5 +1,7 @@
 # Building a project should feel like play, and the suite should work for more than film (BACKLOG 3.54)
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](../CANON.md) §1.8 (contradiction C8). This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 Owner, 2026-11-22. Said in their own words: tools like FilmUsage and StudioBinder already cover the scheduling-and-paperwork side; "we just need to get to a point where building a project in the cavern feels interesting and like a video game, not just like a bunch of lists and stuff to fill out. It should feel like Lego and painting and dragging stuff around, and tangents into different ideas and concepts, exploring references, and search that is deep linked into the project, to project-contextualize results that inspire and juice creativity. While providing industry-leading (but at minimum competing) tools for all roles, but also we need to make it not so film-centric, so it works as a notes app if you wanted it to just store stuff and connect your Spotify and use the lounge to chill with your guys."
 
 This is a **direction**, not a task. It sets how the next product slices are judged; it is not built yet, and the slices below are proposals for the owner to pick from.

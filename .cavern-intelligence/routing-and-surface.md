@@ -1,5 +1,7 @@
 # Routing & Surface Map — The Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Every route in the app, how it's gated, which module owns it, and the key
 libs/components behind it. Auth gating is enforced in `proxy.ts` (real
 `getUser()` JWT validation, **not** cookie presence).
@@ -113,6 +115,8 @@ mid-OAuth from an authed session.
 | `/api/time` | GET | — (public) | the server's clock in ms, so a voice room orders seats the same for everyone |
 | `/api/calendar/[token]` | GET | the token is the secret | a person's calendar feed (`calendar_feed(token)`), empty for an unknown token |
 | `/api/v1/projects/[pid]/events` | GET | the signed-in person's session cookie (a bearer token is 401 `tokens_not_enabled`); shapers only (403 `not_a_shaper`), outsiders 404 | the project event log (BACKLOG 3.88): feed mode `after=<cursor>` oldest first and replay-safe, page mode `before=<id>` newest first; the product API's error shape (`lib/api/errors.ts`); not metered yet (the meter is slice 2b) |
+| `/api/v1/projects/[pid]/intake` | POST, GET | the signed-in person's session cookie (a bearer token is 401 `tokens_not_enabled`); a project they cannot open is 404 | a person's own intake (BACKLOG 3.87 + 3.88, slice 2c): POST keeps up to 50 links or notes once each (`added`, `repeats`, `too_long`, `skipped` by index; replay-safe; 500 a day, all or nothing), GET lists them newest first (`state`, `limit`, `cursor`; 512 KB a page); metered (`lib/api/meter.ts`) |
+| `/api/v1/projects/[pid]/intake/[id]` | DELETE | as above | takes one of the caller's own items back: 204, or 404 for anything else (never theirs, never there, already gone); metered |
 | `/m/[id]` | GET | — (public) | stable permalink to a published file: `get_published_media`, then a 302 to a short-lived signed URL (`no-store`) |
 
 `/api/discord/notify` uses `SUPABASE_SERVICE_ROLE_KEY` server-side to read
