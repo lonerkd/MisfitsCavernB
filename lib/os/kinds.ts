@@ -5,6 +5,7 @@
 // Pure: no Supabase, safe in tests. Everything read from storage is read defensively; a malformed kind or field is dropped.
 
 import type { Dept } from '../guides/steps';
+import { TIERS, type Tier } from '../core/provenance';
 
 // `Record` so a department added to the guide cannot be forgotten here.
 const DEPTS: Record<Dept, true> = { direction: true, production: true, writing: true, camera: true, sound: true, art: true, performer: true, post: true, other: true };
@@ -12,7 +13,7 @@ const isDept = (d: unknown): d is Dept => typeof d === 'string' && Object.protot
 
 export type FieldType = 'text' | 'longtext' | 'number' | 'date' | 'select' | 'check';
 export interface FieldDef { key: string; label: string; type: FieldType; options?: string[] }
-export interface KindDef { kind: string; label: string; plural: string; fields: FieldDef[]; /** Who answers its questions; absent: the brain's own table (lib/brain/units). */ departments?: Dept[] }
+export interface KindDef { kind: string; label: string; plural: string; fields: FieldDef[]; /** Who answers its questions; absent: the brain's own table (lib/brain/units). */ departments?: Dept[]; /** Where it sits in a thing's provenance (lib/core/provenance); absent: concept. */ tier?: Tier }
 export type FieldValue = string | number | boolean;
 export type Fields = Record<string, FieldValue>;
 
@@ -30,6 +31,15 @@ const text = (key: string, label: string): FieldDef => ({ key, label, type: 'tex
 const note = (key = 'notes', label = 'Notes'): FieldDef => ({ key, label, type: 'longtext' });
 const pick = (key: string, label: string, options: string[]): FieldDef => ({ key, label, type: 'select', options });
 
+/**
+ * A spark promoted into the project (BACKLOG 3.88, slice 5). Known to `kindDefOf`, in no pack and not free: it comes only from the spark
+ * field's Promote, so the Things panel never offers an "add a Spark" row.
+ */
+export const SPARK: KindDef = {
+  kind: 'spark', label: 'Spark', plural: 'Sparks', tier: 'spark',
+  fields: [{ key: 'text', label: 'What was kept', type: 'longtext' }, { key: 'url', label: 'Link', type: 'text' }],
+};
+
 /** What every project may keep, whatever its pack. */
 const FREE: KindDef[] = [
   { kind: 'idea', label: 'Idea', plural: 'Ideas', fields: [pick('status', 'Status', ['Loose', 'Worth a try', 'In use', 'Dropped']), note()] },
@@ -37,7 +47,7 @@ const FREE: KindDef[] = [
 
 // A podcast's segments are its script's scenes (the script reader makes them), so they are not a kind of their own.
 const PODCAST: KindDef[] = [
-  { kind: 'episode', label: 'Episode', plural: 'Episodes', fields: [
+  { kind: 'episode', tier: 'craft', label: 'Episode', plural: 'Episodes', fields: [
     { key: 'number', label: 'Number', type: 'number' },
     pick('status', 'Status', ['Idea', 'Booked', 'Recorded', 'Edited', 'Published']),
     { key: 'air_date', label: 'Air date', type: 'date' }, note(),
@@ -51,18 +61,18 @@ const DOCUMENTARY: KindDef[] = [
   { kind: 'interview', label: 'Interview', plural: 'Interviews', fields: [
     text('subject', 'Subject'), { key: 'when', label: 'When', type: 'date' }, pick('status', 'Status', ['Wanted', 'Booked', 'Filmed', 'Transcribed']), note(),
   ] },
-  { kind: 'source', label: 'Source', plural: 'Sources', fields: [
+  { kind: 'source', tier: 'reference', label: 'Source', plural: 'Sources', fields: [
     pick('type', 'Type', ['Archive', 'Document', 'Book', 'Person', 'Footage']), text('link', 'Where it is'), { key: 'cleared', label: 'Rights cleared', type: 'check' }, note(),
   ] },
 ];
 
 // A game's script holds its story and dialogue; what the team also tracks is the build of the game itself.
 const GAME: KindDef[] = [
-  { kind: 'level', label: 'Level', plural: 'Levels', fields: [
+  { kind: 'level', tier: 'craft', label: 'Level', plural: 'Levels', fields: [
     { key: 'number', label: 'Number', type: 'number' }, text('setting', 'Setting'),
     pick('status', 'Status', ['Idea', 'Blockout', 'Playable', 'Polished', 'Locked']), { key: 'par_minutes', label: 'Par time (minutes)', type: 'number' }, note(),
   ] },
-  { kind: 'quest', label: 'Quest', plural: 'Quests', fields: [
+  { kind: 'quest', tier: 'craft', label: 'Quest', plural: 'Quests', fields: [
     text('giver', 'Who gives it'), pick('status', 'Status', ['Idea', 'Written', 'Implemented', 'Tested']), { key: 'optional', label: 'Optional', type: 'check' }, note(),
   ] },
   { kind: 'mechanic', label: 'Mechanic', plural: 'Mechanics', fields: [
@@ -79,11 +89,11 @@ const yes = (key: string, label: string): FieldDef => ({ key, label, type: 'chec
 // in, who wrote and played on it (and their agreed share of it, the split sheet), and the release it goes out on.
 const TRACK_STATUS = ['Idea', 'Written', 'Demoed', 'Recorded', 'Mixed', 'Mastered'];
 const MUSIC: KindDef[] = [
-  { kind: 'track', label: 'Track', plural: 'Tracks', fields: [
+  { kind: 'track', tier: 'craft', label: 'Track', plural: 'Tracks', fields: [
     num('number', 'Track number'), pick('status', 'Status', TRACK_STATUS), text('key', 'Key'), num('bpm', 'Tempo (BPM)'),
     text('length', 'Length'), text('writers', 'Written by'), text('isrc', 'ISRC'), yes('explicit', 'Explicit'), note(),
   ] },
-  { kind: 'session', label: 'Session', plural: 'Sessions', fields: [
+  { kind: 'session', tier: 'constraint', label: 'Session', plural: 'Sessions', fields: [
     day('when', 'When'), text('studio', 'Studio'), text('engineer', 'Engineer'), text('tracking', 'What is tracked'),
     pick('status', 'Status', ['Booked', 'Done', 'Cancelled']), note(),
   ] },
@@ -92,7 +102,7 @@ const MUSIC: KindDef[] = [
     num('split', 'Writing share (%)'), text('pro', 'PRO and IPI'), text('contact', 'How to reach them'),
     pick('status', 'Status', ['Proposed', 'Agreed', 'Signed']), note(),
   ] },
-  { kind: 'release', label: 'Release', plural: 'Releases', fields: [
+  { kind: 'release', tier: 'release', label: 'Release', plural: 'Releases', fields: [
     pick('type', 'Type', ['Single', 'EP', 'Album']), day('release_date', 'Release date'), text('distributor', 'Distributor'),
     text('upc', 'UPC'), pick('status', 'Status', ['Planning', 'Sent to distributor', 'Scheduled', 'Out']), note(),
   ] },
@@ -102,17 +112,17 @@ const MUSIC: KindDef[] = [
 // what the writer also tracks is each chapter's state and length, the readers who give notes, the agents and publishers queried, and
 // for a comic, each page from script to letters.
 const BOOK: KindDef[] = [
-  { kind: 'chapter', label: 'Chapter', plural: 'Chapters', fields: [
+  { kind: 'chapter', tier: 'craft', label: 'Chapter', plural: 'Chapters', fields: [
     num('number', 'Number'), pick('status', 'Status', ['Outlined', 'Drafted', 'Revised', 'Edited', 'Final']), num('words', 'Words'),
     text('pov', 'Point of view'), text('purpose', 'What it does in the book'), note(),
   ] },
-  { kind: 'comic_page', label: 'Comic page', plural: 'Comic pages', fields: [
+  { kind: 'comic_page', tier: 'craft', label: 'Comic page', plural: 'Comic pages', fields: [
     num('number', 'Page'), num('panels', 'Panels'), pick('status', 'Status', ['Script', 'Thumbnails', 'Pencils', 'Inks', 'Colours', 'Letters']), note(),
   ] },
   { kind: 'reader', label: 'Beta reader', plural: 'Beta readers', fields: [
     day('due', 'Notes due'), pick('status', 'Status', ['Asked', 'Reading', 'Notes in', 'Thanked']), note('notes', 'What they said'),
   ] },
-  { kind: 'submission', label: 'Submission', plural: 'Submissions', fields: [
+  { kind: 'submission', tier: 'release', label: 'Submission', plural: 'Submissions', fields: [
     pick('type', 'To', ['Agent', 'Publisher', 'Contest', 'Magazine']), day('sent', 'Sent'),
     pick('status', 'Status', ['Sent', 'Partial requested', 'Full requested', 'Offer', 'Passed', 'No reply']), note(),
   ] },
@@ -143,18 +153,18 @@ const YOUTUBE: KindDef[] = [
   { kind: 'thumbnail', label: 'Thumbnail idea', plural: 'Thumbnail ideas', fields: [
     text('text_on_it', 'Words on it'), pick('status', 'Status', ['Idea', 'Mocked up', 'Testing', 'Chosen', 'Dropped']), note(),
   ] },
-  { kind: 'short', label: 'Short', plural: 'Shorts', fields: [
+  { kind: 'short', tier: 'craft', label: 'Short', plural: 'Shorts', fields: [
     text('from', 'Cut from (time in the video)'), day('post_date', 'Post date'), pick('status', 'Status', ['Idea', 'Cut', 'Posted']), note(),
   ] },
 ];
 
 // A blog or newsletter: each piece from idea to published, and the sources it quotes.
 const BLOG: KindDef[] = [
-  { kind: 'piece', label: 'Piece', plural: 'Pieces', fields: [
+  { kind: 'piece', tier: 'craft', label: 'Piece', plural: 'Pieces', fields: [
     pick('status', 'Status', ['Idea', 'Outlined', 'Drafted', 'Edited', 'Scheduled', 'Published']), day('publish_date', 'Publish date'),
     num('words', 'Words'), text('link', 'Where it is published'), note(),
   ] },
-  { kind: 'source', label: 'Source', plural: 'Sources', fields: [
+  { kind: 'source', tier: 'reference', label: 'Source', plural: 'Sources', fields: [
     text('link', 'Where it is'), yes('quoted', 'Quoted'), yes('checked', 'Fact checked'), note(),
   ] },
 ];
@@ -234,7 +244,8 @@ export function toCustomKinds(raw: unknown): KindDef[] {
     const plural = typeof r.plural === 'string' && r.plural.trim() ? r.plural.trim().slice(0, 40) : `${label}s`;
     const fields = Array.isArray(r.fields) ? r.fields.map(toFieldDef).filter((f): f is FieldDef => !!f) : [];
     const departments = Array.isArray(r.departments) ? [...new Set(r.departments.filter(isDept))] : [];
-    out.push({ kind: r.kind, label, plural, fields, ...(departments.length ? { departments } : {}) });
+    const tier = typeof r.tier === 'string' && (TIERS as readonly string[]).includes(r.tier) && r.tier !== 'spark' ? (r.tier as Tier) : null;
+    out.push({ kind: r.kind, label, plural, fields, ...(departments.length ? { departments } : {}), ...(tier ? { tier } : {}) });
   }
   return out;
 }
@@ -247,7 +258,7 @@ export function kindsFor(format: string | null | undefined, custom: unknown, com
 
 /** A kind the project has no definition for (an item written before the owner took it away) still shows, with no declared fields. */
 export function kindDefOf(kinds: KindDef[], kind: string): KindDef {
-  return kinds.find((k) => k.kind === kind) ?? { kind, label: kind.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), plural: `${kind.replace(/_/g, ' ')}s`, fields: [] };
+  return kinds.find((k) => k.kind === kind) ?? (kind === 'spark' ? SPARK : undefined) ?? { kind, label: kind.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()), plural: `${kind.replace(/_/g, ' ')}s`, fields: [] };
 }
 
 /** An item's stored fields, read defensively: only keys, strings, finite numbers and booleans survive. */
