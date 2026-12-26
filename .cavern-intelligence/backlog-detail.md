@@ -290,8 +290,8 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. ~~Editor panels (compare, branches, reading corrections, songs)~~: done 2026-12-26 (every "Could not …" now says what to do; `editor-copy.test.ts`). The "cannot" and "is not" lines in those files are comments or already say what to do.
-2. Studio production tools (breakdown, continuity, safety and risk, editor package, change impact): the same, plus em dashes. Money is done (2026-12-25).
-3. Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check).
+2. ~~Studio production tools (breakdown, continuity, safety and risk, editor package, change impact)~~: done 2026-12-26 (`production-copy.test.ts`); Safety and Risk had nothing to fix, and Continuity's load error gained a Try again. The messages built in `lib/breakdown/api.ts` and `lib/studio/api.ts` (shown when the database gives no message of its own) still stop at "Could not …": one pass over those two files, S.
+3. ~~Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check)~~: done 2026-12-26 (`studio-copy.test.ts`); the pitch board's load error gained a Try again.
 4. Shell, settings, projects and world (account sync, keymap, announcements, World editor).
 5. Admin pages: lowest, only admins read them.
 7. Money leftover, seen 2026-12-25 at 390: budget-line placeholders are clipped ("Daily rate", "Percent", "Cap per line"). Layout, not copy.
