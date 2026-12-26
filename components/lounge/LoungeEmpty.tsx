@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import Link from 'next/link';
 import { BookOpen, Settings as SettingsIcon, X } from 'lucide-react';
 import { RAIL_AREAS, paneEmpty } from '@/lib/lounge/rail';
@@ -9,8 +10,6 @@ import type { Lounge } from '@/components/lounge/useLounge';
 export const WELCOME_KEY = 'mc.lounge.welcome';
 
 const mono = { fontFamily: 'var(--mono)', lineHeight: 1.7 } as const;
-const button = { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '6px 16px', borderRadius: 8, fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', fontWeight: 600, textDecoration: 'none', cursor: 'pointer' } as const;
-
 /** First visit only: where What's new and Learn are. Dismissed for good on this device (a convenience, never the only copy of anything). */
 export function LoungeWelcome() {
   const seen = useDeviceValue(WELCOME_KEY);
@@ -22,10 +21,9 @@ export function LoungeWelcome() {
       <p style={{ ...mono, fontSize: 12, color: 'var(--fg)', margin: 0, flex: 1, minWidth: 0 }}>
         <strong>New here?</strong> The Lounge is where your crew talks and drops into voice. <Link href="/#updates" style={{ color: 'var(--fg-strong)', textDecoration: 'underline' }}>What’s new</Link> has the latest from The Cavern, and <Link href="/#updates" style={{ color: 'var(--fg-strong)', textDecoration: 'underline' }}>Learn</Link> has guides for each craft.
       </p>
-      <button type="button" onClick={() => writeDeviceValue(WELCOME_KEY, '1')} aria-label="Got it, hide this welcome"
-        style={{ ...button, minHeight: 32, padding: '4px 10px', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg-muted)', flexShrink: 0 }}>
-        Got it <X size={12} aria-hidden />
-      </button>
+      <Button type="button" variant="quiet" size="sm" onClick={() => writeDeviceValue(WELCOME_KEY, '1')} aria-label="Got it, hide this welcome" rightIcon={<X size={14} aria-hidden />}>
+        Got it
+      </Button>
     </aside>
   );
 }
@@ -49,7 +47,7 @@ export function PaneEmptyState({ l }: { l: Lounge }) {
           ))}
         </dl>
         <div style={{ marginTop: 20 }}>
-          <Link href="/#updates" style={{ ...button, background: 'var(--accent)', color: 'var(--on-accent)' }}><BookOpen size={14} aria-hidden /> Open Learn</Link>
+          <Button href="/#updates" variant="primary" leftIcon={<BookOpen size={14} aria-hidden />}>Open Learn</Button>
         </div>
       </div>
     );
@@ -73,9 +71,9 @@ export function PaneEmptyState({ l }: { l: Lounge }) {
             You run this channel: pin a message (the pin beside it) to keep call times and decisions at the top, and set who may post.
           </p>
           <div style={{ marginTop: 12 }}>
-            <button type="button" onClick={() => setShowManage(true)} style={{ ...button, background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg-strong)' }}>
-              <SettingsIcon size={14} aria-hidden /> Manage #{name}
-            </button>
+            <Button type="button" variant="quiet" onClick={() => setShowManage(true)} leftIcon={<SettingsIcon size={14} aria-hidden />}>
+              Manage #{name}
+            </Button>
           </div>
         </>
       )}
