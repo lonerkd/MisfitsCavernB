@@ -21,7 +21,7 @@ const QUESTIONS: BriefQuestion[] = [
   q({ key: 'target_runtime', phase: 'development', kind: 'number', unit: 'minutes', min_value: 1, max_value: 600, position: 2,
     label: 'Target length', hint: 'What length you’re aiming for. The editor measures the script against it.' }),
   q({ key: 'budget_tier', phase: 'pre-production', kind: 'one', position: 10,
-    label: 'Budget level', hint: 'Sets the pace the schedule expects — how many pages a day you can shoot.', options: [
+    label: 'Budget level', hint: 'Sets the pace the schedule expects: how many pages a day you can shoot.', options: [
       { id: 'micro', label: 'Micro-budget', implies: { pages_per_day: 5 } },
       { id: 'indie', label: 'Independent', implies: { pages_per_day: 3 } },
     ] }),
@@ -32,7 +32,7 @@ const QUESTIONS: BriefQuestion[] = [
     { id: 'drone', label: 'Drone', implies: { crafts: ['Drone operator'] } },
   ] }),
   q({ key: 'needs', phase: 'pre-production', kind: 'many', position: 15,
-    label: 'Anything special on set?', hint: 'Each one needs planning — and usually someone who does it for a living.', options: [
+    label: 'Anything special on set?', hint: 'Each one needs planning, and usually someone who does it for a living.', options: [
       { id: 'stunts', label: 'Stunts or fights', implies: { crafts: ['Stunt performer'] } },
       { id: 'night', label: 'Night exteriors', implies: { crafts: ['Gaffer'], breakdown: ['equipment'] } },
       { id: 'vfx', label: 'Visual effects', implies: { crafts: ['VFX artist'] } },
