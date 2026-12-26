@@ -3964,6 +3964,7 @@ realtime public.casting_candidates
 realtime public.character_castings
 realtime public.character_media
 realtime public.characters
+realtime public.deliverables
 realtime public.entities
 realtime public.expenses
 realtime public.links
@@ -3982,6 +3983,7 @@ realtime public.production_records
 realtime public.project_beats
 realtime public.project_crew
 realtime public.project_documents
+realtime public.project_guide_ticks
 realtime public.project_items
 realtime public.project_locations
 realtime public.projects
