@@ -18,6 +18,8 @@ import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { PrintButton } from '@/components/ui/PrintButton';
+import { cateringDoc } from '@/lib/studio/catering-print';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 
@@ -111,7 +113,16 @@ export function CateringView() {
 
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<ChefHat size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.catering} title="Catering & meals" purpose="Meals and dietary needs for each shoot day." summary={<>{Object.keys(catering).length} of {datedDays.length} planned</>} />
+      <ToolHeader icon={<ChefHat size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.catering} title="Catering & meals" purpose="Meals and dietary needs for each shoot day." summary={<>{Object.keys(catering).length} of {datedDays.length} planned</>}
+        actions={Object.keys(catering).length > 0 ? <PrintButton label="the meal plan" build={() => cateringDoc({
+          project: project.title, accent: project.accent_color, logo: project.logo_url,
+          generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+          days: datedDays.map((d) => {
+            const plan = catering[String(d.day_number)];
+            const call = sheets.rows.find((x) => x.shoot_day === d.day_number)?.general_call;
+            return { day: d.day_number, date: d.shoot_date, plan: plan ? { ...plan, late: mealIsLate(plan.mealTime, call, mealAfterHours) } : null };
+          }),
+        })} /> : undefined} />
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {datedDays.map((day) => {
