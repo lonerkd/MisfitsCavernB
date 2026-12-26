@@ -438,6 +438,13 @@ export function useLounge() {
     } catch (e: any) { console.error(e); setThreadInput(text); toast(e?.message || 'Reply failed to send', 'error'); }
   };
 
+  /** Posts a line the suite wrote (a Meet link, who joined it) into the open channel; it reaches the channel's Discord webhook too. */
+  const postLine = async (text: string) => {
+    if (!currentUser || !activeChannel || dmTarget) return;
+    try { await sendChannelMessage(currentUser.id, text, activeChannel.id); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not post it. Try again.', 'error'); }
+  };
+
   const handleSend = async () => {
     const text = input.trim();
     if (!text || !currentUser) return;
@@ -477,7 +484,7 @@ export function useLounge() {
     }
   };
 
-  return { isLoading, toast, activeProject, projects, setActiveProject, channels, activeChannel, setActiveChannel, setPerms, showNewChannel, setShowNewChannel, isAdmin, showManage, setShowManage, dmTarget, setDmTarget, replyCounts, threadParent, setThreadParent, threadInput, setThreadInput, messages, input, setInput, currentUser, myProfile, crewList, showEmoji, setShowEmoji, typingUsers, onlineIds, bottomRef, showSearch, setShowSearch, showPinned, setShowPinned, setFocusId, highlightId, setPane, pane, openChannel, openDM, dmPeople, unreadPeopleTotal, reloadChannels, ownsActive, suggested, addPreset, onlineCrew, unreadOf, unreadFrom, canPost, canManageActive, threadReplies, broadcastTyping, handleReact, handleEdit, handlePin, unpinById, jumpTo, handleThreadSend, handleSend };
+  return { isLoading, toast, activeProject, projects, setActiveProject, channels, activeChannel, setActiveChannel, setPerms, showNewChannel, setShowNewChannel, isAdmin, showManage, setShowManage, dmTarget, setDmTarget, replyCounts, threadParent, setThreadParent, threadInput, setThreadInput, messages, input, setInput, currentUser, myProfile, crewList, showEmoji, setShowEmoji, typingUsers, onlineIds, bottomRef, showSearch, setShowSearch, showPinned, setShowPinned, setFocusId, highlightId, setPane, pane, openChannel, openDM, dmPeople, unreadPeopleTotal, reloadChannels, ownsActive, suggested, addPreset, onlineCrew, unreadOf, unreadFrom, canPost, canManageActive, threadReplies, broadcastTyping, handleReact, handleEdit, handlePin, unpinById, jumpTo, handleThreadSend, handleSend, postLine };
 }
 
 export type Lounge = ReturnType<typeof useLounge>;

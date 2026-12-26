@@ -7,11 +7,14 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { PrintButton } from '@/components/ui/PrintButton';
 import {
-  listAuditionDays, createAuditionDay, deleteAuditionDay, addAuditionSlot, updateAuditionSlot, removeAuditionSlot, issueAuditionDay,
+  listAuditionDays, createAuditionDay, updateAuditionDay, deleteAuditionDay, addAuditionSlot, updateAuditionSlot, removeAuditionSlot, issueAuditionDay,
   listAllCandidates, type AuditionDay,
 } from '@/lib/supabase/casting';
 import { notify } from '@/lib/supabase/notifications';
 import { auditionDayDoc, auditionDayText, hhmm, nextSlotTime, type AuditionDayView } from '@/lib/casting/audition-day';
+import { meetLinkIn } from '@/lib/google/meet';
+import { MeetLinkButton } from '@/components/google/MeetLinkButton';
+import { MeetActions } from '@/components/google/MeetActions';
 
 const field = { background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 } as const;
 const caption = { fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 } as const;
@@ -72,7 +75,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
     await issueAuditionDay(d.id, userId);
     const failed: string[] = [];
     for (const s of d.slots.filter((x) => x.user_id)) {
-      const err = await notify(s.user_id, { type: 'casting', title: `Audition on ${when(d.day_date)}`, body: `${projectTitle}: ${s.character}, ${hhmm(s.slot_time)}${d.location_address ? ` at ${d.location_address}` : ''}${s.sides ? `. Sides: ${s.sides}` : ''}` }, userId);
+      const err = await notify(s.user_id, { type: 'casting', title: `Audition on ${when(d.day_date)}`, body: `${projectTitle}: ${s.character}, ${hhmm(s.slot_time)}${d.location_address ? ` at ${d.location_address}` : ''}${s.sides ? `. Sides: ${s.sides}` : ''}${meetLinkIn(d.notes) ? `. Join on Google Meet: ${meetLinkIn(d.notes)}` : ''}` }, userId);
       if (err) failed.push(s.candidate);
     }
     if (failed.length) toast(`Issued, but ${failed.join(', ')} could not be told`, 'error');
@@ -114,6 +117,9 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
               </span>
             </div>
             {d.notes && <div style={{ fontSize: 12, color: 'var(--fg-muted)', whiteSpace: 'pre-wrap' }}>{d.notes}</div>}
+            {meetLinkIn(d.notes)
+              ? <MeetActions link={meetLinkIn(d.notes)!} mine={canEdit} projectId={projectId} postText={`Audition day ${when(d.day_date)}, call ${hhmm(d.general_call)}. Remote callbacks on Google Meet:`} />
+              : canEdit && <div><MeetLinkButton label="Add a Meet link for remote callbacks" onLink={(link) => void run(() => updateAuditionDay(d.id, { notes: [d.notes, `Meet: ${link}`].filter(Boolean).join('\n') }), 'Could not save the Meet link. Try again.')} /></div>}
             {d.slots.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No one scheduled yet.</div>}
             {d.slots.map((s) => (
               <div key={s.id} data-testid="audition-slot" style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>

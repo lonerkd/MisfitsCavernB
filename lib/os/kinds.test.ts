@@ -3,8 +3,8 @@ import { kindsText, parseKindsText, withField, withoutField, BUILT_IN_KINDS, cle
 
 describe('packs', () => {
   it('a podcast has episodes and guests; every project has ideas', () => {
-    expect(packKinds('Podcast').map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
-    expect(packKinds('Feature').map((k) => k.kind)).toEqual(['idea']);
+    expect(packKinds('Podcast').map((k) => k.kind)).toEqual(['episode', 'guest', 'idea', 'meeting']);
+    expect(packKinds('Feature').map((k) => k.kind)).toEqual(['idea', 'meeting']);
     expect(packOf('  documentary ')).toBe('documentary');
     expect(packOf(null)).toBe('free');
   });
@@ -20,9 +20,9 @@ describe('packs', () => {
 
 describe('companion packs', () => {
   it('a feature with a companion podcast also has episodes and guests, once', () => {
-    expect(packKinds('Feature', ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
-    expect(packKinds('Podcast', ['Podcast', 'Documentary']).map((k) => k.kind)).toEqual(['episode', 'guest', 'interview', 'source', 'idea']);
-    expect(kindsFor('Feature', undefined, ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea']);
+    expect(packKinds('Feature', ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea', 'meeting']);
+    expect(packKinds('Podcast', ['Podcast', 'Documentary']).map((k) => k.kind)).toEqual(['episode', 'guest', 'interview', 'source', 'idea', 'meeting']);
+    expect(kindsFor('Feature', undefined, ['Podcast']).map((k) => k.kind)).toEqual(['episode', 'guest', 'idea', 'meeting']);
   });
 });
 
@@ -47,7 +47,7 @@ describe('kind names', () => {
     expect(own[0].plural).toBe('Levels');
     expect(own[0].fields.map((f) => f.key)).toEqual(['bpm']);
     const all = kindsFor('Podcast', own);
-    expect(all.map((k) => k.kind)).toEqual(['episode', 'idea', 'level', 'guest']);
+    expect(all.map((k) => k.kind)).toEqual(['episode', 'idea', 'meeting', 'level', 'guest']);
     expect(all.find((k) => k.kind === 'guest')?.label).toBe('VIP');
     expect(toCustomKinds(undefined)).toEqual([]);
   });
@@ -106,9 +106,9 @@ describe('kinds from a format’s own row and typed as lines', () => {
   it('a format with kinds in its row uses them instead of the built-in pack, and the free kinds stay', () => {
     const level = { kind: 'level', label: 'Level', plural: 'Levels', fields: [] };
     const k = kindsFor('Game', [], [], { game: [level] });
-    expect(k.map((x) => x.kind)).toEqual(['level', 'idea']);
-    expect(kindsFor('Podcast', [], [], { podcast: [level] }).map((x) => x.kind)).toEqual(['level', 'idea']);
-    expect(kindsFor('Podcast', [], [], {}).map((x) => x.kind)).toEqual(['episode', 'guest', 'idea']);
+    expect(k.map((x) => x.kind)).toEqual(['level', 'idea', 'meeting']);
+    expect(kindsFor('Podcast', [], [], { podcast: [level] }).map((x) => x.kind)).toEqual(['level', 'idea', 'meeting']);
+    expect(kindsFor('Podcast', [], [], {}).map((x) => x.kind)).toEqual(['episode', 'guest', 'idea', 'meeting']);
   });
 
   it('kinds read from lines and written back the same', () => {
@@ -132,8 +132,8 @@ describe('kinds from a format’s own row and typed as lines', () => {
 describe('the game pack', () => {
   it('a video game keeps levels, quests and mechanics, and a podcast with a game companion has both', () => {
     expect(packOf('Video Game')).toBe('game');
-    expect(packKinds('Video Game').map((k) => k.kind)).toEqual(['level', 'quest', 'mechanic', 'idea']);
-    expect(packKinds('Podcast', ['Video Game']).map((k) => k.kind)).toEqual(['episode', 'guest', 'level', 'quest', 'mechanic', 'idea']);
+    expect(packKinds('Video Game').map((k) => k.kind)).toEqual(['level', 'quest', 'mechanic', 'idea', 'meeting']);
+    expect(packKinds('Podcast', ['Video Game']).map((k) => k.kind)).toEqual(['episode', 'guest', 'level', 'quest', 'mechanic', 'idea', 'meeting']);
   });
 });
 
