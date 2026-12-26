@@ -835,6 +835,22 @@ column project_documents.storage_path text
 column project_documents.title text not null
 column project_documents.updated_at timestamp with time zone default now() not null
 column project_documents.vendor_id uuid
+column project_events.actor_agent uuid
+column project_events.actor_user uuid
+column project_events.after_hash text
+column project_events.at timestamp with time zone default now() not null
+column project_events.before_hash text
+column project_events.cols text[] default '{}'::text[] not null
+column project_events.id bigint not null
+column project_events.op text not null
+column project_events.project_id uuid not null
+column project_events.request_id uuid
+column project_events.row_id uuid not null
+column project_events.sandbox_id uuid
+column project_events.source text default 'ui'::text not null
+column project_events.surface text
+column project_events.table_name text not null
+column project_events.txid xid8 default pg_current_xact_id() not null
 column project_formats.approval_gates text[] default '{}'::text[] not null
 column project_formats.blurb text default ''::text not null
 column project_formats.created_at timestamp with time zone default now() not null
@@ -1851,6 +1867,17 @@ constraint project_documents.project_documents_status_check CHECK ((status = ANY
 constraint project_documents.project_documents_text_len CHECK (((char_length(party) <= 200) AND (char_length(notes) <= 2000) AND (char_length(file_name) <= 200)))
 constraint project_documents.project_documents_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 200)))
 constraint project_documents.project_documents_vendor_fkey FOREIGN KEY (vendor_id, project_id) REFERENCES vendors(id, project_id) ON DELETE SET NULL (vendor_id)
+constraint project_events.project_events_actor_user_fkey FOREIGN KEY (actor_user) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint project_events.project_events_after_hash_check CHECK ((after_hash ~ '^[0-9a-f]{16}$'::text))
+constraint project_events.project_events_before_hash_check CHECK ((before_hash ~ '^[0-9a-f]{16}$'::text))
+constraint project_events.project_events_cols_check CHECK ((cardinality(cols) <= 64))
+constraint project_events.project_events_hashes CHECK ((((op = 'insert'::text) AND (before_hash IS NULL) AND (after_hash IS NOT NULL)) OR ((op = 'update'::text) AND (before_hash IS NOT NULL) AND (after_hash IS NOT NULL) AND (cardinality(cols) > 0)) OR ((op = 'delete'::text) AND (before_hash IS NOT NULL) AND (after_hash IS NULL))))
+constraint project_events.project_events_op_check CHECK ((op = ANY (ARRAY['insert'::text, 'update'::text, 'delete'::text])))
+constraint project_events.project_events_pkey PRIMARY KEY (id)
+constraint project_events.project_events_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint project_events.project_events_source_check CHECK ((source = ANY (ARRAY['ui'::text, 'api'::text, 'mcp'::text, 'job'::text])))
+constraint project_events.project_events_surface_check CHECK ((surface ~ '^[a-z][a-z0-9_]{0,31}$'::text))
+constraint project_events.project_events_table_name_check CHECK ((table_name ~ '^[a-z][a-z0-9_]{0,62}$'::text))
 constraint project_formats.project_formats_approval_gates_check CHECK ((approval_gates <@ ARRAY['development'::text, 'pre-production'::text, 'production'::text, 'post-production'::text]))
 constraint project_formats.project_formats_blurb_len CHECK ((char_length(blurb) <= 140))
 constraint project_formats.project_formats_icon_check CHECK ((icon ~ '^[a-z-]{1,30}$'::text))
@@ -2176,6 +2203,12 @@ function internal.character_arcs_keep_author() body=da0d3f4be6e5d92aea8c938079d8
 function internal.character_relationships_keep_author() body=91f622fe2146b13082dc7fadef4d43b3
 function internal.characters_rename() body=9d2e665689965316fae9899eddee454a
 function internal.credit_requests_guard() body=894d92e12c4c9d39898b073abdb61567
+function internal.current_actor() body=e685efdc6e2ce26730dc78c3843ed326
+function internal.current_agent() body=291df023038a9cf9154e925f3516df08
+function internal.current_request() body=d8dea5b132a92b543bf188d1d186fb4d
+function internal.current_setting_uuid(name text) body=8d04f58ae47654df975ecf70225045e1
+function internal.current_source() body=2932ca3977af541a73373d403b4bae08
+function internal.current_surface() body=c928a01f52efc8e0e852460b572460c3
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
@@ -2199,6 +2232,9 @@ function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d28
 function internal.line_overrides_set_forced_by() body=c8eeafbd092d3e2d935511489889ea3f
 function internal.live_review_link(p_token text) body=971884db2ab87ec35d014433112e3758
 function internal.log_catalogue_change() body=75f6f7ff80d87de82a5559d92a5535c4
+function internal.log_event_delete() body=a527eef4d2ac3c6bf91d00bdb20be78a
+function internal.log_event_insert() body=da4e98b7d209e7afca4fa7a347e586a8
+function internal.log_event_update() body=76206400dc1cca4d4052bd4c91e9b935
 function internal.media_guard() body=887de08bd61e84332e8c1a4d7369da24
 function internal.media_lifecycle_guard() body=3e399863bb6be99f8cecb601a5858d2d
 function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
@@ -2239,17 +2275,21 @@ function internal.profiles_guard() body=fafcaa92335c9a977106f2e782030c28
 function internal.project_brief_guard() body=446c06f877347d3cb988f20f008791d8
 function internal.project_documents_sync_permit() body=ae611c574302739b9cffdb17726137b5
 function internal.project_documents_touch() body=edc00bfccf2d67d29293659e88c48d94
+function internal.project_events_guard_truncate() body=5fd70077ca36ad5fa3018ce2bb1774c9
+function internal.project_events_guard_update() body=e4841df788eb1d657f68163615d37768
 function internal.project_locations_link_scenes() body=42c19954b24b0178b6d9e95605f0b0e4
 function internal.project_locations_touch() body=a646052b252d8724a465c8bc3567d1e3
 function internal.projects_approval_gate() body=39007a8dfc909e8e75234d07d95ec9d2
 function internal.projects_budget_approval() body=f40ed6c5b95f6ab30c3456cb772a7f2a
 function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35c
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
+function internal.prune_project_events() body=c8e1c3f5ec16b1e35de1a7e35c491bda
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
 function internal.push_release_held() body=e9200183d5e3b63e99e8cf06468a6752
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
+function internal.request_header(name text) body=fba996859bb0d1f9c6f2564b0c51efe8
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
 function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57c0e
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
@@ -2340,7 +2380,10 @@ function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
 function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=b157795d9ea5eb72870ef21adae08681
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
+function public.project_changes(p_project uuid, p_before bigint, p_limit integer) body=c0ff4695321892c5d51c80101e806546
 function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
+function public.project_event_access(p_project uuid) body=a5dd3893fe07481d7ed44b39d1ffad62
+function public.project_events_since(p_project uuid, p_after_txid xid8, p_after_id bigint, p_limit integer) body=ed36bba4f234b3a70406046aaf14f7bc
 function public.project_progress(p_project uuid) body=89e3ee62ae3f18bbc39711412cc4a523
 function public.project_state(p_project uuid) body=f4e8b29806def75f4952a205c2c7bfc1
 function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
@@ -2491,6 +2534,12 @@ grant function internal.character_arcs_keep_author() postgres
 grant function internal.character_relationships_keep_author() postgres
 grant function internal.characters_rename() postgres
 grant function internal.credit_requests_guard() postgres
+grant function internal.current_actor() postgres
+grant function internal.current_agent() authenticated,postgres
+grant function internal.current_request() postgres
+grant function internal.current_setting_uuid(name text) postgres
+grant function internal.current_source() postgres
+grant function internal.current_surface() postgres
 grant function internal.entity_sync() postgres
 grant function internal.expenses_guard() postgres
 grant function internal.expenses_sync_actuals() postgres
@@ -2514,6 +2563,9 @@ grant function internal.line_overrides_check_script() postgres
 grant function internal.line_overrides_set_forced_by() postgres
 grant function internal.live_review_link(p_token text) postgres
 grant function internal.log_catalogue_change() postgres
+grant function internal.log_event_delete() postgres
+grant function internal.log_event_insert() postgres
+grant function internal.log_event_update() postgres
 grant function internal.media_guard() postgres,service_role
 grant function internal.media_lifecycle_guard() postgres
 grant function internal.media_moderation_guard() postgres,service_role
@@ -2554,17 +2606,21 @@ grant function internal.profiles_guard() postgres,service_role
 grant function internal.project_brief_guard() postgres
 grant function internal.project_documents_sync_permit() postgres
 grant function internal.project_documents_touch() postgres
+grant function internal.project_events_guard_truncate() postgres
+grant function internal.project_events_guard_update() postgres
 grant function internal.project_locations_link_scenes() postgres
 grant function internal.project_locations_touch() postgres
 grant function internal.projects_approval_gate() postgres
 grant function internal.projects_budget_approval() postgres
 grant function internal.projects_seed_breakdown() postgres,service_role
 grant function internal.projects_withdraw_case_study() postgres
+grant function internal.prune_project_events() postgres
 grant function internal.push_notification() postgres
 grant function internal.push_release_held() postgres
 grant function internal.reading_memory_forget_correction() postgres
 grant function internal.reading_memory_from_correction() postgres
 grant function internal.reports_notify_outcome() postgres
+grant function internal.request_header(name text) postgres
 grant function internal.review_links_check() postgres
 grant function internal.review_links_stay_revoked() postgres
 grant function internal.scenes_link_place_and_day() postgres
@@ -2655,7 +2711,10 @@ grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) a
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
 grant function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) authenticated,postgres,service_role
 grant function public.project_availability(p_project uuid, p_from date, p_to date) authenticated,postgres,service_role
+grant function public.project_changes(p_project uuid, p_before bigint, p_limit integer) authenticated,postgres,service_role
 grant function public.project_context(p_project uuid) authenticated,postgres,service_role
+grant function public.project_event_access(p_project uuid) authenticated,postgres,service_role
+grant function public.project_events_since(p_project uuid, p_after_txid xid8, p_after_id bigint, p_limit integer) authenticated,postgres,service_role
 grant function public.project_progress(p_project uuid) authenticated,postgres,service_role
 grant function public.project_state(p_project uuid) authenticated,postgres,service_role
 grant function public.projects_over_budget(p_projects uuid[]) authenticated,postgres,service_role
@@ -2836,6 +2895,7 @@ grant table project_crew authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,T
 grant table project_crew_crafts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table project_crew_crafts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table project_documents authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table project_events authenticated SELECT
 grant table project_formats anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table project_formats authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table project_guide_ticks authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3162,6 +3222,11 @@ index CREATE INDEX project_documents_location_fkey_idx ON public.project_documen
 index CREATE INDEX project_documents_person_idx ON public.project_documents USING btree (person_id)
 index CREATE INDEX project_documents_project_idx ON public.project_documents USING btree (project_id)
 index CREATE INDEX project_documents_vendor_fkey_idx ON public.project_documents USING btree (vendor_id, project_id)
+index CREATE INDEX project_events_actor_idx ON public.project_events USING btree (actor_user)
+index CREATE INDEX project_events_at_idx ON public.project_events USING btree (at)
+index CREATE INDEX project_events_feed_idx ON public.project_events USING btree (project_id, txid, id)
+index CREATE INDEX project_events_project_idx ON public.project_events USING btree (project_id, id DESC)
+index CREATE INDEX project_events_row_idx ON public.project_events USING btree (table_name, row_id, id DESC)
 index CREATE INDEX project_guide_ticks_ticked_by_idx ON public.project_guide_ticks USING btree (ticked_by)
 index CREATE INDEX project_items_created_by_idx ON public.project_items USING btree (created_by)
 index CREATE INDEX project_items_project_kind_idx ON public.project_items USING btree (project_id, kind, sort_order)
@@ -3392,6 +3457,7 @@ index CREATE UNIQUE INDEX project_crew_crafts_pkey ON public.project_crew_crafts
 index CREATE UNIQUE INDEX project_crew_pkey ON public.project_crew USING btree (id)
 index CREATE UNIQUE INDEX project_crew_project_id_user_id_key ON public.project_crew USING btree (project_id, user_id)
 index CREATE UNIQUE INDEX project_documents_pkey ON public.project_documents USING btree (id)
+index CREATE UNIQUE INDEX project_events_pkey ON public.project_events USING btree (id)
 index CREATE UNIQUE INDEX project_formats_pkey ON public.project_formats USING btree (name)
 index CREATE UNIQUE INDEX project_guide_ticks_pkey ON public.project_guide_ticks USING btree (project_id, step_key)
 index CREATE UNIQUE INDEX project_items_pkey ON public.project_items USING btree (id)
@@ -3744,6 +3810,7 @@ policy public.project_documents "project_documents delete" PERMISSIVE DELETE to 
 policy public.project_documents "project_documents insert" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'paperwork.write'::text)
 policy public.project_documents "project_documents read" PERMISSIVE SELECT to authenticated using (internal.has_capability(project_id, 'paperwork.read'::text) OR (person_id = ( SELECT auth.uid() AS uid))) check -
 policy public.project_documents "project_documents update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'paperwork.write'::text) check internal.has_capability(project_id, 'paperwork.write'::text)
+policy public.project_events "project events read" PERMISSIVE SELECT to authenticated using (internal.can_shape_project(project_id) AND CASE table_name WHEN 'budget_items'::text THEN internal.has_capability(project_id, 'budget.read'::text) WHEN 'production_records'::text THEN internal.has_capability(project_id, 'budget.read'::text) WHEN 'project_documents'::text THEN internal.has_capability(project_id, 'paperwork.read'::text) ELSE true END) check -
 policy public.project_formats "project formats admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.project_formats "project formats admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.project_formats "project formats admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check -
@@ -4008,6 +4075,7 @@ rls project_brief enabled=true forced=false
 rls project_crew enabled=true forced=false
 rls project_crew_crafts enabled=true forced=false
 rls project_documents enabled=true forced=false
+rls project_events enabled=true forced=false
 rls project_formats enabled=true forced=false
 rls project_guide_ticks enabled=true forced=false
 rls project_items enabled=true forced=false
@@ -4218,6 +4286,62 @@ trigger CREATE TRIGGER project_beats_touch_updated_at BEFORE UPDATE ON public.pr
 trigger CREATE TRIGGER project_brief_guard BEFORE INSERT OR UPDATE ON public.project_brief FOR EACH ROW EXECUTE FUNCTION internal.project_brief_guard()
 trigger CREATE TRIGGER project_documents_sync_permit AFTER INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_sync_permit()
 trigger CREATE TRIGGER project_documents_touch BEFORE INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_touch()
+trigger CREATE TRIGGER project_events_append_only BEFORE UPDATE ON public.project_events FOR EACH ROW EXECUTE FUNCTION internal.project_events_guard_update()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.breakdown_elements REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.budget_items REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.characters REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.links REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.media REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.mood_board_items REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.mood_boards REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.production_records REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.project_crew REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.project_documents REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.project_items REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.project_locations REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.project_tasks REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.projects REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.scenes REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.scripts REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.shoot_days REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_del AFTER DELETE ON public.shots REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_delete()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.breakdown_elements REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.budget_items REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.characters REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.links REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.media REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.mood_board_items REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.mood_boards REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.production_records REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.project_crew REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.project_documents REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.project_items REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.project_locations REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.project_tasks REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.projects REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.scenes REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.scripts REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.shoot_days REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_ins AFTER INSERT ON public.shots REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION internal.log_event_insert()
+trigger CREATE TRIGGER project_events_no_truncate BEFORE TRUNCATE ON public.project_events FOR EACH STATEMENT EXECUTE FUNCTION internal.project_events_guard_truncate()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.breakdown_elements FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.budget_items FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.characters FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.links FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.project_crew FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.project_tasks FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
+trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.shots FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
 trigger CREATE TRIGGER project_formats_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.project_formats FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('name')
 trigger CREATE TRIGGER project_items_touch_updated_at BEFORE UPDATE ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER project_locations_link_scenes AFTER INSERT ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_link_scenes()
