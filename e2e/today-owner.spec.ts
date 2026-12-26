@@ -18,12 +18,13 @@ test.describe.serial('Today for the owner (local Supabase)', () => {
   const owner = person('o');
   const crew = person('c');
   const invited = person('i');
+  const outsider = person('x');
   let projectId = '';
   let scheduledId = '';
 
   test.beforeAll(async ({ stack }) => {
     admin = stack.admin;
-    for (const p of [owner, crew, invited]) {
+    for (const p of [owner, crew, invited, outsider]) {
       p.id = (await stack.createUser({ email: p.email, password: PASSWORD, username: p.name })).id;
     }
     projectId = (await admin.from('projects').insert({ title: `Flags ${TAG}`, creator_id: owner.id }).select('id').single()).data!.id;
@@ -47,7 +48,7 @@ test.describe.serial('Today for the owner (local Supabase)', () => {
     await admin.from('project_tasks').delete().eq('project_id', projectId);
     await admin.from('projects').delete().eq('id', projectId);
     if (scheduledId) await admin.from('projects').delete().eq('id', scheduledId);
-    for (const p of [owner, crew, invited]) if (p.id) await admin.auth.admin.deleteUser(p.id);
+    for (const p of [owner, crew, invited, outsider]) if (p.id) await admin.auth.admin.deleteUser(p.id);
   });
 
   const signIn = async (page: import('@playwright/test').Page, p: { email: string }) => {
@@ -81,5 +82,15 @@ test.describe.serial('Today for the owner (local Supabase)', () => {
     await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('link', { name: new RegExp(`^Flags ${TAG}`) })).toBeVisible();
     await expect(page.getByRole('list', { name: `Flags ${TAG}: what needs you` })).toHaveCount(0);
+  });
+
+  test('an outsider sees neither the project nor its flags', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signIn(page, outsider);
+    await page.goto('/community');
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(`Flags ${TAG}`)).toHaveCount(0);
+    await expect(page.getByText(`Sched ${TAG}`)).toHaveCount(0);
+    await expect(page.getByRole('list', { name: new RegExp(`what needs you`) })).toHaveCount(0);
   });
 });

@@ -170,12 +170,6 @@
     "button": 5,
     "input": 1
   },
-  "components/characters/CharacterCardDetail.tsx": {
-    "button": 7,
-    "input": 4,
-    "select": 2,
-    "textarea": 1
-  },
   "components/characters/CharacterCompare.tsx": {
     "select": 1
   },
