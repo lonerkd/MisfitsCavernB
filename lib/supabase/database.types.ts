@@ -99,6 +99,86 @@ export type Database = {
           },
         ];
       };
+      agent_grants: {
+        Row: {
+          agent_id: string;
+          apply_mode: string;
+          created_at: string;
+          project_id: string;
+          scope: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id: string;
+          apply_mode?: string;
+          created_at?: string;
+          project_id: string;
+          scope: string;
+        };
+        Update: {
+          agent_id?: string;
+          apply_mode?: string;
+          created_at?: string;
+          project_id?: string;
+          scope?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "agent_grants_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: false;
+            referencedRelation: "agents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "agent_grants_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      agents: {
+        Row: {
+          created_at: string;
+          expires_at: string;
+          id: string;
+          kind: string;
+          last_used_at: string | null;
+          name: string;
+          owner_id: string;
+          revoked_at: string | null;
+          token_hash: string;
+          token_prefix: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          kind?: string;
+          last_used_at?: string | null;
+          name: string;
+          owner_id?: string;
+          revoked_at?: string | null;
+          token_hash: string;
+          token_prefix: string;
+        };
+        Update: {
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          kind?: string;
+          last_used_at?: string | null;
+          name?: string;
+          owner_id?: string;
+          revoked_at?: string | null;
+          token_hash?: string;
+          token_prefix?: string;
+        };
+        Relationships: [];
+      };
       audit_logs: {
         Row: {
           action: string;
@@ -7488,6 +7568,41 @@ export type Database = {
           p_to: string;
         };
         Returns: Json;
+      };
+      agent_can: {
+        Args: { p_project: string; p_scope: string };
+        Returns: boolean;
+      };
+      agent_grant: {
+        Args: {
+          p_agent: string;
+          p_apply_mode?: string;
+          p_project: string;
+          p_scope: string;
+        };
+        Returns: undefined;
+      };
+      agent_register: {
+        Args: {
+          p_days: number;
+          p_hash: string;
+          p_kind: string;
+          p_name: string;
+          p_prefix: string;
+        };
+        Returns: string;
+      };
+      agent_revoke: { Args: { p_agent: string }; Returns: undefined };
+      agent_session: {
+        Args: { p_hash: string };
+        Returns: {
+          agent_id: string;
+          owner_id: string;
+        }[];
+      };
+      agent_ungrant: {
+        Args: { p_agent: string; p_project: string; p_scope: string };
+        Returns: undefined;
       };
       api_take: {
         Args: {
