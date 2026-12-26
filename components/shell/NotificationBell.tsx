@@ -67,7 +67,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const panelFit: React.CSSProperties = compact
     ? placement === 'up'
       ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', maxWidth: 'none' }
-      : { position: 'fixed', left: 12, right: 12, top: 'calc(58px + env(safe-area-inset-top, 0px))', width: 'auto', maxWidth: 'none' }
+      : { position: 'fixed', left: 12, right: 12, top: 'calc(58px + var(--mc-safe-top))', width: 'auto', maxWidth: 'none' }
     : placement === 'up'
       ? { position: 'absolute', bottom: '100%', right: 0, marginBottom: 12, width: 320, maxWidth: 'calc(100vw - 24px)' }
       : { position: 'absolute', top: '100%', right: 0, marginTop: 12, width: 320, maxWidth: 'calc(100vw - 24px)' };
