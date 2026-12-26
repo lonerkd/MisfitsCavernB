@@ -84,7 +84,7 @@ describe('kept once (3.87)', () => {
   it('a new note is added, then its key is kept', async () => {
     const r = await capture(note('k2') as never, 'u');
     expect(studio.addNote).toHaveBeenCalledTimes(1);
-    expect(intake.addIntake).toHaveBeenCalledWith('p', 'u', ['k2']);
+    expect(intake.addIntake).toHaveBeenCalledWith('p', 'u', ['k2'], 'capture');
     expect(r.repeats).toEqual([]);
   });
   it('a failed library write keeps no key, so its retry is not a repeat', async () => {

@@ -14,7 +14,7 @@ describe('keepOnce', () => {
     const add = vi.fn(async () => 'media');
     await expect(keepOnce('p1', 'me', 'https://a.example/x', add)).resolves.toEqual({ repeat: false, value: 'media' });
     expect(add).toHaveBeenCalledTimes(1);
-    expect(f.argsOf('intake_items', 'insert')[0][0]).toEqual([expect.objectContaining({ raw: 'https://a.example/x' })]);
+    expect(f.argsOf('intake_items', 'insert')[0][0]).toEqual([expect.objectContaining({ raw: 'https://a.example/x', source: 'capture' })]);
   });
 
   it('does not add a link already kept, and writes nothing', async () => {

@@ -482,6 +482,8 @@ column hub_posts.updated_at timestamp with time zone default now() not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
+column intake_gate.id boolean default true not null
+column intake_gate.legacy_before timestamp with time zone default now() not null
 column intake_items.created_at timestamp with time zone default now() not null
 column intake_items.flags text[] default '{}'::text[] not null
 column intake_items.id uuid default gen_random_uuid() not null
@@ -490,7 +492,7 @@ column intake_items.meta jsonb default '{}'::jsonb not null
 column intake_items.project_id uuid not null
 column intake_items.promoted_item uuid
 column intake_items.raw text not null
-column intake_items.source text default 'paste'::text not null
+column intake_items.source text default 'capture'::text not null
 column intake_items.state text default 'kept'::text not null
 column intake_items.updated_at timestamp with time zone default now() not null
 column intake_items.user_id uuid default auth.uid() not null
@@ -1642,6 +1644,8 @@ constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >=
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint intake_gate.intake_gate_id_check CHECK (id)
+constraint intake_gate.intake_gate_pkey PRIMARY KEY (id)
 constraint intake_items.intake_items_flags_check CHECK ((flags <@ ARRAY['malformed_url'::text]))
 constraint intake_items.intake_items_key_check CHECK ((key ~ '^ik1:(url|note):[0-9a-f]{64}$'::text))
 constraint intake_items.intake_items_meta_check CHECK (((jsonb_typeof(meta) = 'object'::text) AND (octet_length((meta)::text) <= 4096)))
@@ -2949,6 +2953,7 @@ grant table hidden_messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGE
 grant table hub_incident_updates authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table hub_posts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table hub_reads authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table intake_gate authenticated SELECT
 grant table intake_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
 grant table item_versions authenticated DELETE,SELECT
 grant table job_applications anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3524,6 +3529,7 @@ index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updat
 index CREATE UNIQUE INDEX hub_posts_pkey ON public.hub_posts USING btree (id)
 index CREATE UNIQUE INDEX hub_reads_pkey ON public.hub_reads USING btree (user_id, post_id)
 index CREATE UNIQUE INDEX idx_portfolio_projects_source_unique ON public.portfolio_projects USING btree (user_id, source_project_id) WHERE (source_project_id IS NOT NULL)
+index CREATE UNIQUE INDEX intake_gate_pkey ON public.intake_gate USING btree (id)
 index CREATE UNIQUE INDEX intake_items_once ON public.intake_items USING btree (user_id, project_id, key)
 index CREATE UNIQUE INDEX intake_items_pkey ON public.intake_items USING btree (id)
 index CREATE UNIQUE INDEX item_versions_board_number_key ON public.item_versions USING btree (board_id, number) WHERE (board_id IS NOT NULL)
@@ -3823,6 +3829,7 @@ policy public.hub_posts "hub posts update" PERMISSIVE UPDATE to authenticated us
 policy public.hub_reads "hub reads delete" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.hub_reads "hub reads insert" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.hub_reads "hub reads read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.intake_gate "intake gate read" PERMISSIVE SELECT to authenticated using true check -
 policy public.intake_items "intake add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.intake_items "intake change" PERMISSIVE UPDATE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.intake_items "intake remove" PERMISSIVE DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
@@ -4179,6 +4186,7 @@ rls hidden_messages enabled=true forced=false
 rls hub_incident_updates enabled=true forced=false
 rls hub_posts enabled=true forced=false
 rls hub_reads enabled=true forced=false
+rls intake_gate enabled=true forced=false
 rls intake_items enabled=true forced=false
 rls item_versions enabled=true forced=false
 rls job_applications enabled=true forced=false

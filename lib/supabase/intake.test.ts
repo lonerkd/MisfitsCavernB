@@ -34,6 +34,15 @@ describe('addIntake', () => {
     expect(inserted[0][0]).toEqual([expect.objectContaining({ project_id: 'p1', user_id: 'me', raw: 'a note', flags: [] })]);
   });
 
+  it('names the source only when the caller gives one, so the column default decides otherwise', async () => {
+    const f = useFake({ intake_items: { data: [] } });
+    await addIntake('p1', 'me', ['first']);
+    await addIntake('p1', 'me', ['second'], 'capture');
+    const [plain, labelled] = f.argsOf('intake_items', 'insert').map((a) => (a[0] as Record<string, unknown>[])[0]);
+    expect(plain).not.toHaveProperty('source');
+    expect(labelled).toMatchObject({ raw: 'second', source: 'capture' });
+  });
+
   it('an all-repeat batch writes nothing', async () => {
     const known = (await intakeKey('a note'))!;
     const f = useFake({ intake_items: { data: [{ key: known.key }] } });
