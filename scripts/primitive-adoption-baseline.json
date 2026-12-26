@@ -515,9 +515,7 @@
     "button": 2
   },
   "components/studio/media/TranscriptPanel.tsx": {
-    "button": 9,
-    "input": 4,
-    "textarea": 1
+    "button": 2
   },
   "components/studio/post/CutScript.tsx": {
     "button": 6
