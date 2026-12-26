@@ -33,6 +33,15 @@ export const FLAGS = {
     since: '2026-12-12',
     note: 'Google in Settings (plans/2026-12-12-google-in-the-cavern.md).',
   },
+  agents: {
+    local: true,
+    // Off in previews too: a preview may point at production's database, and tokens there would reach live data.
+    preview: false,
+    production: 'off',
+    routes: ['/api/v1/agents'],
+    since: '2026-12-26',
+    note: 'Agents and their tokens (BACKLOG 3.88 slice 10). Production waits for the signing key (O8) and the owner (O9).',
+  },
 } as const satisfies Record<string, FlagDef>;
 
 export type FlagName = keyof typeof FLAGS;

@@ -4,6 +4,7 @@
 // festivals and settings live on the project row, which only its owner can
 // change (RLS decides; these functions just ask).
 import { supabase } from './client';
+import { sharedFactRead } from '@/lib/os/facts';
 import { describeFailure } from '@/lib/studio/api';
 import type { Json, Tables } from './database.types';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -41,10 +42,14 @@ function check(...results: Result[]) {
 }
 
 /** The project row; null when it doesn't exist or this person can't see it. */
-export async function getProjectRow(projectId: string): Promise<Tables<'projects'> | null> {
-  const { data, error } = await supabase.from('projects').select('*').eq('id', projectId).maybeSingle();
-  if (error) throw error;
-  return data;
+export function getProjectRow(projectId: string): Promise<Tables<'projects'> | null> {
+  // The hub, the brain and the production reads ask for the same row as the page opens: asks within the same moment share one request.
+  // `fresh` keeps it to that moment (an ask made later reads again), so an edit is never shown stale.
+  return sharedFactRead(`${projectId}|row`, async () => {
+    const { data, error } = await supabase.from('projects').select('*').eq('id', projectId).maybeSingle();
+    if (error) throw error;
+    return data;
+  }, true);
 }
 
 export interface ProjectOverview {

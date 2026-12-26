@@ -6531,6 +6531,7 @@ export type Database = {
       script_metadata: {
         Row: {
           character_bible: NonNullable<Json>;
+          read_bookmarks: NonNullable<Json>;
           scene_marks: NonNullable<Json>;
           script_id: string;
           title_page: NonNullable<Json>;
@@ -6541,6 +6542,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           character_bible?: NonNullable<Json>;
+          read_bookmarks?: NonNullable<Json>;
           scene_marks?: NonNullable<Json>;
           script_id: string;
           title_page?: NonNullable<Json>;
@@ -6550,6 +6552,7 @@ export type Database = {
         };
         Update: {
           character_bible?: NonNullable<Json>;
+          read_bookmarks?: NonNullable<Json>;
           scene_marks?: NonNullable<Json>;
           script_id?: string;
           title_page?: NonNullable<Json>;

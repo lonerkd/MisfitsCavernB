@@ -9,22 +9,16 @@ import { PAGE_WIDTHS } from './breakpoints';
 const BASELINE = [
   'app/(suite)/editor/loading.tsx: 820',
   'app/(suite)/lounge/loading.tsx: 820',
-  'app/(suite)/split/split.module.css: 560',
   'app/globals.css: 1000',
   'app/globals.css: 460',
   'app/globals.css: 640',
   'app/globals.css: 641',
   'app/globals.css: 820',
   'app/globals.css: 860',
-  'components/community/yourDay.module.css: 520',
   'components/island/island.module.css: 1000',
   'components/island/island.module.css: 900',
-  'components/progress/progress.module.css: 560',
   'components/shell/Navigation.tsx: 768',
   'components/shell/Navigation.tsx: 769',
-  'components/studio/production/callsheet.module.css: 560',
-  'components/studio/studio.module.css: 520',
-  'components/studio/studio.module.css: 820',
 ];
 
 function files(dir: string): string[] {

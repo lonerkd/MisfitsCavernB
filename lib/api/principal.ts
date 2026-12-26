@@ -1,11 +1,14 @@
-// Who is asking (build pack slice 2, 2.3 steps 1 and 2). People only for now: the signed-in suite account from the
-// session cookie. A bearer token is refused before any data is read, because agent tokens cannot exist until the
-// signing key and agent grants are decided (thread-1 S9, S10).
+// Who is asking (build pack slice 2, 2.3 steps 1 and 2; slice 10b for agents). A person is the signed-in suite account
+// from the session cookie; an agent is resolved from its bearer token in lib/api/session.ts (lib/api/caller.ts picks
+// which). `userId` is always a person: the agent's owner for an agent.
 import { ApiError } from './errors';
+import type { AgentPrincipal } from './session';
 
-export interface Principal { kind: 'person'; userId: string }
+export interface PersonPrincipal { kind: 'person'; userId: string }
+export type Principal = PersonPrincipal | AgentPrincipal;
 
-export function principalFrom(headers: Pick<Headers, 'get'>, userId: string | null): Principal {
+/** The person from the session cookie. A bearer header never reaches here (lib/api/caller.ts takes it first). */
+export function principalFrom(headers: Pick<Headers, 'get'>, userId: string | null): PersonPrincipal {
   if ((headers.get('authorization') ?? '').trim()) throw new ApiError('unauthenticated', { reason: 'tokens_not_enabled' });
   if (!userId) throw new ApiError('unauthenticated', { reason: 'no_session' });
   return { kind: 'person', userId };

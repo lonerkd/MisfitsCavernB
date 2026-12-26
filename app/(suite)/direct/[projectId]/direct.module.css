@@ -1,0 +1,9 @@
+/* /direct/[projectId] — the director's live day: one narrow column for a phone, read-only. */
+.page { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(var(--taskbar-height, 0px) + 32px); display: grid; gap: 16px; }
+/* globals.css pads bare <section>s for the landing page; not here. */
+.page > section { padding: 0; }
+.title { margin: 0; font-size: 24px; }
+.head { margin: 0; font-size: 17px; }
+.line { margin: 4px 0; }
+.list { margin: 0; padding-left: 16px; }
+.back { margin: 0; }

@@ -131,6 +131,7 @@ test.describe.serial('Admin actions (local Supabase)', () => {
       const form = page.getByRole('form', { name: `Edit ${words}` });
       const edit = () => page.getByRole('button', { name: `Edit ${words}` }).click({ timeout: 30_000 });
       await edit();
+      if (process.env.SHOTS) await form.screenshot({ path: `${process.env.SHOTS}/brief-question-form.png` });
       await form.getByLabel('Answer is').selectOption('number');
       await form.getByLabel('Lowest').fill('1');
       await form.getByLabel('Highest').fill('50');

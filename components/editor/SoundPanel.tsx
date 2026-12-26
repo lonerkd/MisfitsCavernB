@@ -6,20 +6,25 @@ import { BookmarkPlus, Mic2, Music, Pause, Play, Square } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
+import { useUiPrefs } from '@/lib/os/uiPrefs';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { soundHref } from '@/lib/audio/links';
 import { sceneMood } from '@/lib/spotify/moods';
 import { searchSpotify } from '@/lib/spotify/search';
 import { TrackTagger } from '@/components/audio/TrackTagger';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { isScriptId } from '@/lib/scriptos/script-shared';
+import { addBookmark, loadBookmarks, removeBookmark, type ReadBookmark } from '@/lib/scriptos/read-bookmarks';
 import { Button } from '@/components/ui/Button';
+import { addAnnotation } from '@/lib/supabase/annotations';
 import { AUDIO_ROLES, addAudioRef, listAudioRefs, tagAudioRef, type AudioRole } from '@/lib/supabase/audio';
 
 interface Track { id: string; uri: string; name: string; artist: string }
 
 export interface SoundPanelProps {
   /** The table read (browser voices): the page owns its engine; this panel is its remote control. */
-  tableRead: { supported: boolean; playing: boolean; lineIdx: number | null; totalLines: number; sceneStartLine: number | null; start: (fromLine: number) => void; pause: () => void; resume: () => void; stop: () => void };
+  tableRead: { supported: boolean; playing: boolean; lineIdx: number | null; totalLines: number; sceneStartLine: number | null; start: (fromLine: number, opts?: { loop?: boolean }) => void; looping?: boolean; pause: () => void; resume: () => void; stop: () => void };
   sceneLabel: string | null;
   /** The current scene's action and dialogue (no heading) and its time of day, which give it its mood. */
   sceneBody: string;
@@ -33,6 +38,8 @@ export interface SoundPanelProps {
   playRef: (ref: SoundPanelProps['refs'][number]) => void;
   /** Tagging a track to a scene is for the project's owner and writers (the database says the same); others read the tags. Default true. */
   canTag?: boolean;
+  /** The script on the page: its table-read bookmarks are kept with it. Without a stored script there are none. */
+  scriptId?: string | null;
 }
 
 const heading = (icon: React.ReactNode, text: string) => (
@@ -114,6 +121,19 @@ export function SoundPanel(p: SoundPanelProps) {
   };
 
   const tr = p.tableRead;
+  const { prefs, save: savePrefs } = useUiPrefs();
+  const rate = prefs.read_rate ?? 1;
+  const [noteText, setNoteText] = useState('');
+  const [noteLine, setNoteLine] = useState<number | null>(null); // the line being read when the writer began a note
+  const [marks, setMarks] = useState<ReadBookmark[]>([]);
+  const stored = isScriptId(p.scriptId) ? p.scriptId : null;
+  useEffect(() => {
+    let alive = true;
+    if (!stored) return;
+    loadBookmarks(stored).then((m) => { if (alive) setMarks(m); }).catch(() => { if (alive) setMarks([]); });
+    return () => { alive = false; };
+  }, [stored]);
+  const markFailed = (err: unknown) => toast(err instanceof Error && err.message ? err.message : 'Couldn’t save the bookmark. Try again.', 'error');
   const reading = tr.lineIdx != null;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -127,7 +147,51 @@ export function SoundPanel(p: SoundPanelProps) {
             onClick={() => (tr.playing ? tr.pause() : reading ? tr.resume() : tr.start(0))}>{tr.playing ? <Pause size={16} /> : <Play size={16} />}</button>
           {reading && <button type="button" aria-label="Stop table read" style={{ ...round, background: 'transparent', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.2)' }} onClick={tr.stop}><Square size={16} /></button>}
           {tr.sceneStartLine != null && <button type="button" style={ghost} disabled={!tr.supported} onClick={() => tr.start(tr.sceneStartLine!)}>From this scene</button>}
+          {tr.sceneStartLine != null && <Button type="button" size="sm" variant="quiet" disabled={!tr.supported} aria-pressed={!!tr.looping} onClick={() => (tr.looping ? tr.stop() : tr.start(tr.sceneStartLine!, { loop: true }))}>{tr.looping ? 'Stop looping' : 'Loop this scene'}</Button>}
         </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: 'var(--fg-muted)' }}>
+          Speed
+          <Select aria-label="Table read speed" size="sm" value={String(rate)} disabled={!tr.supported}
+            onChange={(e) => { savePrefs({ read_rate: Number(e.target.value) }).catch((err: unknown) => toast(err instanceof Error ? err.message : 'Couldn’t save the speed. Try again.', 'error')); }}>
+            {[0.75, 1, 1.25, 1.5].map((r) => <option key={r} value={String(r)}>{r === 1 ? 'Normal' : `${r}×`}</option>)}
+          </Select>
+          {rate !== 1 && <span>Saved times are scaled to normal speed.</span>}
+        </label>
+        {p.scriptId && p.projectId && (reading || noteLine != null) && (
+          <form style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const text = noteText.trim();
+              if (!text || noteLine == null || !p.scriptId) return;
+              addAnnotation({ scriptId: p.scriptId, lineIndex: noteLine, type: 'note', text })
+                .then(() => { setNoteText(''); setNoteLine(null); toast('Note added to the script', 'success'); })
+                .catch((err: unknown) => toast(err instanceof Error ? err.message : 'Couldn’t save the note. Try again.', 'error'));
+            }}>
+            <Input aria-label="Note on the line being read" size="sm" style={{ flex: 1, minWidth: 0 }} value={noteText} maxLength={2000} placeholder="Note on this line"
+              onFocus={() => { if (noteLine == null) setNoteLine(tr.lineIdx ?? tr.sceneStartLine ?? 0); if (tr.playing) tr.pause(); }}
+              onChange={(e) => setNoteText(e.target.value)} />
+            <Button type="submit" size="sm" variant="quiet" disabled={!noteText.trim()}>Add note</Button>
+          </form>
+        )}
+        {stored && (
+          <div style={{ marginTop: 10 }}>
+            <Button type="button" size="sm" variant="quiet" leftIcon={<BookmarkPlus aria-hidden />} disabled={tr.sceneStartLine == null}
+              onClick={() => { addBookmark(stored, { line: tr.sceneStartLine!, label: p.sceneLabel ?? `Line ${tr.sceneStartLine! + 1}` }).then(setMarks).catch(markFailed); }}>
+              Bookmark this scene
+            </Button>
+            {marks.length > 0 && (
+              <ul aria-label="Table read bookmarks" style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {marks.map((m) => (
+                  <li key={m.line} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+                    <span style={{ flex: 1, minWidth: 0, color: 'var(--fg)' }}>{m.label}</span>
+                    <Button type="button" size="sm" variant="quiet" disabled={!tr.supported} aria-label={`Read from ${m.label}`} onClick={() => tr.start(m.line)}>Read from here</Button>
+                    <Button type="button" size="sm" variant="quiet" aria-label={`Remove the bookmark ${m.label}`} onClick={() => { removeBookmark(stored, m.line).then(setMarks).catch(markFailed); }}>Remove</Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
         {ios && (
           <p role="note" style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--fg-muted)', lineHeight: 1.4 }}>
             Hearing nothing on iPhone? The table read follows the side switch: it stays silent unless the phone is out of silent mode (switch up, no orange) and the volume is up.
