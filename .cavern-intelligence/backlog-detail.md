@@ -288,7 +288,6 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 
 **Phone sweep, 2026-12-25** (iPhone 15 Pro, 393x852 and 852x393; a long project title, long headings, every Studio tool opened).
-- *Opened island* · 393x852 · the dock row's icons after Library sit off the right edge with nothing showing the row goes on (not checked whether it scrolls) · S3 · island.
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
 1. ~~Editor panels (compare, branches, reading corrections, songs)~~: done 2026-12-26 (every "Could not …" now says what to do; `editor-copy.test.ts`). The "cannot" and "is not" lines in those files are comments or already say what to do.

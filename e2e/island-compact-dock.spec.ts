@@ -57,6 +57,26 @@ test.describe('Compact dock (local Supabase)', () => {
     await expect.poll(async () => { const b = (await dock.boundingBox())!; return b.x >= 0 && b.x + b.width <= 390; }).toBe(true);
   });
 
+  // The opened deck's app row is wider than a phone: it scrolls sideways with no scrollbar, so the edge that still hides
+  // apps fades, and the fade moves to the other side once the row is scrolled to its end (3.89).
+  test('on a phone the opened deck’s app row shows that it goes on, and scrolls to the rest', async ({ browser }) => {
+    test.setTimeout(90_000);
+    const page = await open(browser, PHONE);
+    const dock = page.locator('[data-taskbar] .mc-taskbar');
+    await expect(dock).toBeVisible({ timeout: 30_000 });
+    await dock.getByRole('button', { name: /^Open the island/ }).tap();
+    await expect(page.locator('[data-deck="true"]')).toBeVisible({ timeout: 10_000 });
+    const row = page.locator('[data-deck="true"] .mc-edge-fade').first();
+    await expect(row).toBeVisible();
+    const fits = await row.evaluate((el) => el.scrollWidth <= el.clientWidth);
+    test.skip(fits, 'the app row fits this screen, so there is nothing to show');
+    await expect(row).toHaveAttribute('data-more-right', 'true');
+    await row.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+    await expect(row).toHaveAttribute('data-more-left', 'true');
+    await expect(row).not.toHaveAttribute('data-more-right', 'true');
+    await page.screenshot({ path: 'test-results/island-row-phone.png' });
+  });
+
   // Wider than 760 px, so it gets the desk dock: it is still a phone, and Capture comes with it.
   test('a phone held sideways keeps Capture beside the island, at rest and open', async ({ browser }) => {
     test.setTimeout(90_000);
