@@ -9,6 +9,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 // while you type. Which shape, and why: lib/island/mode.
 
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEdgeFades } from '@/components/ui/fades';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus, Map as MapIcon, Library, ClipboardList, Clapperboard, Scissors, Send, Wallet } from 'lucide-react';
 import Link from 'next/link';
@@ -387,6 +388,11 @@ export default function EcosystemTaskbar() {
   // ── What the person is doing ─────────────────────────────────────────────
   const islandRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLDivElement>(null);
+  // The suite row scrolls sideways on a phone with its scrollbar hidden; the house edge fade shows that it goes on (3.89).
+  const navFades = useEdgeFades<HTMLDivElement>();
+  const navFadeRef = navFades.ref;
+  // The row is always mounted, so hand it to the fade once it is in the page.
+  useEffect(() => { navFadeRef(navRef.current); }, [navFadeRef]);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arrival = useRef<{ at: number; pill: DOMRect; capture?: DOMRect } | null>(null);
@@ -1048,7 +1054,7 @@ export default function EcosystemTaskbar() {
           onKeyDown={(e) => { if (e.key === 'Escape' && deck) { e.stopPropagation(); close(); } }}
         >
           {/* The suite. Always mounted — the audio player lives here and must keep playing — and shown on the deck. */}
-          <motion.div ref={navRef} layout="position" className={s.nav}>
+          <motion.div ref={navRef} layout="position" className={`${s.nav} mc-edge-fade`} data-more-left={navFades.left || undefined} data-more-right={navFades.right || undefined}>
             {/* The owner's deck order (2026-12-13; DECK_ORDER in lib/island/keymap.ts):
                 Home · Projects · Search | Tool Map · Split | the remaining suite apps
                 in workflow order (W–P; Undo rides after them when there is one) |
