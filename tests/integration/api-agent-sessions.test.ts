@@ -130,5 +130,8 @@ describe('a real token', () => {
     const { client } = await resolveAgent(`Bearer ${a.token}`, { ...deps, key: { alg: 'HS256', secret: 'y'.repeat(40) } });
     const r = await client.from('project_items').select('id').eq('project_id', projectId);
     expect(r.error?.code).toMatch(/^PGRST30/);
+    const { principal } = await resolveAgent(`Bearer ${a.token}`, deps);
+    const e = await refused(agentGate(client, principal, 'me', null));
+    expect([e.status, e.details.reason]).toEqual([503, 'signing_rejected']);
   });
 });

@@ -32,9 +32,20 @@ export async function resolveCaller(req: NextRequest, requestId: string): Promis
     return { principal, client, finish: keep };
   }
   const session = await routeSession(req, { requestId });
-  const principal = principalFrom(req.headers, session.userId);
-  if (!session.client) throw new Error('Supabase is not configured');
-  return { principal, client: session.client, finish: session.finish };
+  try {
+    const principal = principalFrom(req.headers, session.userId);
+    if (!session.client) throw new Error('Supabase is not configured');
+    return { principal, client: session.client, finish: session.finish };
+  } catch (e) {
+    // A refusal still carries the session's cookie changes (a failed refresh clears them) to the browser.
+    throw Object.assign(e as object, { finish: session.finish });
+  }
+}
+
+/** The cookie writer a refused person's error carries, or none. */
+export function finishOf(e: unknown): (<T extends NextResponse>(res: T) => T) | null {
+  const f = (e as { finish?: unknown } | null)?.finish;
+  return typeof f === 'function' ? (f as <T extends NextResponse>(res: T) => T) : null;
 }
 
 /**
@@ -44,16 +55,31 @@ export async function resolveCaller(req: NextRequest, requestId: string): Promis
  */
 export async function agentGate(client: Client, principal: Principal, name: string, projectId: string | null): Promise<void> {
   if (principal.kind !== 'agent') return;
-  const endpoint = (name === 'events' ? 'events.list' : name) as Endpoint;
+  const endpoint = endpointOf(name);
+  // An endpoint the scope table does not name is closed to agents: a new route must say which scope it needs.
+  if (!endpoint) throw new ApiError('forbidden', { reason: 'missing_scope' });
   if (PERSON_ONLY.has(endpoint)) throw new ApiError('forbidden', { reason: 'people_only' });
   const scope = ENDPOINT_SCOPES[endpoint];
-  if (!scope || !projectId || !/^[0-9a-f-]{36}$/i.test(projectId)) return;
+  const me = await client.rpc('agent_whoami');
+  if (me.error) throw signingRejected(me.error) ?? fromPostgres(me.error);
+  if (!me.data) throw new ApiError('unauthenticated', { reason: 'invalid_token' });
+  if (!projectId) return;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId)) throw new ApiError('invalid', { reason: 'bad_id', path: 'id' });
   const ok = await client.rpc('agent_can', { p_project: projectId, p_scope: scope });
   if (ok.error) throw fromPostgres(ok.error);
   if (ok.data) return;
-  const me = await client.rpc('agent_whoami');
-  if (me.error) throw fromPostgres(me.error);
-  const grants = ((me.data as { grants?: Array<{ project_id: string }> } | null)?.grants ?? []);
+  const grants = ((me.data as { grants?: Array<{ project_id: string }> }).grants ?? []);
   if (!grants.some((g) => g.project_id === projectId.toLowerCase())) throw new ApiError('not_found');
   throw new ApiError('forbidden', { reason: 'missing_scope', scope });
+}
+
+/** The scope-table entry for a route's name ('events' is the events list's older name). */
+export function endpointOf(name: string): Endpoint | null {
+  const n = name === 'events' ? 'events.list' : name;
+  return n in ENDPOINT_SCOPES ? (n as Endpoint) : null;
+}
+
+/** A minted token PostgREST refuses: the server's key is not one the project trusts, so fail closed and say so. */
+function signingRejected(err: { code?: string | null }): ApiError | null {
+  return /^PGRST30[123]$/.test(err.code ?? '') ? new ApiError('paused', { reason: 'signing_rejected' }) : null;
 }

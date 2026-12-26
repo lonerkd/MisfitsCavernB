@@ -16,12 +16,15 @@ import { ApiError } from './errors';
 type Client = SupabaseClient<Database>;
 type Env = Record<string, string | undefined>;
 
-const TOKEN = /^Bearer (cav_[a-z0-9]{8})_([A-Za-z0-9_-]{43})$/;
+const TOKEN = /^(cav_[a-z0-9]{8})_([A-Za-z0-9_-]{43})$/;
 export const SESSION_SECONDS = 60;
 
 /** The whole token (`cav_xxxxxxxx_<43>`) from an Authorization header, or null when it is not one. */
 export function parseBearer(header: string | null | undefined): { token: string; prefix: string } | null {
-  const m = TOKEN.exec((header ?? '').trim());
+  // The scheme is case-insensitive (RFC 7235); the token itself is not.
+  const [scheme, value, ...rest] = (header ?? '').trim().split(/\s+/);
+  if (rest.length || !value || scheme.toLowerCase() !== 'bearer') return null;
+  const m = TOKEN.exec(value);
   return m ? { token: `${m[1]}_${m[2]}`, prefix: m[1] } : null;
 }
 
@@ -102,6 +105,10 @@ export async function resolveAgent(header: string, deps: SessionDeps = {}, heade
   if (key === 'off') throw new ApiError('unauthenticated', { reason: 'tokens_not_enabled' });
   if (key === 'misconfigured') throw new ApiError('paused', { reason: 'signing_misconfigured' });
 
+  // Where the flag cannot be on for anyone, refuse before the service-role lookup (which also touches last_used_at).
+  const where = deps.flagEnv ?? flagEnv(env);
+  if (!flagOn('agents', { env: where, isAdmin: true })) throw new ApiError('unauthenticated', { reason: 'tokens_not_enabled' });
+
   const lookup = deps.lookup ?? (async (hash: string) => {
     const r = await serviceClient(env).rpc('agent_session', { p_hash: hash });
     if (r.error) throw new ApiError('internal');
@@ -110,7 +117,6 @@ export async function resolveAgent(header: string, deps: SessionDeps = {}, heade
   const found = await lookup(hashToken(bearer.token));
   if (!found) throw new ApiError('unauthenticated', { reason: 'invalid_token' });
 
-  const where = deps.flagEnv ?? flagEnv(env);
   let allowed = flagOn('agents', { env: where });
   if (!allowed && where === 'production') {
     const isAdmin = deps.isAdmin ?? (async (owner: string) => {

@@ -17,7 +17,8 @@ async function refusal(p: Promise<unknown>): Promise<ApiError> {
 describe('the token', () => {
   it('token_shape_and_prefix_alphabet', () => {
     expect(parseBearer(`Bearer ${TOKEN}`)).toEqual({ token: TOKEN, prefix: 'cav_ab12cd34' });
-    for (const bad of ['', 'Bearer', `bearer ${TOKEN}`, `Bearer cav_AB12CD34_${'A'.repeat(43)}`, `Bearer cav_ab12cd34_${'A'.repeat(42)}`, `Bearer ${TOKEN}x`, 'Bearer eyJhbGciOi.x.y']) {
+    expect(parseBearer(`bearer ${TOKEN}`)?.token).toBe(TOKEN);
+    for (const bad of ['', 'Bearer', `Bearer ${TOKEN} extra`, `Basic ${TOKEN}`, `Bearer cav_AB12CD34_${'A'.repeat(43)}`, `Bearer cav_ab12cd34_${'A'.repeat(42)}`, `Bearer ${TOKEN}x`, 'Bearer eyJhbGciOi.x.y']) {
       expect(parseBearer(bad), bad).toBeNull();
     }
   });
@@ -48,7 +49,7 @@ describe('minting', () => {
     expect(createHmac('sha256', SECRET).update(`${h}.${p}`).digest('base64url')).toBe(sig);
     const [header, payload] = parts(jwt);
     expect(header).toEqual({ alg: 'HS256', typ: 'JWT' });
-    expect(payload).toMatchObject({ aud: 'authenticated', role: 'authenticated', sub: 'owner', cav_agent: 'agent' });
+    expect(payload).toEqual({ aud: 'authenticated', role: 'authenticated', sub: 'owner', cav_agent: 'agent', iat: 1_000_000 - 5, exp: 1_000_000 + SESSION_SECONDS });
   });
   it('exp_is_sixty_seconds_after_now', () => {
     const [, payload] = parts(mintFor(hs, 'o', 'a', 1_000_000));
@@ -87,9 +88,13 @@ describe('resolveAgent', () => {
     const e = await refusal(resolveAgent(`Bearer ${TOKEN}`, { env, key: hs, lookup: async () => null, flagEnv: 'local' }));
     expect([e.status, e.details.reason]).toEqual([401, 'invalid_token']);
   });
-  it('flag_off_in_production_refuses_tokens', async () => {
-    const e = await refusal(resolveAgent(`Bearer ${TOKEN}`, { env, key: hs, lookup: found, flagEnv: 'production', isAdmin: async () => true }));
-    expect(e.details.reason).toBe('tokens_not_enabled');
+  it('flag_off_in_production_refuses_tokens_before_the_lookup', async () => {
+    for (const where of ['production', 'preview'] as const) {
+      const lookup = vi.fn(found);
+      const e = await refusal(resolveAgent(`Bearer ${TOKEN}`, { env, key: hs, lookup, flagEnv: where, isAdmin: async () => true }));
+      expect(e.details.reason).toBe('tokens_not_enabled');
+      expect(lookup).not.toHaveBeenCalled();
+    }
   });
   it('a token resolves to its owner and agent where the flag is on', async () => {
     const r = await resolveAgent(`Bearer ${TOKEN}`, { env, key: hs, lookup: found, flagEnv: 'local' });

@@ -361,7 +361,9 @@ one-minute token for the agent's owner with the agent's id in `cav_agent`, and t
 per-table agent rules and the meter all see the agent. A bearer header wins over a cookie sent with it. Before any read,
 an agent with no grant on the project gets `404`, one missing the route's scope `403 missing_scope`, and promote and
 dismiss are `403 people_only`. **Tokens stay off** (`401 tokens_not_enabled`) until both of the owner's steps are done:
-the signing key and the `agents` flag (`lib/flags.ts`, off in production, on in previews and locally).
+the signing key and the `agents` flag (`lib/flags.ts`: on locally only; off in previews too, since a preview may point at
+production's database). An endpoint the scope table (`lib/api/scopes.ts`) does not name is closed to agents, and a test
+fails when a route's name is missing from it.
 
 **The signing key (owner, O8; a session never handles the value).** Recommended: a key only for agents. On your own
 computer, run `npx supabase gen signing-key --algorithm ES256` once per project (two keys, never one shared), import each

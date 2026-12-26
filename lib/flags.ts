@@ -35,7 +35,8 @@ export const FLAGS = {
   },
   agents: {
     local: true,
-    preview: true,
+    // Off in previews too: a preview may point at production's database, and tokens there would reach live data.
+    preview: false,
     production: 'off',
     routes: ['/api/v1/agents'],
     since: '2026-12-26',

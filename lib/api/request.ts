@@ -8,7 +8,7 @@ import type { Database } from '@/lib/supabase/database.types';
 import { ApiError, asApiError } from './errors';
 import { MAX_BODY_BYTES } from './limits';
 import { recordBytes } from './meter';
-import { agentGate, resolveCaller } from './caller';
+import { agentGate, finishOf, resolveCaller } from './caller';
 import type { Principal } from './principal';
 
 type Client = SupabaseClient<Database>;
@@ -45,6 +45,7 @@ export async function apiRequest(
     after(() => recordBytes(client, projectId, Buffer.byteLength(text, 'utf8')));
     return finish(new NextResponse(text, { status: out.status ?? 200, headers: { ...headers, 'Content-Type': 'application/json' } }));
   } catch (e) {
+    finish = finishOf(e) ?? finish;
     const err = asApiError(e);
     if (err.code === 'internal') console.error('api', name, requestId, e);
     const headers: Record<string, string> = { 'X-Request-Id': requestId, 'Cache-Control': NO_STORE };

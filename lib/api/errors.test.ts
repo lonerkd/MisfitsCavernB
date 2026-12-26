@@ -22,10 +22,9 @@ describe('the API error shape', () => {
     expect(e.details).toMatchObject({ reason: 'daily_cap' });
   });
 
-  it('maps a bad uuid to 400 bad_id, a token the database refuses to 503, and anything else to 500', () => {
+  it('maps a bad uuid to 400 bad_id and anything else to 500', () => {
     expect(fromPostgres({ code: '22P02' }).details).toEqual({ reason: 'bad_id' });
-    expect(fromPostgres({ code: 'PGRST301' })).toMatchObject({ status: 503, details: { reason: 'signing_rejected' } });
-    expect(fromPostgres({ code: 'PGRST999' }).status).toBe(500);
+    expect(fromPostgres({ code: 'PGRST301' }).status).toBe(500);
     expect(fromPostgres(null).status).toBe(500);
   });
 

@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
 import { asApiError } from './errors';
-import { agentGate, resolveCaller } from './caller';
+import { agentGate, finishOf, resolveCaller } from './caller';
 import type { Principal } from './principal';
 
 export interface ApiContext { client: SupabaseClient<Database>; principal: Principal; params: URLSearchParams }
@@ -25,6 +25,7 @@ export function apiRoute<P extends Params>(name: string, fn: (ctx: ApiContext, p
       const body = await fn({ client: caller.client, principal: caller.principal, params: req.nextUrl.searchParams }, path);
       return finish(NextResponse.json(body, { headers }));
     } catch (e) {
+      finish = finishOf(e) ?? finish;
       const err = asApiError(e);
       if (err.code === 'internal') console.error('api', name, requestId, e);
       if (err.retryAfter != null) headers['Retry-After'] = String(err.retryAfter);
