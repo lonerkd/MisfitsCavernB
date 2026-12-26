@@ -140,13 +140,15 @@ describe('annotation pins', () => {
 
 describe('an expiring share link', () => {
   const day = 86_400_000;
+  // A past time can only be written as a time (the days field counts forward), which is what the old links held.
+  const expireNow = async () => { expect((await cast.sam.client.from('mood_board_shares').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('board_id', boardId)).error).toBeNull(); };
 
   it('works before it expires, returns nothing like an unknown link after, and is revived by moving the date', async () => {
     const sam = createStudioApi(cast.sam.client);
-    const share = await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id, new Date(Date.now() + day).toISOString());
+    const share = await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id, 1);
     expect((await createStudioApi(anonClient()).getSharedBoard(share.token))?.name).toBe('Look');
 
-    await sam.setBoardShareExpiry(boardId, new Date(Date.now() - 1000).toISOString());
+    await expireNow();
     expect(await createStudioApi(anonClient()).getSharedBoard(share.token)).toBeNull();
     expect(await createStudioApi(anonClient()).getSharedBoard('nope')).toBeNull();
 
@@ -156,14 +158,29 @@ describe('an expiring share link', () => {
     await sam.closeBoardShare(boardId);
   });
 
+  it('counts the days on the database clock: a number of days sets expires_at, whatever the device says, and reads back null', async () => {
+    const sam = createStudioApi(cast.sam.client);
+    const before = Date.now();
+    const share = await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id, 7);
+    expect((share as { expiry_days: number | null }).expiry_days).toBeNull();
+    const at = Date.parse(share.expires_at!);
+    expect(Math.abs(at - (before + 7 * day))).toBeLessThan(60_000);
+    const moved = await sam.setBoardShareExpiry(boardId, 30);
+    expect(Math.abs(Date.parse(moved.expires_at!) - (Date.now() + 30 * day))).toBeLessThan(60_000);
+    expect((await sam.setBoardShareExpiry(boardId, null)).expires_at).toBeNull();
+    const bad = await cast.sam.client.from('mood_board_shares').update({ expiry_days: 0 }).eq('board_id', boardId);
+    expect(bad.error).not.toBeNull();
+    await sam.closeBoardShare(boardId);
+  });
+
   it('only people who shape the project set it; a viewer and an outsider cannot, and no other column of the row can change', async () => {
     const sam = createStudioApi(cast.sam.client);
     const share = await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id);
-    await expect(createStudioApi(cast.riley.client).setBoardShareExpiry(boardId, new Date(Date.now() + day).toISOString())).rejects.toThrow();
+    await expect(createStudioApi(cast.riley.client).setBoardShareExpiry(boardId, 1)).rejects.toThrow();
     await setCrewRole('viewer');
-    await expect(createStudioApi(cast.jordan.client).setBoardShareExpiry(boardId, new Date(Date.now() + day).toISOString())).rejects.toThrow();
+    await expect(createStudioApi(cast.jordan.client).setBoardShareExpiry(boardId, 1)).rejects.toThrow();
     await setCrewRole('contributor');
-    await expect(createStudioApi(cast.jordan.client).setBoardShareExpiry(boardId, new Date(Date.now() + day).toISOString())).resolves.toBeTruthy();
+    await expect(createStudioApi(cast.jordan.client).setBoardShareExpiry(boardId, 1)).resolves.toBeTruthy();
     // Only expires_at is writable: the token cannot be rewritten.
     const swap = await cast.sam.client.from('mood_board_shares').update({ token: 'x'.repeat(40) }).eq('board_id', boardId);
     expect(swap.error).not.toBeNull();
@@ -179,13 +196,32 @@ describe('an expiring share link', () => {
     expect((await cast.sam.client.storage.from('project-media').upload(path, png, { contentType: 'image/png' })).error).toBeNull();
     await cast.sam.client.from('media').insert({ id: mediaId, project_id: projectId, kind: 'image', title: 'Exp', storage_path: path, mime_type: 'image/png', size_bytes: 8, created_by: cast.sam.id });
     await cast.sam.client.from('mood_board_items').insert({ board_id: boardId, project_id: projectId, media_id: mediaId, x: 5, y: 5, w: 24, z: 0, created_by: cast.sam.id });
-    await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id, new Date(Date.now() + day).toISOString());
+    await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id, 1);
     const live = await anonClient().storage.from('project-media').createSignedUrls([path], 60);
     expect(live.data?.[0]?.signedUrl).toBeTruthy();
-    await sam.setBoardShareExpiry(boardId, new Date(Date.now() - 1000).toISOString());
+    await expireNow();
     const dead = await anonClient().storage.from('project-media').createSignedUrls([path], 60);
     expect(dead.data?.[0]?.signedUrl ?? null).toBeNull();
     await sam.closeBoardShare(boardId);
     await cast.sam.client.storage.from('project-media').remove([path]);
+  });
+});
+
+describe('a crew-only pin', () => {
+  it('shows to the crew and stays off the shared link; an outsider sees neither', async () => {
+    const sam = createStudioApi(cast.sam.client);
+    const item = await sam.addBoardNote({ id: boardId, project_id: projectId }, cast.sam.id, 'A card for crew pins', []);
+    const open = await sam.addBoardPin(item, cast.sam.id, { x: 10, y: 10 }, 'For everyone');
+    const quiet = await sam.addBoardPin(item, cast.sam.id, { x: 20, y: 20 }, 'Crew eyes only', true);
+    expect(open.crew_only).toBe(false);
+    expect(quiet.crew_only).toBe(true);
+    const share = await sam.shareBoard({ id: boardId, project_id: projectId }, cast.sam.id);
+    const shared = await createStudioApi(anonClient()).getSharedBoard(share.token);
+    const texts = (shared?.items.find((i) => i.id === item.id)?.pins ?? []).map((p) => p.text);
+    expect(texts).toContain('For everyone');
+    expect(texts).not.toContain('Crew eyes only');
+    expect((await createStudioApi(cast.jordan.client).listMoodBoardPins(projectId)).map((p) => p.text)).toContain('Crew eyes only');
+    expect(await createStudioApi(cast.riley.client).listMoodBoardPins(projectId)).toEqual([]);
+    await sam.closeBoardShare(boardId);
   });
 });
