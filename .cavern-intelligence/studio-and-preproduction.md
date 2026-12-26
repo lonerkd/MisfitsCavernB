@@ -1,5 +1,7 @@
 # The Studio — how it works
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 The Studio (`/studio`) is the production workspace: one project at a time, its
 library, the screenplay's scenes and their references, production planning,
 and what gets shared. The editor (ScriptOS) and the share link read and write

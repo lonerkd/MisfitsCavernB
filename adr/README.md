@@ -1,5 +1,7 @@
 # Architecture Decision Records
 
+> What the Cavern is, the owner's rulings and what to build next: [the canon](../.cavern-intelligence/CANON.md).
+
 Short records of *why* the suite is built the way it is: the questions a
 diligence team, a new contributor or a future maintainer will ask. The PR bodies and
 `.cavern-intelligence/STATE.md` hold the day-to-day history; this folder holds

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { releaseHeld, toBatchPayload } from './dispatch';
+import { heldReason } from '@/lib/notifications/quiet';
+import { readPrefs } from '@/lib/notifications/prefs';
 
 type Row = Record<string, unknown>;
 /** A tiny stand-in for the query builder: select/eq/is/gt/in/order filter the table, update records the patch for the rows matched. */
@@ -81,5 +83,26 @@ describe('releaseHeld', () => {
     expect(r.sent).toBe(0);
     expect(updates.some((u) => u.patch.pushed_at)).toBe(false);
     expect(updates.some((u) => u.patch.push_skipped === 'failed')).toBe(true);
+  });
+});
+
+describe('the daily digest', () => {
+  const digestPrefs = { digest: { on: true, at: '08:00' } };
+  const dg = (id: string) => ({ ...held(id), push_skipped: 'digest' });
+  const send = async () => ({ statusCode: 201 });
+  it('waits until the hour after the chosen time, then sends ONE push', async () => {
+    const early = fakeDb(base([dg('1'), dg('2')], digestPrefs));
+    expect((await releaseHeld(early.db, U, send, new Date('2026-11-23T07:30:00Z'))).skipped).toBe('nothing-held');
+    const due = fakeDb(base([dg('1'), dg('2')], digestPrefs));
+    expect(await releaseHeld(due.db, U, send, new Date('2026-11-23T08:10:00Z'))).toMatchObject({ released: 2, sent: 1 });
+  });
+  it('a call sheet is never held for the digest; a normal kind is', () => {
+    expect(heldReason('call_sheet', readPrefs(digestPrefs), noon)).toBeNull();
+    expect(heldReason('note', readPrefs(digestPrefs), noon)).toBe('digest');
+    expect(heldReason('note', readPrefs({}), noon)).toBeNull();
+    expect(heldReason('note', readPrefs({ ...digestPrefs, quiet }), night)).toBe('quiet-hours');
+  });
+  it('only a valid digest time is read', () => {
+    expect(readPrefs({ digest: { on: true, at: '99:99' } }).digest).toEqual({ on: true, at: '08:00' });
   });
 });

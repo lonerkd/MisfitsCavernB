@@ -1,5 +1,7 @@
 # Sound (was Soundtrack) as the home of sound — a sketch (2026-11-08), decided the same day
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner, 2026-11-07: "totally forgot we had Soundtrack! that should be the home/extension of the player and all the other sound stuff." This is a sketch to decide on, not a build. It starts from what exists, so nothing is built twice.
 
 ## What sound is today, and where it lives

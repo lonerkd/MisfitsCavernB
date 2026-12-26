@@ -75,7 +75,7 @@ export function SoundPanel(p: SoundPanelProps) {
     const timer = setTimeout(() => {
       searchSpotify<{ id: string; uri: string; name: string; artists?: Array<{ name: string }> }>(query, 'track')
         .then((items) => { if (alive) { setTracks(items.map((t) => ({ id: t.id, uri: t.uri, name: t.name, artist: t.artists?.[0]?.name ?? '' }))); setError(''); } })
-        .catch((e: unknown) => { if (alive) { setTracks([]); setError(e instanceof Error ? e.message : 'Could not search Spotify'); } });
+        .catch((e: unknown) => { if (alive) { setTracks([]); setError(e instanceof Error ? e.message : 'Could not search Spotify. Check your connection, then try again.'); } });
     }, 400);
     return () => { alive = false; clearTimeout(timer); };
   }, [isAuthenticated, query]);
@@ -86,7 +86,7 @@ export function SoundPanel(p: SoundPanelProps) {
       await addAudioRef({ projectId: p.projectId, userId: p.userId, type: 'spotify', uri: t.uri, title: `${t.name} — ${t.artist}`, description: `${mood.mood}${p.sceneLabel ? ` · ${p.sceneLabel}` : ''}` });
       p.onRefsChanged(await listAudioRefs(p.projectId));
       toast('Saved to the project', 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not save the track', 'error'); }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not save the track. Try again.', 'error'); }
   };
 
   const retag = async (id: string, t: { sceneId: string | null; role: AudioRole | null; tags: string[] }) => {
@@ -94,14 +94,14 @@ export function SoundPanel(p: SoundPanelProps) {
       await tagAudioRef(id, t);
       if (p.projectId) p.onRefsChanged(await listAudioRefs(p.projectId));
       toast('Tags saved', 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not save the tags', 'error'); throw e; }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not save the tags. Try again.', 'error'); throw e; }
   };
   // The song playing right now, saved to the project and tagged to the scene in view in one tap (a temp score until you say otherwise).
   const tagPlaying = async () => {
     const cur = spotify.currentTrack;
     if (!cur || !p.projectId || !p.sceneId) return;
     const uri = (cur as { uri?: string }).uri;
-    if (!uri) { toast('This song cannot be tagged (no link)', 'error'); return; }
+    if (!uri) { toast('This song has no link, so it cannot be tagged. Save it from Spotify first.', 'error'); return; }
     try {
       const existing = p.refs.find((r) => r.uri === uri);
       // A track has one scene: tagging it here moves it off another, and the person is told so.
@@ -110,7 +110,7 @@ export function SoundPanel(p: SoundPanelProps) {
       else await addAudioRef({ projectId: p.projectId, userId: p.userId, type: 'spotify', uri, title: `${cur.name} — ${cur.artists?.[0]?.name ?? ''}`, description: mood.mood, sceneId: p.sceneId, role: 'temp', tags: [] });
       p.onRefsChanged(await listAudioRefs(p.projectId));
       toast(moved ? `Moved to ${p.sceneLabel ?? 'this scene'} (it was tagged to another scene)` : `Tagged to ${p.sceneLabel ?? 'this scene'}`, 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not tag the song', 'error'); }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not tag the song. Try again.', 'error'); }
   };
 
   const tr = p.tableRead;

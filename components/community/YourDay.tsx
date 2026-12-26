@@ -19,10 +19,10 @@ import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { loadCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_VIEW_LABELS } from '@/lib/os/progress';
 import { getMyInvitations, respondToInvitation, type CrewInvitation } from '@/lib/supabase/crew-management';
-import { getTodayWork, getOwnerData, getDirectorDay, getLookDay, getUsernames, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
+import { getTodayWork, getOwnerData, getDirectorDay, getOwnerDirectionFacts, getLookDay, getUsernames, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
 import { orderRoleCards, roleCardLabels, type RoleCardLabel } from '@/lib/today/roles';
 import { ownerRows, type OwnerData } from '@/lib/today/owner';
-import { dayGlance, isDirectionCraft, seesDayAtAGlance, type DayGlance } from '@/lib/today/director';
+import { dayGlance, isDirectionCraft, ownerDirects, seesDayAtAGlance, type DayGlance } from '@/lib/today/director';
 import { isLookCraft, lookDay, type LookDay } from '@/lib/today/looks';
 import { updateTask } from '@/lib/supabase/project-hub';
 import { useCurrentUser, useOSGate, useProject, mapStatusToPhase, PHASES, osAdoptSession } from '@/lib/os';
@@ -140,9 +140,12 @@ export function YourDay() {
       ].sort((a, b) => b.count - a.count);
       // The director's day at a glance: the productions this person directs (a Direction craft on the crew, or their own profile's
       // craft on a production they run). A nicety: a project that does not load shows no card.
+      // An owner with no director on the crew and a dated call sheet is the one directing, whatever their profile says.
+      const facts = await getOwnerDirectionFacts(ownedIds).catch(() => null);
       const directing = Array.from(new Set([
         ...myRoles.filter((r) => seesDayAtAGlance(r.craft)).map((r) => r.project_id),
         ...(isDirectionCraft(profileCraft) ? ownedIds : []),
+        ...(facts ? ownerDirects(ownedIds, facts.dated, facts.crew) : []),
       ]));
       const glances = (await Promise.all(directing.map(async (id) => {
         const input = await getDirectorDay(id, today).catch(() => null);

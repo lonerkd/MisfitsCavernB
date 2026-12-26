@@ -1,0 +1,5 @@
+# Session - 2026-12-26: slice 19's first screens, the owner who directs and the lined script on pages (BACKLOG 3.51)
+
+Built on the logic merged in #1669, no migration. **Your day:** `getOwnerDirectionFacts` (`lib/supabase/today.ts`: the owner's dated call sheets, and the crew rows with their extra crafts) feeds `ownerDirects`, so an owner with a dated call sheet and no director on the crew sees the day at a glance for that production, and not for one that has a director. **Lined script on pages:** a Column / Pages control in the supervisor tool; Pages is `PagedLinedScript.tsx`, the scene's lines through the PDF's own `paginate()`, each take's bar split at the page by `pagedSpans` with an arrow where it carries on. Print of the pages layout, the `/direct` route and its links are still open in 3.51.
+
+**Verified:** typecheck, lint, unit tests (`PagedLinedScript` 3 new), `npm run build`, and on a production build against the local stack `e2e/director-day.spec.ts` (5 incl. a new owner case) and `e2e/script-supervisor.spec.ts` (3, with a Pages assertion); looked at the pages view in a screenshot. Not viewed on a phone.
