@@ -351,7 +351,10 @@ Vercel previews talk to staging (`adr/0006`), so a build thread that wants to lo
 `GET /api/v1/projects/{pid}/events` (the event log, shapers only), `POST` and `GET /api/v1/projects/{pid}/intake` and
 `PATCH` and `DELETE /api/v1/projects/{pid}/intake/{id}` (a person's own intake; `GET …?view=sparks` is the Sparks list,
 which leaves out Capture's bookkeeping rows by `intake_gate`, and `PATCH { state: 'kept' | 'dismissed' }` dismisses or
-restores one). **People only for now:** every call runs under the
+restores one), `POST /api/v1/projects/{pid}/intake/{id}/promote` (a kept item becomes a Spark, a Library link or a Library
+note; people only, never an agent) and `GET /api/v1/projects/{pid}/provenance/{eid}` (where a thing came from). Every API
+request sends its `X-Request-Id` to the database as `x-cavern-request`, so the event log names the request behind a change.
+**People only for now:** every call runs under the
 caller's Supabase session cookie, with RLS, never the service role; any `Authorization: Bearer` header is `401`
 `tokens_not_enabled` until agent tokens are decided. Each request takes from the API meter (`public.api_take`,
 `lib/api/meter.ts`; weights in `lib/api/limits.ts`; ceilings and the `paused` breaker in `internal.api_limits`, changed
