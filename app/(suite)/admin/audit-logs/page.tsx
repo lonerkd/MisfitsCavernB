@@ -76,7 +76,7 @@ export default function AuditLogsPage() {
     setExportingAll(true);
     try {
       const all = await fetchAllAuditLogs(supabase, { action: actionFilter || undefined, actions: presetActions, search: searchTerm });
-      if (all.length === 0) { toast('No logs match — nothing to export', 'info'); return; }
+      if (all.length === 0) { toast('No logs match, so there is nothing to export. Clear the search or filter first.', 'info'); return; }
       downloadCsv(auditLogsToCsv(all), `audit-logs-all-${new Date().toISOString()}.csv`);
       toast(`Exported ${all.length} log${all.length === 1 ? '' : 's'}`, 'success');
     } catch (e) {

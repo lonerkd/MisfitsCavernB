@@ -18,7 +18,7 @@ function Meter({ label, used, limit, show }: { label: string; used: number; limi
       <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(g.fraction * 100))} className={h.track}>
         <div className={h.fill} style={{ width: `${Math.min(100, g.fraction * 100)}%`, background: COLOR[g.level] }} />
       </div>
-      <div className={h.share}>{Math.round(g.fraction * 100)}% of the free plan{g.level === 'over' ? ' — over' : g.level === 'warn' ? ' — close' : ''}</div>
+      <div className={h.share}>{Math.round(g.fraction * 100)}% of the free plan{g.level === 'over' ? ', over' : g.level === 'warn' ? ', close' : ''}</div>
     </div>
   );
 }
