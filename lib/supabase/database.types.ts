@@ -3264,6 +3264,51 @@ export type Database = {
           },
         ];
       };
+      media_versions: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          external_url: string | null;
+          id: string;
+          label: string;
+          media_id: string;
+          version_no: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          external_url?: string | null;
+          id?: string;
+          label: string;
+          media_id: string;
+          version_no?: number;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          external_url?: string | null;
+          id?: string;
+          label?: string;
+          media_id?: string;
+          version_no?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "media_versions_media_id_fkey";
+            columns: ["media_id"];
+            isOneToOne: false;
+            referencedRelation: "media";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       messages: {
         Row: {
           channel_id: string | null;
