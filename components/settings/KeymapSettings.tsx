@@ -30,7 +30,7 @@ export function KeymapSettings() {
       if (!alive || !prefs.keymap) return;
       writeKeymapOverrides(prefs.keymap);
       setOverrides(prefs.keymap);
-      setSyncNote('Synced with your account — the same keys on every device.');
+      setSyncNote('Synced with your account: the same keys on every device.');
     }).catch(() => { if (alive) setSyncNote('Saved on this device; account sync could not be read just now.'); });
     return () => { alive = false; };
   }, []);
@@ -39,8 +39,8 @@ export function KeymapSettings() {
     writeKeymapOverrides(next);
     setOverrides(next);
     saveUiPrefs({ keymap: next })
-      .then(() => setSyncNote('Synced with your account — the same keys on every device.'))
-      .catch(() => setSyncNote('Saved on this device only — account sync is not available yet (the keymap migration may still need applying).'));
+      .then(() => setSyncNote('Synced with your account: the same keys on every device.'))
+      .catch(() => setSyncNote('Saved on this device only. Your account could not keep it just now; change a key again to try once more.'));
   };
 
   /** Rebind an app to a row key, swapping with whoever holds it. */

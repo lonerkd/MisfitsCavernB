@@ -46,7 +46,7 @@ export default function AdminUsersPage() {
   // the database), and the list reflects the result only once it succeeded.
   const toggleAdminRole = async (userId: string, currentAdmin: boolean) => {
     const { error } = await supabase.rpc('set_user_admin', { p_user: userId, p_admin: !currentAdmin });
-    if (error) { toast(error.message || 'Could not change admin rights', 'error'); return; }
+    if (error) { toast(error.message || 'Could not change admin rights. Try again.', 'error'); return; }
     setUsers(prev => prev.map(u => u.id === userId ? { ...u, is_admin: !currentAdmin } : u));
     toast(currentAdmin ? 'Admin rights removed' : 'Admin rights granted', 'success');
   };
@@ -56,7 +56,7 @@ export default function AdminUsersPage() {
     const suspend = !u.suspended;
     if (suspend && !(await confirm({ title: `Suspend ${u.username}?`, message: 'They are signed out and cannot sign back in. Nothing of theirs is deleted, and you can lift it any time. It is recorded in the audit log.', confirmLabel: 'Suspend' }))) return;
     const { error } = await supabase.rpc('admin_set_suspended', { p_user: u.id, p_suspended: suspend });
-    if (error) { toast(error.message || 'Could not change that', 'error'); return; }
+    if (error) { toast(error.message || 'Could not change that. Try again.', 'error'); return; }
     setUsers(prev => prev.map(x => x.id === u.id ? { ...x, suspended: suspend } : x));
     toast(suspend ? `${u.username} is suspended` : `${u.username} can sign in again`, 'success');
   };
