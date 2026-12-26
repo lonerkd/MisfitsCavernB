@@ -29,7 +29,7 @@ button.time:hover { color: var(--fg); }
 .star[aria-pressed='true'] { color: var(--warn); }
 
 .add { display: grid; grid-template-columns: 72px 110px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
-@media (max-width: 640px) { .add { grid-template-columns: 72px minmax(0, 1fr); } }
+@media (max-width: 760px) { .add { grid-template-columns: 72px minmax(0, 1fr); } }
 
 .importBox { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 8px; border: 1px dashed var(--border-2); }
 .live { font-family: var(--mono); font-size: 11px; color: var(--danger); display: inline-flex; align-items: center; gap: 6px; }
