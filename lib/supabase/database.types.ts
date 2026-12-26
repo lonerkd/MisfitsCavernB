@@ -1753,6 +1753,7 @@ export type Database = {
           note: string | null;
           position: number;
           project_id: string;
+          scene_id: string | null;
           scene_ref: string | null;
           updated_at: string;
         };
@@ -1766,6 +1767,7 @@ export type Database = {
           note?: string | null;
           position?: number;
           project_id: string;
+          scene_id?: string | null;
           scene_ref?: string | null;
           updated_at?: string;
         };
@@ -1778,6 +1780,7 @@ export type Database = {
           note?: string | null;
           position?: number;
           project_id?: string;
+          scene_id?: string | null;
           scene_ref?: string | null;
           updated_at?: string;
         };
@@ -1802,6 +1805,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_arcs_scene_fkey";
+            columns: ["scene_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "scenes";
+            referencedColumns: ["id", "project_id"];
           },
         ];
       };
@@ -2958,6 +2968,7 @@ export type Database = {
       jobs: {
         Row: {
           budget_item_id: string | null;
+          character_id: string | null;
           character_name: string | null;
           created_at: string | null;
           created_by: string;
@@ -2977,6 +2988,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           budget_item_id?: string | null;
+          character_id?: string | null;
           character_name?: string | null;
           created_at?: string | null;
           created_by: string;
@@ -2995,6 +3007,7 @@ export type Database = {
         };
         Update: {
           budget_item_id?: string | null;
+          character_id?: string | null;
           character_name?: string | null;
           created_at?: string | null;
           created_by?: string;
@@ -3018,6 +3031,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "budget_items";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "jobs_character_fkey";
+            columns: ["character_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "characters";
+            referencedColumns: ["id", "project_id"];
           },
           {
             foreignKeyName: "jobs_created_by_fkey";
@@ -4689,6 +4709,7 @@ export type Database = {
           created_at: string | null;
           created_by: string | null;
           id: string;
+          linked_scene_id: string | null;
           order_index: number | null;
           project_id: string;
           scene_number: string | null;
@@ -4703,6 +4724,7 @@ export type Database = {
           created_at?: string | null;
           created_by?: string | null;
           id?: string;
+          linked_scene_id?: string | null;
           order_index?: number | null;
           project_id: string;
           scene_number?: string | null;
@@ -4716,6 +4738,7 @@ export type Database = {
           created_at?: string | null;
           created_by?: string | null;
           id?: string;
+          linked_scene_id?: string | null;
           order_index?: number | null;
           project_id?: string;
           scene_number?: string | null;
@@ -4737,6 +4760,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "project_beats_scene_fkey";
+            columns: ["linked_scene_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "scenes";
+            referencedColumns: ["id", "project_id"];
           },
           {
             foreignKeyName: "project_beats_script_id_fkey";

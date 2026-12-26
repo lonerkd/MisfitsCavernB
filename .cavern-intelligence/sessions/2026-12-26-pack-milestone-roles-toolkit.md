@@ -1,0 +1,4 @@
+# 2026-12-26: a song is not offered film crew or film tools (3.80 C)
+
+`components/progress/PhasePanel.tsx` reads the pack's shape (`usePackShape`): the milestone "Usually: Director, Director of photography" line shows only when the pack has the production layer, and the Toolkit lists only tools whose place the pack shows (`placeShown`), so a Music project no longer has locked Scenes, Breakdown, Schedule, On set or Cast tiles. The Studio already hid those tools; the tiles were the odd one out. Film's text and tiles are unchanged. Default chosen (coordinator, 2026-12-26): leave film tools out; an owner who wants locked tiles back removes the `placeShown` filter in the Toolkit.
+**Verified:** typecheck, `components/progress` tests (a new case: roles on a film shape, none on core and story only); production build against the local stack: a Music project's Overview has no "Usually:" and none of the film tiles, a Short Film project still has both.

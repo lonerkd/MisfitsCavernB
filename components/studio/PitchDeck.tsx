@@ -94,8 +94,9 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
     const { label, bg, body } = slides[n];
     return (
       <>
+        {/* A picture that will not load leaves the slide's text on a plain card, never a broken-image mark. */}
         {/* eslint-disable-next-line @next/next/no-img-element -- a signed storage URL or a linked image on any host */}
-        {bg && <img src={bg} alt="" className={s.art} />}
+        {bg && <img key={bg} src={bg} alt="" className={s.art} onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
         <div className={s.body}>
           <div className={s.label}>Slide {n + 1} · {label}</div>
           {body}

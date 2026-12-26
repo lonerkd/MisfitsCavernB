@@ -1,6 +1,7 @@
 'use client';
 
 import { EASE_EXPO } from '@/lib/ui/motion';
+import AmbientLight from '@/components/ui/AmbientLight';
 
 import { motion, type MotionValue } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
@@ -31,27 +32,7 @@ export function Hero({
       overflow: 'hidden',
       padding: '0 24px',
     }}>
-      <div style={{
-        position: 'absolute',
-        width: '70vw',
-        height: '70vw',
-        maxWidth: 800,
-        maxHeight: 800,
-        borderRadius: '50%',
-        pointerEvents: 'none',
-        background: 'radial-gradient(circle, rgba(var(--accent-rgb), 0.10) 0%, transparent 65%)',
-        animation: 'orb-breathe 10s ease-in-out infinite',
-      }} />
-      <div style={{
-        position: 'absolute',
-        bottom: '10%', right: '5%',
-        width: '40vw', height: '40vw',
-        maxWidth: 'var(--w-form)', maxHeight: 500,
-        borderRadius: '50%',
-        pointerEvents: 'none',
-        background: 'radial-gradient(circle, rgba(var(--violet-rgb), 0.07) 0%, transparent 65%)',
-        animation: 'orb-breathe 14s ease-in-out 3s infinite',
-      }} />
+      <AmbientLight strength={0.8} />
 
       <motion.div style={{ opacity: heroOpacity, y: heroY, position: 'relative', zIndex: 2, textAlign: 'center', width: '100%' }}>
 

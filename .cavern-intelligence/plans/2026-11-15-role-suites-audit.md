@@ -75,7 +75,32 @@ job), **Thin** (the role has almost no working surface). All are *unproven by a 
 - Each tool's internal quality: the tools were built and reviewed over many sessions; this audit checks reachability and permissions, not usability.
 - The phone, offline and print behaviour of each role's suite (F4 in the map).
 - Whether each written workflow matches how a practitioner really works: they are the engineering's reading of the job, to be corrected in the practitioner runs.
-- Surfaces outside the Production tab were listed, not audited: the editor, Library, Sound, Pitch and Share each need their own pass against their role.
+- Surfaces outside the Production tab were listed, not audited here; they are audited from code in "Outside the Production tab (2026-12-26)" below.
+
+## Outside the Production tab (2026-12-26)
+
+The audit above listed these surfaces and did not audit them. This pass reads the code, the same method (file evidence, permissions from
+`supabase/schema.fingerprint`), on `main` at `7c6589f`. Verdicts as above, plus **Complete** (the role's canonical job on this surface
+is all there) and **Missing**. Still unproven by a practitioner (O21), and nothing here was run in a browser.
+
+| Surface | Family | Verdict | Evidence |
+|---|---|---|---|
+| Editor | Writing | Complete | co-writing, coloured locked revisions (`lib/scriptos/revisions.ts`), locked scene numbers (`components/editor/SceneNumberLock.tsx`), branches and compare (`ScriptBranches.tsx`, `CompareVersions.tsx`), FDX, Fountain and PDF out (`lib/scriptos/fdx-export.ts`, `export.ts`), the formats' own exports (`format-export.ts`) |
+| Editor | Direction (script supervisor) | Partial | takes are lined in the Production tab's Script sup (`components/studio/production/ScriptSupView.tsx`), not in the editor; the editor shows post's cut notes on their lines (`CutNoteMarkers.tsx`) and a character's cue card (`CueCardOverlay.tsx`). A saved revision does not yet offer the *Changes the plan* note (the logic is `revisionNoteDraft` in `lib/studio/change-impact.ts`; the card is unwired) |
+| Editor | Performance | Partial | an actor's lines reach them as Your pages on My calls (`lib/film/my-sides.ts`, `/call`), not the editor; the table read speaks the script with browser voices (`components/editor/useTableRead.ts`). No lines-learning mode (cue shown, line hidden) exists on any surface |
+| Library | every family that files | Partial | anyone on the project adds items (`media insert`: `can_access_project` and `created_by = me`), links an item to scenes (`components/studio/media/MediaDetail.tsx`), and can hide their own (`hidden_at`). Documents are not here: `project_documents` is the Paperwork view, gated by `paperwork.read` / `paperwork.write`. An item has no versions on `main` (open in #1646) |
+| Sound (the Library's Sound section) | Sound | Partial | the section (`components/audio/SoundRoom.tsx`) is music-led: the scenes timeline (`lib/audio/timeline.ts`), the sound library and Spotify. Sound reports and spotting live in the Production tab, and the section links to neither |
+| Sound | Music | Partial | the cue sheet and licensing tracker is the Production tab's Cues (`CuesView.tsx`, printed by `records-print.ts`); the Sound section's timeline shows music per scene. A cue and the track on the timeline are not the same record, so a licence state never shows on the timeline |
+| Sound | Editorial & post | Thin | nothing on the Sound section is for post: no stems, mix or deliverable state; post's sound work is the cut notes and Post's finishing path |
+| Pitch (the Library's Pitch section) | Producing | Partial | the deck shows the logline, look images, characters and beats and prints (`components/studio/PitchDeck.tsx`, `lib/studio/pitch-print.ts`); the Pitch board is separate (`components/studio/pitch/PitchBoard.tsx`). No budget top line, schedule, team or comparables in the deck |
+| Pitch | Outside roles | Partial | the in-app deck is "for presenting in the room" (`components/studio/tabs/PitchTab.tsx`); what an outsider receives is a review link (below), not the deck |
+| Share | Client | Complete | a review link reads each version of a script, a board or any thing, its file included (a cut), and the client comments, approves or asks for changes (`app/(public)/review/[token]/ReviewClient.tsx`, `add_review_comment`, `decide_review`). Comments are per version, not pinned to a time in a cut |
+| Share | Investor, Distributor | Partial | read and comment, no decision (`lib/review/audiences.ts`); nothing on a link sums up the money, the schedule or the deliverables these audiences look for |
+| Share | Press | Partial | read only (`audiences.ts`); the press kit is on the Share tab (`components/studio/tabs/ShareTab.tsx`) |
+
+**What this pass changes in the ranking:** the one Thin row is post's use of the Sound section. The gaps that recur across rows are
+the joins, not the tools: the Sound section and the Production tab's Sound and Music views do not point to each other, and the
+outside audiences get versions but no summary made for them. Each is a line in BACKLOG 3.51.
 
 ## Next, ranked (BACKLOG 3.51)
 
