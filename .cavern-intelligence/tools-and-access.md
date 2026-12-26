@@ -1,5 +1,7 @@
 # Tools & Access — The Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Everything an AI agent can reach in this repo, and how it's wired. This is the
 single source of truth for **capabilities**; `.claude/settings.json` is the
 machine-readable enforcement of it.
@@ -342,3 +344,17 @@ Vercel previews talk to staging (`adr/0006`), so a build thread that wants to lo
 - **Sign in:** no password is kept anywhere (not in the repo, not in notes, not in memory, not in this script). Each session sets a fresh one: `node scripts/demo/account.mjs password` prints SQL that makes a random password inside Postgres and returns it as the query's one row; run it on staging, sign in at the preview's `/auth` with what it returned, and let the password go. Setting a new one does not sign out other sessions.
 - **Limits found 2026-12-12:** the cloud browser fails Vercel's security checkpoint on preview links (share link or not), so a cloud thread cannot open a preview yet; the container has no Chromium (downloads are blocked), so a local build cannot be photographed either. A preview look needs the owner's own browser or a Vercel Sandbox desktop (billed to the team: the owner's call). Never sign in to the owner's Chrome as the demo account.
 - **Never** put anything from the owner's real account, or from the owner's confidential retake project, into the demo data or into a screenshot in the repo.
+
+## 11. The product API (v1)
+
+`app/api/v1/**` is the suite's own HTTP API (BACKLOG 3.88), for scripts and, later, agents. What exists:
+`GET /api/v1/projects/{pid}/events` (the event log, shapers only), `POST` and `GET /api/v1/projects/{pid}/intake` and
+`DELETE /api/v1/projects/{pid}/intake/{id}` (a person's own intake). **People only for now:** every call runs under the
+caller's Supabase session cookie, with RLS, never the service role; any `Authorization: Bearer` header is `401`
+`tokens_not_enabled` until agent tokens are decided. Each request takes from the API meter (`public.api_take`,
+`lib/api/meter.ts`; weights in `lib/api/limits.ts`; ceilings and the `paused` breaker in `internal.api_limits`, changed
+by one UPDATE in the dashboard), and the bytes it sent are recorded after the answer. The events route does not take
+from the meter yet. Errors have one shape, `{ error: { code, message, details, retry_after } }`, with `Retry-After` when
+set and `X-Request-Id` on every answer (`lib/api/errors.ts`); a project or row the caller cannot see is always `404`.
+Routes are thin: `lib/api/request.ts` (`apiRequest`, `readJsonBody`) frames them, `lib/api/list.ts` pages them and `lib/api/handlers/*` hold the logic,
+which the integration tests call with each persona's own client.

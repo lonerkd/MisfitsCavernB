@@ -1,5 +1,7 @@
 # The graph cutover — audit (2026-10-27)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner direction (2026-10-27): the redesign starts at the core, not the screens.
 Order: **(1)** every tool reads the film graph and the old text columns go;
 **(2)** the universal link layer and the card (film-graph-spec step 4);
