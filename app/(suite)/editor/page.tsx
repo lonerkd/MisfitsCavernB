@@ -247,7 +247,7 @@ export default function EditorPage() {
 
   // The table read follows the parse; each scene it times is stored by the scene index (built below).
   const saveReadRef = useRef<(sceneIdx: number, seconds: number) => void>(() => {});
-  const { playing: tableReadPlaying, lineIdx: tableReadLineIdx, start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead } =
+  const { playing: tableReadPlaying, looping: tableSceneLoop, lineIdx: tableReadLineIdx, start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead } =
     useTableRead({ lines, scriptId: currentScript?.id, saveReadRef, textareaRef });
 
   // The scripts to pick from, the title page, the character profiles and the starting word count (components/editor/useScriptDocument).
@@ -1022,7 +1022,7 @@ export default function EditorPage() {
             tableRead={{
               supported: isTableReadSupported(), playing: tableReadPlaying, lineIdx: tableReadLineIdx, totalLines: lines.length,
               sceneStartLine: currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.startIndex ?? null : null,
-              start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead,
+              start: startTableRead, looping: tableSceneLoop, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead,
             }}
             sceneLabel={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${currentSceneIdx + 1}` : null}
             sceneBody={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? lines.slice(parsedScenes[currentSceneIdx].startIndex + 1, parsedScenes[currentSceneIdx].endIndex + 1).map((l) => l.text).join('\n') : ''}
