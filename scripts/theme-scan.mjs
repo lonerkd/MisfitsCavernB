@@ -16,6 +16,8 @@
 import { chromium } from '@playwright/test';
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000';
+// A click that opens a state may wait on a cold server in CI: 20 s, not 8, and the state is still opened and scanned.
+const CLICK_MS = 20_000;
 // The demo account's password is typed into the page: only ever a local one (the exact host, not a name that merely contains it).
 let host = '';
 try { host = new URL(BASE).hostname; } catch { /* not a URL */ }
@@ -130,110 +132,110 @@ for (const route of routes) {
 // routes given). A control that is not there is a failure, never a silent pass.
 const STATES = [
   { name: '/jobs › Post a Position (modal, title filled)', route: '/jobs', open: async () => {
-    await page.getByRole('button', { name: /^\+?\s*Post/i }).first().click({ timeout: 8000 });
-    await page.getByRole('textbox', { name: /Position Title/i }).fill('Gaffer for a two-day shoot', { timeout: 8000 });
+    await page.getByRole('button', { name: /^\+?\s*Post/i }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('textbox', { name: /Position Title/i }).fill('Gaffer for a two-day shoot', { timeout: CLICK_MS });
   } },
   // Desktop only: the phone's menu sheet has Updates, a link to a section of the page, not a panel.
   { name: '/ › Notifications panel', route: '/', desktopOnly: true, open: async () => {
     const bell = page.getByRole('button', { name: /^Notifications/i }).first();
     // The bell lives in the island's dock (the phone's menu sheet has it as Updates): open that first when it is not on show.
-    if (!(await bell.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
-    await bell.click({ timeout: 8000 });
+    if (!(await bell.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: CLICK_MS });
+    await bell.click({ timeout: CLICK_MS });
   } },
   { name: '/ › Search everything', route: '/', open: async () => {
     const search = page.getByRole('button', { name: 'Search everything' }).first();
-    if (await search.isVisible().catch(() => false)) await search.click({ timeout: 8000 });
+    if (await search.isVisible().catch(() => false)) await search.click({ timeout: CLICK_MS });
     else await page.keyboard.press('Control+k');
   } },
   { name: PHONE ? '/ › the menu sheet' : '/ › the island, open', route: '/', open: async () => {
-    await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: CLICK_MS });
   } },
   // Empty and error states: what a screen says when there is nothing to show or nothing there.
   { name: '/jobs › no position matches the search', route: '/jobs', open: async () => {
-    await page.getByPlaceholder('Search positions…').fill('zzzz-nothing-matches-zzzz', { timeout: 8000 });
+    await page.getByPlaceholder('Search positions…').fill('zzzz-nothing-matches-zzzz', { timeout: CLICK_MS });
   } },
   { name: '/crew › no one matches the search', route: '/crew', open: async () => {
-    await page.getByPlaceholder('Search by name, skill, bio…').fill('zzzz-nothing-matches-zzzz', { timeout: 8000 });
+    await page.getByPlaceholder('Search by name, skill, bio…').fill('zzzz-nothing-matches-zzzz', { timeout: CLICK_MS });
   } },
   { name: '404, a page that is not there', route: '/zz-not-a-page', open: async () => {} },
   { name: 'a project that does not exist', route: '/projects/00000000-0000-0000-0000-000000000000', open: async () => {} },
   // Dialogs that open on a click and change nothing until confirmed.
   { name: '/projects › New Project (dialog)', route: '/projects', open: async () => {
-    await page.getByRole('button', { name: /New Project/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: /New Project/ }).first().click({ timeout: CLICK_MS });
   } },
   { name: '/lounge › New channel (dialog)', route: '/lounge', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: /^New (community )?channel$/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: /^New (community )?channel$/ }).first().click({ timeout: CLICK_MS });
   } },
   { name: '/settings › Delete account (the plan, the danger zone)', route: '/settings', open: async () => {
-    await page.getByRole('button', { name: /DELETE ACCOUNT/ }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: /DELETE ACCOUNT/ }).first().click({ timeout: CLICK_MS });
   } },
   // The overlays a key or a button opens over any screen, and the Lounge's side panels. None writes anything.
   { name: '/ › keyboard shortcuts', route: '/', desktopOnly: true, open: async () => {
     await page.keyboard.press('Shift+?');
-    await page.getByRole('button', { name: 'Close' }).first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Close' }).first().waitFor({ timeout: CLICK_MS });
   } },
   { name: '/ › the tool map', route: '/', desktopOnly: true, open: async () => {
     const map = page.getByRole('button', { name: /^Tool map/ });
-    if (!(await map.isVisible().catch(() => false))) await page.getByRole('button', { name: /^Open the island/ }).first().click({ timeout: 8000 });
-    await map.click({ timeout: 8000 });
-    await page.getByRole('dialog').first().waitFor({ timeout: 8000 });
+    if (!(await map.isVisible().catch(() => false))) await page.getByRole('button', { name: /^Open the island/ }).first().click({ timeout: CLICK_MS });
+    await map.click({ timeout: CLICK_MS });
+    await page.getByRole('dialog').first().waitFor({ timeout: CLICK_MS });
   } },
   { name: '/lounge › search messages', route: '/lounge', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
-    await page.getByRole('button', { name: 'Search messages' }).click({ timeout: 8000 });
-    await page.getByRole('button', { name: 'Close search' }).waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: 'Search messages' }).click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: 'Close search' }).waitFor({ timeout: CLICK_MS });
   } },
   { name: '/lounge › pinned messages', route: '/lounge', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
-    await page.getByRole('button', { name: /pinned/i }).first().click({ timeout: 8000 });
-    await page.getByRole('button', { name: 'Close pinned messages' }).waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: /pinned/i }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: 'Close pinned messages' }).waitFor({ timeout: CLICK_MS });
   } },
   { name: '/lounge › emoji picker', route: '/lounge', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: 8000 });
-    await page.getByRole('button', { name: 'emoji', exact: true }).click({ timeout: 8000 });
-    await page.getByRole('button', { name: '🎬' }).waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /^general/ }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: 'emoji', exact: true }).click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: '🎬' }).waitFor({ timeout: CLICK_MS });
   } },
   // The Studio's and the editor's own menus and drawers (3.35): what opens on a click inside the two biggest tools. None writes anything.
   { name: '/studio › Production, the full tool list open', route: '/studio?tab=production&view=readiness', open: async () => {
-    await page.getByRole('button', { name: /^All tools/ }).first().click({ timeout: 8000 });
-    await page.locator('#production-tool-list').waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /^All tools/ }).first().click({ timeout: CLICK_MS });
+    await page.locator('#production-tool-list').waitFor({ timeout: CLICK_MS });
   } },
   ...[0, 1, 2].map((n) => ({ name: `/editor › menu ${n + 1} of the script bar, open`, route: '/editor', desktopOnly: true, open: async () => {
     const menus = page.locator('button[aria-haspopup="menu"]');
-    await menus.nth(n).click({ timeout: 8000 });
-    await page.getByRole('menu').first().waitFor({ timeout: 8000 });
+    await menus.nth(n).click({ timeout: CLICK_MS });
+    await page.getByRole('menu').first().waitFor({ timeout: CLICK_MS });
   } })),
   // More of the Studio's and the editor's click surfaces (3.35, second pass): the project switcher, the add forms, the editor's last menus, its share dialog and its two side drawers.
   { name: '/studio › the project switcher', route: '/studio?tab=overview', desktopOnly: true, open: async () => {
     const sw = page.getByRole('button', { name: 'Switch project' }).first();
     // It lives in the island's dock: open that first when it is not on show.
-    if (!(await sw.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
-    await sw.click({ timeout: 8000 });
+    if (!(await sw.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: CLICK_MS });
+    await sw.click({ timeout: CLICK_MS });
   } },
   { name: '/studio › Library, Add link', route: '/studio?tab=library', open: async () => {
-    await page.getByRole('button', { name: 'Add link' }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Add link' }).first().click({ timeout: CLICK_MS });
   } },
   { name: '/studio › Story, New beat', route: '/studio?tab=story', open: async () => {
-    await page.getByRole('button', { name: 'New beat' }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: 'New beat' }).first().click({ timeout: CLICK_MS });
   } },
   ...[['More editor actions', /^More editor actions/], ['New', /^New$/]].map(([label, name]) => ({ name: `/editor › ${label}, open`, route: '/editor', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name }).first().click({ timeout: 8000 });
-    await page.getByRole('menu').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('menu').first().waitFor({ timeout: CLICK_MS });
   } })),
   { name: '/editor › Share (dialog)', route: '/editor', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: 'Share', exact: true }).first().click({ timeout: 8000 });
-    await page.getByRole('dialog').first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: 'Share', exact: true }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('dialog').first().waitFor({ timeout: CLICK_MS });
   } },
   ...['Breakdown', 'References'].map((label) => ({ name: `/editor › the ${label} drawer`, route: '/editor', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: label, exact: true }).first().click({ timeout: 8000 });
+    await page.getByRole('button', { name: label, exact: true }).first().click({ timeout: CLICK_MS });
   } })),
   // A toast (3.35): the settings' calendar link copied. Local stack only (this script refuses any other host); the link is the demo account's own.
   { name: '/settings › the "Link copied" toast', route: '/settings', open: async () => {
     // The demo account may have no link yet: make one (a write to the local stack's own demo account).
     const copy = page.getByRole('button', { name: /^COPY$/ }).first();
-    if (!(await copy.isVisible().catch(() => false))) await page.getByRole('button', { name: /MAKE MY CALENDAR LINK/ }).first().click({ timeout: 8000 });
+    if (!(await copy.isVisible().catch(() => false))) await page.getByRole('button', { name: /MAKE MY CALENDAR LINK/ }).first().click({ timeout: CLICK_MS });
     await copy.click({ timeout: 10000 });
-    await page.getByText('Link copied').first().waitFor({ timeout: 8000 });
+    await page.getByText('Link copied').first().waitFor({ timeout: CLICK_MS });
   } },
 ];
 let stateCount = 0;
