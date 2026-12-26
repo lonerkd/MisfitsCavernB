@@ -13,6 +13,7 @@ import { sceneMood } from '@/lib/spotify/moods';
 import { searchSpotify } from '@/lib/spotify/search';
 import { TrackTagger } from '@/components/audio/TrackTagger';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
 import { AUDIO_ROLES, addAudioRef, listAudioRefs, tagAudioRef, type AudioRole } from '@/lib/supabase/audio';
 
@@ -133,11 +134,10 @@ export function SoundPanel(p: SoundPanelProps) {
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: 'var(--fg-muted)' }}>
           Speed
-          <select aria-label="Table read speed" value={String(rate)} disabled={!tr.supported}
-            onChange={(e) => { savePrefs({ read_rate: Number(e.target.value) }).catch((err: unknown) => toast(err instanceof Error ? err.message : 'Couldn’t save the speed. Try again.', 'error')); }}
-            style={{ background: 'transparent', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.2)', borderRadius: 8, padding: '2px 6px', fontSize: 12 }}>
+          <Select aria-label="Table read speed" size="sm" value={String(rate)} disabled={!tr.supported}
+            onChange={(e) => { savePrefs({ read_rate: Number(e.target.value) }).catch((err: unknown) => toast(err instanceof Error ? err.message : 'Couldn’t save the speed. Try again.', 'error')); }}>
             {[0.75, 1, 1.25, 1.5].map((r) => <option key={r} value={String(r)}>{r === 1 ? 'Normal' : `${r}×`}</option>)}
-          </select>
+          </Select>
           {rate !== 1 && <span>Saved times are scaled to normal speed.</span>}
         </label>
         {ios && (
