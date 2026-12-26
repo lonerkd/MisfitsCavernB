@@ -78,3 +78,24 @@ export async function searchSuite(q: string, limit = 30, client: Pick<typeof sup
   if (error) throw new Error(error.message);
   return (data ?? []) as SearchHit[];
 }
+
+/** The layer a kind of result belongs to: what a pack without that layer does not use. Everything else is core. */
+const HIT_LAYER: Partial<Record<HitKind, 'story' | 'production'>> = {
+  script: 'story', scene: 'story', character: 'story',
+  location: 'production', job: 'production', task: 'production', document: 'production', note: 'production',
+};
+
+/**
+ * The by-kind boost (3.80 E): inside the open project, results from a layer its pack does not use (a song has no scenes, a
+ * blog no call sheets) follow the ones it does. Stable, so the database's own order holds within each side; results from other
+ * projects and the ones outside any project are not moved; and a whole pack (film) changes nothing.
+ */
+export function boostByPack<T extends Pick<SearchHit, 'kind' | 'project_id'>>(hits: readonly T[], projectId: string | null | undefined, layers: readonly string[]): T[] {
+  if (!projectId) return [...hits];
+  const unused = (h: T) => !!HIT_LAYER[h.kind] && !layers.includes(HIT_LAYER[h.kind]!);
+  const mine = hits.filter((h) => h.project_id === projectId);
+  // The open project's own slots are refilled: what its pack uses first, then what it does not, each in the database's order.
+  const reordered = [...mine.filter((h) => !unused(h)), ...mine.filter(unused)];
+  let n = 0;
+  return hits.map((h) => (h.project_id === projectId ? reordered[n++] : h));
+}
