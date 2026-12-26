@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { listIssuedAuditionDayNotes } from '@/lib/supabase/casting';
+import { auditionDayLine, type AuditionDayNote } from '@/lib/casting/audition-day';
 import EmptyState from '@/components/ui/EmptyState';
 import { Calendar, PenLine } from 'lucide-react';
 import { useBreakdown } from '@/lib/breakdown';
@@ -23,6 +25,12 @@ import { Button } from '@/components/ui/Button';
 export function ScheduleView({ crew }: { crew: Array<{ user_id: string; role: string; username?: string }> }) {
   const { project, scenes, scriptId, isOwner } = useStudio();
   const bd = useBreakdown(project.id);
+  const [auditions, setAuditions] = useState<AuditionDayNote[]>([]);
+  useEffect(() => {
+    let alive = true;
+    listIssuedAuditionDayNotes(project.id).then((r) => { if (alive) setAuditions(r); }, (e) => console.error('Could not load audition days:', e));
+    return () => { alive = false; };
+  }, [project.id]);
   const elementCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const t of bd.tags.rows) m.set(t.scene_id, (m.get(t.scene_id) ?? 0) + 1);
@@ -54,6 +62,11 @@ export function ScheduleView({ crew }: { crew: Array<{ user_id: string; role: st
         accent={project.accent_color}
         summary={<>{scheduleSummary(scenes.rows)}</>} />
       <BriefHints projectId={project.id} projectTitle={project.title} accent={project.accent_color} ids={[]} place="schedule" isOwner={isOwner} />
+      {auditions.length > 0 && (
+        <ul className={s.stack} style={{ gap: 4, margin: 0, padding: 0, listStyle: 'none' }} data-testid="schedule-auditions">
+          {auditions.map((a) => <li key={a.id} style={{ fontSize: 13 }}>{auditionDayLine(a)}</li>)}
+        </ul>
+      )}
       <StripboardView elementCounts={elementCounts} costs={costs} />
       <CallSheetsPanel scenes={scenes.rows} crew={crew} />
     </div>
