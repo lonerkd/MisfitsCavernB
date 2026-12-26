@@ -8,6 +8,7 @@
 // prints the same.
 
 import { undoableDelete } from '@/lib/os/undo-rows';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { printHtmlString } from '@/lib/print/print';
 import { lazyPanel } from '@/components/ui/lazyPanel';
@@ -634,9 +635,7 @@ export function BoardsPanel() {
                   <input className={`${s.input} ${b.grow}`} aria-label="Pin text" autoFocus maxLength={500} placeholder="What should they notice here?" value={draftPin.text}
                     onChange={(e) => setDraftPin({ ...draftPin, text: e.target.value })}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void savePin(); } else if (e.key === 'Escape') { e.stopPropagation(); setDraftPin(null); } }} />
-                  <label className={b.hint} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    <input type="checkbox" checked={!!draftPin.crewOnly} onChange={(e) => setDraftPin({ ...draftPin, crewOnly: e.target.checked })} /> Crew only
-                  </label>
+                  <DiscSwitch compact label="Crew only" on={!!draftPin.crewOnly} onChange={() => setDraftPin({ ...draftPin, crewOnly: !draftPin.crewOnly })} />
                   <button type="button" className={s.btnPrimary} onClick={() => void savePin()} disabled={!draftPin.text.trim()}>Pin</button>
                   <button type="button" className={s.btn} onClick={() => setDraftPin(null)}>Cancel</button>
                 </div>
