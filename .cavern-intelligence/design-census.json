@@ -5,10 +5,10 @@
   "accentLiterals": 30,
   "scrimLiterals": 21,
   "offScaleSpacing": 303,
-  "rawButton": 542,
-  "rawInput": 152,
-  "rawSelect": 46,
-  "rawTextarea": 30,
+  "rawButton": 521,
+  "rawInput": 145,
+  "rawSelect": 40,
+  "rawTextarea": 29,
   "shadowRecipes": 56,
   "shadowDeclarations": 68,
   "iconSizes": 24,
@@ -28,5 +28,5 @@
   "framerDurations": 11,
   "iconStrokeLiterals": 1,
   "designSuppressions": 27,
-  "suppressionsTotal": 234
+  "suppressionsTotal": 232
 }
