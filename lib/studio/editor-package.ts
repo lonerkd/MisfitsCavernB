@@ -117,3 +117,68 @@ export function editorPackage(i: PackageInput): EditorPackage {
     ready: scenes.length > 0 && attention.length === 0,
   };
 }
+
+// The package as a numbered version the editor acknowledges (BACKLOG 3.51, slice 20). Each Send to editor writes one `editorial`
+// record "Package v{n}" with a compact summary; the editor's "I have this package" is a change acknowledgement keyed `pkg:{id}`.
+
+/** What a sent package keeps: counts and ids, never text that could grow past the record's size bound. */
+export interface PackageSummary {
+  scenes: Array<{ id: string; number: number; shots: number; selected: number }>;
+  attention: string[];
+  offloads: { total: number; verified: number };
+  /** How many confirmed Editorial crew were told when it was sent. */
+  told: number;
+  sent_at: string;
+}
+
+/** The record's data is checked under this many bytes (`production_records_data_check`); the summary stays well inside it. */
+export const PACKAGE_BYTES = 16_000;
+
+/** The next package number: one more than the highest version among the editorial records that are packages. */
+export function nextPackageVersion(records: ReadonlyArray<{ version?: string | null; package?: unknown }>): number {
+  let top = 0;
+  for (const r of records) {
+    if (!r.package) continue;
+    const n = Number.parseInt(String(r.version ?? '').replace(/^v/i, ''), 10);
+    if (Number.isFinite(n) && n > top) top = n;
+  }
+  return top + 1;
+}
+
+/** The compact summary of a package, trimmed (attention lines first, then the last scenes) until it fits `PACKAGE_BYTES`. */
+export function packageSummary(pkg: EditorPackage, told: number, sentAt: string): PackageSummary {
+  const out: PackageSummary = {
+    scenes: pkg.scenes.map((s) => ({ id: s.scene_id, number: s.scene_number, shots: s.shots.length, selected: s.shots.filter((x) => x.selected).length })),
+    attention: pkg.attention.map((a) => a.slice(0, 200)),
+    offloads: { total: pkg.offloads.total, verified: pkg.offloads.verified },
+    told: Math.max(0, Math.floor(told)),
+    sent_at: sentAt,
+  };
+  const size = () => new TextEncoder().encode(JSON.stringify(out)).length;
+  while (size() > PACKAGE_BYTES && out.attention.length) out.attention.pop();
+  while (size() > PACKAGE_BYTES && out.scenes.length) out.scenes.pop();
+  return out;
+}
+
+/** The editorial record a send writes. */
+export function packageRecord(a: { version: number; summary: PackageSummary }) {
+  return {
+    item: `Package v${a.version}`,
+    version: String(a.version),
+    recipient: 'Editorial',
+    status: 'sent' as const,
+    scene: a.summary.scenes.map((s) => s.number).join(', '),
+    scene_ids: a.summary.scenes.map((s) => s.id),
+    package: a.summary,
+  };
+}
+
+/** The acknowledgement key for a package (change_acknowledgements.note_id, at most 80 characters). */
+export const packageAckId = (itemId: string): string => `pkg:${itemId}`.slice(0, 80);
+
+/** Who has the package, and how many of those told have not said so yet. */
+export function packageReceipts(acks: ReadonlyArray<{ note_id: string; user_id: string }>, itemId: string, told: number, nameOf: (userId: string) => string): { received: string[]; waiting: number } {
+  const id = packageAckId(itemId);
+  const who = [...new Set(acks.filter((a) => a.note_id === id).map((a) => a.user_id))];
+  return { received: who.map(nameOf), waiting: Math.max(0, told - who.length) };
+}

@@ -133,10 +133,9 @@ export function diffSnapshots(oldText: string, newText: string): RevisionMark[] 
   let lineIndex = 0;
 
   for (const change of changes) {
-    const lineCount = change.value.split('\n').filter((_, i, arr) =>
-
-      i < arr.length - 1 || change.value.endsWith('\n') ? true : change.value !== ''
-    ).length;
+    // A chunk's lines: "a\nb\n" is two lines, "a\nb" (the text's end) is two as well.
+    const parts = change.value.split('\n');
+    const lineCount = change.value === '' ? 0 : change.value.endsWith('\n') ? parts.length - 1 : parts.length;
 
     if (change.added) {
       for (let i = 0; i < lineCount; i++) {

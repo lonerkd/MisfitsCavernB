@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { editorPackage, type PackageInput } from './editor-package';
+import { editorPackage, nextPackageVersion, packageAckId, packageReceipts, packageRecord, packageSummary, PACKAGE_BYTES, type PackageInput } from './editor-package';
 import type { ScriptTake } from './lined-script';
 
 const take = (id: string, extra: Partial<ScriptTake> = {}): ScriptTake => ({ id, take: id, circle: false, scene_ids: ['s1'], ...extra });
@@ -80,5 +80,37 @@ describe('editorPackage', () => {
     const same = editorPackage(base({ takes: notes, scriptNotes: notes }));
     expect(same.attention.filter((a) => a.includes('shot 1A'))).toHaveLength(1);
     expect(editorPackage(base({ takes: [], camera: [], sound: [], scriptNotes: [] })).scenes).toEqual([]);
+  });
+});
+
+describe('a numbered package', () => {
+  it('numbers the next package past the highest one sent, ignoring editorial rows that are not packages', () => {
+    expect(nextPackageVersion([])).toBe(1);
+    expect(nextPackageVersion([{ version: '2', package: {} }, { version: 'v9' }, { version: 'v3', package: {} }])).toBe(4);
+  });
+
+  it('keeps a compact summary and the record a send writes', () => {
+    const pkg = editorPackage(base());
+    const s = packageSummary(pkg, 2, '2026-12-26T10:00:00Z');
+    expect(s.told).toBe(2);
+    expect(s.scenes.every((x) => typeof x.id === 'string' && x.shots >= x.selected)).toBe(true);
+    const rec = packageRecord({ version: 3, summary: s });
+    expect(rec).toMatchObject({ item: 'Package v3', version: '3', recipient: 'Editorial', status: 'sent' });
+    expect(rec.scene_ids).toEqual(s.scenes.map((x) => x.id));
+  });
+
+  it('stays under the size bound however long the package', () => {
+    const pkg = editorPackage(base());
+    const big = { ...pkg, attention: Array.from({ length: 400 }, (_, i) => `${'x'.repeat(190)} ${i}`), scenes: Array.from({ length: 400 }, (_, i) => ({ ...pkg.scenes[0], scene_id: `scene-${i}-${'y'.repeat(30)}`, scene_number: i })) };
+    const s = packageSummary(big, 1, '2026-12-26T10:00:00Z');
+    expect(new TextEncoder().encode(JSON.stringify(s)).length).toBeLessThanOrEqual(PACKAGE_BYTES);
+    expect(s.scenes.length).toBeGreaterThan(0);
+  });
+
+  it('keys the acknowledgement and says who has it', () => {
+    expect(packageAckId('abc')).toBe('pkg:abc');
+    expect(packageAckId('x'.repeat(100)).length).toBe(80);
+    const acks = [{ note_id: 'pkg:abc', user_id: 'u1' }, { note_id: 'pkg:abc', user_id: 'u1' }, { note_id: 'pkg:old', user_id: 'u2' }];
+    expect(packageReceipts(acks, 'abc', 3, (id) => (id === 'u1' ? 'Rae' : '?'))).toEqual({ received: ['Rae'], waiting: 2 });
   });
 });

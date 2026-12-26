@@ -1,0 +1,3 @@
+# Session - 2026-12-25: the editor's film-graph reads are a hook, useFilm (BACKLOG 3.92, hook 2)
+
+`components/editor/useFilm.ts` takes the eight reads the editor page made for the open script (the reader's corrections, the session project's places, the script's line overrides, the writer's memory, the suite's priors with their "could not load part of what the project knows" toast, shoot days, characters, scene states) and returns them. The page calls it once where the first of them was; no read changed what id it follows. **Verified:** typecheck, lint, the hook's two unit tests (each read gets the id it followed before; the failed-priors toast; nothing read without a script), and the editor specs named in the PR against a production build on the local stack.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dayGlance, isCameraCraft, isDirectionCraft, seesDayAtAGlance, type GlanceInput, type GlanceScene } from './director';
+import { dayGlance, ownerDirects, isCameraCraft, isDirectionCraft, seesDayAtAGlance, type GlanceInput, type GlanceScene } from './director';
 
 const scene = (n: number, extra: Partial<GlanceScene> = {}): GlanceScene => ({ id: `s${n}`, scene_number: n, title: `INT. ROOM ${n} - DAY`, time_of_day: 'DAY', location: 'Room', cast: ['MAYA', 'BEN'], status: 'planned', ...extra });
 const base = (extra: Partial<GlanceInput> = {}): GlanceInput => ({
@@ -55,5 +55,25 @@ describe('who sees the day at a glance', () => {
     for (const c of ['Director', 'First assistant director', 'Director of photography', 'Camera operator', 'First assistant camera', 'DIT']) expect(seesDayAtAGlance(c)).toBe(true);
     for (const c of ['Gaffer', 'Key grip', 'Costume designer', null, undefined, '']) expect(seesDayAtAGlance(c)).toBe(false);
     expect(isCameraCraft('Director')).toBe(false);
+  });
+});
+
+describe('ownerDirects', () => {
+  const owned = ['p1', 'p2', 'p3', 'p4'];
+  const dated = new Set(['p1', 'p2', 'p3']);
+  it('gives the owner the day card where no confirmed crew member directs', () => {
+    const crew = [
+      { project_id: 'p1', user_id: 'u1', status: 'confirmed', craft: 'Gaffer' },
+      { project_id: 'p2', user_id: 'u2', status: 'confirmed', craft: 'Director' },
+      { project_id: 'p3', user_id: 'u3', status: 'invited', craft: 'Director' },
+    ];
+    expect(ownerDirects(owned, dated, crew)).toEqual(['p1', 'p3']);
+  });
+  it('counts a Direction craft held as an extra craft', () => {
+    const crew = [{ project_id: 'p1', user_id: 'u1', status: 'confirmed', craft: 'Producer', crafts: ['First assistant director'] }];
+    expect(ownerDirects(owned, dated, crew)).toEqual(['p2', 'p3']);
+  });
+  it('leaves out a project with no dated call sheet', () => {
+    expect(ownerDirects(['p4'], dated, [])).toEqual([]);
   });
 });

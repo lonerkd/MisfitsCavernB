@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { pasteIsForThePage, pastedUrl, readPaste } from './paste';
+import { pasteIsForThePage, pastedUrl, readPaste, readPastedText } from './paste';
 
 const clip = (o: { files?: File[]; text?: string; uri?: string }) => ({
   files: o.files ?? [],
@@ -50,5 +50,16 @@ describe('pasteIsForThePage', () => {
   it('takes a paste onto the page itself', () => {
     expect(pasteIsForThePage(document.body)).toBe(true);
     expect(pasteIsForThePage(null)).toBe(true);
+  });
+});
+
+describe('readPastedText', () => {
+  it('gives the pasted text, trimmed', () => {
+    expect(readPastedText(clip({ text: '  A line about the opening \n' }))).toBe('A line about the opening');
+  });
+  it('gives nothing for an empty paste, a paste with files, or no clipboard', () => {
+    expect(readPastedText(clip({ text: '   ' }))).toBeNull();
+    expect(readPastedText(clip({ text: 'caption', files: [new File(['x'], 'a.png', { type: 'image/png' })] }))).toBeNull();
+    expect(readPastedText(null)).toBeNull();
   });
 });

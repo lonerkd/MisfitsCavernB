@@ -1,0 +1,7 @@
+# 2026-12-25: deliverables and Guide ticks join Realtime (3.79 c, 3.57; migration waits for Peter)
+
+Migration `20261225120000_realtime_deliverables_and_guide_ticks.sql` adds `deliverables` and `project_guide_ticks` to the publication (idempotent). Each has its listener in the same change: `deliverables` in the project's facts channel (`FACT_TABLES`, `lib/os/liveFacts.ts`), and the Guide's shared ticks in `lib/guides/index.ts` (a private `project:<id>:guide` channel, INSERT only, which re-reads the ticks; an untick still arrives on return because Realtime does not filter DELETE events by row security). `lib/studio/realtime-publication.test.ts` now also reads `FACT_TABLES`, so it keeps publication and listeners in step for that list.
+
+**Not published, on purpose: `scripts`.** It is the heaviest write in the database and Realtime usage is already over the plan (`backlog-detail.md` §1); the script half of the facts keeps reading on focus. The department map's change feed is not Realtime: it is a `catalogue_changes` trigger on `production_record_departments`, a separate migration.
+
+**Verified (local stack, applied by hand, not elsewhere):** `tests/integration/guide-ticks-deliverables-realtime.test.ts` (a tick and a deliverable reach Jordan live, never Riley), `guide-ticks.test.ts`, unit tests for the listener and the publication, `tsc`. **Peter approves the apply to production then staging, then the drift check.**

@@ -2774,8 +2774,13 @@ export type Database = {
           flags: string[];
           id: string;
           key: string;
+          meta: NonNullable<Json>;
           project_id: string;
+          promoted_item: string | null;
           raw: string;
+          source: string;
+          state: string;
+          updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
@@ -2784,8 +2789,13 @@ export type Database = {
           flags?: string[];
           id?: string;
           key: string;
+          meta?: NonNullable<Json>;
           project_id: string;
+          promoted_item?: string | null;
           raw: string;
+          source?: string;
+          state?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Update: {
@@ -2793,8 +2803,13 @@ export type Database = {
           flags?: string[];
           id?: string;
           key?: string;
+          meta?: NonNullable<Json>;
           project_id?: string;
+          promoted_item?: string | null;
           raw?: string;
+          source?: string;
+          state?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Relationships: [
@@ -2804,6 +2819,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "intake_items_promoted_fkey";
+            columns: ["promoted_item", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "entities";
+            referencedColumns: ["id", "project_id"];
           },
         ];
       };
@@ -4957,6 +4979,72 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "vendors";
             referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      project_events: {
+        Row: {
+          actor_agent: string | null;
+          actor_user: string | null;
+          after_hash: string | null;
+          at: string;
+          before_hash: string | null;
+          cols: string[];
+          id: number;
+          op: string;
+          project_id: string;
+          request_id: string | null;
+          row_id: string;
+          sandbox_id: string | null;
+          source: string;
+          surface: string | null;
+          table_name: string;
+          txid: unknown;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_agent?: string | null;
+          actor_user?: string | null;
+          after_hash?: string | null;
+          at?: string;
+          before_hash?: string | null;
+          cols?: string[];
+          id?: never;
+          op: string;
+          project_id: string;
+          request_id?: string | null;
+          row_id: string;
+          sandbox_id?: string | null;
+          source?: string;
+          surface?: string | null;
+          table_name: string;
+          txid?: unknown;
+        };
+        Update: {
+          actor_agent?: string | null;
+          actor_user?: string | null;
+          after_hash?: string | null;
+          at?: string;
+          before_hash?: string | null;
+          cols?: string[];
+          id?: never;
+          op?: string;
+          project_id?: string;
+          request_id?: string | null;
+          row_id?: string;
+          sandbox_id?: string | null;
+          source?: string;
+          surface?: string | null;
+          table_name?: string;
+          txid?: unknown;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "project_events_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -7401,6 +7489,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      api_take: {
+        Args: {
+          p_bytes: number;
+          p_calls: number;
+          p_project: string;
+          p_writes: number;
+        };
+        Returns: Json;
+      };
       append_to_script: {
         Args: { p_script: string; p_text: string };
         Returns: number;
@@ -7750,7 +7847,59 @@ export type Database = {
           user_id: string;
         }[];
       };
+      project_changes: {
+        Args: { p_before?: number; p_limit?: number; p_project: string };
+        Returns: {
+          actor_agent: string;
+          actor_name: string;
+          actor_user: string;
+          at: string;
+          cols: string[];
+          id: number;
+          label: string;
+          op: string;
+          row_id: string;
+          sandbox_id: string;
+          source: string;
+          surface: string;
+          table_name: string;
+          txid: unknown;
+        }[];
+      };
       project_context: { Args: { p_project: string }; Returns: Json };
+      project_event_access: {
+        Args: { p_project: string };
+        Returns: {
+          can_read: boolean;
+          held_back: boolean;
+          horizon_id: number;
+          horizon_txid: unknown;
+        }[];
+      };
+      project_events_since: {
+        Args: {
+          p_after_id?: number;
+          p_after_txid?: unknown;
+          p_limit?: number;
+          p_project: string;
+        };
+        Returns: {
+          actor_agent: string;
+          actor_name: string;
+          actor_user: string;
+          at: string;
+          cols: string[];
+          id: number;
+          label: string;
+          op: string;
+          row_id: string;
+          sandbox_id: string;
+          source: string;
+          surface: string;
+          table_name: string;
+          txid: unknown;
+        }[];
+      };
       project_progress: { Args: { p_project: string }; Returns: Json };
       project_state: { Args: { p_project: string }; Returns: Json };
       projects_over_budget: {

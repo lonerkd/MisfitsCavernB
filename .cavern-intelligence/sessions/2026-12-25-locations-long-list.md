@@ -1,0 +1,5 @@
+# Session - 2026-12-25: Locations on the shared long-list bar (3.69)
+
+Locations was a plain list. From eight places it now shows the same sticky bar as Readiness and Breakdown: jump to a place by name (type a fragment, Enter opens and focuses it; "No location matches" when nothing does), `/` to focus the box, j/k to move, and the density disc (rows pack from 12 px to 6 px padding). `LongListNav` gained an optional `missLabel` so a surface can name what it jumps to (default unchanged).
+
+**Verified:** typecheck, lint, the production-view unit tests (255), a new `missLabel` unit test, and `e2e/locations-long-list.spec.ts` (ten places: `/` focuses, Enter opens and focuses LIGHTHOUSE, a miss says so, compact is shorter) against a local stack and the dev server; looked at at 1280 and 390 px (the bar sits under the header and fits both widths). **Not verified:** a project with hundreds of places (the bar is shown, rows are not virtualised: this list is tens, not hundreds), the production build. **Left (3.69):** cast, schedule and category-mode elements. No migration.

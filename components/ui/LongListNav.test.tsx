@@ -20,6 +20,15 @@ describe('LongListNav — jump, grouping, density in one sticky bar', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('a surface can name what it jumps to (missLabel)', () => {
+    render(<LongListNav label="Location list" jumpLabel="Jump to location" jumpPlaceholder="Jump…" missLabel="No location matches"
+      onJump={() => false} density="comfortable" onDensity={vi.fn()} />);
+    const input = screen.getByLabelText('Jump to location');
+    fireEvent.change(input, { target: { value: 'cave' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getByRole('status').textContent).toContain('No location matches');
+  });
+
   it('"/" focuses the jump box, but never while typing in a field', () => {
     render(<>
       <input aria-label="Elsewhere" />

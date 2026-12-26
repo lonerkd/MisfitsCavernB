@@ -71,3 +71,12 @@ export function auditionDayText(d: AuditionDayView, project: string): string {
   if (d.notes) lines.push('', d.notes);
   return lines.join('\n');
 }
+
+export interface AuditionDayNote { id: string; day_date: string; general_call: string; location_address: string | null; count: number }
+
+/** One line for the schedule: "Audition day · Tue 5 Jan · call 09:00 · 6 candidates · at 12 High St". Names stay on the casting board. */
+export function auditionDayLine(d: AuditionDayNote): string {
+  const date = new Date(`${d.day_date}T12:00:00`);
+  const when = Number.isNaN(date.getTime()) ? d.day_date : date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  return ['Audition day', when, `call ${hhmm(d.general_call)}`, `${d.count} candidate${d.count === 1 ? '' : 's'}`, d.location_address ? `at ${d.location_address}` : null].filter(Boolean).join(' · ');
+}

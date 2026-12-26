@@ -164,7 +164,7 @@ What guards `main`, and the commands behind each guard:
 | Production = committed schema | `production-drift.yml`: nightly and after schema changes land on main. Needs the `PRODUCTION_DB_URL` secret (a read-only role) and **fails without it** | `DRIFT_TARGET_DB_URL=… npm run db:drift -- --target` |
 | Hand-written facts match the repo | CI `checks` (`node scripts/check-state-facts.mjs`, tests in `scripts/check-state-facts.test.mjs`; the SessionStart hook runs it too) | Fails when a workflow in `.github/workflows/` is not described here. **Warns** (never fails: a migration is applied by hand after merge) when STATE.md's "production and staging match `main` through <version>" is older than the newest migration file, or the phone-audit route count written here differs from `mobile-audit-baseline.json`. `check-state-freshness.mjs` only compares dates, so it cannot see content that aged; this can |
 | Where the Reveal Gate stands | by hand: `node scripts/reveal-gate.mjs` (tests in `scripts/reveal-gate.test.mjs`; no workflow) | Reads GitHub through `gh api` and prints the eight gate lines as PASS, FAIL, MANUAL or UNKNOWN; exits 0 only when all pass. A night counts only when the full e2e tier ran, never the smoke tier |
-| The PR title is a conventional commit (the squash commit message) | `pr-title.yml` (job `conventional`, a required check) | feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert, optional scope, imperative summary |
+| The PR title is a conventional commit (the squash commit message) | `pr-title.yml` (job `conventional`, a required check) | feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert, optional scope, imperative summary. **A title never carries approval state** (no "WAITS FOR PETER'S APPROVAL" or the like; owner, 2026-12-26): that goes in the body or a label |
 | A `v*` tag is a release | `release.yml` (on a pushed tag) | the tag must equal `package.json`'s version; the GitHub release carries the notes; `CHANGELOG.md` moves Unreleased to that version in the same commit |
 | Dependency inventory and licences for due diligence (3.16) | `sbom.yml` (Mondays 05:23 UTC, every push to main, `workflow_dispatch`) | SPDX SBOM and a licence summary, whole tree and production only, uploaded as artifacts; not a PR check |
 
@@ -244,7 +244,9 @@ refused login also shows in the Supabase logs (`supavisor_logs`).
   (60 commits) and, after a force-push, the previous deployment's commit from the public repository; before
   that, every rebased push built. **When it cannot tell** (no previous deployment and no main, or no
   network) **it builds**: judging only the last commit once hid an app change under a notes commit (#662,
-  2026-11-18). Add a path the app reads to that script's list (and its test) if one is ever skipped
+  2026-11-18). **A production redeploy of the commit already live always builds** (someone asked for it by hand,
+  usually after an environment variable changed; 2026-12-25 the Geoapify key sat unused because the redeploy was
+  skipped), and so does a change to `scripts/vercel-ignore.sh` itself. Add a path the app reads to that script's list (and its test) if one is ever skipped
   wrongly. A skipped preview shows as Ignored on the PR; when the cap is hit anyway the `Vercel` status
   fails with `api-deployments-free-per-day`. Neither is a required check, so merging is unaffected.
 - **Docs-only PRs** (only `*.md` and `.cavern-intelligence/`) skip `database`

@@ -9,6 +9,7 @@ import type { TitlePage, TitlePageField } from '@/lib/scriptos/titlepage';
 const FIELDS: Array<[TitlePageField, string]> = [
   ['title', 'Title'], ['credit', 'Credit'], ['author', 'Author'], ['source', 'Source'],
   ['draftDate', 'Draft date'], ['contact', 'Contact'], ['copyright', 'Copyright'], ['notes', 'Notes'],
+  ['header', 'Page header on every PDF page (optional: {title}, {author}, {date})'],
 ];
 
 // The Title Page editor (S5 preview-first): the page it produces, live,

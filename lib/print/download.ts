@@ -34,3 +34,18 @@ export function downloadText(fileName: string, text: string, type: string): bool
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   return true;
 }
+
+/** Saves bytes as a file of the given name and type (a spreadsheet's .xlsx, say). Returns false when the browser cannot make the file. */
+export function downloadBytes(fileName: string, bytes: Uint8Array, type: string): boolean {
+  if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return false;
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
+}
