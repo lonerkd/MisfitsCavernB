@@ -1,0 +1,3 @@
+# 2026-12-26: the mood board panel on the shared controls (3.72)
+
+`components/studio/boards/BoardsPanel.tsx` moves from 40 raw controls to 6: its bar, the board's actions, the pin, share and note forms now use the shared `Button`, `Input`, `Select` and `Textarea` (small size). Left raw on purpose, with their own skins: the board tabs (`role="tab"`), the three search-bar icon buttons and the pin dot on the canvas. Looked at on the dark theme at 1400 px (the share panel open). `mood-boards`, `board-canvas`, `board-pins-access`, `board-share` and `board-slideshow` pass (6 of 6) against a production build. Baselines (`design-census.json`, `primitive-adoption-baseline.json`) regenerated.

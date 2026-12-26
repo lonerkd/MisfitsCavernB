@@ -465,10 +465,8 @@
     "select": 1
   },
   "components/studio/boards/BoardsPanel.tsx": {
-    "button": 28,
-    "input": 6,
-    "select": 4,
-    "textarea": 2
+    "button": 5,
+    "input": 1
   },
   "components/studio/CandidateShortlist.tsx": {
     "button": 4,
