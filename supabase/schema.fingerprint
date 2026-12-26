@@ -311,6 +311,7 @@ column character_arcs.label text not null
 column character_arcs.note text
 column character_arcs.position integer default 0 not null
 column character_arcs.project_id uuid not null
+column character_arcs.scene_id uuid
 column character_arcs.scene_ref text
 column character_arcs.updated_at timestamp with time zone default now() not null
 column character_cards.character_id uuid not null
@@ -503,6 +504,7 @@ column job_applications.id uuid default uuid_generate_v4() not null
 column job_applications.job_id uuid not null
 column job_applications.status text default 'pending'::text
 column jobs.budget_item_id uuid
+column jobs.character_id uuid
 column jobs.character_name text
 column jobs.created_at timestamp with time zone default now()
 column jobs.created_by uuid not null
@@ -798,6 +800,7 @@ column project_beats.content text
 column project_beats.created_at timestamp with time zone default now()
 column project_beats.created_by uuid
 column project_beats.id uuid default uuid_generate_v4() not null
+column project_beats.linked_scene_id uuid
 column project_beats.order_index integer
 column project_beats.project_id uuid not null
 column project_beats.scene_number text
@@ -1476,6 +1479,7 @@ constraint character_arcs.character_arcs_label_check CHECK (((char_length(btrim(
 constraint character_arcs.character_arcs_note_check CHECK (((note IS NULL) OR (char_length(note) <= 1000)))
 constraint character_arcs.character_arcs_pkey PRIMARY KEY (id)
 constraint character_arcs.character_arcs_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint character_arcs.character_arcs_scene_fkey FOREIGN KEY (scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (scene_id)
 constraint character_arcs.character_arcs_scene_ref_check CHECK (((scene_ref IS NULL) OR (char_length(scene_ref) <= 60)))
 constraint character_cards.character_cards_character_id_fkey FOREIGN KEY (character_id) REFERENCES script_characters(id) ON DELETE CASCADE
 constraint character_cards.character_cards_fear_check CHECK (((fear IS NULL) OR (char_length(fear) <= 1000)))
@@ -1633,7 +1637,9 @@ constraint job_applications.job_applications_job_id_fkey FOREIGN KEY (job_id) RE
 constraint job_applications.job_applications_pkey PRIMARY KEY (id)
 constraint job_applications.job_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'rejected'::text])))
 constraint jobs.jobs_budget_item_id_fkey FOREIGN KEY (budget_item_id) REFERENCES budget_items(id) ON DELETE SET NULL
+constraint jobs.jobs_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint jobs.jobs_character_name_check CHECK (((character_name IS NULL) OR ((project_id IS NOT NULL) AND ((char_length(btrim(character_name)) >= 1) AND (char_length(btrim(character_name)) <= 200)))))
+constraint jobs.jobs_character_needs_project CHECK (((character_id IS NULL) OR (project_id IS NOT NULL)))
 constraint jobs.jobs_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id)
 constraint jobs.jobs_hidden_by_fkey FOREIGN KEY (hidden_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint jobs.jobs_hidden_reason_check CHECK (((hidden_reason IS NULL) OR (char_length(hidden_reason) <= 500)))
@@ -1848,6 +1854,7 @@ constraint project_audio_references.project_audio_references_tags_check CHECK ((
 constraint project_beats.project_beats_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_beats.project_beats_pkey PRIMARY KEY (id)
 constraint project_beats.project_beats_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint project_beats.project_beats_scene_fkey FOREIGN KEY (linked_scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (linked_scene_id)
 constraint project_beats.project_beats_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE SET NULL
 constraint project_brief.project_brief_answered_by_fkey FOREIGN KEY (answered_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_brief.project_brief_pkey PRIMARY KEY (project_id, question)
@@ -2237,6 +2244,7 @@ function internal.is_suspended() body=96c2cea6c81dfd2b96d04837dbec793f
 function internal.item_versions_guard() body=577edf2d6e635fb301989838185d3f96
 function internal.item_versions_keep_draft() body=65352bde508e3f3e29a0f31a8829637b
 function internal.item_versions_prepare() body=208b62f411cc9bfa23a6486b7f7fb7df
+function internal.job_character_follows_name() body=49c01da6144c9354b05a38ad9823f714
 function internal.job_listed(p_creator uuid, p_project uuid) body=ba9899bf9296febceeff1cec4a9ce574
 function internal.jobs_moderation_guard() body=6b13dff2f660d36c48b82aa40b2c2fe7
 function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d2804f35
@@ -2303,6 +2311,7 @@ function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
 function internal.request_header(name text) body=fba996859bb0d1f9c6f2564b0c51efe8
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
 function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57c0e
+function internal.scene_link_follows_text() body=f18c015c89aa93f1e461f17f8c205794
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
@@ -2573,6 +2582,7 @@ grant function internal.is_suspended() postgres,service_role
 grant function internal.item_versions_guard() postgres
 grant function internal.item_versions_keep_draft() postgres
 grant function internal.item_versions_prepare() postgres
+grant function internal.job_character_follows_name() postgres
 grant function internal.job_listed(p_creator uuid, p_project uuid) anon,authenticated,postgres
 grant function internal.jobs_moderation_guard() postgres,service_role
 grant function internal.line_overrides_check_script() postgres
@@ -2639,6 +2649,7 @@ grant function internal.reports_notify_outcome() postgres
 grant function internal.request_header(name text) postgres
 grant function internal.review_links_check() postgres
 grant function internal.review_links_stay_revoked() postgres
+grant function internal.scene_link_follows_text() postgres
 grant function internal.scenes_link_place_and_day() postgres
 grant function internal.schedule_versions_immutable() postgres
 grant function internal.scripts_branch_guard() postgres
@@ -3051,6 +3062,7 @@ index CREATE INDEX channels_project_idx ON public.channels USING btree (project_
 index CREATE INDEX character_arcs_character_idx ON public.character_arcs USING btree (character_id, "position")
 index CREATE INDEX character_arcs_created_by_idx ON public.character_arcs USING btree (created_by)
 index CREATE INDEX character_arcs_project_idx ON public.character_arcs USING btree (project_id)
+index CREATE INDEX character_arcs_scene_idx ON public.character_arcs USING btree (scene_id, project_id)
 index CREATE INDEX character_cards_project_idx ON public.character_cards USING btree (project_id)
 index CREATE INDEX character_cards_updated_by_idx ON public.character_cards USING btree (updated_by)
 index CREATE INDEX character_castings_character_fkey_idx ON public.character_castings USING btree (character_id, project_id)
@@ -3143,6 +3155,7 @@ index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING bt
 index CREATE INDEX item_versions_entity_idx ON public.item_versions USING btree (entity_id, project_id)
 index CREATE INDEX item_versions_project_idx ON public.item_versions USING btree (project_id, created_at DESC)
 index CREATE INDEX item_versions_sent_idx ON public.item_versions USING btree (project_id, script_id, number DESC) WHERE (status = 'sent'::text)
+index CREATE INDEX jobs_character_idx ON public.jobs USING btree (character_id, project_id)
 index CREATE INDEX jobs_hidden_by_idx ON public.jobs USING btree (hidden_by)
 index CREATE INDEX jobs_role_idx ON public.jobs USING btree (role)
 index CREATE INDEX links_created_by_idx ON public.links USING btree (created_by)
@@ -3230,6 +3243,7 @@ index CREATE INDEX project_audio_references_added_by_fkey_idx ON public.project_
 index CREATE INDEX project_audio_references_for_scene_idx ON public.project_audio_references USING btree (for_scene)
 index CREATE INDEX project_audio_references_project_id_fkey_idx ON public.project_audio_references USING btree (project_id)
 index CREATE INDEX project_audio_references_script_id_fkey_idx ON public.project_audio_references USING btree (script_id)
+index CREATE INDEX project_beats_scene_idx ON public.project_beats USING btree (linked_scene_id, project_id)
 index CREATE INDEX project_brief_answered_by_fkey_idx ON public.project_brief USING btree (answered_by)
 index CREATE INDEX project_brief_question_idx ON public.project_brief USING btree (question)
 index CREATE INDEX project_crew_craft_idx ON public.project_crew USING btree (craft)
@@ -4187,6 +4201,7 @@ trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF charac
 trigger CREATE TRIGGER channel_presets_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.channel_presets FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('key')
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
 trigger CREATE TRIGGER character_arcs_keep_author BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.character_arcs_keep_author()
+trigger CREATE TRIGGER character_arcs_scene_link BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_ref', 'scene_id')
 trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER character_cards_touch_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
@@ -4225,6 +4240,7 @@ trigger CREATE TRIGGER intake_items_touch_updated_at BEFORE UPDATE ON public.int
 trigger CREATE TRIGGER item_versions_guard BEFORE UPDATE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_guard()
 trigger CREATE TRIGGER item_versions_keep_draft BEFORE DELETE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_keep_draft()
 trigger CREATE TRIGGER item_versions_prepare BEFORE INSERT ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_prepare()
+trigger CREATE TRIGGER jobs_character_link BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.job_character_follows_name()
 trigger CREATE TRIGGER jobs_moderation_guard BEFORE INSERT OR UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.jobs_moderation_guard()
 trigger CREATE TRIGGER jobs_touch_updated_at BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER media_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_guard()
@@ -4305,6 +4321,7 @@ trigger CREATE TRIGGER production_records_unlink_person AFTER DELETE ON public.p
 trigger CREATE TRIGGER production_records_unlink_scene AFTER DELETE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_scene()
 trigger CREATE TRIGGER profiles_guard BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.profiles_guard()
 trigger CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER project_beats_scene_link BEFORE UPDATE ON public.project_beats FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_number', 'linked_scene_id')
 trigger CREATE TRIGGER project_beats_touch_updated_at BEFORE UPDATE ON public.project_beats FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER project_brief_guard BEFORE INSERT OR UPDATE ON public.project_brief FOR EACH ROW EXECUTE FUNCTION internal.project_brief_guard()
 trigger CREATE TRIGGER project_documents_sync_permit AFTER INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_sync_permit()
