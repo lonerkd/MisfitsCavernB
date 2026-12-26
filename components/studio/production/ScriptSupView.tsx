@@ -24,6 +24,7 @@ import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { PagedLinedScript } from './PagedLinedScript';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -61,6 +62,7 @@ export function ScriptSupView() {
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [lined, setLined] = useState<string>('');
+  const [layout, setLayout] = useState<'column' | 'pages'>('column');
 
   const takes = items as unknown as Array<ScriptTake & { id: string }>;
   const shownTakes = shown as unknown as Array<ScriptTake & { id: string }>; // the take rows the person sees (search-narrowed)
@@ -200,6 +202,10 @@ export function ScriptSupView() {
               {t.scenes.map((sc) => <option key={sc.id} value={sc.id}>{sceneLabel(sc)} · {(sc.heading || sc.title || '').slice(0, 32)}</option>)}
             </Select>
           )}
+          <Select size="sm" aria-label="Lined script layout" value={layout} onChange={(e) => setLayout(e.target.value === 'pages' ? 'pages' : 'column')} style={{ maxWidth: 140 }}>
+            <option value="column">Column</option>
+            <option value="pages">Pages</option>
+          </Select>
         </div>
         {t.scenesFailed ? <p className={s.hint} role="alert">Could not load the scenes. <Button type="button" variant="quiet" size="sm" onClick={() => void t.reloadScenes()}>Try again</Button></p>
           : !linedScene ? <p className={s.hint}>{t.scenesLoading ? 'Reading the project’s scenes…' : 'Add a scene to the project, then log takes with their lines, to see them lined.'}</p>
@@ -215,6 +221,7 @@ export function ScriptSupView() {
                     : `Not covered by a selected take: ${cover.uncovered.map((r) => (r.from === r.to ? `line ${r.from}` : `lines ${r.from}–${r.to}`)).join(', ')}.`}
                 </p>
               )}
+              {layout === 'pages' ? <PagedLinedScript label={`Lined script on pages, scene ${sceneLabel(linedScene)}`} lines={lines} takes={sceneTakes} /> : (
               <div role="table" aria-label={`Lined script, scene ${sceneLabel(linedScene)}`} style={{ display: 'grid', gridTemplateColumns: `36px ${'28px '.repeat(sceneTakes.length)}1fr`, fontSize: 13, lineHeight: 1.5 }}>
                 <div role="row" style={{ display: 'contents' }}>
                   <span role="columnheader" aria-label="Line" />
@@ -236,7 +243,7 @@ export function ScriptSupView() {
                     <span role="cell" style={{ whiteSpace: 'pre-wrap', fontWeight: ln.type === 'character' ? 600 : undefined, paddingLeft: ln.type === 'dialogue' ? 16 : 0, color: cover && cover.uncovered.some((r) => i + 1 >= r.from && i + 1 <= r.to) ? 'var(--warn)' : undefined }}>{ln.text}</span>
                   </div>
                 ))}
-              </div>
+              </div>)}
             </>
           )}
       </section>

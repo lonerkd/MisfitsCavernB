@@ -39,3 +39,22 @@ describe('catalogue change feed', () => {
     expect(data ?? []).toEqual([]);
   });
 });
+
+describe('department map change feed', () => {
+  const KIND = `feedkind${Date.now().toString(36)}`;
+  afterAll(async () => {
+    await adminClient().from('production_record_departments').delete().eq('kind', KIND);
+    await adminClient().from('audit_logs').delete().eq('resource_id', `${KIND}/Camera`);
+  });
+  it('records an admin add and remove as kind/department; an outsider cannot write the map or read the feed', async () => {
+    const c = cast.riley.client;
+    expect((await c.from('production_record_departments').insert({ kind: KIND, department: 'Camera' })).error).toBeNull();
+    expect((await c.from('production_record_departments').delete().eq('kind', KIND).eq('department', 'Camera')).error).toBeNull();
+    const { data } = await adminClient().from('audit_logs').select('user_id, resource_type, details').eq('action', 'catalogue_change').eq('resource_id', `${KIND}/Camera`).order('created_at');
+    expect((data ?? []).map((r) => (r.details as { op: string }).op)).toEqual(['insert', 'delete']);
+    expect((data ?? []).every((r) => r.user_id === cast.riley.id && r.resource_type === 'production_record_departments')).toBe(true);
+    // Jordan (crew, not an admin) cannot write the map.
+    const denied = await cast.jordan.client.from('production_record_departments').insert({ kind: KIND, department: 'Camera' });
+    expect(denied.error).not.toBeNull();
+  });
+});

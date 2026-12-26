@@ -9,6 +9,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { loadCrafts, byDepartment } from '@/lib/crafts/crafts';
 import { addRecordDepartment, listRecordDepartments, removeRecordDepartment } from '@/lib/supabase/admin-record-departments';
 import { byKind, EVERY_KIND, MAPPED_KINDS } from '@/lib/admin/record-departments';
+import { CatalogueFeed } from '@/components/admin/CatalogueFeed';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -79,6 +80,7 @@ export default function AdminDepartmentsPage() {
           })}
         </ul>
       )}
+      <CatalogueFeed table="production_record_departments" label="Department map" />
     </>
   );
 }

@@ -89,8 +89,7 @@
     "button": 3
   },
   "app/(suite)/settings/page.tsx": {
-    "input": 7,
-    "select": 2
+    "input": 5
   },
   "app/(suite)/split/page.tsx": {
     "button": 5
@@ -438,15 +437,6 @@
   },
   "components/roles/NeedsCapability.tsx": {
     "button": 1
-  },
-  "components/settings/CalendarFeed.tsx": {
-    "button": 4,
-    "input": 1
-  },
-  "components/settings/DeleteAccount.tsx": {
-    "button": 4,
-    "input": 1,
-    "select": 1
   },
   "components/shell/CavernVisualizer.tsx": {
     "input": 1,
