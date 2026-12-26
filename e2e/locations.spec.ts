@@ -61,8 +61,8 @@ test.describe('Locations (local Supabase)', () => {
     await expect(locked).toHaveAttribute('aria-valuemax', '2');
 
     await cave.click();
-    await page.getByLabel('Address').fill('1 Cave Rd');
-    await page.getByLabel('Address').blur();
+    await page.getByLabel('Address', { exact: true }).fill('1 Cave Rd');
+    await page.getByLabel('Address', { exact: true }).blur();
     const caveStatus = page.getByRole('slider', { name: 'CAVE status' });
     await caveStatus.click(); // scouting → on hold
     await expect(caveStatus).toHaveAttribute('aria-valuetext', 'On hold', { timeout: 20_000 });
