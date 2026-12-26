@@ -2231,7 +2231,7 @@ function internal.jobs_moderation_guard() body=6b13dff2f660d36c48b82aa40b2c2fe7
 function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d2804f35
 function internal.line_overrides_set_forced_by() body=c8eeafbd092d3e2d935511489889ea3f
 function internal.live_review_link(p_token text) body=971884db2ab87ec35d014433112e3758
-function internal.log_catalogue_change() body=75f6f7ff80d87de82a5559d92a5535c4
+function internal.log_catalogue_change() body=6372aad90aefb9c6d87062c33d966b4a
 function internal.log_event_delete() body=a527eef4d2ac3c6bf91d00bdb20be78a
 function internal.log_event_insert() body=da4e98b7d209e7afca4fa7a347e586a8
 function internal.log_event_update() body=76206400dc1cca4d4052bd4c91e9b935
@@ -4275,6 +4275,7 @@ trigger CREATE TRIGGER post_items_step_stays BEFORE UPDATE OF project_id ON publ
 trigger CREATE TRIGGER post_items_updated_at BEFORE UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER post_notes_guard BEFORE UPDATE ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_guard()
 trigger CREATE TRIGGER post_notes_lock_guard BEFORE INSERT ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_lock_guard()
+trigger CREATE TRIGGER production_record_departments_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.production_record_departments FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('kind,department')
 trigger CREATE TRIGGER production_records_guard BEFORE UPDATE ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_guard()
 trigger CREATE TRIGGER production_records_links_guard BEFORE INSERT OR UPDATE OF scene_ids, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_links_guard()
 trigger CREATE TRIGGER production_records_person_guard BEFORE INSERT OR UPDATE OF person_id, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_person_guard()
