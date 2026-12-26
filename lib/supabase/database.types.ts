@@ -2848,6 +2848,21 @@ export type Database = {
           },
         ];
       };
+      intake_gate: {
+        Row: {
+          id: boolean;
+          legacy_before: string;
+        };
+        Insert: {
+          id?: boolean;
+          legacy_before?: string;
+        };
+        Update: {
+          id?: boolean;
+          legacy_before?: string;
+        };
+        Relationships: [];
+      };
       intake_items: {
         Row: {
           created_at: string;
