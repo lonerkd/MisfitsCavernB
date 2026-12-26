@@ -75,9 +75,7 @@
     "button": 1
   },
   "app/(suite)/portfolio/manage/page.tsx": {
-    "button": 1,
-    "input": 2,
-    "select": 4
+    "button": 1
   },
   "app/(suite)/portfolio/page.tsx": {
     "button": 2
