@@ -2,13 +2,15 @@
 
 import { useEffect } from 'react';
 import { supabase } from '@/lib/supabase/client';
+import { currentConnection, holdBackgroundWork } from '@/lib/offline/bandwidth';
 import { refreshKept, staleKeptProjects } from '@/lib/offline/refresh-kept';
 
 // Kept projects hold the pages of the deploy they were kept under. On the first visit of a session that has a connection, fetch
 // again the ones kept a day or more ago, quietly, so offline opens current code. Shows nothing; a failure leaves the old copy.
 export function KeptRefresher() {
   useEffect(() => {
-    if (!navigator.onLine) return;
+    // Data Saver or a 2g link: the quiet refresh waits for another visit (a kept copy a day old still opens offline).
+    if (!navigator.onLine || holdBackgroundWork(currentConnection())) return;
     let cancelled = false;
     const t = window.setTimeout(async () => {
       const userId = (await supabase.auth.getSession()).data.session?.user.id;
