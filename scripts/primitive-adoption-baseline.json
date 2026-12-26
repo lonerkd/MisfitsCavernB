@@ -549,8 +549,8 @@
     "input": 1
   },
   "components/studio/shots/ShotDesigner.tsx": {
-    "button": 17,
-    "input": 2,
+    "button": 8,
+    "input": 1,
     "textarea": 1
   },
   "components/studio/tabs/NotesChecklist.tsx": {

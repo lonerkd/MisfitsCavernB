@@ -17,15 +17,13 @@ import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
 import { useScriptReading } from '@/components/editor/useScriptReading';
-import { toggleDualCaret } from '@/lib/scriptos/dual';
 import { reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
 import { type GoToTarget } from '@/lib/scriptos/goto';
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
-import { expandSnippet, expansionAt, triggerSuggestions } from '@/lib/scriptos/snippets';
-import { insertSnippet, startElement, acceptCompletion, wrapInParens, enterInHeading, cycleLine, setLineType, suggestionsAt } from '@/lib/scriptos/typing';
+import { expansionAt, triggerSuggestions } from '@/lib/scriptos/snippets';
+import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, suggestionsAt } from '@/lib/scriptos/typing';
 import { caretCoords } from '@/components/editor/caretCoords';
-import { canonicalizeFountain } from '@/lib/scriptos/fountain-export';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
 import { saveTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
 import { useToast } from '@/components/ui/Toast';
@@ -73,7 +71,6 @@ import { isTypable } from '@/components/phone/PhoneKeyboard';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { PhoneEditorBar, VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
 import { PhoneIdentitySheet } from '@/components/editor/PhoneIdentitySheet';
-import type { StripElement } from '@/components/editor/PhoneToolStrip';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
@@ -92,6 +89,7 @@ const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').th
 const PhoneToolStrip = lazyPanel(loadPhoneToolStrip);
 const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
 import { EditorHeader } from '@/components/editor/EditorHeader';
+import { useElementEditing } from '@/components/editor/useElementEditing';
 import { useSceneNavigation } from '@/components/editor/useSceneNavigation';
 import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
@@ -404,16 +402,6 @@ export default function EditorPage() {
   // A whole-text change (a branch merge, or taking one back) is its own undo step, never folded into the last typing.
   const applyWholeText = useCallback((text: string) => { stopUndoCapturing(); setContent(text); }, [stopUndoCapturing]);
 
-  const handleNormalize = useCallback(() => {
-    if (!content.trim()) { toast('Nothing to format yet.', 'info'); return; }
-    const normalized = canonicalizeFountain(content);
-    if (normalized === content) { toast('Already in canonical Fountain form.', 'info'); return; }
-    // Committed history entry so Normalize is a single click away from undo.
-    stopUndoCapturing();
-    setContent(normalized);
-    toast('Formatting normalized to canonical Fountain.', 'success');
-  }, [content, toast, stopUndoCapturing]);
-
   const handleLockRevision = useCallback(async () => {
     if (!currentScript) return;
     const rev = await createRevisionDB(currentScript.id, content, revisions.length, undefined, currentScript.project_id);
@@ -428,19 +416,6 @@ export default function EditorPage() {
     }
   }, [currentScript, content, revisions.length, toast]);
 
-  const toggleDualDialogue = useCallback(() => {
-    const editor = textareaRef.current;
-    if (!editor) return;
-    const toggled = toggleDualCaret(content, editor.selectionStart);
-    if (!toggled) { toast('Put the cursor on a character name to toggle dual dialogue', 'info'); return; }
-    setContent(toggled.next);
-    toast(toggled.added ? 'Marked as dual dialogue (^)' : 'Dual dialogue removed', 'success');
-  }, [content, toast]);
-
-
-
-
-
   const handleImportFile = useScriptImport({ setScripts, setCurrentScript, setContent, toast });
 
   const handleTitlePageChange = useCallback((field: TitlePageField, value: string) => {
@@ -453,58 +428,19 @@ export default function EditorPage() {
     });
   }, [currentScript, setTitlePage]);
 
-  // Where the caret goes after an edit: the textarea is controlled, so set it once React has rendered.
-  const placeCaret = (editor: HTMLTextAreaElement, caret: number) => {
-    // Applied as soon as the new text is on screen (see the layout effect on `content`). If the text turns out to be
-    // unchanged there is no new text to wait for, so the timer places it instead.
-    caretAfterEdit.current = caret;
-    setTimeout(() => {
-      if (caretAfterEdit.current === null) return;
-      caretAfterEdit.current = null;
-      editor.focus();
-      editor.setSelectionRange(caret, caret);
-      setCursorLine(editor.value.substring(0, caret).split('\n').length - 1);
-    }, 0);
-  };
+  // The headings, shown without a locked number's #12# (the number is drawn where numbers go); same ids as `lines`.
+  const scenesList = useMemo(() => lines.filter(l => l.type === 'slug').map((l) => (ownNumber(l.text) === null ? l : { ...l, text: withoutNumber(l.text) })), [lines]);
+
+  const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
+  const sceneHeading = scenesList[currentSceneIdx]?.text;
+
+  // Element editing, caret placement, snippet expansion and Tab (components/editor/useElementEditing).
+  const { handleNormalize, toggleDualDialogue, placeCaret, insertElement, setElement, expandAt, cycleElement } = useElementEditing({
+    textareaRef, caretAfterEditRef: caretAfterEdit, content, setContent, setCursorLine, lines, stashRows: stash.rows, scriptTitle: currentScript?.title, sceneHeading, stopUndoCapturing, toast,
+  });
 
   // Renaming a character or a place: the graph, the text and the project's other scripts (components/editor/useScriptRenames).
   const { renameCharacter, renamePlace } = useScriptRenames({ content, lines, charStats, currentScript, setContent, toast });
-
-  const insertElement = (type: string) => {
-    const editor = textareaRef.current;
-    if (!editor) return;
-    const edit = insertSnippet(content, editor.selectionStart, editor.selectionEnd, type);
-    setContent(edit.next);
-    placeCaret(editor, edit.caret);
-  };
-
-  // The phone strip's element words: make the caret's line that element; on an empty line, start one there.
-  const setElement = (type: StripElement) => {
-    const editor = textareaRef.current;
-    if (!editor) return;
-    const edit = setLineType(content, editor.selectionStart, type, transformLineForType);
-    if (edit === 'empty') {
-      const start = startElement(content, editor.selectionStart, editor.selectionEnd, type === 'slug' ? 'scene' : type);
-      setContent(start.next);
-      placeCaret(editor, start.caret);
-      return;
-    }
-    setContent(edit.next);
-    placeCaret(editor, edit.caret);
-  };
-
-  // A stash snippet's trigger (`;word`) ending at the caret: the snippet takes its place as one undo step. False when the
-  // word before the caret names no snippet.
-  const expandAt = (editor: HTMLTextAreaElement, text: string, caret: number) => {
-    const edit = expandSnippet(text, caret, stash.rows, { title: currentScript?.title, scene: sceneHeading });
-    if (!edit) return false;
-    stopUndoCapturing();
-    setContent(edit.next);
-    placeCaret(editor, edit.caret);
-    // Close the step again once the expansion has reached the shared text, so typing that follows is its own undo.
-    setTimeout(stopUndoCapturing, 0);
-    return true;
-  };
 
   const acceptAutocomplete = (item: string) => {
     const editor = textareaRef.current;
@@ -604,20 +540,6 @@ export default function EditorPage() {
     if (e.key === 'Tab') { e.preventDefault(); cycleElement(e.shiftKey); }
   };
 
-  // Tab on a desk keyboard; a button on the phone's tool strip (a phone keyboard has no Tab).
-  const cycleElement = (reverse: boolean) => {
-    const editor = textareaRef.current;
-    if (!editor) return;
-    const cursor = editor.selectionStart;
-    // The phone's Tab button expands a `;word` trigger too, as the desk Tab does.
-    if (!reverse && cursor === editor.selectionEnd && expandAt(editor, content, cursor)) return;
-    const lineIdx = content.substring(0, content.lastIndexOf('\n', cursor - 1) + 1).split('\n').length - 1;
-    const edit = cycleLine(content, cursor, lines[lineIdx]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType);
-    if (edit === 'empty') { insertElement('scene'); return; }
-    setContent(edit.next);
-    placeCaret(editor, edit.caret);
-  };
-
   /** What the suggestion list offers with the caret here: a stash trigger, a place, a character or a transition. */
   const suggestFor = (val: string, caretAt: number) => triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
     slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
@@ -694,11 +616,6 @@ export default function EditorPage() {
     if (elementId !== undefined) setOpenElementId(elementId);
   }, [isMobile, setSheet, setRightPanel, setShowRightSidebar, setOpenElementId]);
 
-  // The headings, shown without a locked number's #12# (the number is drawn where numbers go); same ids as `lines`.
-  const scenesList = useMemo(() => lines.filter(l => l.type === 'slug').map((l) => (ownNumber(l.text) === null ? l : { ...l, text: withoutNumber(l.text) })), [lines]);
-
-  const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
-  const sceneHeading = scenesList[currentSceneIdx]?.text;
 
   /** The stash snippet a `;trigger` before this caret expands to; its macros read the scene this caret is in. */
   const expansionFor = (text: string, caret: number) => {

@@ -55,8 +55,6 @@
 .chip { min-height: 30px; padding: 0 12px; border-radius: 99px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
 .chip:hover { border-color: rgba(var(--fg-rgb), 0.3); }
 .chipOn { border-color: rgba(var(--accent-rgb), 0.7); background: rgba(var(--accent-rgb), 0.14); }
-.lens { width: 110px; min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(var(--fg-rgb), 0.16); background: var(--sunken); color: var(--fg); font-family: var(--mono); font-size: 11px; }
-.lens:focus { outline: none; border-color: var(--accent); }
 
 /* Arrows and tags drawn over a storyboard frame (FrameMarks). */
 .marks, .marksDrawing { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
