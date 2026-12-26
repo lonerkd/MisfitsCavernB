@@ -13,6 +13,8 @@ export interface TitlePage {
   contact: string;
   copyright: string;
   notes: string;
+  /** A running line at the top of every page of the PDF, empty (none) by default. `{title}`, `{author}` and `{date}` are filled in from this page. */
+  header: string;
   /** Set when the person clears the author on purpose, so an empty author is not filled in again. */
   noAuthor?: boolean;
 }
@@ -32,6 +34,7 @@ export function getDefaultTitlePage(): TitlePage {
     contact: '',
     copyright: '',
     notes: '',
+    header: '',
   };
 }
 
@@ -144,4 +147,16 @@ export function titlePageToFountain(tp: TitlePage): string {
   if (tp.copyright) lines.push(`Copyright: ${tp.copyright}`);
   if (tp.notes) lines.push(`Notes: ${tp.notes}`);
   return lines.join('\n');
+}
+
+/** The running header line for the PDF's pages: the page's own `header` with `{title}`, `{author}` and `{date}` filled in. '' means none. */
+export function pageHeaderText(tp: Pick<TitlePage, 'header' | 'title' | 'author' | 'draftDate'>, scriptTitle?: string): string {
+  const template = (tp.header ?? '').trim();
+  if (!template) return '';
+  return template
+    .replace(/\{title\}/gi, (tp.title || scriptTitle || '').trim())
+    .replace(/\{author\}/gi, (tp.author || '').trim())
+    .replace(/\{date\}/gi, (tp.draftDate || '').trim())
+    .replace(/\s+/g, ' ')
+    .trim();
 }

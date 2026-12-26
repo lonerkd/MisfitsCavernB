@@ -55,3 +55,22 @@ describe('paginate', () => {
     expect(pageOfLines(pages, ls.length)[ls.length - 1]).toBe(pages.length - 1);
   });
 });
+
+describe('outline lines in the pages', () => {
+  const script: PageLine[] = [
+    { type: 'section', text: '# Act One' }, { type: 'empty', text: '' }, { type: 'synopsis', text: '= Maya arrives' }, { type: 'empty', text: '' },
+    { type: 'slug', text: 'INT. ROOM - DAY' }, { type: 'action', text: 'Text.' }, { type: 'empty', text: '' },
+    { type: 'section', text: '## A subsection' }, { type: 'section', text: '# ACT TWO' }, { type: 'slug', text: 'EXT. YARD - DAY' },
+  ];
+  it('prints an act as a centred title that starts a page, without markers, synopses or subsections', () => {
+    const pages = paginate(script, { wrap });
+    expect(pages).toHaveLength(2);
+    expect(pages[0].ops[0]).toMatchObject({ text: 'ACT ONE', center: true, line: 0 });
+    expect(pages[1].ops[0]).toMatchObject({ text: 'ACT TWO', center: true });
+    const text = pages.flatMap((p) => p.ops.map((o) => o.text)).join('|');
+    expect(text).not.toMatch(/#|Maya arrives|subsection/);
+  });
+  it('does not break before the first act', () => {
+    expect(paginate(script, { wrap })[0].ops[0].y).toBe(PAGE.top);
+  });
+});

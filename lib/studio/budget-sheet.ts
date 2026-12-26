@@ -174,3 +174,8 @@ export function budgetSpreadsheetName(project: string): string {
   const base = project.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
   return `budget-${base || 'project'}.xml`;
 }
+
+/** "budget-my-film.xlsx": the same name for the workbook. */
+export function budgetWorkbookName(project: string): string {
+  return budgetSpreadsheetName(project).replace(/\.xml$/, '.xlsx');
+}

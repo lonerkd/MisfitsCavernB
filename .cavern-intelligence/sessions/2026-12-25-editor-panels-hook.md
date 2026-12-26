@@ -1,0 +1,5 @@
+# Session - 2026-12-25: the editor's dialogs state is a hook (BACKLOG 3.92, hook 1 of 4)
+
+`components/editor/useEditorPanels.ts` holds nine plain pieces of state that sat in `app/(suite)/editor/page.tsx`: the watermark and title-page editors, the character bible and the character it opened at, the story interview, Go to scene's typed number, and the compare / diff views with the revision being diffed. The page is 8 lines shorter, no behaviour changed. **Kept in the page on purpose:** the right rail's tab, the revisions target and Go to scene's open flag: effects there depend on their setters, and the lint rule only knows a setter is stable when it comes straight from `useState`, so moving them added a lint error and two warnings (found, and put back).
+
+**Verified:** typecheck, lint (the same warnings as before, none new), the hook's unit tests, and the editor specs named in the PR. The page is still 1,563 lines; the other hooks (`useScriptDocument`, `useScriptSelection`, `useFilm`) are next in 3.92, one per PR.

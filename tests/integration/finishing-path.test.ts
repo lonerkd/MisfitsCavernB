@@ -110,8 +110,12 @@ describe('a step is done only when the work is real', () => {
     const colour = (await items(cast.sam.client).select('asset_media_id').eq('id', ids['colour-grade']).single()).data!;
     expect((await cast.sam.client.from('media').delete().eq('id', colour.asset_media_id)).error).toBeNull();
     p = await progress();
-    expect(p.stages_done).toBe(3);
+    // The grade lapsed, and the master follows it: a step stops counting when a step before it has lost its proof (3.52 b).
+    expect(p.stages_done).toBe(2);
     expect((p.finish as any[]).find((f) => f.key === 'colour-grade').blockers).toEqual(['asset']);
+    expect((p.finish as any[]).find((f) => f.key === 'master').blockers).toEqual(['after:colour-grade']);
+    expect((p.finish as any[]).find((f) => f.key === 'picture-master').blockers).toEqual(['after:master']);
+    expect(p.deliverables_done).toBe(0);
   });
 });
 
@@ -134,6 +138,28 @@ describe('the shape of the path', () => {
     expect(early.error).toBeNull();
     const vfx = await items(cast.sam.client).insert({ project_id: projectId, kind: 'stage', title: 'VFX', step_key: 'vfx', status: 'done' });
     expect(vfx.error?.details).toBe('vfx-none');
+  });
+});
+
+describe('hand-typed lookalikes stop counting once the path is set up (3.52 a)', () => {
+  it('counts only keyed steps when any step is keyed', async () => {
+    const before = await progress();
+    // The shape test above added one hand-typed stage ("Archive clearance"): it is not in the stage count of a keyed path.
+    const typed = await items(cast.sam.client).select('id').eq('project_id', projectId).eq('kind', 'stage').is('step_key', null);
+    expect((typed.data ?? []).length).toBeGreaterThan(0);
+    const keyedStages = await items(cast.sam.client).select('id').eq('project_id', projectId).eq('kind', 'stage').not('step_key', 'is', null);
+    expect(before.stages).toBe((keyedStages.data ?? []).length);
+  });
+
+  it('a project with no keyed step counts its hand-typed items as before', async () => {
+    const solo = await createCrewedProject(cast, 'Typed by hand');
+    const added = await items(cast.sam.client).insert([
+      { project_id: solo.projectId, kind: 'stage', title: 'Rough assembly', status: 'done' },
+      { project_id: solo.projectId, kind: 'deliverable', title: 'Poster', status: 'todo' },
+    ]);
+    expect(added.error).toBeNull();
+    const p = ((await cast.sam.client.rpc('project_progress', { p_project: solo.projectId })).data ?? {}) as Record<string, any>;
+    expect([p.stages, p.stages_done, p.deliverables, p.deliverables_done]).toEqual([1, 1, 1, 0]);
   });
 });
 

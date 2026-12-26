@@ -53,6 +53,13 @@ describe('vercel-ignore: a push builds only when it can change the app', () => {
     commit('scripts/preview-env-guard.js');
     expect(askSince(prev)).toBe(1);
   });
+  it('builds a production redeploy of the live commit (an environment variable changed), and a change to this rule', () => {
+    commit('README.md');
+    const live = head();
+    expect(ask({ VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_PREVIOUS_SHA: live })).toBe(1);
+    commit('scripts/vercel-ignore.sh');
+    expect(askSince(live, { VERCEL_GIT_COMMIT_REF: 'main' })).toBe(1);
+  });
   it('looks at everything since the last deployment, not only the tip commit', () => {
     const deployed = commit('docs.md');
     commit('components/changed.tsx');   // earlier commit changes the app...

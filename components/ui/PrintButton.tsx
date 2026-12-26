@@ -5,7 +5,7 @@ import { Download, Printer, Sheet } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { PrintSuiteDialog } from '@/components/ui/PrintSuiteDialog';
 import { printDocument } from '@/lib/print/print';
-import { downloadCsv, downloadText } from '@/lib/print/download';
+import { downloadBytes, downloadCsv, downloadText } from '@/lib/print/download';
 import { hasTable } from '@/lib/print/csv';
 import type { PrintDoc } from '@/lib/print/kit';
 import s from '@/components/studio/studio.module.css';
@@ -18,13 +18,15 @@ import s from '@/components/studio/studio.module.css';
  * is part of the act itself. The document is built when a button is
  * pressed, so the page is what is on screen now.
  */
-export function PrintButton({ build, label, csv = true, excel, local = false }: {
+export function PrintButton({ build, label, csv = true, excel, local = false, sheet }: {
   build: () => PrintDoc;
   label: string;
   csv?: boolean;
-  excel?: () => { fileName: string; xml: string };
+  excel?: () => { fileName: string; xml: string } | { fileName: string; bytes: Uint8Array; type: string };
   /** Keep the Print / PDF + CSV pair in place (ScriptOS, call sheet). */
   local?: boolean;
+  /** Said on the button where one view prints two documents, so the two can be told apart. */
+  sheet?: string;
 }) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -44,14 +46,15 @@ export function PrintButton({ build, label, csv = true, excel, local = false }: 
   const saveExcel = () => {
     try {
       const f = excel!();
-      if (!downloadText(f.fileName, f.xml, 'application/xml')) toast('Could not save the file.', 'error');
+      const saved = 'bytes' in f ? downloadBytes(f.fileName, f.bytes, f.type) : downloadText(f.fileName, f.xml, 'application/xml');
+      if (!saved) toast('Could not save the file.', 'error');
     } catch (e) { toast(e instanceof Error ? e.message : 'Could not prepare the spreadsheet.', 'error'); }
   };
   if (!local) {
     return (
       <>
-        <button type="button" className={`${s.btn} ${s.small}`} onClick={() => setOpen(true)} aria-label={`Print suite: ${label}`}>
-          <Printer size={12} aria-hidden /> Print suite
+        <button type="button" className={`${s.btn} ${s.small}`} onClick={() => setOpen(true)} aria-label={`Print suite: ${sheet ?? label}`}>
+          <Printer size={12} aria-hidden /> {sheet ? `Print suite: ${sheet}` : 'Print suite'}
         </button>
         {open && (
           <PrintSuiteDialog

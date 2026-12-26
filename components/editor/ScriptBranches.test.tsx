@@ -137,6 +137,23 @@ A co-writer's new line.` });
     expect(api.markMerged).toHaveBeenLastCalledWith('b1', BASE);
   });
 
+  it('a bare undo that brings the old words back resets the branch too, so its changes are offered again', async () => {
+    const onApply = vi.fn();
+    const toast = vi.fn();
+    const { rerender } = render(<ScriptBranches script={SCRIPT} content={MINE} onApply={onApply} onOpen={() => {}} toast={toast} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Merge Rooftops (branch 1) into this script' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Take theirs' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Merge' }));
+    await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
+    const merged = onApply.mock.calls[0][0] as string;
+    rerender(<ScriptBranches script={SCRIPT} content={merged} onApply={onApply} onOpen={() => {}} toast={toast} />);
+    api.markMerged.mockClear();
+    rerender(<ScriptBranches script={SCRIPT} content={MINE} onApply={onApply} onOpen={() => {}} toast={toast} />);
+    await waitFor(() => expect(api.markMerged).toHaveBeenCalledWith('b1', BASE));
+    expect(screen.queryByRole('button', { name: /Undo merge/ })).toBeNull();
+    expect(api.markMerged).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses to merge when the script changed while the dialog was open', async () => {
     const onApply = vi.fn();
     const toast = vi.fn();
