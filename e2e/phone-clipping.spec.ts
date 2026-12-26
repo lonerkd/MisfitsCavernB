@@ -82,6 +82,10 @@ test.describe('Phone clipping (local Supabase)', () => {
       expect((await f.boundingBox())!.width).toBeGreaterThan(150);
       await insideScreen(f);
     }
+    // The piece's title keeps its width; the buttons wrap under it (3.89).
+    const head = page.getByTestId('portfolio-piece-head').first();
+    expect((await head.locator('> div').first().boundingBox())!.width).toBeGreaterThan(180);
+    for (const b of await head.getByRole('button').all()) await insideScreen(b);
     await page.screenshot({ path: 'test-results/clip-portfolio.png' });
 
     await page.goto('/jobs');
