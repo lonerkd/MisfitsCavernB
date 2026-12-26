@@ -12,7 +12,7 @@ import { useProject } from '@/lib/os';
 import { logActivity } from '@/lib/supabase/activity';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { money, studio, useCallSheets, useProjectLocations, useShootDays, type SceneRow } from '@/lib/studio';
-import type { SceneCosts } from '@/lib/studio/scene-cost';
+import { costNote, type SceneCosts } from '@/lib/studio/scene-cost';
 import { lightNoteText } from '@/lib/film/days';
 import { deviceZone, filmDays } from '@/lib/film/studio';
 import { DEFAULT_DAY_CAPACITY_EIGHTHS, eighthsOf, packShootDays } from '@/lib/studio/shoot-days';
@@ -486,7 +486,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       const total = d.scenes.reduce((s, x) => s + (costs.byScene.get(x.id)?.total ?? 0), 0);
                       const estimated = d.scenes.reduce((s, x) => s + (costs.byScene.get(x.id)?.estimated ?? 0), 0);
                       const unpriced = d.scenes.reduce((s, x) => s + (costs.byScene.get(x.id)?.unpriced ?? 0), 0);
-                      return total > 0 ? <span title={unpriced > 0 ? `${unpriced} element${unpriced === 1 ? '' : 's'} with no price, so this is low` : estimated > 0 ? `${money(estimated)} of it is a default estimate` : undefined}>{money(total)}</span> : null;
+                      return total > 0 ? <span title={costNote(estimated, unpriced) || undefined}>{money(total)}</span> : null;
                     })()}
                   </div>
                   {d.cast.length > 0 && (
@@ -554,7 +554,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                             {sc.doubtful && <span style={{ color: 'var(--on-paper)', fontWeight: 700 }} title="The script read for this scene is doubtful. Review it in the editor (Doubtful reads).">⚠ review read</span>}
                             {cast.length > 0 && <span>{cast.length} cast</span>}
                             {els > 0 && <span>{els} element{els === 1 ? '' : 's'}</span>}
-                            {costed && <span title={costed.unpriced > 0 ? `${costed.unpriced} element${costed.unpriced === 1 ? '' : 's'} with no price, so this is low` : costed.estimated > 0 ? `${money(costed.estimated)} of it is a default estimate` : undefined}>{money(costed.total)}</span>}
+                            {costed && <span title={costNote(costed.estimated, costed.unpriced) || undefined}>{money(costed.total)}</span>}
                           </span>
                           <button type="button" aria-label={`Open the card for scene ${sceneLabel(sc)}`} title="Open the card" onClick={() => openCard(sc.id)} draggable={false} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 4, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
                             <PanelRightOpen size={14} aria-hidden />

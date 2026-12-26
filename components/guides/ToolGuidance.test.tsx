@@ -9,12 +9,14 @@ let step: Record<string, unknown> | null;
 
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/components/studio/StudioContext', () => ({ useStudio: () => ({ project: { id: 'p1', settings: {} }, isOwner: true }) }));
-vi.mock('@/components/progress/LockedTool', () => ({ useProgressContext: () => ({ signals: { project_type: 'Short' } }) }));
+vi.mock('@/components/progress/LockedTool', () => ({ useProgressContext: () => ({ signals: { project_type: 'Short' }, progress: { current: { id: 'production' } } }) }));
 vi.mock('@/lib/os', () => ({ useCurrentUser: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/guides/useGuidance', () => ({ useGuidance: () => ({ state: guidanceState, setMuted }) }));
-vi.mock('@/lib/guides/tool-guidance', () => ({ stepForTool: () => step }));
+vi.mock('@/lib/guides/tool-guidance', () => ({ stepForTool: () => step, structureAnswer: (a: Record<string, unknown>) => (typeof a?.structure === 'string' ? a.structure : null) }));
+const guideOpts = vi.fn();
+vi.mock('@/lib/brief', () => ({ useProjectBrief: () => ({ answers: { structure: 'three-act' } }) }));
 vi.mock('./useGuideView', () => ({
-  useGuideView: () => ({ loaded: true, progressLoaded: true, progress: { done: [], hidden: false }, update, profile: {}, view: {} }),
+  useGuideView: (...a: unknown[]) => (guideOpts(...a), { loaded: true, progressLoaded: true, progress: { done: [], hidden: false }, update, profile: {}, view: {} }),
 }));
 
 import { ToolGuidance } from './ToolGuidance';
@@ -39,6 +41,10 @@ describe('ToolGuidance', () => {
     expect(screen.queryByRole('button', { name: /I did this/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(screen.queryByTestId('tool-guidance')).toBeNull();
+  });
+  it('reads the guide with the brief\'s structure answer', () => {
+    render(<ToolGuidance view="money" />);
+    expect(guideOpts.mock.calls[0][2]).toMatchObject({ structure: 'three-act', format: 'Short' });
   });
   it('mutes the project from the tool', () => {
     render(<ToolGuidance view="money" />);

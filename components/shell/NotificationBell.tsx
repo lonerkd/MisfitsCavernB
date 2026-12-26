@@ -18,8 +18,9 @@ import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { deliveryNote } from '@/lib/notifications/delivery';
 import { IconButton } from '@/components/ui/IconButton';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 
-const MuteProjectButton = React.lazy(() => import('./MuteProjectButton'));
+const MuteProjectButton = lazyPanel(() => import('./MuteProjectButton').then((m) => m.default));
 
 function timeAgo(iso: string): string {
   const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
@@ -235,7 +236,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                     <button type="button" aria-expanded={whyOpen === n.id} onClick={(e) => toggleWhy(e, n)} style={{ background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--fg-dim)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Why this?</button>
                     {whyOpen === n.id && <div data-testid="why-this" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{whyText ?? <Skeleton height={11} width="80%" radius="sm" label="Loading why this was sent" />}</div>}
                     {whyOpen === n.id && userId && n.project_id && !isAlwaysOn(n.type) && (
-                      <React.Suspense fallback={null}><MuteProjectButton userId={userId} projectId={n.project_id} onMuted={projectMuted} /></React.Suspense>
+                      <MuteProjectButton userId={userId} projectId={n.project_id} onMuted={projectMuted} />
                     )}
                   </div>
                   <IconButton label="Dismiss" size="sm" onClick={(e) => clearOne(e, n.id)}>

@@ -78,7 +78,7 @@ export function longListKeyDown(e: React.KeyboardEvent<HTMLElement>): void {
  * Caps+~, so "/" is free), and Enter jumps: the surface scrolls, expands
  * and focuses the row, or says plainly that nothing matched.
  */
-export function LongListNav({ label, groups, jumpLabel, jumpPlaceholder, onJump, density, onDensity, className = '' }: {
+export function LongListNav({ label, groups, jumpLabel, jumpPlaceholder, onJump, density, onDensity, className = '', missLabel = 'No scene matches' }: {
   label: string;
   groups?: readonly FilterGroup<string>[];
   jumpLabel: string;
@@ -88,6 +88,8 @@ export function LongListNav({ label, groups, jumpLabel, jumpPlaceholder, onJump,
   density: LongListDensity;
   onDensity: (next: LongListDensity) => void;
   className?: string;
+  /** What the bar says when a jump matches nothing (default fits scenes). */
+  missLabel?: string;
 }) {
   const [query, setQuery] = useState('');
   const [missed, setMissed] = useState(false);
@@ -127,7 +129,7 @@ export function LongListNav({ label, groups, jumpLabel, jumpPlaceholder, onJump,
             if (e.key === 'Escape' && query) { e.preventDefault(); setQuery(''); setMissed(false); }
           }}
         />
-        {missed && <span className={n.jumpMiss} role="status">No scene matches</span>}
+        {missed && <span className={n.jumpMiss} role="status">{missLabel}</span>}
       </span>
       {groups && groups.length > 0 && <FilterBar label={label} groups={groups} />}
       <span className={n.hint} aria-hidden>/ jump · j/k move</span>

@@ -6,6 +6,7 @@ import { awaitOSUser } from '@/lib/os';
 import { parseScript, type ScriptFormat } from '@/lib/scriptos/parser';
 import { timeScript } from '@/lib/scriptos/timing';
 import { scanScript } from './parsers';
+import { loadReadingContext } from '@/lib/studio/reading-context';
 import type { Json } from '@/lib/supabase/database.types';
 import {
   EMPTY_CONTEXT, implications, nextMoves, resolveQuestions, type Answers, type BriefQuestion, type BriefValue,
@@ -81,7 +82,8 @@ export async function loadScriptFacts(projectId: string, format: string | null):
   ]);
   if (!script?.content?.trim()) return null;
   const { data: reads } = await supabase.from('scenes').select('read_seconds').eq('script_id', script.id).is('removed_at', null).eq('omitted', false).order('ordinal');
-  const parsed = parseScript(script.content, (fmt?.script_format as ScriptFormat) || 'screenplay');
+  const context = await loadReadingContext(script.id);
+  const parsed = parseScript(script.content, (fmt?.script_format as ScriptFormat) || 'screenplay', undefined, { context });
   const timing = timeScript(parsed.lines, (reads ?? []).map((r) => (r.read_seconds == null ? null : Number(r.read_seconds))));
   const questions = await loadQuestions().catch(() => []);
   return { pages: timing.pages, runtimeSeconds: timing.runtime, evidence: scanScript(parsed.lines, questions) };

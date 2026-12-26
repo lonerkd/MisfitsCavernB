@@ -8,7 +8,7 @@
 import { Input } from '@/components/ui/Input';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { ArrowLeft, GitBranch, X } from 'lucide-react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useStudio } from '@/components/studio/StudioContext';
@@ -21,7 +21,7 @@ import { formatKindsOf } from '@/lib/formats/core';
 import { useFormats } from '@/lib/formats/formats';
 import { kindDefOf, kindsFor } from '@/lib/os/kinds';
 import { SkeletonList } from '@/components/ui/Skeleton';
-const ItemEditor = dynamic(() => import('./ItemEditor').then((m) => m.ItemEditor), { ssr: false });
+const ItemEditor = lazyPanel(() => import('./ItemEditor').then((m) => m.ItemEditor));
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { openBoard } from '@/lib/studio/canvas-nav';
 import { BranchedBoards } from '@/components/film/BranchedBoards';

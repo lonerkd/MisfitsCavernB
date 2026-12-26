@@ -1,21 +1,21 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { usePathname } from 'next/navigation';
 
-const CustomCursor = dynamic(() => import('@/components/shell/CustomCursor'), { ssr: false });
-const EcosystemTaskbar = dynamic(() => import('@/components/shell/EcosystemTaskbar'), { ssr: false });
-const CommandPalette = dynamic(() => import('@/components/shell/CommandPalette'), { ssr: false });
-const ShortcutsOverlay = dynamic(() => import('@/components/shell/ShortcutsOverlay'), { ssr: false });
-const UndoKeys = dynamic(() => import('@/components/shell/UndoKeys'), { ssr: false });
-const ErrorReporter = dynamic(() => import('@/components/shell/ErrorReporter'), { ssr: false });
-const ThemeInitializer = dynamic(() => import('@/components/shell/ThemeInitializer'), { ssr: false });
-const AccountPrefsSync = dynamic(() => import('@/components/shell/AccountPrefsSync'), { ssr: false });
-const PhoneKeyboard = dynamic(() => import('@/components/phone/PhoneKeyboard').then((x) => x.PhoneKeyboard), { ssr: false });
-const MobileTabBar = dynamic(() => import('@/components/mobile/MobileTabBar'), { ssr: false });
-const PlaceTracker = dynamic(() => import('@/components/mobile/Continue').then((x) => x.PlaceTracker), { ssr: false });
-const OutboxFlusher = dynamic(() => import('@/components/mobile/Capture').then((x) => x.OutboxFlusher), { ssr: false });
-const ContinueOffer = dynamic(() => import('@/components/mobile/Continue').then((x) => x.ContinueOffer), { ssr: false });
+const CustomCursor = lazyPanel(() => import('@/components/shell/CustomCursor').then((m) => m.default), { silent: true });
+const EcosystemTaskbar = lazyPanel(() => import('@/components/shell/EcosystemTaskbar').then((m) => m.default), { silent: true });
+const CommandPalette = lazyPanel(() => import('@/components/shell/CommandPalette').then((m) => m.default), { silent: true });
+const ShortcutsOverlay = lazyPanel(() => import('@/components/shell/ShortcutsOverlay').then((m) => m.default), { silent: true });
+const UndoKeys = lazyPanel(() => import('@/components/shell/UndoKeys').then((m) => m.default), { silent: true });
+const ErrorReporter = lazyPanel(() => import('@/components/shell/ErrorReporter').then((m) => m.default), { silent: true });
+const ThemeInitializer = lazyPanel(() => import('@/components/shell/ThemeInitializer').then((m) => m.default), { silent: true });
+const AccountPrefsSync = lazyPanel(() => import('@/components/shell/AccountPrefsSync').then((m) => m.default), { silent: true });
+const PhoneKeyboard = lazyPanel(() => import('@/components/phone/PhoneKeyboard').then((x) => x.PhoneKeyboard), { silent: true });
+const MobileTabBar = lazyPanel(() => import('@/components/mobile/MobileTabBar').then((m) => m.default), { silent: true });
+const PlaceTracker = lazyPanel(() => import('@/components/mobile/Continue').then((x) => x.PlaceTracker), { silent: true });
+const OutboxFlusher = lazyPanel(() => import('@/components/mobile/Capture').then((x) => x.OutboxFlusher), { silent: true });
+const ContinueOffer = lazyPanel(() => import('@/components/mobile/Continue').then((x) => x.ContinueOffer), { silent: true });
 
 import { ServiceWorkerRegister } from '@/components/shell/ServiceWorkerRegister';
 import { KeptRefresher } from '@/components/shell/KeptRefresher';

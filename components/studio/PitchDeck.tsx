@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { listScriptCharacters } from '@/lib/supabase/scripts';
 import { fetchScriptContent } from '@/lib/studio';
 import { parseScript } from '@/lib/scriptos/parser';
+import { loadReadingContext } from '@/lib/studio/reading-context';
 import { ChevronLeft, ChevronRight, Maximize2, Play, Printer, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { lockScroll } from '@/lib/ui/scrollLock';
@@ -34,7 +35,11 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
       if (!scriptId) { setCharacters([]); return; }
       const [content, saved] = await Promise.all([fetchScriptContent(scriptId), listScriptCharacters(scriptId)]);
       let names = saved.map((r) => r.full_name || r.name);
-      if (names.length === 0 && content) names = parseScript(content).characters.map((c) => c.name).filter(Boolean);
+      if (names.length === 0 && content) {
+        // Read with the project's own verdicts and cast, as the editor does (BACKLOG 3.22).
+        const context = await loadReadingContext(scriptId);
+        names = parseScript(content, undefined, undefined, { context }).characters.map((c) => c.name).filter(Boolean);
+      }
       if (alive) { setCharacters(names.slice(0, 12)); setFailed(false); }
     })().catch(() => { if (alive) { setCharacters([]); setFailed(true); } });
     return () => { alive = false; };

@@ -15,12 +15,12 @@ import { ModuleGrid } from '@/components/landing/ModuleGrid';
 import { HomeHead } from '@/components/home/HomeHead';
 import { NO_LIVE, useHomeData, useLivePreview, type HomeWork } from '@/components/home/useHomeData';
 import { WhenNear } from '@/components/community/WhenNear';
-import dynamic from 'next/dynamic';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 // Your day and the rest of the signed-in home load only for a signed-in person (a guest never downloads them).
-const SignedInHome = dynamic(() => import('@/components/home/SignedInHome').then((m) => m.SignedInHome), { loading: () => null });
+const SignedInHome = lazyPanel(() => import('@/components/home/SignedInHome').then((m) => m.SignedInHome));
 // The jump-back-in offer sits first for a signed-in person (owner, Nov 26 2026: it should be higher) —
 // resuming work is the first thing on the page, not a scroll past the pitch.
-const ContinueOffer = dynamic(() => import('@/components/mobile/Continue').then((m) => m.ContinueOffer), { ssr: false, loading: () => null });
+const ContinueOffer = lazyPanel(() => import('@/components/mobile/Continue').then((m) => m.ContinueOffer), { silent: true });
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { NAME_AND_TAGLINE } from '@/components/landing/words';
 
