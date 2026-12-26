@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
 import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui/Button';
-import { Chip } from '@/components/ui/Chip';
 import { Input } from '@/components/ui/Input';
 
 // The primitive state matrix (design-language.md, "Primitive state matrix"): each primitive side by side in its states, so a
@@ -45,16 +44,6 @@ export default function PrimitiveMatrixPage() {
         </div>
       </section>
 
-      <section aria-labelledby="m-chips" style={{ display: 'grid', gap: 12 }}>
-        <h2 id="m-chips" style={head}>Chip</h2>
-        <div style={cell}>
-          <Chip>Default</Chip>
-          <Chip selected>Selected</Chip>
-          <Chip disabled>Disabled</Chip>
-          <Chip size="sm">Small</Chip>
-          <Chip>{LONG}</Chip>
-        </div>
-      </section>
     </main>
   );
 }
