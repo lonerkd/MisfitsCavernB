@@ -253,6 +253,9 @@ if (WITH_STATES) {
       await page.waitForTimeout(1500); // the open animation (a modal fades and scales in): measure it settled, not mid-way
     } catch (e) {
       console.log(`\n${st.name}: could not be opened (${e instanceof Error ? e.message.split('\n')[0] : e})`);
+      // What the page offered instead, so a state that cannot open in CI says why.
+      const seen = await page.evaluate(() => ({ url: location.pathname, buttons: Array.from(document.querySelectorAll('button')).map((b) => (b.textContent || '').trim().slice(0, 30)).filter(Boolean).slice(0, 25) })).catch(() => null);
+      if (seen) console.log('  on ' + seen.url + ': ' + seen.buttons.join(' | '));
       failures++;
       continue;
     }
