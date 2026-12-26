@@ -42,7 +42,7 @@ Last audited: 2026-11-23 (every item checked against `main` by file, migration a
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
   move to Pro (also brings daily backups).
-- **Vercel usage** — the Hobby plan caps deployments at 100 a day (hit 2026-11-09, 11-18, 12-12, 12-19). Decided (owner): stay free until launch and cut volume: `scripts/vercel-ignore.sh` skips pushes that cannot change the app, and `vercel.json` `git.deploymentEnabled` starts no deployment for `claude/**` and bot branches (`main` deploys production, `preview/<name>` on request; `tools-and-access.md` §7). Left for you: Pro, at launch, if the cap bites again.
+- **Vercel usage** — the Hobby free tier caps deployments at 100 a day and storage at 10 GB. **Decided (owner):** stay on the free plan until launch and cut deployment volume: `scripts/vercel-ignore.sh` skips a push that changes nothing in the app or only brings `main` in; since 2026-12-19 `claude/**` and bot branches start no deployment (`vercel.json` `git.deploymentEnabled`); `main` deploys production and a `preview/<name>` branch gets a preview on request; a redo is a push to the same branch (RULES 9). Pro stays open for launch. The cap was hit on 2026-11-09, 11-18, 12-12 and 12-19 (STATE Known issues).
 - **Left over from closed items (2026-12-25):** (3.83) the QA account still appears under "People open to work" in production: delete it with the other throwaway accounts below. (3.66 e) World reference linkage (media or boards tied to world locations) is a schema call to make only if boards-as-convention proves thin: yours, when you see it.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Cast calls on a seeded call sheet** — *Seed from schedule* fills the location and the scene list; it does not give the cast a call time because the rule is yours: each actor's call as the general call, or the general call minus a make-up and wardrobe lead time (how long, by character?). Say which and it is an S change in `CallSheetsPanel.tsx` (`autoFill`); until then the cast's calls are typed by hand.
@@ -302,7 +302,7 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 - *Opened island* · 393x852 · the dock row's icons after Library sit off the right edge with nothing showing the row goes on (not checked whether it scrolls) · S3 · island.
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
-1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
+1. ~~Editor panels (compare, branches, reading corrections, songs)~~: done 2026-12-26 (every "Could not …" now says what to do; `editor-copy.test.ts`). The "cannot" and "is not" lines in those files are comments or already say what to do.
 2. Studio production tools (breakdown, continuity, safety and risk, editor package, change impact): the same, plus em dashes. Money is done (2026-12-25).
 3. Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check).
 4. Shell, settings, projects and world (account sync, keymap, announcements, World editor).
