@@ -1,5 +1,7 @@
 # Brand
 
+> Direction, rulings and the build queue: [CANON.md](../CANON.md).
+
 **The Cavern** is the product; **Misfits Cavern** is the company that makes it.
 Decisions and the plan: [`../restructure-proposal.md`](../restructure-proposal.md) › Decisions.
 

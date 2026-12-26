@@ -1,5 +1,7 @@
 # Database and Security — The Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 ## 1. Schema Overview
 The Cavern is powered by a relational PostgreSQL database hosted on Supabase. Row-Level Security (RLS) is enabled on every single table to enforce strict user boundaries.
 
@@ -272,6 +274,8 @@ The project's **facts channel** `project:<id>:facts` (`lib/os/liveFacts.ts`) use
 **The publication matches the listeners (2026-12-13, `20261213235000`).** A table is in `supabase_realtime` only if the app listens to it (a `postgres_changes` handler or `useLiveRows`), and every table the app listens to is in it: `lib/studio/realtime-publication.test.ts` reads the `realtime public.*` lines of `schema.fingerprint` and fails either way. A published table nobody hears still costs the database a decode and a subscriber check per write; `scripts` and the three ad tables were dropped for that.
 
 ## 3. Database Changes — the migration workflow (authoritative)
+
+**Order (owner, 2026-12-26; `CANON.md` §3 R-M):** apply to staging, then production, verify, run `production-drift.yml` on the PR's branch (`--ref`), then merge; run it on `main` after. Where an older line below says "after merge" or "production then staging", this order wins.
 
 `supabase/migrations/` is the **single source of truth** for the schema. It
 starts from `20260926000000_baseline.sql` (production reconstructed from the

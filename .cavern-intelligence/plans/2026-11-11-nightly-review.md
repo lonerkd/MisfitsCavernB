@@ -1,5 +1,7 @@
 # The nightly review (2026-11-11)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner: Copilot's automatic code review was draining the $10 plan (1,499 of the month's credits, almost all "Code Review model", all on this repository: every push to a PR gets a fresh review, and the agent branches push constantly). Replace it with one review a night that reads everything that changed in the day, on `main` and in production, so the next day's first task is fixing what it found. It must not spend Copilot credits.
 
 ## Decisions
