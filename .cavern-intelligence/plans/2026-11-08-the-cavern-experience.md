@@ -1,5 +1,7 @@
 # The Cavern experience — an explorable cave that listens (sketch, 2026-11-08)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner brief: "I usually have Wallpaper Engine, but a cavern version synced to my stuff and my Spotify can be great. You should be able to explore the cave with simple arrow keys or hold-to-guide, so when I'm bored I have an inside distraction while listening to music and can just zone out. Like the no-wifi game from Chrome: while it's AFK it does its own interactive journey."
 
 Nothing here is built. It replaces the current full-screen cavern (`CavernVisualizer`: a static cutout of black spikes and one orange glow, which the owner called ugly).
