@@ -267,3 +267,27 @@ export async function getUsernames(ids: string[]): Promise<Map<string, string>> 
   if (error) return new Map();
   return new Map((data ?? []).filter((p) => p.username).map((p) => [p.id, p.username as string]));
 }
+
+/**
+ * What decides whether an owner's own production gets the director's day card (BACKLOG 3.51, slice 19): the owned projects that
+ * have a dated call sheet, and the crew rows (main craft plus extra crafts) of those projects. Read through the owner's access.
+ */
+export async function getOwnerDirectionFacts(ownedIds: string[]): Promise<{ dated: Set<string>; crew: import('@/lib/today/director').OwnerCrewRow[] }> {
+  if (!ownedIds.length) return { dated: new Set(), crew: [] };
+  const [sheets, crew, extra] = await Promise.all([
+    supabase.from('call_sheets').select('project_id').in('project_id', ownedIds).not('shoot_date', 'is', null),
+    supabase.from('project_crew').select('project_id, user_id, status, craft').in('project_id', ownedIds),
+    supabase.from('project_crew_crafts').select('project_id, user_id, craft').in('project_id', ownedIds),
+  ]);
+  for (const r of [sheets, crew, extra]) if (r.error) throw r.error;
+  const more = new Map<string, string[]>();
+  for (const e of (extra.data ?? []) as Array<{ project_id: string; user_id: string; craft: string }>) {
+    const k = `${e.project_id}:${e.user_id}`;
+    more.set(k, [...(more.get(k) ?? []), e.craft]);
+  }
+  return {
+    dated: new Set(((sheets.data ?? []) as Array<{ project_id: string }>).map((s) => s.project_id)),
+    crew: ((crew.data ?? []) as Array<{ project_id: string; user_id: string; status: string | null; craft: string | null }>)
+      .map((c) => ({ ...c, crafts: more.get(`${c.project_id}:${c.user_id}`) ?? [] })),
+  };
+}
