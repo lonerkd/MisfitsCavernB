@@ -8,6 +8,7 @@ export const ENDPOINT_SCOPES = {
   'intake.list': 'intake.read',
   'intake.remove': 'intake.write',
   'intake.unfurl': 'intake.write',
+  'intake.state': 'intake.write',
   'events.list': 'events.read',
   me: 'me',
   'projects.list': 'projects.list',
