@@ -4,7 +4,7 @@
 // route uses web-push; tests use a stand-in.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notificationWanted, readPrefs } from '@/lib/notifications/prefs';
-import { holdPush, isUrgent } from '@/lib/notifications/quiet';
+import { heldReason, holdPush, inDigestWindow, isUrgent } from '@/lib/notifications/quiet';
 import { pushPacing } from '@/lib/notifications/timing';
 import { unreadCount } from '@/lib/pwa/badge';
 
@@ -23,7 +23,7 @@ export interface PushPayload {
   badge?: number;
 }
 
-export interface DispatchResult { sent: number; removed: number; failed: number; skipped?: 'not-found' | 'switched-off' | 'quiet-hours' | 'no-devices' | 'capped' | 'gap' }
+export interface DispatchResult { sent: number; removed: number; failed: number; skipped?: 'not-found' | 'switched-off' | 'quiet-hours' | 'digest' | 'no-devices' | 'capped' | 'gap' }
 
 /** The message a device shows: title, a short body, a link inside the app. */
 export function toPayload(n: { id: string; type: string; title: string; body: string | null; link: string | null }): PushPayload {
@@ -60,7 +60,8 @@ export async function dispatchNotification(db: SupabaseClient, notificationId: s
   // Switched off, or from a project the person muted.
   if (!notificationWanted(n, prefs)) return await skip(db, n.id, 'switched-off');
   // Quiet hours: a normal notification waits in the bell (a call sheet never does).
-  if (holdPush(n.type, prefs, now)) return await skip(db, n.id, 'quiet-hours');
+  const held = heldReason(n.type, prefs, now);
+  if (held) return await skip(db, n.id, held);
 
   // Pacing: a daily cap and a minimum gap, from this person's own pushes and reading hours (a call sheet is never paced).
   if (!isUrgent(n.type)) {
@@ -129,7 +130,7 @@ export async function releaseHeld(db: SupabaseClient, userId: string, send: Push
 
   const since = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
   const { data: rows, error } = await db.from('notifications').select('id, type, title, link, created_at, project_id')
-    .eq('user_id', userId).eq('push_skipped', 'quiet-hours').is('pushed_at', null).gt('created_at', since).order('created_at', { ascending: true });
+    .eq('user_id', userId).in('push_skipped', inDigestWindow(prefs, now) ? ['quiet-hours', 'digest'] : ['quiet-hours']).is('pushed_at', null).gt('created_at', since).order('created_at', { ascending: true });
   if (error) throw error;
   if (!rows?.length) return none('nothing-held');
 
