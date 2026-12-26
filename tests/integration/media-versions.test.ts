@@ -7,11 +7,12 @@ import { createCrewedProject } from './support/project';
 // number and the approver are never the client's to set; an outsider sees nothing.
 let cast: Cast;
 let mediaId: string;
+let projectId: string;
 const sam = () => cast.sam.client;
 
 beforeAll(async () => {
   cast = await createCast();
-  const { projectId } = await createCrewedProject(cast, 'Versions project');
+  ({ projectId } = await createCrewedProject(cast, 'Versions project'));
   const m = await sam().from('media').insert({ project_id: projectId, kind: 'link', title: 'Poster', external_url: 'https://example.com/p', created_by: cast.sam.id }).select('id').single();
   expect(m.error).toBeNull();
   mediaId = m.data!.id;
@@ -55,7 +56,15 @@ describe('media versions', () => {
     expect(now.error).toBeNull();
   });
 
-  it('crew see the versions and the approved one but change nothing', async () => {
+  it('a confirmed contributor shapes the project, so adds versions as the other shaping tools allow', async () => {
+    const mine = await add(cast.jordan.client, 'contributor-added');
+    expect(mine.error).toBeNull();
+    expect((await cast.jordan.client.from('media_versions').delete().eq('id', mine.data!.id).select('id')).data).toHaveLength(1);
+  });
+
+  it('a viewer sees the versions and the approved one but changes nothing', async () => {
+    // Jordan is a contributor by default and so shapes (internal.can_shape_project); the read-only crew are viewers.
+    expect((await adminClient().from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id)).error).toBeNull();
     const read = await cast.jordan.client.from('media_versions').select('id, approved_at').eq('media_id', mediaId);
     expect(read.data).toHaveLength(2);
     expect(read.data!.find((v) => v.id === v2)!.approved_at).not.toBeNull();

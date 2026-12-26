@@ -11,7 +11,7 @@ CREATE TABLE public.media_versions (
   version_no integer NOT NULL,
   label text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 200),
   external_url text CHECK (external_url IS NULL OR external_url ~ '^https?://'),
-  created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL DEFAULT (select auth.uid()),
+  created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL DEFAULT auth.uid(),
   created_at timestamptz NOT NULL DEFAULT now(),
   approved_at timestamptz,
   approved_by uuid REFERENCES auth.users(id) ON DELETE SET NULL,

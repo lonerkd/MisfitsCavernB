@@ -546,6 +546,15 @@ column media.storage_path text
 column media.title text default ''::text not null
 column media.updated_at timestamp with time zone default now() not null
 column media.width integer
+column media_versions.approved_at timestamp with time zone
+column media_versions.approved_by uuid
+column media_versions.created_at timestamp with time zone default now() not null
+column media_versions.created_by uuid default auth.uid()
+column media_versions.external_url text
+column media_versions.id uuid default gen_random_uuid() not null
+column media_versions.label text not null
+column media_versions.media_id uuid not null
+column media_versions.version_no integer not null
 column messages.channel_id text
 column messages.channel_uuid uuid
 column messages.content text not null
@@ -1646,6 +1655,13 @@ constraint media.media_size_check CHECK (((size_bytes IS NULL) OR (size_bytes >=
 constraint media.media_storage_path_check CHECK (((storage_path IS NULL) OR ((storage_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[^/]{1,200}$'::text) AND (split_part(storage_path, '/'::text, 1) = (project_id)::text) AND (split_part(storage_path, '/'::text, 2) = (id)::text))))
 constraint media.media_storage_path_key UNIQUE (storage_path)
 constraint media.media_title_check CHECK ((char_length(title) <= 200))
+constraint media_versions.media_versions_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint media_versions.media_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint media_versions.media_versions_external_url_check CHECK (((external_url IS NULL) OR (external_url ~ '^https?://'::text)))
+constraint media_versions.media_versions_label_check CHECK (((char_length(label) >= 1) AND (char_length(label) <= 200)))
+constraint media_versions.media_versions_media_id_fkey FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE
+constraint media_versions.media_versions_media_id_version_no_key UNIQUE (media_id, version_no)
+constraint media_versions.media_versions_pkey PRIMARY KEY (id)
 constraint messages.messages_channel_uuid_fkey FOREIGN KEY (channel_uuid) REFERENCES channels(id) ON DELETE CASCADE
 constraint messages.messages_content_len CHECK (((char_length(btrim(content)) >= 1) AND (char_length(btrim(content)) <= 4000)))
 constraint messages.messages_parent_message_id_fkey FOREIGN KEY (parent_message_id) REFERENCES messages(id) ON DELETE CASCADE
@@ -2203,6 +2219,7 @@ function internal.media_guard() body=887de08bd61e84332e8c1a4d7369da24
 function internal.media_lifecycle_guard() body=3e399863bb6be99f8cecb601a5858d2d
 function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
 function internal.media_object_hidden_from_me(object_name text) body=015e836afea61fc524b6c1957102e5c9
+function internal.media_versions_stamp() body=2314ba29831ef781e56ddfb9c4725b94
 function internal.messages_delete_guard() body=0daf185c8fe7170640c124fd694841d1
 function internal.messages_insert_guard() body=a199ce816b7e724611389a9fd7731c13
 function internal.moderation_write_guard() body=26df82ce85c49e34f0e42174464af10d
@@ -2396,6 +2413,10 @@ grant column item_versions.label authenticated INSERT,UPDATE
 grant column item_versions.project_id authenticated INSERT
 grant column item_versions.script_id authenticated INSERT
 grant column item_versions.status authenticated UPDATE
+grant column media_versions.approved_at authenticated UPDATE
+grant column media_versions.external_url authenticated INSERT
+grant column media_versions.label authenticated INSERT
+grant column media_versions.media_id authenticated INSERT
 grant column mood_board_shares.expires_at authenticated UPDATE
 grant column profiles.avatar_url anon SELECT
 grant column profiles.avatar_url authenticated SELECT
@@ -2518,6 +2539,7 @@ grant function internal.media_guard() postgres,service_role
 grant function internal.media_lifecycle_guard() postgres
 grant function internal.media_moderation_guard() postgres,service_role
 grant function internal.media_object_hidden_from_me(object_name text) authenticated,postgres,service_role
+grant function internal.media_versions_stamp() postgres
 grant function internal.messages_delete_guard() postgres
 grant function internal.messages_insert_guard() postgres
 grant function internal.moderation_write_guard() postgres,service_role
@@ -2791,6 +2813,7 @@ grant table links authenticated DELETE,INSERT,SELECT
 grant table lounge_reads authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table media anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table media authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table media_versions authenticated DELETE,SELECT
 grant table messages anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table mood_board_groups authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3078,6 +3101,8 @@ index CREATE INDEX media_created_by_idx ON public.media USING btree (created_by)
 index CREATE INDEX media_hidden_by_idx ON public.media USING btree (hidden_by)
 index CREATE INDEX media_lifecycle_idx ON public.media USING btree (project_id) WHERE (lifecycle = 'archived'::text)
 index CREATE INDEX media_project_created_idx ON public.media USING btree (project_id, created_at DESC)
+index CREATE INDEX media_versions_approved_by_idx ON public.media_versions USING btree (approved_by)
+index CREATE INDEX media_versions_created_by_idx ON public.media_versions USING btree (created_by)
 index CREATE INDEX messages_channel_created_idx ON public.messages USING btree (channel_uuid, created_at)
 index CREATE INDEX messages_channel_uuid_idx ON public.messages USING btree (channel_uuid)
 index CREATE INDEX messages_content_search_idx ON public.messages USING gin (to_tsvector('simple'::regconfig, content))
@@ -3353,6 +3378,9 @@ index CREATE UNIQUE INDEX lounge_reads_pkey ON public.lounge_reads USING btree (
 index CREATE UNIQUE INDEX media_id_project_key ON public.media USING btree (id, project_id)
 index CREATE UNIQUE INDEX media_pkey ON public.media USING btree (id)
 index CREATE UNIQUE INDEX media_storage_path_key ON public.media USING btree (storage_path)
+index CREATE UNIQUE INDEX media_versions_media_id_version_no_key ON public.media_versions USING btree (media_id, version_no)
+index CREATE UNIQUE INDEX media_versions_one_approved ON public.media_versions USING btree (media_id) WHERE (approved_at IS NOT NULL)
+index CREATE UNIQUE INDEX media_versions_pkey ON public.media_versions USING btree (id)
 index CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)
 index CREATE UNIQUE INDEX mood_board_groups_id_board_key ON public.mood_board_groups USING btree (id, board_id)
 index CREATE UNIQUE INDEX mood_board_groups_pkey ON public.mood_board_groups USING btree (id)
@@ -3650,6 +3678,10 @@ policy public.media "media delete" PERMISSIVE DELETE to authenticated using (int
 policy public.media "media insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.media "media update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id)))
 policy public.media "media view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
+policy public.media_versions "media versions add" PERMISSIVE INSERT to authenticated using - check internal.can_shape_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id)))
+policy public.media_versions "media versions approve" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id))) check internal.can_shape_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id)))
+policy public.media_versions "media versions read" PERMISSIVE SELECT to authenticated using internal.can_access_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id))) check -
+policy public.media_versions "media versions remove" PERMISSIVE DELETE to authenticated using internal.can_shape_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id))) check -
 policy public.messages "messages delete" PERMISSIVE DELETE to authenticated using ((hidden_at IS NULL) AND ((sender_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND can_manage_channel(channel_uuid)))) check -
 policy public.messages "messages read" PERMISSIVE SELECT to authenticated using ((sender_id = ( SELECT auth.uid() AS uid)) OR (receiver_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND internal.can_view_channel(channel_uuid))) check -
 policy public.messages "messages send" PERMISSIVE INSERT to authenticated using - check ((sender_id = ( SELECT auth.uid() AS uid)) AND (((receiver_id IS NOT NULL) AND (channel_uuid IS NULL)) OR ((receiver_id IS NULL) AND (channel_uuid IS NOT NULL) AND can_post_channel(channel_uuid))) AND (COALESCE(reactions, '{}'::jsonb) = '{}'::jsonb) AND (NOT pinned) AND (pinned_by IS NULL) AND (edited_at IS NULL))
@@ -3981,6 +4013,7 @@ rls jobs enabled=true forced=false
 rls links enabled=true forced=false
 rls lounge_reads enabled=true forced=false
 rls media enabled=true forced=false
+rls media_versions enabled=true forced=false
 rls messages enabled=true forced=false
 rls mood_board_groups enabled=true forced=false
 rls mood_board_items enabled=true forced=false
@@ -4139,6 +4172,7 @@ trigger CREATE TRIGGER jobs_touch_updated_at BEFORE UPDATE ON public.jobs FOR EA
 trigger CREATE TRIGGER media_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_guard()
 trigger CREATE TRIGGER media_lifecycle_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_lifecycle_guard()
 trigger CREATE TRIGGER media_moderation_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_moderation_guard()
+trigger CREATE TRIGGER media_versions_stamp BEFORE INSERT OR UPDATE ON public.media_versions FOR EACH ROW EXECUTE FUNCTION internal.media_versions_stamp()
 trigger CREATE TRIGGER messages_delete_guard BEFORE DELETE ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_delete_guard()
 trigger CREATE TRIGGER messages_insert_guard BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_insert_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.job_applications FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
