@@ -11,11 +11,11 @@ const KEY = 'a-test-key-that-is-long-enough';
 describe('scopes', () => {
   it('asks for identity plus only the features named, without repeats', () => {
     expect(scopesFor([])).toEqual(['openid', 'email']);
-    expect(scopesFor(['gmail', 'gmail'])).toEqual(['openid', 'email', ...FEATURE_SCOPES.gmail]);
+    expect(scopesFor(['meet', 'meet'])).toEqual(['openid', 'email', ...FEATURE_SCOPES.meet]);
   });
-  it('never asks for a scope that can read mail or the calendar', () => {
-    const all = scopesFor(['contacts', 'meet', 'gmail']);
-    expect(all.some((s) => /gmail\.(readonly|modify)|mail\.google\.com|calendar/.test(s))).toBe(false);
+  it('never asks for a scope that can read or send mail, contacts or the calendar', () => {
+    const all = scopesFor(['meet']);
+    expect(all.some((s) => /gmail|mail\.google\.com|contacts|calendar/.test(s))).toBe(false);
   });
   it('reads which features a grant switches on', () => {
     const granted = parseGrantedScopes(`openid  https://www.googleapis.com/auth/userinfo.email ${FEATURE_SCOPES.meet[0]}`);
@@ -23,7 +23,9 @@ describe('scopes', () => {
     expect(featuresIn(parseGrantedScopes(null))).toEqual([]);
   });
   it('knows its own features only', () => {
-    expect(isGoogleFeature('gmail')).toBe(true);
+    expect(isGoogleFeature('meet')).toBe(true);
+    expect(isGoogleFeature('gmail')).toBe(false);
+    expect(isGoogleFeature('contacts')).toBe(false);
     expect(isGoogleFeature('drive')).toBe(false);
     expect(isGoogleFeature('toString')).toBe(false);
   });

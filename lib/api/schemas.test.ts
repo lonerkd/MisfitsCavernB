@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './errors';
-import { EventsQuery, IntakeListQuery, parseId, parseIntakeBody, parseIntakePatch, parseQuery } from './schemas';
+import { EventsQuery, IntakeListQuery, parseId, parseIntakeBody, parseIntakePatch, parseIntakePromote, parseQuery } from './schemas';
 
 const fail = (fn: () => unknown) => { try { fn(); } catch (e) { return e as ApiError; } throw new Error('did not throw'); };
 
@@ -75,5 +75,22 @@ describe('the intake list view and the state body', () => {
   it('names an unknown field and a body that is not JSON', () => {
     expect(details(() => parseIntakePatch('{"state":"kept","why":"x"}'))).toEqual({ reason: 'unknown_field', path: 'why' });
     expect(details(() => parseIntakePatch('nope'))).toEqual({ reason: 'not_json' });
+  });
+});
+
+describe('parseIntakePromote', () => {
+  it('takes the three kinds and folds a label', () => {
+    expect(parseIntakePromote('{"as":"spark"}')).toEqual({ as: 'spark' });
+    expect(parseIntakePromote('{"as":"note","label":"  two   words "}')).toEqual({ as: 'note', label: 'two words' });
+  });
+  it('names what is wrong', () => {
+    const reason = (t: string) => fail(() => parseIntakePromote(t)).details.reason;
+    expect(reason('nope')).toBe('not_json');
+    expect(reason('{"as":"scene"}')).toBe('bad_as');
+    expect(reason('{}')).toBe('bad_as');
+    expect(reason('{"as":"spark","x":1}')).toBe('unknown_field');
+    expect(reason('{"as":"spark","label":"   "}')).toBe('bad_label');
+    expect(reason(`{"as":"spark","label":"${'a'.repeat(201)}"}`)).toBe('bad_label');
+    expect(reason(`{"as":"spark","label":"${'a'.repeat(5000)}"}`)).toBe('body');
   });
 });

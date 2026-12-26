@@ -13,9 +13,9 @@ import { withGoogle } from './routeKit';
 describe('withGoogle rate limit', () => {
   it('stops a person sending more than ten mails a minute', async () => {
     const run = vi.fn(async () => NextResponse.json({ ok: true }));
-    const req = new NextRequest('http://localhost/api/google/gmail', { method: 'POST' });
-    for (let i = 0; i < 10; i++) expect((await withGoogle(req, 'gmail', run)).status).toBe(200);
-    expect((await withGoogle(req, 'gmail', run)).status).toBe(429);
+    const req = new NextRequest('http://localhost/api/google/meet', { method: 'POST' });
+    for (let i = 0; i < 10; i++) expect((await withGoogle(req, 'meet', run)).status).toBe(200);
+    expect((await withGoogle(req, 'meet', run)).status).toBe(429);
     expect(run).toHaveBeenCalledTimes(10);
   });
 });
