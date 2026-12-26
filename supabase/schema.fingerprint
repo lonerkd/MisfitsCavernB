@@ -2413,6 +2413,7 @@ function public.agent_register(p_name text, p_kind text, p_prefix text, p_hash t
 function public.agent_revoke(p_agent uuid) body=d15b5962c0848bfa51688f387d2e9ecc
 function public.agent_session(p_hash text) body=fd398a2ad4ba56eff97a741422b17d13
 function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) body=cfe8e4d8db9b6a5a06c50c02a379f960
+function public.agent_whoami() body=c4db3b96352fa2f323e85ca6d3c9ce46
 function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) body=9bd3c95d40dd04d8c1ec3bef477a95bd
 function public.append_to_script(p_script uuid, p_text text) body=2f0ee0349c99fd212a171f033d4ff8a1
 function public.breakdown_memory(p_exclude uuid) body=3f2e938cdd904bf1162b4ecd719fb4c3
@@ -2463,6 +2464,7 @@ function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
 function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=764999b26bb14912e93e34229a1854e7
+function public.project_agents(p_project uuid) body=b40db75ed0209a5e99d1a705c2f0135c
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
 function public.project_changes(p_project uuid, p_before bigint, p_limit integer) body=c0ff4695321892c5d51c80101e806546
 function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
@@ -2778,6 +2780,7 @@ grant function public.agent_register(p_name text, p_kind text, p_prefix text, p_
 grant function public.agent_revoke(p_agent uuid) authenticated,postgres,service_role
 grant function public.agent_session(p_hash text) postgres,service_role
 grant function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) authenticated,postgres,service_role
+grant function public.agent_whoami() authenticated,postgres,service_role
 grant function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) authenticated,postgres,service_role
 grant function public.append_to_script(p_script uuid, p_text text) authenticated,postgres,service_role
 grant function public.breakdown_memory(p_exclude uuid) authenticated,postgres,service_role
@@ -2828,6 +2831,7 @@ grant function public.my_record_kinds(pid uuid) authenticated,postgres,service_r
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
 grant function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) authenticated,postgres,service_role
+grant function public.project_agents(p_project uuid) authenticated,postgres,service_role
 grant function public.project_availability(p_project uuid, p_from date, p_to date) authenticated,postgres,service_role
 grant function public.project_changes(p_project uuid, p_before bigint, p_limit integer) authenticated,postgres,service_role
 grant function public.project_context(p_project uuid) authenticated,postgres,service_role
