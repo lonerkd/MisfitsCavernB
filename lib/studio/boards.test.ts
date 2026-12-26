@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampPoint, dominantColours, nextSpot, templateSeed, isTemplate, TEMPLATE_INFO, BOARD_TEMPLATES, BOARD_ACCESS, BOARD_ACCESS_INFO, isBoardAccess, canEditBoard, pinPoint, numberPins, shareExpiryFromDays, shareExpiryState, SHARE_EXPIRY_CHOICES } from './boards';
+import { clampPoint, dominantColours, nextSpot, templateSeed, isTemplate, TEMPLATE_INFO, BOARD_TEMPLATES, BOARD_ACCESS, BOARD_ACCESS_INFO, isBoardAccess, canEditBoard, pinPoint, numberPins, shareExpiryState, SHARE_EXPIRY_CHOICES } from './boards';
 
 describe('mood board geometry', () => {
   it('keeps a card on the board', () => {
@@ -84,9 +84,7 @@ describe('pins', () => {
 
 describe('share link expiry', () => {
   const now = new Date('2026-11-27T12:00:00Z');
-  it('has no expiry for "never" and a moment N days on otherwise', () => {
-    expect(shareExpiryFromDays(null, now)).toBeNull();
-    expect(shareExpiryFromDays(7, now)).toBe('2026-12-04T12:00:00.000Z');
+  it('offers never and a number of days (the database adds the interval)', () => {
     expect(SHARE_EXPIRY_CHOICES[0]).toEqual({ days: null, label: 'Never expires' });
   });
   it('reads a link as never, live or expired at a moment (an expiry exactly now is expired)', () => {

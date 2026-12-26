@@ -25,7 +25,7 @@ export function BriefHints({ projectId, projectTitle, ids, accent, style, place,
   const [undo, setUndo] = React.useState<{ key: string; label: string; before: BriefValue | null } | null>(null);
   const progress = useProgressContext();
   const format = progress?.signals?.project_type ?? formatProp ?? null;
-  const phase = progress?.progress?.current.id ?? phaseProp ?? null;
+  const phase = progress?.progress?.phased === false ? null : progress?.progress?.current.id ?? phaseProp ?? null; // a Notes project has no phases to hint at
   const brief = useProjectBrief(phase ? projectId : null, format, phase);
   const moves = brief.moves.filter((m: Move) => ids.includes(m.id));
 
