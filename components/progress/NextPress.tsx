@@ -90,7 +90,7 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
       <div className={p.nextPressTracks}>
         {life.tracks.map((t) => (
           <span key={t.id} data-track={t.id} data-state={t.state} className={p.nextPressTrack}>
-            <span className={p.nextPressTrackName}>{t.label} · {t.state}</span>
+            <span className={p.nextPressTrackName}>{t.label} · {t.state === 'not-started' ? 'not started' : t.state}</span>
             <span className={p.nextPressTrackEvidence}>{t.evidence}</span>
           </span>
         ))}

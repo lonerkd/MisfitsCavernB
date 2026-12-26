@@ -17,6 +17,7 @@ import { tint } from '@/lib/util/color';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { TwoPanesOffer } from '@/components/projects/TwoPanesOffer';
 import { updateProjectVisibility } from '@/lib/supabase/projects';
+import { PhaseGateHistory } from '@/components/path/PhaseGateHistory';
 import { phaseIndexIn, useProject, useCurrentUser } from '@/lib/os';
 import { findFormat, formatPhases, useFormats } from '@/lib/formats/formats';
 import { getProjectModules } from '@/lib/types/settings';
@@ -225,7 +226,7 @@ export default function ProjectHubPage() {
             )}
             {me?.id && <KeepOffline projectId={id} userId={me.id} />}
           </div>
-          <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.6rem, 7vw, 4.4rem)', fontWeight: 400, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>{project.title}</h1>
+          <h1 style={{ fontFamily: 'var(--display)', fontSize: project.title.length > 60 ? 'clamp(1.8rem, 5vw, 3.2rem)' : 'clamp(2.6rem, 7vw, 4.4rem)', overflowWrap: 'anywhere', fontWeight: 400, letterSpacing: '-0.02em', lineHeight: 1, color: 'var(--fg-strong)', margin: 0 }}>{project.title}</h1>
           <HereLine tool="project" />
           <LoglineEditor
             projectId={id}
@@ -294,6 +295,8 @@ export default function ProjectHubPage() {
               projectType={progressState.signals?.project_type} packs={progressState.signals?.packs} />
           </motion.div>
         )}
+
+        {isRealProject && <PhaseGateHistory projectId={id} />}
 
         {/* The brain's next-ups on the island (Dec 3 2026): the hub can open
             every fix place, so the needs the Studio deck must refuse are

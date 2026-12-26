@@ -27,3 +27,9 @@ export function stepForTab(view: GuideView | null, tab: 'story' | 'post' | 'shar
   }
   return null;
 }
+
+/** The brief's structure answer as the guide takes it (the hub passes the same), so a tool's note and the Path never differ by it. */
+export function structureAnswer(answers: Record<string, unknown> | null | undefined): string | null {
+  const v = answers?.structure;
+  return typeof v === 'string' ? v : null;
+}

@@ -46,11 +46,15 @@ async function audit(page: Page, route: string): Promise<Finding[]> {
   let same = 0;
   for (let i = 0; i < MAX_TABS; i++) {
     await page.keyboard.press('Tab');
+    await page.waitForTimeout(120); // a ring that eases in, or the input mode that flips on the keypress, is not a missing ring
     const info = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
       const cs = getComputedStyle(el);
-      const ring = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== 'none';
+      const drawn = (c: CSSStyleDeclaration) => (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0) || c.boxShadow !== 'none';
+      // A field whose wrapper draws the ring (:focus-within) shows it too (the tool search box).
+      const wrapper = el.parentElement?.matches(':focus-within') ? getComputedStyle(el.parentElement) : null;
+      const ring = drawn(cs) || (!!wrapper && drawn(wrapper));
       const label = (el.getAttribute('aria-label') || el.textContent || (el as HTMLInputElement).placeholder || el.getAttribute('name') || '').trim().slice(0, 40);
       const w = window as unknown as { __kb?: number };
       if (!el.dataset.kb) el.dataset.kb = String((w.__kb = (w.__kb ?? 0) + 1));

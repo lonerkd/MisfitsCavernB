@@ -63,6 +63,9 @@ test.describe('Money (local Supabase)', () => {
     await spend.getByLabel('Vendor').selectOption('__new');
     await spend.getByLabel('New vendor name').fill('Lens House');
     await spend.getByLabel('PO number').fill('PO-001');
+    // This button once stayed disabled until the test ran out (2026-12-21 and 12-23): say which field was emptied.
+    await expect(spend.getByLabel('What for'), 'What for kept its text').toHaveValue('Lens package');
+    await expect(spend.getByLabel('Amount ($)'), 'Amount kept its number').toHaveValue('400');
     await spend.getByRole('button', { name: 'Add spend' }).click();
     await expect(spend.getByText('Lens package')).toBeVisible();
     expect((await admin.from('vendors').select('name').eq('project_id', projectId)).data).toEqual([{ name: 'Lens House' }]);

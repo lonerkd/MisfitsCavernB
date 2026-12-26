@@ -24,3 +24,12 @@ describe('HomeHead', () => {
     expect(container.textContent).not.toContain('Enter The Cavern');
   });
 });
+
+describe('HomeHead on a narrow screen', () => {
+  it('lets a long title end in an ellipsis inside the button', () => {
+    render(<HomeHead activeProjectTitle="The Extraordinarily Long Misadventures of Bartholomew Featherstonehaugh" />);
+    const link = screen.getByRole('link', { name: /^Open The Extraordinarily/ });
+    expect(link.style.maxWidth).toBe('100%');
+    expect((link.querySelector('span') as HTMLElement).style.textOverflow).toBe('ellipsis');
+  });
+});
