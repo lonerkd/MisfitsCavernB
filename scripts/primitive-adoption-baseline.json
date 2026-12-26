@@ -345,18 +345,12 @@
   "components/lounge/Composer.tsx": {
     "button": 1
   },
-  "components/lounge/LoungeEmpty.tsx": {
-    "button": 2
-  },
   "components/lounge/LoungePanels.tsx": {
     "button": 3
   },
   "components/lounge/MessageParts.tsx": {
     "button": 2,
     "textarea": 1
-  },
-  "components/lounge/VoiceRoom.tsx": {
-    "button": 2
   },
   "components/mobile/Capture.tsx": {
     "button": 14,
@@ -507,9 +501,7 @@
     "button": 2
   },
   "components/studio/media/TranscriptPanel.tsx": {
-    "button": 9,
-    "input": 4,
-    "textarea": 1
+    "button": 2
   },
   "components/studio/post/CutScript.tsx": {
     "button": 6
