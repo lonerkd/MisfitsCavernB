@@ -30,7 +30,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   - **More one-step-from-done notices (3.53).** Only three milestones (location, permit, role) can say "one thing left"; the rest are made in the database (`20261206000600`), so each is a migration. Recommend: wait until the three have been seen in real use, then add the next two (call sheet, budget approval) in one migration.
 - **Per-person board grants (4.5, 2026-12-26).** A board has three levels today (open, view, private). Decide whether a board should name people (a list of who may edit it) and who may grant: my recommendation is only people who shape the project, writing one row per person and board with row security through `can_shape_project`, which is a table and a migration.
 - **Mood boards (was 4.5, closed 2026-12-26: everything buildable is built, `sessions/2026-12-26-close-4-5.md`; the rest needs a licence, a service or your call).** (1) *Stills straight from a film and a film's palette and poster*: TMDB has them but its free tier is non-commercial, so say whether to take a commercial licence. (2) *Search by description or look* ("rainy neon streets"): needs a semantic index, an outside service you would choose and pay for. (3) *Google Images import*: licensing, so Openverse stays the source unless you say otherwise. (4) *AI mood suggestions and AI frame generation*: an outside service, yours to choose. The per-person grants above are the one thing left that is a decision with a design behind it.
-- **Moved from 3.33, 3.42 and 3.44 on 2026-12-26 (none closed; the code side is done and checked):** (3.33) with the fix in PR 1770 merged, two real browsers on the preview: one pushes a beat from the board with the other's editor closed, the closed one finds it and its next save keeps it, and a signed-in non-member is refused the private channel. (3.42) a by-eye look at the expanded Analytics fold and the Sound minimap, and a real-phone pass. (3.44) the writing strip on a real iPhone.
+- **From 3.33 and 3.42 (closed 2026-12-26: the code side is done and checked) and 3.44 (still open for its browser spec at both sizes):** (3.33) with the fix in PR 1770 merged, two real browsers on the preview: one pushes a beat from the board with the other's editor closed, the closed one finds it and its next save keeps it, and a signed-in non-member is refused the private channel. (3.42) a by-eye look at the expanded Analytics fold and the Sound minimap, and a real-phone pass. (3.44) the writing strip on a real iPhone.
 
 - **Moved from 3.77 and 3.64 on 2026-12-25 (none closed; only your steps are left, nothing in them is buildable without you):**
   - **Google in the Cavern (was 3.77).** Create the Google Cloud project, consent screen, OAuth client and the four Vercel variables (steps in `plans/2026-12-12-google-in-the-cavern.md`); then connect your own account and look at the call sheet's Meet link in a browser (owner, 2026-12-26: Meet only; Contacts and Gmail were taken out). The People and Meet APIs are on (2026-12-26) and a new web client "The Cavern Connect" is filled in for the owner to create; the three Vercel variables are `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_TOKEN_KEY`. Also: a free Mapillary token for street-level photos. The Geoapify key is in (2026-12-25).
@@ -96,7 +96,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 
 - **3.79** The shared core: every record links to the real things it names — L (owner, 2026-12-16: "build a EXTREMELY strong core beforehand"; "GO" 2026-12-17)
 - **3.72** Design upgrade — the waves after primitives — L (owner, 2026-12-10)
-- **3.42** Information architecture and the sound desk — L (owner, 2026-11-07)
 - **3.44** The portfolio — an audit and an upgrade — L (owner, 2026-11-08: "the next major upgrade needed")
 - **3.45** Print and export, one kit for the whole suite — L (owner, 2026-11-08)
 - **3.49** The Reveal Gate: a stealth launch behind a written checklist — M (owner, 2026-11-12)
@@ -112,7 +111,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
 - **3.91** Guest review beyond scripts (plan 9) — S left (from the 2026-11-28 audit; the default is decided, below)
 - **3.92** The editor page: its handlers still sit in it (plan 2) — M (from the 2026-11-28 audit; the four state hooks built 2026-12-25)
-- **3.33** Conflict-free co-writing (ADR 0008) — M/L (accepted by the owner, 2026-10-14)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
 - **3.21** The deep brain — the script engine, rung by rung — XL (owner direction, 2026-10-12)
 - **3.22** The reader's context: places, the previous draft — M (B7 follow-ups; rejections shipped in B8)
