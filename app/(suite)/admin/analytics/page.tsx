@@ -71,7 +71,7 @@ export default function AdminAnalyticsPage() {
     };
   });
   const analytics = data ?? EMPTY;
-  const loadError = error ? (error as { message?: string }).message || 'Could not load analytics' : null;
+  const loadError = error ? (error as { message?: string }).message || 'Could not load analytics. Reload the page to try again.' : null;
 
   return (
     <>
@@ -116,7 +116,7 @@ export default function AdminAnalyticsPage() {
           {[
             { label: 'Total scripts', value: analytics.totalScripts },
             { label: 'Total jobs posted', value: analytics.totalJobs },
-            { label: 'Average project duration', value: analytics.avgProjectDuration !== null ? `${analytics.avgProjectDuration} days` : '— (no completed project has both dates set)' },
+            { label: 'Average project duration', value: analytics.avgProjectDuration !== null ? `${analytics.avgProjectDuration} days` : 'None yet (no completed project has both dates set)' },
             { label: 'Completion rate', value: analytics.totalProjects > 0 ? `${Math.round((analytics.completedProjects / analytics.totalProjects) * 100)}%` : '—' },
           ].map(metric => (
             <div key={metric.label} style={{ padding: 16, background: 'rgba(var(--ink-rgb), 0.04)', borderRadius: 4 }}>
@@ -132,7 +132,7 @@ export default function AdminAnalyticsPage() {
       </div>
 
       <p style={{ marginTop: 24, fontSize: 12, color: 'var(--fg-muted)' }}>
-          Fetched on page load and whenever the time range above changes, and reused for up to 5 minutes when you switch back — not a live/streaming feed.
+          Fetched on page load and whenever the time range above changes, and reused for up to 5 minutes when you switch back. It is not a live feed.
       </p>
     </>
   );

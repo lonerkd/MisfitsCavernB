@@ -1,5 +1,7 @@
 # Tools & Access — The Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Everything an AI agent can reach in this repo, and how it's wired. This is the
 single source of truth for **capabilities**; `.claude/settings.json` is the
 machine-readable enforcement of it.
@@ -164,7 +166,7 @@ What guards `main`, and the commands behind each guard:
 | Production = committed schema | `production-drift.yml`: nightly and after schema changes land on main. Needs the `PRODUCTION_DB_URL` secret (a read-only role) and **fails without it** | `DRIFT_TARGET_DB_URL=… npm run db:drift -- --target` |
 | Hand-written facts match the repo | CI `checks` (`node scripts/check-state-facts.mjs`, tests in `scripts/check-state-facts.test.mjs`; the SessionStart hook runs it too) | Fails when a workflow in `.github/workflows/` is not described here. **Warns** (never fails: a migration is applied by hand after merge) when STATE.md's "production and staging match `main` through <version>" is older than the newest migration file, or the phone-audit route count written here differs from `mobile-audit-baseline.json`. `check-state-freshness.mjs` only compares dates, so it cannot see content that aged; this can |
 | Where the Reveal Gate stands | by hand: `node scripts/reveal-gate.mjs` (tests in `scripts/reveal-gate.test.mjs`; no workflow) | Reads GitHub through `gh api` and prints the eight gate lines as PASS, FAIL, MANUAL or UNKNOWN; exits 0 only when all pass. A night counts only when the full e2e tier ran, never the smoke tier |
-| The PR title is a conventional commit (the squash commit message) | `pr-title.yml` (job `conventional`, a required check) | feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert, optional scope, imperative summary |
+| The PR title is a conventional commit (the squash commit message) | `pr-title.yml` (job `conventional`, a required check) | feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert, optional scope, imperative summary. **A title never carries approval state** (no "WAITS FOR PETER'S APPROVAL" or the like; owner, 2026-12-26): that goes in the body or a label |
 | A `v*` tag is a release | `release.yml` (on a pushed tag) | the tag must equal `package.json`'s version; the GitHub release carries the notes; `CHANGELOG.md` moves Unreleased to that version in the same commit |
 | Dependency inventory and licences for due diligence (3.16) | `sbom.yml` (Mondays 05:23 UTC, every push to main, `workflow_dispatch`) | SPDX SBOM and a licence summary, whole tree and production only, uploaded as artifacts; not a PR check |
 
@@ -342,3 +344,39 @@ Vercel previews talk to staging (`adr/0006`), so a build thread that wants to lo
 - **Sign in:** no password is kept anywhere (not in the repo, not in notes, not in memory, not in this script). Each session sets a fresh one: `node scripts/demo/account.mjs password` prints SQL that makes a random password inside Postgres and returns it as the query's one row; run it on staging, sign in at the preview's `/auth` with what it returned, and let the password go. Setting a new one does not sign out other sessions.
 - **Limits found 2026-12-12:** the cloud browser fails Vercel's security checkpoint on preview links (share link or not), so a cloud thread cannot open a preview yet; the container has no Chromium (downloads are blocked), so a local build cannot be photographed either. A preview look needs the owner's own browser or a Vercel Sandbox desktop (billed to the team: the owner's call). Never sign in to the owner's Chrome as the demo account.
 - **Never** put anything from the owner's real account, or from the owner's confidential retake project, into the demo data or into a screenshot in the repo.
+
+## 11. The product API (v1)
+
+`app/api/v1/**` is the suite's own HTTP API (BACKLOG 3.88), for scripts and, later, agents. What exists:
+`GET /api/v1/projects/{pid}/events` (the event log, shapers only), `POST` and `GET /api/v1/projects/{pid}/intake` and
+`PATCH` and `DELETE /api/v1/projects/{pid}/intake/{id}` (a person's own intake; `GET …?view=sparks` is the Sparks list,
+which leaves out Capture's bookkeeping rows by `intake_gate`, and `PATCH { state: 'kept' | 'dismissed' }` dismisses or
+restores one), `POST /api/v1/projects/{pid}/intake/{id}/promote` (a kept item becomes a Spark, a Library link or a Library
+note; people only, never an agent) and `GET /api/v1/projects/{pid}/provenance/{eid}` (where a thing came from). Every API
+request sends its `X-Request-Id` to the database as `x-cavern-request`, so the event log names the request behind a change.
+**People, and agents once switched on.** A person's call runs under their Supabase session cookie, with RLS, never the
+service role. An agent's call carries `Authorization: Bearer cav_…` (BACKLOG 3.88 slice 10b, `lib/api/session.ts` and
+`lib/api/caller.ts`): the token's SHA-256 is looked up through `agent_session` with the service role, the server signs a
+one-minute token for the agent's owner with the agent's id in `cav_agent`, and the request runs under it, so RLS, the
+per-table agent rules and the meter all see the agent. A bearer header wins over a cookie sent with it. Before any read,
+an agent with no grant on the project gets `404`, one missing the route's scope `403 missing_scope`, and promote and
+dismiss are `403 people_only`. **Tokens stay off** (`401 tokens_not_enabled`) until both of the owner's steps are done:
+the signing key and the `agents` flag (`lib/flags.ts`: on locally only; off in previews too, since a preview may point at
+production's database). An endpoint the scope table (`lib/api/scopes.ts`) does not name is closed to agents, and a test
+fails when a route's name is missing from it.
+
+**The signing key (owner, O8; a session never handles the value).** Recommended: a key only for agents. On your own
+computer, run `npx supabase gen signing-key --algorithm ES256` once per project (two keys, never one shared), import each
+into its project as a **standby** key (Supabase › Project Settings › JWT Keys), and put each private JWK, the whole JSON
+with its `kid`, into Vercel as `CAVERN_AGENT_SIGNING_JWK` (staging's for Preview, production's for Production, marked
+Sensitive), then delete the local copies. Revoking that key stops every agent session and touches nobody's sign-in. The
+other way is the project's legacy JWT secret as `SUPABASE_JWT_SECRET`, which can only be revoked by rotating it, and that
+signs everyone out. Both set is refused (`503 signing_misconfigured`); a key the database does not trust is
+`503 signing_rejected`. Either key can sign a token for any role, so it is as sensitive as the service-role key beside it:
+server only, read only by `lib/api/session.ts`, never logged. Then the flag: `agents` to `admins` to try it, then `on`. Each request takes from the API meter (`public.api_take`,
+`lib/api/meter.ts`; weights in `lib/api/limits.ts`; ceilings and the `paused` breaker in `internal.api_limits`, changed
+by one UPDATE in the dashboard), and the bytes it sent are recorded after the answer. The events route does not take
+from the meter yet. Errors have one shape, `{ error: { code, message, details, retry_after } }`, with `Retry-After` when
+set and `X-Request-Id` on every answer (`lib/api/errors.ts`); a project or row the caller cannot see is always `404`.
+Routes are thin: `lib/api/request.ts` (`apiRequest`, `readJsonBody`) frames them, `lib/api/list.ts` pages them and `lib/api/handlers/*` hold the logic,
+which the integration tests call with each persona's own client.

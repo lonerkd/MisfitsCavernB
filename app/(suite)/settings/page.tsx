@@ -1,17 +1,19 @@
 'use client';
 
+import { LoadingText } from '@/components/ui/Skeleton';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { useToast } from '@/components/ui/Toast';
 import { Input } from '@/components/ui/Input';
 import React, { useState, useEffect } from 'react';
-import { User, Bell, Palette, ShieldCheck, LogOut, Check, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass, KeyRound } from 'lucide-react';
+import { User, Bell, Palette, ShieldCheck, LogOut, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass, KeyRound } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { collectMyData } from '@/lib/supabase/profiles';
 import { getNotificationPrefs, mutedProjects, saveNotificationPrefs, setProjectMuted, type NotificationPrefs } from '@/lib/supabase/notifications';
-import { DEFAULT_QUIET_HOURS, type QuietHours } from '@/lib/notifications/prefs';
+import { DEFAULT_NOTIFICATION_PREFS, DEFAULT_QUIET_HOURS, type Digest, type QuietHours } from '@/lib/notifications/prefs';
 import { KIND_SWITCHES, type KindSwitch } from '@/lib/notifications/kinds';
 import { checkHibpBreach, checkPasswordComplexity, checkPasswordWeakness, PASSWORD_RULES_HINT } from '@/lib/account/password-strength';
 import { MOTION_PREF_EVENT } from '@/components/ui/MotionPreference';
@@ -77,12 +79,12 @@ function Section({ icon, title, keywords, children }: { icon: React.ReactNode; t
   return (
     <SettingsSearch.Provider value={{ query, sectionMatch, report }}>
     <PillZone descriptor={{ module: 'settings', title, fields: [{ label: 'Settings', value: title }], actions: [{ id: `view-${id}`, slot: 'view', label: `→ ${title}`, onClick: () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }] }}>
-    <section id={id} className={styles.section} style={{ marginBottom: 32 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, color: 'var(--accent)' }}>
+    <section id={id} className={styles.section}>
+      <div className={styles.sectionHead}>
         <span className={styles.sectionIcon} aria-hidden>{icon}</span>
-        <h2 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)' }}>{title}</h2>
+        <h2>{title}</h2>
       </div>
-      <div className="mc-container" style={{ background: 'var(--bg-2)', border: '1px solid var(--hairline)', borderRadius: 14, overflow: 'hidden' }}>
+      <div className={`mc-container ${styles.card}`}>
         {children}
       </div>
     </section>
@@ -95,12 +97,12 @@ function Row({ label, hint, keywords, control }: { label: string; hint?: string;
   const { query, sectionMatch } = React.useContext(SettingsSearch);
   if (query && !sectionMatch && !matchesQuery(query, label, hint, keywords)) return null;
   return (
-    <div className="mc-row" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 16px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', flexWrap: 'wrap' }}>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 13, color: 'var(--fg)' }}>{label}</div>
-        {hint && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>{hint}</div>}
+    <div className={`mc-row ${styles.row}`}>
+      <div className={styles.rowText}>
+        <div className={styles.rowLabel}>{label}</div>
+        {hint && <div className={styles.hint}>{hint}</div>}
       </div>
-      <div style={{ flexShrink: 0 }}><RowLabel.Provider value={label}>{control}</RowLabel.Provider></div>
+      <div className={styles.control}><RowLabel.Provider value={label}>{control}</RowLabel.Provider></div>
     </div>
   );
 }
@@ -110,9 +112,9 @@ function KindGroup({ title, hint }: { title: string; hint?: string }) {
   const { query, sectionMatch } = React.useContext(SettingsSearch);
   if (query && !sectionMatch && !matchesQuery(query, title, hint)) return null;
   return (
-    <div style={{ padding: '12px 16px 4px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
-      <h3 style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', margin: 0, color: 'var(--fg-muted)', fontWeight: 'inherit' }}>{title}</h3>
-      {hint && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, lineHeight: 1.4 }}>{hint}</div>}
+    <div className={styles.group}>
+      <h3>{title}</h3>
+      {hint && <div className={styles.hint}>{hint}</div>}
     </div>
   );
 }
@@ -122,17 +124,12 @@ const kindRows = (group: KindSwitch['group'], kinds: Record<string, boolean>, se
     <Row key={k.type} label={k.label} hint={k.hint} control={<Toggle on={kinds[k.type] !== false} onChange={(v) => set(k.type, v)} />} />
   ));
 
-const inputStyle: React.CSSProperties = {
-  padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)',
-  color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, borderRadius: 8, outline: 'none', width: 200,
-};
-
 export default function SettingsPage() {
   const router = useRouter();
   const { isAdmin } = useCurrentUser();
   const [user, setUser] = useState<any>(null);
   const [loaded, setLoaded] = useState(false);
-  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const { toast } = useToast();
 
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -155,6 +152,7 @@ export default function SettingsPage() {
   const [notifyProduct, setNotifyProduct] = useState(false);
   const [leakCheck, setLeakCheck] = useState(true);
   const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
+  const [digest, setDigest] = useState<Digest>(DEFAULT_NOTIFICATION_PREFS.digest);
   const [kinds, setKinds] = useState<Record<string, boolean>>({});
   // Projects whose notifications the person muted from the bell (3.53), with each one's title when they can still open it.
   const [muted, setMuted] = useState<{ id: string; title: string | null }[]>([]);
@@ -175,7 +173,7 @@ export default function SettingsPage() {
   const guideSummary = guide
     ? [EXPERIENCES.find((x) => x.id === guide.experience)?.label, `${guide.hours}h a week`, TEAMS.find((x) => x.id === guide.team)?.label,
        DEPTHS.find((x) => x.id === depthOf(guide))?.label].filter(Boolean).join(' · ')
-    : 'Not set yet — every project’s guide asks the first time.';
+    : 'Not set yet. Every project’s guide asks the first time.';
 
   // The account's island choice can arrive after this page opened (AccountPrefsSync).
   useEffect(() => {
@@ -207,10 +205,11 @@ export default function SettingsPage() {
       // A window never saved has no zone yet: use this device's, so "22:00" means the person's own night.
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || prefs.quiet.tz;
       setQuiet({ ...prefs.quiet, tz: prefs.quiet.on ? prefs.quiet.tz : zone });
+      setDigest(prefs.digest);
     });
   }, [router]);
 
-  const flash = (text: string, ok = true) => { setMsg({ text, ok }); setTimeout(() => setMsg(null), 3500); };
+  const flash = (text: string, ok = true) => toast(text, ok ? 'success' : 'error');
   const offline = useOfflineChanges(user?.id);
   const push = usePushSetting(user?.id ?? null, (m) => flash(m, false));
 
@@ -218,7 +217,7 @@ export default function SettingsPage() {
   const savePrefs = (patch: Partial<NotificationPrefs>, apply: (v: boolean) => void, v: boolean) => {
     apply(v);
     if (!user) return;
-    saveNotificationPrefs(user.id, patch).catch((e: any) => { apply(!v); flash(e?.message || 'Could not save that setting', false); });
+    saveNotificationPrefs(user.id, patch).catch((e: any) => { apply(!v); flash(e?.message || "Couldn't save that setting. Try again.", false); });
   };
   const setNotifyPref = (key: 'replies' | 'jobs' | 'product', v: boolean) => {
     const apply = key === 'replies' ? setNotifyReplies : key === 'jobs' ? setNotifyJobs : setNotifyProduct;
@@ -231,7 +230,7 @@ export default function SettingsPage() {
     const next = { ...kinds };
     if (v) delete next[type]; else next[type] = false;
     setKinds(next);
-    saveNotificationPrefs(user.id, { kinds: next }).catch((e: unknown) => { setKinds(before); flash(e instanceof Error ? e.message : 'Could not save that setting', false); });
+    saveNotificationPrefs(user.id, { kinds: next }).catch((e: unknown) => { setKinds(before); flash(e instanceof Error ? e.message : "Couldn't save that setting. Try again.", false); });
   };
   const unmute = async (projectId: string) => {
     if (!user) return;
@@ -240,9 +239,20 @@ export default function SettingsPage() {
       setMuted((m) => m.filter((x) => x.id !== projectId));
       flash('Its notifications reach you again.');
     } catch (e: unknown) {
-      flash(e instanceof Error ? e.message : 'Could not unmute that project', false);
+      flash(e instanceof Error ? e.message : "Couldn't unmute that project. Try again.", false);
     }
   };
+  // The daily digest: show the change, put it back if the save fails. It counts the hour in the quiet-hours zone, so the zone is
+  // saved with it (this device's, as for quiet hours) even while quiet hours stay off.
+  const saveDigest = (patch: Partial<Digest>) => {
+    if (!user) return;
+    const before = digest;
+    const next = { ...digest, ...patch };
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || quiet.tz;
+    setDigest(next);
+    saveNotificationPrefs(user.id, { digest: next, quiet: { ...quiet, tz: zone } }).then(() => setQuiet((q) => ({ ...q, tz: zone }))).catch((e: unknown) => { setDigest(before); flash(e instanceof Error ? e.message : "Couldn't save that setting. Try again.", false); });
+  };
+
   // Quiet hours: show the change, put it back if the save fails (the zone is this device's whenever it is changed).
   const saveQuiet = (patch: Partial<QuietHours>) => {
     if (!user) return;
@@ -250,9 +260,9 @@ export default function SettingsPage() {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || quiet.tz;
     const next = { ...quiet, ...patch, tz: zone };
     setQuiet(next);
-    saveNotificationPrefs(user.id, { quiet: next }).catch((e: unknown) => { setQuiet(before); flash(e instanceof Error ? e.message : 'Could not save that setting', false); });
+    saveNotificationPrefs(user.id, { quiet: next }).catch((e: unknown) => { setQuiet(before); flash(e instanceof Error ? e.message : "Couldn't save that setting. Try again.", false); });
   };
-  const savePref = (key: string, val: boolean) => { try { localStorage.setItem(key, val ? 'on' : 'off'); } catch (e) { flash('Could not save that setting', false); } };
+  const savePref = (key: string, val: boolean) => { try { localStorage.setItem(key, val ? 'on' : 'off'); } catch (e) { flash("Couldn't save that setting. Try again.", false); } };
 
   const setCursorPref = (v: boolean) => {
     setCursor(v); savePref(PREF_KEYS.cursor, v);
@@ -341,49 +351,41 @@ export default function SettingsPage() {
       URL.revokeObjectURL(url);
       flash('Your data export has downloaded.');
     } catch (e: any) {
-      flash(e?.message || 'Export failed.', false);
+      flash(e?.message || "Couldn't export your data. Try again.", false);
     } finally {
       setBusy(null);
     }
   };
 
   if (!loaded) {
-    return <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 11}}>Loading settings…</div>;
+    return <div className={styles.page}><div className={styles.body}><LoadingText label="Loading settings" /></div></div>;
   }
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--bg)', color: 'var(--fg)' }}>
-      <header style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, padding: '12px 24px 0' }}>
-        <h1 className="sr-only">Settings</h1>
-        {msg && (
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 11, color: msg.ok ? 'var(--ok)' : 'var(--danger)' }}>
-            {msg.ok && <Check size={12} />} {msg.text}
-          </span>
-        )}
-      </header>
-
-      <div style={{ maxWidth: 'var(--w-form)', margin: '8px auto 0', padding: '20px 24px calc(var(--taskbar-height, 94px) + 20px)' }}>
+    <div className={styles.page}>
+      <h1 className="sr-only">Settings</h1>
+      <div className={styles.body}>
       <SettingsSearch.Provider value={{ query, sectionMatch: false, report: reportSection }}>
 
         {/* Search first, then the sections by name: settings is long, and the dial
             someone came for should be one word or one tap away. The bar is slim and
             frosted; clearance comes from the safe area, never a taller bar. */}
-        <div style={{ position: 'sticky', top: 'calc(12px + var(--mc-safe-top, 0px))', zIndex: 5, marginBottom: 20, padding: 10, borderRadius: 14, border: '1px solid var(--hairline)', background: 'var(--surface)', backdropFilter: 'var(--frost, none)', WebkitBackdropFilter: 'var(--frost, none)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className={styles.bar}>
+          <div className={styles.search}>
             <Input
               type="search"
               aria-label="Search settings"
-              placeholder="Search settings — island, grain, quiet hours…"
+              placeholder="Search settings"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              style={{ flex: 1, minWidth: 0 }}
+              className={styles.grow}
             />
             {query && (
               <Button type="button" variant="ghost" size="sm" aria-label="Clear settings search" onClick={() => setQuery('')}>Clear</Button>
             )}
           </div>
           {!query && (
-            <nav aria-label="Settings sections" style={{ display: 'flex', gap: 6, marginTop: 10, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2, maxWidth: '100%', minWidth: 0 }}>
+            <nav aria-label="Settings sections" className={styles.chips}>
               {['Account', 'Sign-in methods', 'Workspace', 'Appearance', 'Island', 'Notifications', 'Calendar', 'Data & Privacy', 'Sessions'].map((name) => (
                 <Button
                   key={name}
@@ -391,7 +393,7 @@ export default function SettingsPage() {
                   variant="quiet"
                   size="sm"
                   onClick={() => document.getElementById(`settings-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                  style={{ flexShrink: 0, borderRadius: 9999 }}
+                  style={{ flexShrink: 0 }}
                 >{name}</Button>
               ))}
             </nav>
@@ -400,39 +402,33 @@ export default function SettingsPage() {
 
         {/* House defaults where they can be found: the whole card is the button, and its name is what the card says (WCAG 2.5.3). */}
         {matchesQuery(query, 'House defaults', 'reset cursor grain island defaults') && (
-          <Button
-            type="button"
-            variant="ghost"
-            fullWidth
-            onClick={resetHouseDefaults}
-            style={{ display: 'block', height: 'auto', textAlign: 'left', whiteSpace: 'normal', marginBottom: 32, padding: '16px', borderRadius: 14, border: '1px solid color-mix(in srgb, var(--accent) 35%, transparent)', background: 'color-mix(in srgb, var(--accent) 8%, var(--bg-2))', color: 'var(--fg)' }}
-          >
-            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-              <span style={{ fontSize: 13 }}>House defaults</span>
+          <Button type="button" variant="ghost" fullWidth className={styles.house} onClick={resetHouseDefaults}>
+            <span className={styles.houseHead}>
+              <span>House defaults</span>
               {/* Ink, not accent: accent text on this accent-tinted card read 4.44:1 on Paper, under the 4.5:1 floor. */}
-              <span style={{ fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 600, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg)' }}>Reset</span>
+              <span>Reset</span>
             </span>
-            <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, lineHeight: 1.4 }}>
-              {`Cursor ${CURSOR_SIZE_DEFAULT.toFixed(2)}x with ${Math.round(CURSOR_TRAIL_DEFAULT * 100)}% trail, film grain 20% at ${GRAIN_SPEED_DEFAULT.toFixed(2)}x, island ${ISLAND_SCALE_DEFAULT.toFixed(2)}x with every island state and dial at its house setting — on this device. Your stored choices change only when you tap this.`}
+            <span className={styles.hint}>
+              {`Cursor ${CURSOR_SIZE_DEFAULT.toFixed(2)}x with ${Math.round(CURSOR_TRAIL_DEFAULT * 100)}% trail, film grain 20% at ${GRAIN_SPEED_DEFAULT.toFixed(2)}x, island ${ISLAND_SCALE_DEFAULT.toFixed(2)}x with every island state and dial at its house setting, on this device. Your stored choices change only when you tap this.`}
             </span>
           </Button>
         )}
         {query && visibleSections.size === 0 && !matchesQuery(query, 'House defaults', 'reset cursor grain island defaults') && (
-          <p role="status" style={{ fontSize: 13, color: 'var(--fg-dim)', textAlign: 'center', padding: '24px 0' }}>
+          <p role="status" className={styles.nothing}>
             Nothing in settings matches “{query}”.
           </p>
         )}
 
         <Section icon={<User />} title="Account" keywords="email password profile sign in">
           <Row label="Email address" hint="Changing this sends a confirmation link to the new address." control={
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input type="email" aria-label="New email address" autoComplete="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} style={inputStyle} />
+            <div className={styles.inline}>
+              <Input type="email" aria-label="New email address" autoComplete="email" size="sm" value={newEmail} onChange={e => setNewEmail(e.target.value)} className={styles.field} />
               <Button size="sm" onClick={changeEmail} isLoading={busy === 'email'} disabled={busy === 'email'}>Update</Button>
             </div>
           } />
           <Row label="Password" hint={PASSWORD_RULES_HINT} control={
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password" style={inputStyle} />
+            <div className={styles.inline}>
+              <Input type="password" aria-label="New password" autoComplete="new-password" size="sm" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="New password" className={styles.field} />
               <Button size="sm" onClick={changePassword} isLoading={busy === 'password'} disabled={busy === 'password'}>Change</Button>
             </div>
           } />
@@ -447,20 +443,20 @@ export default function SettingsPage() {
 
         <Section icon={<LayoutGrid />} title="Workspace" keywords="tools guidance guide">
           <Row label="Show every tool" hint="Open every tool in every project at once, instead of each arriving with its phase. You can also open everything in a single project from its phase panel." control={
-            <Toggle on={uiPrefs.show_all_tools} onChange={(v) => { void saveUiPrefs({ show_all_tools: v }).catch((e: any) => flash(e?.message || 'Could not save that setting', false)); }} />
+            <Toggle on={uiPrefs.show_all_tools} onChange={(v) => { void saveUiPrefs({ show_all_tools: v }).catch((e: any) => flash(e?.message || "Couldn't save that setting. Try again.", false)); }} />
           } />
-          <Row label="Guidance" hint="The guided pass: the project's guide, the brief's nudges, and the brain's brief and guide callouts. Off stops all of it, everywhere — the brief and every tool stay put. Per project, you can mute the callouts or, on your own productions, turn guidance off from the guide panel." control={
-            <Toggle on={!uiPrefs.guidance.off} onChange={(v) => { void saveUiPrefs({ guidance: { ...uiPrefs.guidance, off: !v } }).catch((e) => flash(e instanceof Error ? e.message : 'Could not save that setting', false)); }} />
+          <Row label="Guidance" hint="The guided pass: the project's guide, the brief's nudges, and the brain's brief and guide callouts. Off stops all of it, everywhere. The brief and every tool stay put. Per project, you can mute the callouts or, on your own productions, turn guidance off from the guide panel." control={
+            <Toggle on={!uiPrefs.guidance.off} onChange={(v) => { void saveUiPrefs({ guidance: { ...uiPrefs.guidance, off: !v } }).catch((e) => flash(e instanceof Error ? e.message : "Couldn't save that setting. Try again.", false)); }} />
           } />
           <Row label="Project guides" hint={guideSummary} control={
             <Button type="button" size="sm" variant="quiet" aria-label={editingGuide ? 'Close project guides' : 'Edit project guides'} aria-expanded={editingGuide} onClick={() => setEditingGuide((v) => !v)}>{editingGuide ? 'Close' : 'Edit'}</Button>
           } />
           {editingGuide && (
-            <div style={{ padding: '0 16px 16px', ['--pa' as string]: 'var(--accent)', ['--pa-dim' as string]: 'color-mix(in srgb, var(--accent) 14%, transparent)', ['--pa-line' as string]: 'color-mix(in srgb, var(--accent) 45%, transparent)' }}>
+            <div className={styles.guide}>
               <GuideSetup initial={guide} idPrefix="settings-guide" onCancel={() => setEditingGuide(false)}
                 onSave={async (p) => {
                   try { await saveUiPrefs({ guide: p }); setEditingGuide(false); flash('Guides updated', true); }
-                  catch (e: any) { flash(e?.message || 'Could not save that setting', false); }
+                  catch (e: any) { flash(e?.message || "Couldn't save that setting. Try again.", false); }
                 }} />
             </div>
           )}
@@ -468,21 +464,17 @@ export default function SettingsPage() {
 
         <Section icon={<Palette />} title="Appearance" keywords="cursor grain theme motion">
           <Row label="Custom cursor" hint="The adaptive Cavern cursor on mouse/trackpad devices." control={<Toggle on={cursor} onChange={setCursorPref} />} />
-          <Row label="Cursor style" hint="The cursor's shape, on this device. It changes as you pick — the pixel mark is the Cavern's own." control={
-            <select
-              aria-label="Cursor style"
-              value={cursorStyle}
-              onChange={e => setCursorStylePref(e.target.value as CursorStyle)}
-              style={inputStyle}
-            >
-              <option value="classic">Classic — dot + ring</option>
+          <Row label="Cursor style" hint="The cursor's shape, on this device. It changes as you pick. The pixel mark is the Cavern's own." control={
+            <Select aria-label="Cursor style" value={cursorStyle} size="sm" className={styles.field}
+              onChange={e => setCursorStylePref(e.target.value as CursorStyle)}>
+              <option value="classic">Classic: dot and ring</option>
               <option value="dot">Dot only</option>
               <option value="ring">Ring only</option>
               <option value="pixel">Pixel mark</option>
-            </select>
+            </Select>
           } />
           <Row label="Cursor size" hint="How big the cursor is, on this device. It resizes as you drag." control={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className={styles.slider}>
               <input
                 type="range"
                 aria-label="Cursor size"
@@ -491,13 +483,12 @@ export default function SettingsPage() {
                 step={CURSOR_SIZE_STEP}
                 value={cursorSize}
                 onChange={e => setCursorSizePref(parseFloat(e.target.value))}
-                style={{ width: 120, accentColor: 'var(--accent)' }}
               />
-              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{cursorSize.toFixed(2)}x</span>
+              <span className={styles.value}>{cursorSize.toFixed(2)}x</span>
             </div>
           } />
           <Row label="Cursor trail" hint="How far the ring floats behind the pointer, on this device. All the way down, it snaps to the dot." control={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className={styles.slider}>
               <input
                 type="range"
                 aria-label="Cursor trail"
@@ -506,25 +497,20 @@ export default function SettingsPage() {
                 step={CURSOR_TRAIL_STEP}
                 value={cursorTrail}
                 onChange={e => setCursorTrailPref(parseFloat(e.target.value))}
-                style={{ width: 120, accentColor: 'var(--accent)' }}
               />
-              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{cursorTrail === 0 ? 'Snap' : `${Math.round(cursorTrail * 100)}%`}</span>
+              <span className={styles.value}>{cursorTrail === 0 ? 'Snap' : `${Math.round(cursorTrail * 100)}%`}</span>
             </div>
           } />
           <Row label="Cursor colour" hint="What the cursor's accent moments are drawn in, on this device: the theme's accent, plain ink, the active project's accent, or your own colour." control={
-            <select
-              aria-label="Cursor colour"
-              value={cursorColour}
-              onChange={e => setCursorColourPref(e.target.value as CursorColour)}
-              style={inputStyle}
-            >
+            <Select aria-label="Cursor colour" value={cursorColour} size="sm" className={styles.field}
+              onChange={e => setCursorColourPref(e.target.value as CursorColour)}>
               <option value="accent">Theme accent</option>
               <option value="ink">Ink</option>
               <option value="project">Project accent</option>
               <option value="custom">Custom colour</option>
-            </select>
+            </Select>
           } />
-          <Row label="Cursor labels" hint="The little word chips inside the ring — DRAG over something draggable, VIEW over media. On this device." control={<Toggle on={cursorLabels} onChange={setCursorLabelsPref} />} />
+          <Row label="Cursor labels" hint="The little word chips inside the ring: DRAG over something draggable, VIEW over media. On this device." control={<Toggle on={cursorLabels} onChange={setCursorLabelsPref} />} />
           {cursorColour === 'custom' && (
             <Row label="Cursor custom colour" hint="Your colour for the cursor's accent moments, on this device." control={
               <Input type="color" aria-label="Cursor custom colour" value={cursorPrefs.customColour} size="sm"
@@ -533,7 +519,7 @@ export default function SettingsPage() {
             } />
           )}
           <Row label="Cursor ring weight" hint="How heavy the ring's line is, on this device." control={
-            <Select aria-label="Cursor ring weight" value={cursorPrefs.ringWeight} size="sm" style={{ width: 200 }}
+            <Select aria-label="Cursor ring weight" value={cursorPrefs.ringWeight} size="sm" className={styles.field}
               onChange={e => { writeCursorRingWeight(e.target.value as CursorRingWeight); refreshCursorPrefs(); }}>
               <option value="hairline">Hairline</option>
               <option value="standard">Standard</option>
@@ -541,7 +527,7 @@ export default function SettingsPage() {
             </Select>
           } />
           <Row label="Cursor press" hint="What a click does to the ring, on this device: it shrinks, ripples, or stays put." control={
-            <Select aria-label="Cursor press" value={cursorPrefs.press} size="sm" style={{ width: 200 }}
+            <Select aria-label="Cursor press" value={cursorPrefs.press} size="sm" className={styles.field}
               onChange={e => { writeCursorPress(e.target.value as CursorPress); refreshCursorPrefs(); }}>
               <option value="shrink">Shrink</option>
               <option value="ripple">Ripple</option>
@@ -555,8 +541,8 @@ export default function SettingsPage() {
             <Toggle on={cursorPrefs.hideWhileTyping} onChange={v => { writeCursorHideWhileTyping(v); refreshCursorPrefs(); }} />
           } />
           <Row label="Cursor presets" hint="One tap sets the cursor dials; every dial stays editable after. The preview follows your size and colour." control={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span aria-hidden style={{ position: 'relative', width: 44, height: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className={styles.inline}>
+              <span aria-hidden className={styles.preview}>
                 <span style={{ width: Math.round(34 * cursorSize), height: Math.round(34 * cursorSize), borderRadius: '50%', border: '1.5px solid rgba(var(--ink-rgb), 0.35)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'width var(--dur) var(--ease-expo), height var(--dur) var(--ease-expo)' }}>
                   <span style={{ width: Math.max(5, Math.round(8 * cursorSize)), height: Math.max(5, Math.round(8 * cursorSize)), borderRadius: '50%', background: cursorColour === 'custom' ? cursorPrefs.customColour : cursorColour === 'ink' ? 'var(--fg)' : 'var(--accent)' }} />
                 </span>
@@ -567,15 +553,15 @@ export default function SettingsPage() {
             </div>
           } />
           <Row label="Reduce motion" hint="Minimise animations and transitions across the app." control={<Toggle on={motion} onChange={setMotionPref} />} />
-          <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
-            <div style={{ padding: '12px 16px 0' }}>
-              <div style={{ fontSize: 13, color: 'var(--fg)' }}>Theme</div>
-              <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>The look of the whole suite, on every device you sign in on.</div>
+          <div className={styles.block}>
+            <div className={styles.blockHead}>
+              <div className={styles.rowLabel}>Theme</div>
+              <div className={styles.hint}>The look of the whole suite, on every device you sign in on.</div>
             </div>
             <ThemePicker signedIn={!!user} />
           </div>
-          <Row label="Film grain" hint="How much grain sits over everything, on this device. It changes as you drag — all the way down, it's gone." control={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Row label="Film grain" hint="How much grain sits over everything, on this device. It changes as you drag. All the way down, it's gone." control={
+            <div className={styles.slider}>
               <input
                 type="range"
                 aria-label="Film grain amount"
@@ -584,13 +570,12 @@ export default function SettingsPage() {
                 step={GRAIN_AMOUNT_STEP}
                 value={grainAmount}
                 onChange={e => setGrainAmountPref(parseFloat(e.target.value))}
-                style={{ width: 120, accentColor: 'var(--accent)' }}
               />
-              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{Math.round((grainAmount / GRAIN_AMOUNT_MAX) * 100)}%</span>
+              <span className={styles.value}>{Math.round((grainAmount / GRAIN_AMOUNT_MAX) * 100)}%</span>
             </div>
           } />
           <Row label="Film grain speed" hint="How fast the grain dances, on this device. It changes as you drag." control={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className={styles.slider}>
               <input
                 type="range"
                 aria-label="Film grain speed"
@@ -599,16 +584,15 @@ export default function SettingsPage() {
                 step={GRAIN_SPEED_STEP}
                 value={grainSpeed}
                 onChange={e => setGrainSpeedPref(parseFloat(e.target.value))}
-                style={{ width: 120, accentColor: 'var(--accent)' }}
               />
-              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{grainSpeed.toFixed(2)}x</span>
+              <span className={styles.value}>{grainSpeed.toFixed(2)}x</span>
             </div>
           } />
         </Section>
 
         <Section icon={<Compass />} title="Island" keywords="caps lock deck dot typing hints trigger near lean map project switcher">
           <Row label="Island size" hint="How big the island at the foot of the screen is, on this device. It resizes as you drag." control={
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className={styles.slider}>
               <input
                 type="range"
                 aria-label="Island size"
@@ -617,9 +601,8 @@ export default function SettingsPage() {
                 step={ISLAND_SCALE_STEP}
                 value={islandScale}
                 onChange={e => setIslandScalePref(parseFloat(e.target.value))}
-                style={{ width: 120, accentColor: 'var(--accent)' }}
               />
-              <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--accent)', minWidth: 36, textAlign: 'right' }}>{islandScale.toFixed(2)}x</span>
+              <span className={styles.value}>{islandScale.toFixed(2)}x</span>
             </div>
           } />
           <Row label="Split screen button" hint="The split-screen button in the island's deck, on this device. On a phone the split shows one pane at a time at full width, switched from the bar at your thumb; the keyboard shortcut opens a split either way." control={
@@ -660,7 +643,7 @@ export default function SettingsPage() {
               onChange={(v) => setIslandDial({ dotIdle: v })}
             />
           } />
-          <div style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)' }}>
+          <div className={styles.block}>
             <KeymapSettings />
           </div>
         </Section>
@@ -688,11 +671,17 @@ export default function SettingsPage() {
           <KindGroup title="Delivery" />
           <Row label="Push on this device" hint={PUSH_HINT[push.state]} control={push.switchable ? <Toggle on={push.state === 'on'} onChange={(v) => void push.toggle(v)} /> : null} />
           <Row label="Quiet hours" hint={quiet.on ? `No pushes to your phone from ${quiet.start} to ${quiet.end} (${quiet.tz}). They wait in the bell. A call sheet for a shoot always gets through.` : 'Pause pushes to your phone overnight. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={quiet.on} onChange={v => saveQuiet({ on: v })} />} />
+          <Row label="Daily digest" hint={digest.on ? `One push to your phone a day, at ${digest.at} (${quiet.tz}), instead of one for each notification. They wait in the bell. A call sheet for a shoot always gets through.` : 'Get one push a day instead of one for each notification. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={digest.on} onChange={(v) => saveDigest({ on: v })} />} />
+          {digest.on && (
+            <Row label="Digest time" hint="Your own morning, in this device’s time zone." control={
+              <Input type="time" aria-label="Daily digest time" value={digest.at} onChange={(e) => e.target.value && saveDigest({ at: e.target.value })} size="sm" />
+            } />
+          )}
           {quiet.on && (
             <Row label="Quiet from / until" hint="Your own night, in this device’s time zone." control={
-              <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+              <span className={styles.inline}>
                 <Input type="time" aria-label="Quiet hours start" value={quiet.start} onChange={(e) => e.target.value && saveQuiet({ start: e.target.value })} size="sm" />
-                <span aria-hidden style={{ color: 'var(--fg-dim)' }}>to</span>
+                <span aria-hidden className={styles.value}>to</span>
                 <Input type="time" aria-label="Quiet hours end" value={quiet.end} onChange={(e) => e.target.value && saveQuiet({ end: e.target.value })} size="sm" />
               </span>
             } />
@@ -712,7 +701,7 @@ export default function SettingsPage() {
         <GoogleSection frame={(body) => <Section icon={<Link2 />} title="Google">{body}</Section>} />
 
         <Section icon={<ShieldCheck />} title="Data & Privacy" keywords="export password breach download">
-              <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (k-anonymity — only a hash prefix leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />
+          <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (only part of a scrambled copy leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />
           <Row label="Export my data" hint="Download your profile, projects, scripts and jobs as JSON." control={
             <Button size="sm" variant="quiet" onClick={exportData} disabled={busy === 'export'}>
               {busy === 'export' ? 'Preparing…' : 'Export'}
@@ -744,12 +733,12 @@ export default function SettingsPage() {
         </Section>
 
       </SettingsSearch.Provider>
-        <div style={{ textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', marginTop: 40 }}>
+        <div className={styles.foot}>
           The Cavern · {user.email}
-          <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 16 }}>
-            <Link href="/privacy" style={{ color: 'inherit' }}>Privacy</Link>
-            <Link href="/terms" style={{ color: 'inherit' }}>Terms</Link>
-          </div>
+          <nav aria-label="Legal">
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </nav>
         </div>
       </div>
     </div>

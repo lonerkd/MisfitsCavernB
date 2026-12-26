@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { entriesOf, bytesOf } from '../lib/scriptos/zip';
 import { test, expect, stackEnabled, stackSkipReason, type QaUser } from './support/stack';
 import { openPrintSuite } from './support/print';
 
@@ -68,19 +69,48 @@ test.describe('Budget fringes and per diems (local Supabase)', () => {
 
       await openPrintSuite(page, 'the budget');
       const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Excel: the budget' }).click()]);
-      const xml = readFileSync((await download.path())!, 'utf8');
+      // The button writes a real .xlsx: read its worksheet part (the file is a Zip, not SpreadsheetML text).
+      const zip = new Uint8Array(readFileSync((await download.path())!));
+      const sheet = entriesOf(zip, 'xlsx').find((e) => e.name === 'xl/worksheets/sheet1.xml')!;
+      const xml = new TextDecoder().decode(await bytesOf(zip, sheet));
       const parsed = await page.evaluate((x) => {
         const doc = new DOMParser().parseFromString(x, 'application/xml');
-        const all = [...doc.getElementsByTagName('Row')].map((r) => [...r.getElementsByTagName('Data')].map((d) => d.textContent));
+        const all = [...doc.getElementsByTagName('row')].map((r) => [...r.getElementsByTagName('c')].map((c) => c.textContent ?? ''));
         return { errors: doc.getElementsByTagName('parsererror').length, rows: all };
       }, xml);
       expect(parsed.errors).toBe(0);
       expect(parsed.rows.find((r) => r[0] === 'Account')).toContain('Fringe');
-      const grand = parsed.rows.find((r) => r[0] === 'GRAND TOTAL');
-      // GRAND TOTAL, base, fringe, planned.
-      expect(Number(grand?.[1])).toBe(1300);
-      expect(Number(grand?.[2])).toBe(250);
-      expect(Number(grand?.[3])).toBe(1550);
+      const grand = parsed.rows.find((r) => r[1] === 'GRAND TOTAL');
+      // GRAND TOTAL: base, fringe, planned follow the three leading columns.
+      expect(Number(grand?.[3])).toBe(1300);
+      expect(Number(grand?.[4])).toBe(250);
+      expect(Number(grand?.[5])).toBe(1550);
+    } finally { await ctx.close(); await browser.close(); }
+  });
+  test('on a phone the per diem and fringe fields show their whole placeholder (3.89)', async ({ stack }) => {
+    test.setTimeout(120_000);
+    const browser = await chromium.launch({ executablePath: process.env.MC_LOCAL_CHROMIUM });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    try {
+      await stack.signIn(page, me);
+      await page.goto(`/studio?project=${projectId}&tab=production&view=money`);
+      await page.getByLabel('Category').waitFor({ timeout: 30_000 });
+      for (const label of ['Daily rate', 'Fringe percent', 'Cap per line']) {
+        const field = page.getByLabel(label, { exact: true });
+        await field.scrollIntoViewIfNeeded();
+        const fit = await field.evaluate((el) => {
+          const input = el as HTMLInputElement;
+          const cs = getComputedStyle(input);
+          const ctx2 = document.createElement('canvas').getContext('2d')!;
+          ctx2.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          // A number field keeps room at its end for the spin buttons: about one line-height.
+          const room = input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.fontSize);
+          return { text: ctx2.measureText(input.placeholder).width, room, right: input.getBoundingClientRect().right };
+        });
+        expect(fit.text, label).toBeLessThanOrEqual(fit.room);
+        expect(fit.right, label).toBeLessThanOrEqual(390);
+      }
     } finally { await ctx.close(); await browser.close(); }
   });
 });

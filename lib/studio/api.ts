@@ -20,7 +20,8 @@ import { SIZES, clampPoint, isBoardAccess, isTemplate, nextSpot, templateSeed, t
 import { forgetReadingContext } from './reading-cache';
 import type { SuiteRows } from '@/lib/scriptos/suite-priors';
 import { refusalText } from '@/lib/os/finish';
-import { classifyUrl, kindFromMime, safeFileName, titleFromFileName, uploadProblem } from './media-kind';
+import { linkRow, noteRow } from './library-rows';
+import { kindFromMime, safeFileName, titleFromFileName, uploadProblem } from './media-kind';
 
 export type Client = SupabaseClient<Database>;
 export type Media = Tables<'media'>;
@@ -186,6 +187,15 @@ const NEEDED_PERMISSION: Record<string, string> = {
   casting_audition_slots: 'Decide casting',
 };
 
+/**
+ * A fallback that stops at "Could not …" gains the next step, so a person is never left with only what went wrong
+ * (3.89, design-language.md copy rule 5). One already naming a step (try again, ask, check) is kept as it is.
+ */
+export function withNextStep(fallback: string): string {
+  if (/\b(try again|ask |check )/i.test(fallback)) return fallback;
+  return `${fallback.replace(/[.\s]+$/, '')}. Try again.`;
+}
+
 /** The words to show for a failed call. */
 export function describeFailure(error: { message: string; code?: string } | null, fallback: string): string {
   const code = error?.code;
@@ -194,7 +204,7 @@ export function describeFailure(error: { message: string; code?: string } | null
   const internal = /violates|constraint|relation "|syntax|column "/i.test(raw);
   const refused = code === '42501' ? /row-level security policy for table "(\w+)"/.exec(raw)?.[1] : undefined;
   if (refused && Object.prototype.hasOwnProperty.call(NEEDED_PERMISSION, refused)) return `You don’t have permission to do that. It needs “${NEEDED_PERMISSION[refused]}”: ask the project’s owner.`;
-  return (code && FRIENDLY[code]) || (code === '42501' && internal ? 'You don’t have permission to do that.' : null) || (internal ? fallback : raw) || fallback;
+  return (code && FRIENDLY[code]) || (code === '42501' && internal ? 'You don’t have permission to do that.' : null) || (internal ? withNextStep(fallback) : raw) || withNextStep(fallback);
 }
 
 function fail(error: { message: string; code?: string } | null, fallback: string): never {
@@ -211,21 +221,9 @@ export function createStudioApi(db: Client) {
   }
 
   async function addLink(projectId: string, userId: string, input: { url: string; title?: string; notes?: string | null; board?: string | null }): Promise<Media> {
-    const link = classifyUrl(input.url);
-    if (!link) throw new StudioError('That doesn’t look like a web address (it should start with https://).');
-    const { data, error } = await db
-      .from('media')
-      .insert({
-        project_id: projectId,
-        kind: link.kind,
-        title: (input.title?.trim() || link.title).slice(0, 200),
-        external_url: link.url,
-        notes: input.notes?.trim().slice(0, 5000) || null,
-        board: input.board?.trim() || null,
-        created_by: userId,
-      })
-      .select('*')
-      .single();
+    const row = linkRow(projectId, userId, input);
+    if (!row) throw new StudioError('That doesn’t look like a web address (it should start with https://).');
+    const { data, error } = await db.from('media').insert(row).select('*').single();
     if (error) fail(error, 'Could not add the link');
     void logActivity('added an item to the library', 'media', data.id, { project_id: projectId });
     return data;
@@ -233,14 +231,9 @@ export function createStudioApi(db: Client) {
 
   /** A written note in the library: a line, an idea, what someone said. Its words live in notes. */
   async function addNote(projectId: string, userId: string, input: { title?: string; text: string; board?: string | null }): Promise<Media> {
-    const text = input.text.trim().slice(0, 5000);
-    if (!text) throw new StudioError('Write something first.');
-    const title = (input.title?.trim() || text.split('\n')[0]).replace(/\s+/g, ' ').slice(0, 80);
-    const { data, error } = await db
-      .from('media')
-      .insert({ project_id: projectId, kind: 'note', title, notes: text, board: input.board?.trim() || null, created_by: userId })
-      .select('*')
-      .single();
+    const note = noteRow(projectId, userId, input);
+    if (!note) throw new StudioError('Write something first.');
+    const { data, error } = await db.from('media').insert(note.row).select('*').single();
     if (error) fail(error, 'Could not save the note');
     void logActivity('added an item to the library', 'media', data.id, { project_id: projectId });
     return data;
@@ -844,16 +837,16 @@ export function createStudioApi(db: Client) {
   }
 
   /** A note pinned to a spot (percent of the card) on a board card. */
-  async function addBoardPin(item: Pick<MoodBoardItem, 'id' | 'project_id'>, userId: string, spot: { x: number; y: number }, text: string): Promise<MoodBoardPin> {
+  async function addBoardPin(item: Pick<MoodBoardItem, 'id' | 'project_id'>, userId: string, spot: { x: number; y: number }, text: string, crewOnly = false): Promise<MoodBoardPin> {
     const clean = text.trim();
     if (!clean) throw new StudioError('Write what the pin says.');
     if (clean.length > 500) throw new StudioError('Keep a pin under 500 characters.');
-    const { data, error } = await db.from('mood_board_pins').insert({ item_id: item.id, project_id: item.project_id, x: spot.x, y: spot.y, text: clean, created_by: userId }).select('*').single();
+    const { data, error } = await db.from('mood_board_pins').insert({ item_id: item.id, project_id: item.project_id, x: spot.x, y: spot.y, text: clean, created_by: userId, crew_only: crewOnly }).select('*').single();
     if (error) fail(error, 'Could not pin that');
     return data;
   }
 
-  async function updateBoardPin(id: string, patch: { text?: string; x?: number; y?: number }): Promise<MoodBoardPin> {
+  async function updateBoardPin(id: string, patch: { text?: string; x?: number; y?: number; crew_only?: boolean }): Promise<MoodBoardPin> {
     const next = { ...patch };
     if (next.text !== undefined) {
       next.text = next.text.trim();
@@ -917,15 +910,17 @@ export function createStudioApi(db: Client) {
     return data;
   }
 
-  async function shareBoard(board: Pick<MoodBoard, 'id' | 'project_id'>, userId: string, expiresAt: string | null = null): Promise<MoodBoardShare> {
-    const { data, error } = await db.from('mood_board_shares').insert({ board_id: board.id, project_id: board.project_id, created_by: userId, expires_at: expiresAt }).select('*').single();
+  /** `expiry`: a number of days, counted by the database's clock; `{ until }` keeps an existing moment (a rotated link); null = never expires. */
+  async function shareBoard(board: Pick<MoodBoard, 'id' | 'project_id'>, userId: string, expiry: number | { until: string } | null = null): Promise<MoodBoardShare> {
+    const when = expiry == null ? {} : typeof expiry === 'number' ? { expiry_days: expiry } : { expires_at: expiry.until };
+    const { data, error } = await db.from('mood_board_shares').insert({ board_id: board.id, project_id: board.project_id, created_by: userId, ...when }).select('*').single();
     if (error) fail(error, 'Could not make the board link');
     return data;
   }
 
-  /** Set (an ISO time) or clear (null) when the link stops working. Throws if nothing changed (no right to, or no link). */
-  async function setBoardShareExpiry(boardId: string, expiresAt: string | null): Promise<MoodBoardShare> {
-    const { data, error } = await db.from('mood_board_shares').update({ expires_at: expiresAt }).eq('board_id', boardId).select('*').maybeSingle();
+  /** Set (a number of days from now, by the database's clock) or clear (null) when the link stops working. Throws if nothing changed (no right to, or no link). */
+  async function setBoardShareExpiry(boardId: string, expiryDays: number | null): Promise<MoodBoardShare> {
+    const { data, error } = await db.from('mood_board_shares').update(expiryDays == null ? { expires_at: null } : { expiry_days: expiryDays }).eq('board_id', boardId).select('*').maybeSingle();
     if (error) fail(error, 'Could not change when the link expires');
     if (!data) throw new Error('Could not change when the link expires');
     return data;
@@ -940,7 +935,7 @@ export function createStudioApi(db: Client) {
   /** A new address: the old one stops working at once. */
   async function newBoardLink(board: Pick<MoodBoard, 'id' | 'project_id'>, userId: string, expiresAt: string | null = null): Promise<MoodBoardShare> {
     await closeBoardShare(board.id);
-    return shareBoard(board, userId, expiresAt);
+    return shareBoard(board, userId, expiresAt ? { until: expiresAt } : null);
   }
 
   /** What a board's public link reads (anyone holding the token; null for a wrong or closed link). */

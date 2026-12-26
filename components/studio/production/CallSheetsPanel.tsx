@@ -14,6 +14,7 @@ import {
   EMERGENCY_FIELDS, callTextBody, findCall, issueState, issuedCallFor, locationKey, smsHref, studio, toSnapshot, useCallSheetAcks, useCastings, useCallSheets, useCallSheetCalls, useProjectLocations, useSetLog, useShootDays,
   type CallSheet, type CallSheetAck, type CallSheetCall, type CallSheetPatch, type CallTarget, type IssueState, type SceneRow, issueTally,
 } from '@/lib/studio';
+import { castSeedTargets, followGeneralCall } from '@/lib/studio/call-sheet';
 import { dayClock, type DayClock } from '@/lib/studio/onset';
 import { lightLine, lightNoteText, type FilmDay } from '@/lib/film/days';
 import { lightNoteBrief } from '@/lib/film/sky';
@@ -28,7 +29,6 @@ import { stripKind, unsplitCallSheetNote, type StripKind } from '@/lib/studio/st
 import { Sky } from '@/components/film/Sky';
 import { Stamp } from '@/components/film/Stamp';
 import { MeetLinkButton } from '@/components/google/MeetLinkButton';
-import { SendFromGmail } from '@/components/google/SendFromGmail';
 import { Paper, PaperHead } from '@/components/film/Paper';
 import { TimeBox, TimeBoxes } from '@/components/film/TimeBox';
 import { deviceZone, filmDays } from '@/lib/film/studio';
@@ -346,8 +346,19 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
     const patch: CallSheetPatch = {};
     if (facts.locations.length === 1) patch.location_address = facts.locations[0];
     if (facts.dayScenes.length) patch.notes = facts.dayScenes.map((sc) => `${sceneLabel(sc)}. ${sc.heading ?? sc.title ?? ''}`).join('\n');
+    // The general call of the day before, when there is one, is the starting point; people change it by hand.
+    if (previous?.general_call) patch.general_call = previous.general_call;
     const row = await saveSheet(patch);
-    if (row) toast('Call sheet seeded from the schedule', 'success');
+    if (!row) return;
+    // Each speaking cast member starts on the general call (the owner's rule, 2026-12-25); an edit to their row changes only theirs.
+    let seeded = 0;
+    if (row.general_call) {
+      for (const target of castSeedTargets(facts.castEntries, row.general_call, () => false)) {
+        try { onCall(await studio.saveCall(row, target, undefined, { call_time: row.general_call, remarks: null }), undefined); seeded++; }
+        catch (e) { toast(e instanceof Error ? e.message : 'Could not seed a cast call', 'error'); break; }
+      }
+    }
+    toast(seeded ? `Call sheet seeded from the schedule, with ${seeded} cast on the general call` : 'Call sheet seeded from the schedule', 'success');
   };
 
   const field = (key: keyof CallSheetPatch, value: string) => {
@@ -360,10 +371,20 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
       // Only an edit to a sheet that already existed can be taken back: the first save creates the sheet, and undoing that would
       // delete a sheet (and any calls on it), which is not what Ctrl/⌘ Z on one field should do.
       if (!row || !before) return;
+      // Cast on the general call follow it when it moves; a call set earlier for one person stays theirs (owner, 2026-12-26).
+      if (key === 'general_call') void moveFollowers(row, before.general_call, row.general_call);
       pushUndo(`Changed the call sheet's ${key.replace(/_/g, ' ')}`, async () => { onSheet(await studio.revertSheetField(before, row, key)); }, origin, undefined, async () => { onSheet(await studio.revertSheetField(row, before, key)); });
     });
   };
   const commitTime = (key: 'general_call' | 'shooting_call' | 'estimated_wrap') => (next: string) => field(key, next);
+  const moveFollowers = async (row: CallSheet, before: string | null, after: string | null) => {
+    const followers = followGeneralCall(calls.filter((x) => x.call_sheet_id === row.id), before, after);
+    for (const x of followers) {
+      try { onCall(await studio.saveCall(row, { character_id: x.character_id!, character_name: x.character_name ?? '' }, x, { call_time: after, remarks: x.remarks }), x.id); }
+      catch (e) { toast(e instanceof Error ? e.message : 'Could not move a cast call with the general call', 'error'); return; }
+    }
+    if (followers.length) toast(`${followers.length} cast call${followers.length === 1 ? '' : 's'} moved with the general call`, 'success');
+  };
 
   const saveCall = async (target: CallTarget, fields: { call_time: string | null; remarks: string | null; role_label?: string | null }) => {
     const existing = findCall(calls, target);
@@ -532,10 +553,6 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
         {textField('notes', 'Notes', 'text', true, 'Parking, safety, catering')}
         <div className={c.pair} data-no-print>
           <MeetLinkButton label="Add a Meet link to the notes" onLink={(link) => field('notes', [sheet?.notes, `Meet: ${link}`].filter(Boolean).join('\n'))} />
-          {sheet?.shoot_date && (
-            <SendFromGmail subject={`Call sheet: Day ${day}, ${sheet.shoot_date}`}
-              body={[`Call sheet, Day ${day} (${sheet.shoot_date})`, sheet.general_call ? `General call: ${hhmm(sheet.general_call)}` : '', sheet.location_address ? `Location: ${sheet.location_address}` : '', sheet.notes ? `\n${sheet.notes}` : ''].filter(Boolean).join('\n')} />
-          )}
         </div>
 
         <PaperHead aside={facts.pages ? `${facts.pages} pg` : undefined}>Scenes</PaperHead>

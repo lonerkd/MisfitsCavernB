@@ -89,8 +89,7 @@
     "button": 3
   },
   "app/(suite)/settings/page.tsx": {
-    "input": 7,
-    "select": 2
+    "input": 5
   },
   "app/(suite)/split/page.tsx": {
     "button": 5
@@ -171,12 +170,6 @@
     "button": 5,
     "input": 1
   },
-  "components/characters/CharacterCardDetail.tsx": {
-    "button": 7,
-    "input": 4,
-    "select": 2,
-    "textarea": 1
-  },
   "components/characters/CharacterCompare.tsx": {
     "select": 1
   },
@@ -190,7 +183,7 @@
     "button": 1
   },
   "components/community/YourDay.tsx": {
-    "button": 15
+    "button": 7
   },
   "components/crafts/CraftPicker.tsx": {
     "button": 3,
@@ -439,15 +432,6 @@
   "components/roles/NeedsCapability.tsx": {
     "button": 1
   },
-  "components/settings/CalendarFeed.tsx": {
-    "button": 4,
-    "input": 1
-  },
-  "components/settings/DeleteAccount.tsx": {
-    "button": 4,
-    "input": 1,
-    "select": 1
-  },
   "components/shell/CavernVisualizer.tsx": {
     "input": 1,
     "select": 1
@@ -604,10 +588,8 @@
     "button": 1
   },
   "components/studio/tabs/PostTab.tsx": {
-    "button": 14,
-    "input": 5,
-    "select": 4,
-    "textarea": 1
+    "button": 10,
+    "input": 1
   },
   "components/studio/tabs/ProductionTab.tsx": {
     "button": 2,
@@ -616,11 +598,6 @@
   "components/studio/tabs/PromosTab.tsx": {
     "button": 4,
     "input": 5
-  },
-  "components/studio/tabs/ReviewPanel.tsx": {
-    "button": 9,
-    "input": 3,
-    "select": 2
   },
   "components/studio/tabs/ScenesTab.tsx": {
     "button": 6,

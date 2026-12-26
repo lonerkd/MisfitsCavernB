@@ -1,5 +1,7 @@
 # The Lounge — Communication Architecture
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 ## 1. Discord-Class Chat Infrastructure
 The Lounge represents a real-time chat space integrated directly into film projects.
 

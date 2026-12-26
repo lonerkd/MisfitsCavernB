@@ -1,5 +1,7 @@
 # Provenance: where a thing came from, and where it went (G0 verdict: PARTIAL)
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](../CANON.md) §1.17, §5 and §7. This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 "Provenance" and every name below that is not already on screen is a **proposal**, not an approved label.
 
 ## What exists (checked on `main` at 43cfddb8)
@@ -43,7 +45,10 @@ derived after the fact without guessing, so nothing should be drawn as if it wer
 | Reference credit (`media.notes`) | outside source | gated | free text; P3 adds columns |
 | Cut → the cuts made from it | cut | not built | the child's "from …" is on the same screen |
 
-## Gated migration spec (owner applies; nothing here is written yet)
+## Gated migration spec (owner applies)
+
+**M1 is written** as `20261226200000_link_id_columns.sql` (not applied). The file is the truth: it also adds the CHECK that a job
+with a `character_id` has a `project_id`. After it is applied: the app writes the ids when a beat, arc or casting call is saved.
 
 **M1, scene and character ids.** Each foreign key is composite on `(id, project_id)`, so the database refuses another project's row.
 No policy changes: a new column is covered by its table's existing policies.

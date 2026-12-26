@@ -53,6 +53,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
   const filtered = JSON.stringify(filter) !== JSON.stringify(NO_FILTER);
 
   const play = (i: LibraryItem) => {
+    if (i.page) { window.open(i.uri, '_blank', 'noopener,noreferrer'); return; }
     if (i.kind === 'song') { void playUri(i.uri); return; }
     new Audio(audioRefUrl(i.uri)).play().catch(() => toast('This file would not play.', 'error'));
   };
@@ -161,7 +162,7 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
                     <h4 className="mc-title text-sm text-[var(--fg-strong)]"><ScrollingTitle text={i.title || 'Untitled'} /></h4>
                     <p className="mc-text text-xs text-[var(--fg-dim)] truncate flex items-center gap-1">
                       {i.kind === 'song' ? <Disc size={10} aria-hidden /> : <Volume2 size={10} aria-hidden />}
-                      {i.subtitle || (i.kind === 'song' ? 'Spotify' : 'Sound file')}
+                      {i.subtitle || (i.page ? 'Song page' : i.kind === 'song' ? 'Spotify' : 'Sound file')}
                     </p>
                   </div>
                 </div>

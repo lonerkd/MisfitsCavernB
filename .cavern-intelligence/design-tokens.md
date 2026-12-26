@@ -1,5 +1,7 @@
 # Design tokens — the Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 The language is in [design-language.md](design-language.md); this is the token
 reference, and it describes the system as it is. Source of truth:
 `app/globals.css` (`:root` plus one `[data-theme]` block per theme). Tailwind
@@ -294,3 +296,9 @@ route — signed out, signed in, admin, mobile — against a local stack in the 
   `<h1>` (visually hidden with `.sr-only` when the design has no title).
 - **Targets**: interactive controls ≥ 24×24px.
 - Focus is always visible (`:focus-visible` ring in `globals.css`).
+
+## Page widths
+
+Three `@media` widths: **760** (phone), **960** (tablet: two columns fold to one) and **1100** (desk). They are constants in `lib/os/breakpoints.ts`
+(CSS cannot read a variable inside `@media`). `lib/os/breakpoints.test.ts` fails on any new width outside the set; the older widths are a baseline in
+that test that may only shrink. Owner-approved 2026-12-25; the move is gradual (BACKLOG 3.58 S3).

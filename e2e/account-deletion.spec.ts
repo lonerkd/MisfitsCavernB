@@ -39,16 +39,18 @@ test.describe('Delete account (local Supabase)', () => {
 
     await page.goto('/settings');
     // Settings is a long page: a click that lands before it has hydrated does nothing, so press again until the plan shows.
-    const start = page.getByRole('button', { name: 'DELETE ACCOUNT…' });
+    const start = page.getByRole('button', { name: 'Delete account…' });
     await expect(async () => {
       if (await start.isVisible()) await start.click();
       await expect(page.getByText('First, hand these over')).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 45_000 });
-    const remove = page.getByRole('button', { name: 'DELETE MY ACCOUNT' });
+    const remove = page.getByRole('button', { name: 'Delete my account' });
     await expect(remove).toBeDisabled();
+    // The shared controls, in sentence case (3.73 Wave 4): Cancel sits beside the delete.
+    await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'HAND OVER' }).click();
     await page.getByRole('button', { name: 'Hand over', exact: true }).click();
+    await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Hand over', exact: true }).click();
     await expect(page.getByText('First, hand these over')).toBeHidden({ timeout: 15_000 });
     await expect(page.getByText(`Notebook ${TAG}`)).toBeVisible();
 

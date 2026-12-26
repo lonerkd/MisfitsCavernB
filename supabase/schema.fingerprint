@@ -19,6 +19,21 @@ column ad_references.project_id uuid not null
 column ad_references.status text default 'draft'::text not null
 column ad_references.title text not null
 column ad_references.updated_at timestamp with time zone default now() not null
+column agent_grants.agent_id uuid not null
+column agent_grants.apply_mode text default 'review'::text not null
+column agent_grants.created_at timestamp with time zone default now() not null
+column agent_grants.project_id uuid not null
+column agent_grants.scope text not null
+column agents.created_at timestamp with time zone default now() not null
+column agents.expires_at timestamp with time zone not null
+column agents.id uuid default gen_random_uuid() not null
+column agents.kind text default 'mcp'::text not null
+column agents.last_used_at timestamp with time zone
+column agents.name text not null
+column agents.owner_id uuid default auth.uid() not null
+column agents.revoked_at timestamp with time zone
+column agents.token_hash text not null
+column agents.token_prefix text not null
 column audit_logs.action text not null
 column audit_logs.created_at timestamp with time zone default now()
 column audit_logs.details jsonb default '{}'::jsonb
@@ -311,6 +326,7 @@ column character_arcs.label text not null
 column character_arcs.note text
 column character_arcs.position integer default 0 not null
 column character_arcs.project_id uuid not null
+column character_arcs.scene_id uuid
 column character_arcs.scene_ref text
 column character_arcs.updated_at timestamp with time zone default now() not null
 column character_cards.character_id uuid not null
@@ -466,12 +482,19 @@ column hub_posts.updated_at timestamp with time zone default now() not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
+column intake_gate.id boolean default true not null
+column intake_gate.legacy_before timestamp with time zone default now() not null
 column intake_items.created_at timestamp with time zone default now() not null
 column intake_items.flags text[] default '{}'::text[] not null
 column intake_items.id uuid default gen_random_uuid() not null
 column intake_items.key text not null
+column intake_items.meta jsonb default '{}'::jsonb not null
 column intake_items.project_id uuid not null
+column intake_items.promoted_item uuid
 column intake_items.raw text not null
+column intake_items.source text default 'capture'::text not null
+column intake_items.state text default 'kept'::text not null
+column intake_items.updated_at timestamp with time zone default now() not null
 column intake_items.user_id uuid default auth.uid() not null
 column item_versions.board_id uuid
 column item_versions.confirmed_at timestamp with time zone
@@ -498,6 +521,7 @@ column job_applications.id uuid default uuid_generate_v4() not null
 column job_applications.job_id uuid not null
 column job_applications.status text default 'pending'::text
 column jobs.budget_item_id uuid
+column jobs.character_id uuid
 column jobs.character_name text
 column jobs.created_at timestamp with time zone default now()
 column jobs.created_by uuid not null
@@ -546,6 +570,15 @@ column media.storage_path text
 column media.title text default ''::text not null
 column media.updated_at timestamp with time zone default now() not null
 column media.width integer
+column media_versions.approved_at timestamp with time zone
+column media_versions.approved_by uuid
+column media_versions.created_at timestamp with time zone default now() not null
+column media_versions.created_by uuid default auth.uid()
+column media_versions.external_url text
+column media_versions.id uuid default gen_random_uuid() not null
+column media_versions.label text not null
+column media_versions.media_id uuid not null
+column media_versions.version_no integer default 0 not null
 column messages.channel_id text
 column messages.channel_uuid uuid
 column messages.content text not null
@@ -588,6 +621,7 @@ column mood_board_items.y real default 5 not null
 column mood_board_items.z integer default 0 not null
 column mood_board_pins.created_at timestamp with time zone default now() not null
 column mood_board_pins.created_by uuid default auth.uid()
+column mood_board_pins.crew_only boolean default false not null
 column mood_board_pins.id uuid default gen_random_uuid() not null
 column mood_board_pins.item_id uuid not null
 column mood_board_pins.project_id uuid not null
@@ -599,6 +633,7 @@ column mood_board_shares.board_id uuid not null
 column mood_board_shares.created_at timestamp with time zone default now() not null
 column mood_board_shares.created_by uuid default auth.uid()
 column mood_board_shares.expires_at timestamp with time zone
+column mood_board_shares.expiry_days integer
 column mood_board_shares.project_id uuid not null
 column mood_board_shares.token text default (replace((gen_random_uuid())::text, '-'::text, ''::text) || replace((gen_random_uuid())::text, '-'::text, ''::text)) not null
 column mood_boards.access text default 'open'::text not null
@@ -793,6 +828,7 @@ column project_beats.content text
 column project_beats.created_at timestamp with time zone default now()
 column project_beats.created_by uuid
 column project_beats.id uuid default uuid_generate_v4() not null
+column project_beats.linked_scene_id uuid
 column project_beats.order_index integer
 column project_beats.project_id uuid not null
 column project_beats.scene_number text
@@ -1074,6 +1110,7 @@ column script_characters.script_id uuid not null
 column script_characters.updated_at timestamp with time zone default now()
 column script_characters.updated_by uuid
 column script_metadata.character_bible jsonb default '[]'::jsonb not null
+column script_metadata.read_bookmarks jsonb default '[]'::jsonb not null
 column script_metadata.scene_marks jsonb default '{}'::jsonb not null
 column script_metadata.script_id uuid not null
 column script_metadata.title_page jsonb default '{}'::jsonb not null
@@ -1272,6 +1309,19 @@ constraint ad_references.ad_references_pkey PRIMARY KEY (id)
 constraint ad_references.ad_references_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint ad_references.ad_references_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'approved'::text])))
 constraint ad_references.ad_references_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 160)))
+constraint agent_grants.agent_grants_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
+constraint agent_grants.agent_grants_apply_mode_check CHECK ((apply_mode = ANY (ARRAY['review'::text, 'direct'::text])))
+constraint agent_grants.agent_grants_pkey PRIMARY KEY (agent_id, project_id, scope)
+constraint agent_grants.agent_grants_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint agent_grants.agent_grants_scope_fkey FOREIGN KEY (scope) REFERENCES internal.api_scopes(scope)
+constraint agents.agents_kind_check CHECK ((kind = ANY (ARRAY['mcp'::text, 'api'::text, 'in_app'::text])))
+constraint agents.agents_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
+constraint agents.agents_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint agents.agents_pkey PRIMARY KEY (id)
+constraint agents.agents_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
+constraint agents.agents_token_hash_key UNIQUE (token_hash)
+constraint agents.agents_token_prefix_check CHECK ((token_prefix ~ '^cav_[a-z0-9]{8}$'::text))
+constraint agents.agents_ttl CHECK (((expires_at > created_at) AND (expires_at <= (created_at + '90 days'::interval))))
 constraint audit_logs.audit_logs_pkey PRIMARY KEY (id)
 constraint audit_logs.audit_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE SET NULL
 constraint brain_decisions.brain_decisions_decision_check CHECK ((decision = ANY (ARRAY['dismissed'::text, 'approved'::text, 'deferred'::text])))
@@ -1471,6 +1521,7 @@ constraint character_arcs.character_arcs_label_check CHECK (((char_length(btrim(
 constraint character_arcs.character_arcs_note_check CHECK (((note IS NULL) OR (char_length(note) <= 1000)))
 constraint character_arcs.character_arcs_pkey PRIMARY KEY (id)
 constraint character_arcs.character_arcs_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint character_arcs.character_arcs_scene_fkey FOREIGN KEY (scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (scene_id)
 constraint character_arcs.character_arcs_scene_ref_check CHECK (((scene_ref IS NULL) OR (char_length(scene_ref) <= 60)))
 constraint character_cards.character_cards_character_id_fkey FOREIGN KEY (character_id) REFERENCES script_characters(id) ON DELETE CASCADE
 constraint character_cards.character_cards_fear_check CHECK (((fear IS NULL) OR (char_length(fear) <= 1000)))
@@ -1596,12 +1647,19 @@ constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >=
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint intake_gate.intake_gate_id_check CHECK (id)
+constraint intake_gate.intake_gate_pkey PRIMARY KEY (id)
 constraint intake_items.intake_items_flags_check CHECK ((flags <@ ARRAY['malformed_url'::text]))
 constraint intake_items.intake_items_key_check CHECK ((key ~ '^ik1:(url|note):[0-9a-f]{64}$'::text))
+constraint intake_items.intake_items_meta_check CHECK (((jsonb_typeof(meta) = 'object'::text) AND (octet_length((meta)::text) <= 4096)))
 constraint intake_items.intake_items_once UNIQUE (user_id, project_id, key)
 constraint intake_items.intake_items_pkey PRIMARY KEY (id)
 constraint intake_items.intake_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint intake_items.intake_items_promoted_fkey FOREIGN KEY (promoted_item, project_id) REFERENCES entities(id, project_id) ON DELETE SET NULL (promoted_item)
+constraint intake_items.intake_items_promoted_state CHECK (((state = 'promoted'::text) OR (promoted_item IS NULL)))
 constraint intake_items.intake_items_raw_check CHECK (((char_length(raw) >= 1) AND (char_length(raw) <= 20000)))
+constraint intake_items.intake_items_source_check CHECK ((source = ANY (ARRAY['paste'::text, 'capture'::text, 'share'::text, 'api'::text, 'mcp'::text, 'import'::text])))
+constraint intake_items.intake_items_state_check CHECK ((state = ANY (ARRAY['kept'::text, 'promoted'::text, 'dismissed'::text])))
 constraint intake_items.intake_items_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint item_versions.item_versions_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_confirmed_by_fkey FOREIGN KEY (confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL
@@ -1623,7 +1681,9 @@ constraint job_applications.job_applications_job_id_fkey FOREIGN KEY (job_id) RE
 constraint job_applications.job_applications_pkey PRIMARY KEY (id)
 constraint job_applications.job_applications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'accepted'::text, 'rejected'::text])))
 constraint jobs.jobs_budget_item_id_fkey FOREIGN KEY (budget_item_id) REFERENCES budget_items(id) ON DELETE SET NULL
+constraint jobs.jobs_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE SET NULL (character_id)
 constraint jobs.jobs_character_name_check CHECK (((character_name IS NULL) OR ((project_id IS NOT NULL) AND ((char_length(btrim(character_name)) >= 1) AND (char_length(btrim(character_name)) <= 200)))))
+constraint jobs.jobs_character_needs_project CHECK (((character_id IS NULL) OR (project_id IS NOT NULL)))
 constraint jobs.jobs_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id)
 constraint jobs.jobs_hidden_by_fkey FOREIGN KEY (hidden_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint jobs.jobs_hidden_reason_check CHECK (((hidden_reason IS NULL) OR (char_length(hidden_reason) <= 500)))
@@ -1662,6 +1722,13 @@ constraint media.media_size_check CHECK (((size_bytes IS NULL) OR (size_bytes >=
 constraint media.media_storage_path_check CHECK (((storage_path IS NULL) OR ((storage_path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[^/]{1,200}$'::text) AND (split_part(storage_path, '/'::text, 1) = (project_id)::text) AND (split_part(storage_path, '/'::text, 2) = (id)::text))))
 constraint media.media_storage_path_key UNIQUE (storage_path)
 constraint media.media_title_check CHECK ((char_length(title) <= 200))
+constraint media_versions.media_versions_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint media_versions.media_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint media_versions.media_versions_external_url_check CHECK (((external_url IS NULL) OR (external_url ~ '^https?://'::text)))
+constraint media_versions.media_versions_label_check CHECK (((char_length(label) >= 1) AND (char_length(label) <= 200)))
+constraint media_versions.media_versions_media_id_fkey FOREIGN KEY (media_id) REFERENCES media(id) ON DELETE CASCADE
+constraint media_versions.media_versions_media_id_version_no_key UNIQUE (media_id, version_no)
+constraint media_versions.media_versions_pkey PRIMARY KEY (id)
 constraint messages.messages_channel_uuid_fkey FOREIGN KEY (channel_uuid) REFERENCES channels(id) ON DELETE CASCADE
 constraint messages.messages_content_len CHECK (((char_length(btrim(content)) >= 1) AND (char_length(btrim(content)) <= 4000)))
 constraint messages.messages_parent_message_id_fkey FOREIGN KEY (parent_message_id) REFERENCES messages(id) ON DELETE CASCADE
@@ -1727,7 +1794,7 @@ constraint notifications.notifications_created_by_fkey FOREIGN KEY (created_by) 
 constraint notifications.notifications_link_internal CHECK (((link IS NULL) OR (link ~ '^/[^/\\]'::text)))
 constraint notifications.notifications_pkey PRIMARY KEY (id)
 constraint notifications.notifications_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
-constraint notifications.notifications_push_skipped_check CHECK (((push_skipped IS NULL) OR (push_skipped = ANY (ARRAY['switched-off'::text, 'quiet-hours'::text, 'no-devices'::text, 'failed'::text, 'capped'::text, 'gap'::text]))))
+constraint notifications.notifications_push_skipped_check CHECK (((push_skipped IS NULL) OR (push_skipped = ANY (ARRAY['switched-off'::text, 'quiet-hours'::text, 'digest'::text, 'no-devices'::text, 'failed'::text, 'capped'::text, 'gap'::text]))))
 constraint notifications.notifications_title_len CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))
 constraint notifications.notifications_type_len CHECK ((char_length(type) <= 40))
 constraint notifications.notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
@@ -1831,13 +1898,14 @@ constraint project_audio_references.project_audio_references_added_by_fkey FOREI
 constraint project_audio_references.project_audio_references_for_scene_fkey FOREIGN KEY (for_scene) REFERENCES scenes(id) ON DELETE SET NULL
 constraint project_audio_references.project_audio_references_pkey PRIMARY KEY (id)
 constraint project_audio_references.project_audio_references_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-constraint project_audio_references.project_audio_references_reference_type_check CHECK ((reference_type = ANY (ARRAY['spotify'::text, 'youtube'::text, 'custom_upload'::text])))
+constraint project_audio_references.project_audio_references_reference_type_check CHECK ((reference_type = ANY (ARRAY['spotify'::text, 'youtube'::text, 'custom_upload'::text, 'catalogue'::text])))
 constraint project_audio_references.project_audio_references_role_check CHECK (((role IS NULL) OR (role = ANY (ARRAY['theme'::text, 'source'::text, 'temp'::text, 'needle_drop'::text, 'ambience'::text]))))
 constraint project_audio_references.project_audio_references_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE SET NULL
 constraint project_audio_references.project_audio_references_tags_check CHECK ((cardinality(tags) <= 12))
 constraint project_beats.project_beats_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_beats.project_beats_pkey PRIMARY KEY (id)
 constraint project_beats.project_beats_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint project_beats.project_beats_scene_fkey FOREIGN KEY (linked_scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (linked_scene_id)
 constraint project_beats.project_beats_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE SET NULL
 constraint project_brief.project_brief_answered_by_fkey FOREIGN KEY (answered_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_brief.project_brief_pkey PRIMARY KEY (project_id, question)
@@ -2029,6 +2097,7 @@ constraint script_characters.script_characters_script_id_fkey FOREIGN KEY (scrip
 constraint script_characters.script_characters_script_id_name_key UNIQUE (script_id, name)
 constraint script_characters.script_characters_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint script_metadata.script_metadata_pkey PRIMARY KEY (script_id)
+constraint script_metadata.script_metadata_read_bookmarks_check CHECK (((jsonb_typeof(read_bookmarks) = 'array'::text) AND (jsonb_array_length(read_bookmarks) <= 50) AND (pg_column_size(read_bookmarks) < 16384)))
 constraint script_metadata.script_metadata_scene_marks_check CHECK (((jsonb_typeof(scene_marks) = 'object'::text) AND (pg_column_size(scene_marks) < 65536)))
 constraint script_metadata.script_metadata_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint script_metadata.script_metadata_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL
@@ -2158,6 +2227,11 @@ function internal.ad_deliverables_for_project() body=c21d025116261be307f42342360
 function internal.ad_entity_sync() body=791b47b93fc94fb76a724933a0441664
 function internal.ad_reference_guard() body=9aa5085a86d5c218a0ced89f78749cd4
 function internal.ad_touch_updated_at() body=120910df096ee3401de6a8d5b6799429
+function internal.agent_default_policy() body=e758a7e39c3a60961ad544368369d248
+function internal.agent_has_any(sc text) body=004795c29b07255d9c852742f9dc3358
+function internal.agent_may(pid uuid, sc text) body=34df96411745b5d16424d364b3386fc0
+function internal.agent_policy(pid uuid) body=5662ac870005bb69433228bd17843587
+function internal.agent_scope_holds(pid uuid, sc text) body=2cb4edb568348c5c1f8d47ede562e792
 function internal.applied_to(p_job uuid) body=b4ca926169d1b362a9b523b649931545
 function internal.approval_pending(p_project uuid) body=e710b529b87414a1e3c455cc490486ee
 function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) body=af5b4a858367366a701455fcd0d40cc8
@@ -2219,6 +2293,7 @@ function internal.hub_posts_check_consent() body=627e8ed75a5d3f2bf1eadc5d338453e
 function internal.hub_posts_touch() body=c072cc45379bf5457d16b3a473ea3cd5
 function internal.in_project_audience(pid uuid, aud text) body=0b751b6d12fe9b75547caadcf4a98d08
 function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) body=94996fbd3356b20837ceea8403c493c3
+function internal.intake_daily_cap() body=5c3fab4b551d40b19644c723c8e6a989
 function internal.is_project_creator(pid uuid) body=cde749e8dbf09f4c25357e28bd0271fe
 function internal.is_project_member(pid uuid) body=3ec152b6e40d467766b845bd2d662376
 function internal.is_shared_media_object(object_name text) body=45648eb39ba285d3667d7d89a15de797
@@ -2226,12 +2301,13 @@ function internal.is_suspended() body=96c2cea6c81dfd2b96d04837dbec793f
 function internal.item_versions_guard() body=577edf2d6e635fb301989838185d3f96
 function internal.item_versions_keep_draft() body=65352bde508e3f3e29a0f31a8829637b
 function internal.item_versions_prepare() body=208b62f411cc9bfa23a6486b7f7fb7df
+function internal.job_character_follows_name() body=49c01da6144c9354b05a38ad9823f714
 function internal.job_listed(p_creator uuid, p_project uuid) body=ba9899bf9296febceeff1cec4a9ce574
 function internal.jobs_moderation_guard() body=6b13dff2f660d36c48b82aa40b2c2fe7
 function internal.line_overrides_check_script() body=5eefdfb8837a9027246ae1a3d2804f35
 function internal.line_overrides_set_forced_by() body=c8eeafbd092d3e2d935511489889ea3f
 function internal.live_review_link(p_token text) body=971884db2ab87ec35d014433112e3758
-function internal.log_catalogue_change() body=75f6f7ff80d87de82a5559d92a5535c4
+function internal.log_catalogue_change() body=6372aad90aefb9c6d87062c33d966b4a
 function internal.log_event_delete() body=a527eef4d2ac3c6bf91d00bdb20be78a
 function internal.log_event_insert() body=da4e98b7d209e7afca4fa7a347e586a8
 function internal.log_event_update() body=76206400dc1cca4d4052bd4c91e9b935
@@ -2239,10 +2315,12 @@ function internal.media_guard() body=887de08bd61e84332e8c1a4d7369da24
 function internal.media_lifecycle_guard() body=3e399863bb6be99f8cecb601a5858d2d
 function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
 function internal.media_object_hidden_from_me(object_name text) body=015e836afea61fc524b6c1957102e5c9
+function internal.media_versions_stamp() body=2314ba29831ef781e56ddfb9c4725b94
 function internal.messages_delete_guard() body=0daf185c8fe7170640c124fd694841d1
 function internal.messages_insert_guard() body=a199ce816b7e724611389a9fd7731c13
 function internal.moderation_write_guard() body=26df82ce85c49e34f0e42174464af10d
 function internal.mood_board_pins_keep_author() body=98d60fe389301b9520ac31888ba89a43
+function internal.mood_board_shares_set_expiry() body=8826cd66e3089b4bb79aaafbe561ef75
 function internal.mood_boards_touch() body=494194b90977a002843336ed8dec9f7f
 function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
 function internal.notes_notify() body=769b18be18b40f50d6fcb3e1e8c704e1
@@ -2285,13 +2363,14 @@ function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
 function internal.prune_project_events() body=c8e1c3f5ec16b1e35de1a7e35c491bda
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
-function internal.push_release_held() body=e9200183d5e3b63e99e8cf06468a6752
+function internal.push_release_held() body=0f3373e099c0d41a3c6eda8bcf750197
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
 function internal.request_header(name text) body=fba996859bb0d1f9c6f2564b0c51efe8
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
 function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57c0e
+function internal.scene_link_follows_text() body=f18c015c89aa93f1e461f17f8c205794
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
@@ -2330,6 +2409,14 @@ function public.admin_reported_item(p_report uuid) body=667e47fe8542884fb3b6094e
 function public.admin_reported_message(p_report uuid) body=0a1074376d43971880f63e936fa00ece
 function public.admin_set_suspended(p_user uuid, p_suspended boolean) body=1dbb8a2d128f4476f0fb85ab5aecd23f
 function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) body=3a306a1b6ee8fc13cd2348be1aa96b02
+function public.agent_can(p_project uuid, p_scope text) body=698895b27b472c5ba26f32994f1bf528
+function public.agent_grant(p_agent uuid, p_project uuid, p_scope text, p_apply_mode text) body=2edbc9c4d6555a0e8af645154e668115
+function public.agent_register(p_name text, p_kind text, p_prefix text, p_hash text, p_days integer) body=9ad62b02f992c2ff0fc2226c7d662296
+function public.agent_revoke(p_agent uuid) body=d15b5962c0848bfa51688f387d2e9ecc
+function public.agent_session(p_hash text) body=fd398a2ad4ba56eff97a741422b17d13
+function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) body=cfe8e4d8db9b6a5a06c50c02a379f960
+function public.agent_whoami() body=c4db3b96352fa2f323e85ca6d3c9ce46
+function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) body=9bd3c95d40dd04d8c1ec3bef477a95bd
 function public.append_to_script(p_script uuid, p_text text) body=2f0ee0349c99fd212a171f033d4ff8a1
 function public.breakdown_memory(p_exclude uuid) body=3f2e938cdd904bf1162b4ecd719fb4c3
 function public.calendar_feed(p_token uuid) body=d7334df59e5407fb84587540767fcabd
@@ -2353,7 +2440,7 @@ function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff
 function public.get_recent_work(p_limit integer) body=8486a97864943299dde00ad50fff3ab0
 function public.get_review(p_token text) body=dd8dfd305f3af7203b25c41f8e6b1c59
 function public.get_review_link_id(p_token text) body=22d1e8284e567775ca1cc1457ccc6a48
-function public.get_shared_board(p_token text) body=39c230865b68142e6ceaf132cc802204
+function public.get_shared_board(p_token text) body=119770356bb972c73e88ac8e43164a92
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
 function public.get_shared_lookbook(p_token text) body=70cbd83cf183ba01be133a36135dacfc
 function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
@@ -2378,13 +2465,14 @@ function public.my_latest_script_preview() body=7c0266c03b4fecf781c1a829c202d81d
 function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
-function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=b157795d9ea5eb72870ef21adae08681
+function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=764999b26bb14912e93e34229a1854e7
+function public.project_agents(p_project uuid) body=b40db75ed0209a5e99d1a705c2f0135c
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
 function public.project_changes(p_project uuid, p_before bigint, p_limit integer) body=c0ff4695321892c5d51c80101e806546
 function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
 function public.project_event_access(p_project uuid) body=a5dd3893fe07481d7ed44b39d1ffad62
 function public.project_events_since(p_project uuid, p_after_txid xid8, p_after_id bigint, p_limit integer) body=ed36bba4f234b3a70406046aaf14f7bc
-function public.project_progress(p_project uuid) body=89e3ee62ae3f18bbc39711412cc4a523
+function public.project_progress(p_project uuid) body=2c7b35db45e36a3b965a709165a42c50
 function public.project_state(p_project uuid) body=f4e8b29806def75f4952a205c2c7bfc1
 function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
@@ -2400,11 +2488,11 @@ function public.search_suite(p_query text, p_limit integer, p_project uuid, p_bo
 function public.send_call_sheet_reminders() body=b0bb99c2e6cb4d8a90ec6ed460918650
 function public.set_arc_positions(p_ids uuid[], p_positions integer[], p_made_at timestamp with time zone) body=f4e66e2ba04aae8f273a519d18dbd245
 function public.set_meal_plan(p_project_id uuid, p_day text, p_plan jsonb, p_was jsonb) body=770f58e74f6eadf7d9b9d17df19c8308
-function public.set_my_ui_prefs(p_patch jsonb) body=324406f8e693cac854c81fc0b129a54f
+function public.set_my_ui_prefs(p_patch jsonb) body=9b327607a1546b2df271d28d3228f5c2
 function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at timestamp with time zone) body=2b2a7da5407c1fef8d9d88d2959f6aee
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
-function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=e11d8af44e6361708d20daa000b52fd2
+function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=bcb2da8720782af081b586f8ff3badcb
 function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=11d934110709adc567cebee3bca38608
 function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) body=59dc3fbdf93b154c40d6c24603fc8972
 function public.toggle_message_reaction(p_message uuid, p_emoji text) body=7541910170337e67eb33e1f13087fe83
@@ -2417,6 +2505,15 @@ grant column ad_references.kind authenticated INSERT,UPDATE
 grant column ad_references.project_id authenticated INSERT
 grant column ad_references.status authenticated UPDATE
 grant column ad_references.title authenticated INSERT,UPDATE
+grant column agents.created_at authenticated SELECT
+grant column agents.expires_at authenticated SELECT
+grant column agents.id authenticated SELECT
+grant column agents.kind authenticated SELECT
+grant column agents.last_used_at authenticated SELECT
+grant column agents.name authenticated SELECT
+grant column agents.owner_id authenticated SELECT
+grant column agents.revoked_at authenticated SELECT
+grant column agents.token_prefix authenticated SELECT
 grant column brand_rules.kind authenticated INSERT,UPDATE
 grant column brand_rules.project_id authenticated INSERT
 grant column brand_rules.severity authenticated INSERT,UPDATE
@@ -2431,6 +2528,9 @@ grant column deliverables.max_chars authenticated UPDATE
 grant column deliverables.max_seconds authenticated UPDATE
 grant column deliverables.notes authenticated UPDATE
 grant column deliverables.words_per_second authenticated UPDATE
+grant column intake_items.meta authenticated UPDATE
+grant column intake_items.promoted_item authenticated UPDATE
+grant column intake_items.state authenticated UPDATE
 grant column item_versions.board_id authenticated INSERT
 grant column item_versions.confirmed_at authenticated UPDATE
 grant column item_versions.confirmed_by authenticated UPDATE
@@ -2439,7 +2539,12 @@ grant column item_versions.label authenticated INSERT,UPDATE
 grant column item_versions.project_id authenticated INSERT
 grant column item_versions.script_id authenticated INSERT
 grant column item_versions.status authenticated UPDATE
+grant column media_versions.approved_at authenticated UPDATE
+grant column media_versions.external_url authenticated INSERT
+grant column media_versions.label authenticated INSERT
+grant column media_versions.media_id authenticated INSERT
 grant column mood_board_shares.expires_at authenticated UPDATE
+grant column mood_board_shares.expiry_days authenticated UPDATE
 grant column profiles.avatar_url anon SELECT
 grant column profiles.avatar_url authenticated SELECT
 grant column profiles.bio anon SELECT
@@ -2489,6 +2594,11 @@ grant function internal.ad_deliverables_for_project() postgres
 grant function internal.ad_entity_sync() postgres
 grant function internal.ad_reference_guard() postgres
 grant function internal.ad_touch_updated_at() postgres
+grant function internal.agent_default_policy() postgres
+grant function internal.agent_has_any(sc text) authenticated,postgres
+grant function internal.agent_may(pid uuid, sc text) authenticated,postgres
+grant function internal.agent_policy(pid uuid) postgres
+grant function internal.agent_scope_holds(pid uuid, sc text) postgres
 grant function internal.applied_to(p_job uuid) anon,authenticated,postgres
 grant function internal.approval_pending(p_project uuid) postgres
 grant function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) postgres
@@ -2550,6 +2660,7 @@ grant function internal.hub_posts_check_consent() postgres
 grant function internal.hub_posts_touch() postgres
 grant function internal.in_project_audience(pid uuid, aud text) authenticated,postgres
 grant function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) postgres
+grant function internal.intake_daily_cap() postgres
 grant function internal.is_project_creator(pid uuid) authenticated,postgres,service_role
 grant function internal.is_project_member(pid uuid) authenticated,postgres,service_role
 grant function internal.is_shared_media_object(object_name text) anon,authenticated,postgres,service_role
@@ -2557,6 +2668,7 @@ grant function internal.is_suspended() postgres,service_role
 grant function internal.item_versions_guard() postgres
 grant function internal.item_versions_keep_draft() postgres
 grant function internal.item_versions_prepare() postgres
+grant function internal.job_character_follows_name() postgres
 grant function internal.job_listed(p_creator uuid, p_project uuid) anon,authenticated,postgres
 grant function internal.jobs_moderation_guard() postgres,service_role
 grant function internal.line_overrides_check_script() postgres
@@ -2570,10 +2682,12 @@ grant function internal.media_guard() postgres,service_role
 grant function internal.media_lifecycle_guard() postgres
 grant function internal.media_moderation_guard() postgres,service_role
 grant function internal.media_object_hidden_from_me(object_name text) authenticated,postgres,service_role
+grant function internal.media_versions_stamp() postgres
 grant function internal.messages_delete_guard() postgres
 grant function internal.messages_insert_guard() postgres
 grant function internal.moderation_write_guard() postgres,service_role
 grant function internal.mood_board_pins_keep_author() postgres
+grant function internal.mood_board_shares_set_expiry() <default>
 grant function internal.mood_boards_touch() postgres
 grant function internal.notes_guard() postgres
 grant function internal.notes_notify() postgres
@@ -2623,6 +2737,7 @@ grant function internal.reports_notify_outcome() postgres
 grant function internal.request_header(name text) postgres
 grant function internal.review_links_check() postgres
 grant function internal.review_links_stay_revoked() postgres
+grant function internal.scene_link_follows_text() postgres
 grant function internal.scenes_link_place_and_day() postgres
 grant function internal.schedule_versions_immutable() postgres
 grant function internal.scripts_branch_guard() postgres
@@ -2661,6 +2776,14 @@ grant function public.admin_reported_item(p_report uuid) authenticated,postgres,
 grant function public.admin_reported_message(p_report uuid) authenticated,postgres,service_role
 grant function public.admin_set_suspended(p_user uuid, p_suspended boolean) authenticated,postgres,service_role
 grant function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) authenticated,postgres,service_role
+grant function public.agent_can(p_project uuid, p_scope text) authenticated,postgres,service_role
+grant function public.agent_grant(p_agent uuid, p_project uuid, p_scope text, p_apply_mode text) authenticated,postgres,service_role
+grant function public.agent_register(p_name text, p_kind text, p_prefix text, p_hash text, p_days integer) authenticated,postgres,service_role
+grant function public.agent_revoke(p_agent uuid) authenticated,postgres,service_role
+grant function public.agent_session(p_hash text) postgres,service_role
+grant function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) authenticated,postgres,service_role
+grant function public.agent_whoami() authenticated,postgres,service_role
+grant function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) authenticated,postgres,service_role
 grant function public.append_to_script(p_script uuid, p_text text) authenticated,postgres,service_role
 grant function public.breakdown_memory(p_exclude uuid) authenticated,postgres,service_role
 grant function public.calendar_feed(p_token uuid) anon,authenticated,postgres,service_role
@@ -2710,6 +2833,7 @@ grant function public.my_record_kinds(pid uuid) authenticated,postgres,service_r
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
 grant function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) authenticated,postgres,service_role
+grant function public.project_agents(p_project uuid) authenticated,postgres,service_role
 grant function public.project_availability(p_project uuid, p_from date, p_to date) authenticated,postgres,service_role
 grant function public.project_changes(p_project uuid, p_before bigint, p_limit integer) authenticated,postgres,service_role
 grant function public.project_context(p_project uuid) authenticated,postgres,service_role
@@ -2746,6 +2870,7 @@ grant function public.void_signing(p_id uuid) authenticated,postgres,service_rol
 grant table activity_feed anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table activity_feed authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table ad_references authenticated DELETE,SELECT
+grant table agent_grants authenticated SELECT
 grant table audit_logs anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table audit_logs authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table brain_decisions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -2839,8 +2964,8 @@ grant table hidden_messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGE
 grant table hub_incident_updates authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table hub_posts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table hub_reads authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
-grant table intake_items anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
-grant table intake_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table intake_gate authenticated SELECT
+grant table intake_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
 grant table item_versions authenticated DELETE,SELECT
 grant table job_applications anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table job_applications authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -2850,6 +2975,7 @@ grant table links authenticated DELETE,INSERT,SELECT
 grant table lounge_reads authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table media anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table media authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table media_versions authenticated DELETE,SELECT
 grant table messages anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table mood_board_groups authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -2966,6 +3092,9 @@ index CREATE INDEX activity_feed_project_idx ON public.activity_feed USING btree
 index CREATE INDEX ad_references_approved_by_idx ON public.ad_references USING btree (approved_by)
 index CREATE INDEX ad_references_created_by_idx ON public.ad_references USING btree (created_by)
 index CREATE INDEX ad_references_project_idx ON public.ad_references USING btree (project_id, status, kind)
+index CREATE INDEX agent_grants_project_idx ON public.agent_grants USING btree (project_id)
+index CREATE INDEX agent_grants_scope_idx ON public.agent_grants USING btree (scope)
+index CREATE INDEX agents_owner_idx ON public.agents USING btree (owner_id)
 index CREATE INDEX brain_decisions_user_idx ON public.brain_decisions USING btree (user_id, project_id)
 index CREATE INDEX brand_rules_created_by_idx ON public.brand_rules USING btree (created_by)
 index CREATE INDEX brand_rules_project_idx ON public.brand_rules USING btree (project_id, kind)
@@ -3035,6 +3164,7 @@ index CREATE INDEX channels_project_idx ON public.channels USING btree (project_
 index CREATE INDEX character_arcs_character_idx ON public.character_arcs USING btree (character_id, "position")
 index CREATE INDEX character_arcs_created_by_idx ON public.character_arcs USING btree (created_by)
 index CREATE INDEX character_arcs_project_idx ON public.character_arcs USING btree (project_id)
+index CREATE INDEX character_arcs_scene_idx ON public.character_arcs USING btree (scene_id, project_id)
 index CREATE INDEX character_cards_project_idx ON public.character_cards USING btree (project_id)
 index CREATE INDEX character_cards_updated_by_idx ON public.character_cards USING btree (updated_by)
 index CREATE INDEX character_castings_character_fkey_idx ON public.character_castings USING btree (character_id, project_id)
@@ -3119,12 +3249,15 @@ index CREATE INDEX idx_timeline_items_assigned_to ON public.timeline_items USING
 index CREATE INDEX idx_timeline_items_created_by ON public.timeline_items USING btree (created_by)
 index CREATE INDEX idx_timeline_items_project ON public.timeline_items USING btree (project_id)
 index CREATE INDEX intake_items_project_idx ON public.intake_items USING btree (project_id)
+index CREATE INDEX intake_items_promoted_idx ON public.intake_items USING btree (promoted_item, project_id)
+index CREATE INDEX intake_items_user_created_idx ON public.intake_items USING btree (user_id, created_at DESC)
 index CREATE INDEX item_versions_board_idx ON public.item_versions USING btree (board_id, project_id)
 index CREATE INDEX item_versions_confirmed_by_idx ON public.item_versions USING btree (confirmed_by)
 index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING btree (created_by)
 index CREATE INDEX item_versions_entity_idx ON public.item_versions USING btree (entity_id, project_id)
 index CREATE INDEX item_versions_project_idx ON public.item_versions USING btree (project_id, created_at DESC)
 index CREATE INDEX item_versions_sent_idx ON public.item_versions USING btree (project_id, script_id, number DESC) WHERE (status = 'sent'::text)
+index CREATE INDEX jobs_character_idx ON public.jobs USING btree (character_id, project_id)
 index CREATE INDEX jobs_hidden_by_idx ON public.jobs USING btree (hidden_by)
 index CREATE INDEX jobs_role_idx ON public.jobs USING btree (role)
 index CREATE INDEX links_created_by_idx ON public.links USING btree (created_by)
@@ -3138,6 +3271,8 @@ index CREATE INDEX media_created_by_idx ON public.media USING btree (created_by)
 index CREATE INDEX media_hidden_by_idx ON public.media USING btree (hidden_by)
 index CREATE INDEX media_lifecycle_idx ON public.media USING btree (project_id) WHERE (lifecycle = 'archived'::text)
 index CREATE INDEX media_project_created_idx ON public.media USING btree (project_id, created_at DESC)
+index CREATE INDEX media_versions_approved_by_idx ON public.media_versions USING btree (approved_by)
+index CREATE INDEX media_versions_created_by_idx ON public.media_versions USING btree (created_by)
 index CREATE INDEX messages_channel_created_idx ON public.messages USING btree (channel_uuid, created_at)
 index CREATE INDEX messages_channel_uuid_idx ON public.messages USING btree (channel_uuid)
 index CREATE INDEX messages_content_search_idx ON public.messages USING gin (to_tsvector('simple'::regconfig, content))
@@ -3212,6 +3347,7 @@ index CREATE INDEX project_audio_references_added_by_fkey_idx ON public.project_
 index CREATE INDEX project_audio_references_for_scene_idx ON public.project_audio_references USING btree (for_scene)
 index CREATE INDEX project_audio_references_project_id_fkey_idx ON public.project_audio_references USING btree (project_id)
 index CREATE INDEX project_audio_references_script_id_fkey_idx ON public.project_audio_references USING btree (script_id)
+index CREATE INDEX project_beats_scene_idx ON public.project_beats USING btree (linked_scene_id, project_id)
 index CREATE INDEX project_brief_answered_by_fkey_idx ON public.project_brief USING btree (answered_by)
 index CREATE INDEX project_brief_question_idx ON public.project_brief USING btree (question)
 index CREATE INDEX project_crew_craft_idx ON public.project_crew USING btree (craft)
@@ -3223,6 +3359,7 @@ index CREATE INDEX project_documents_person_idx ON public.project_documents USIN
 index CREATE INDEX project_documents_project_idx ON public.project_documents USING btree (project_id)
 index CREATE INDEX project_documents_vendor_fkey_idx ON public.project_documents USING btree (vendor_id, project_id)
 index CREATE INDEX project_events_actor_idx ON public.project_events USING btree (actor_user)
+index CREATE INDEX project_events_agent_idx ON public.project_events USING btree (actor_agent) WHERE (actor_agent IS NOT NULL)
 index CREATE INDEX project_events_at_idx ON public.project_events USING btree (at)
 index CREATE INDEX project_events_feed_idx ON public.project_events USING btree (project_id, txid, id)
 index CREATE INDEX project_events_project_idx ON public.project_events USING btree (project_id, id DESC)
@@ -3310,6 +3447,9 @@ index CREATE INDEX vendors_created_by_fkey_idx ON public.vendors USING btree (cr
 index CREATE UNIQUE INDEX activity_feed_pkey ON public.activity_feed USING btree (id)
 index CREATE UNIQUE INDEX ad_references_id_project_id_key ON public.ad_references USING btree (id, project_id)
 index CREATE UNIQUE INDEX ad_references_pkey ON public.ad_references USING btree (id)
+index CREATE UNIQUE INDEX agent_grants_pkey ON public.agent_grants USING btree (agent_id, project_id, scope)
+index CREATE UNIQUE INDEX agents_pkey ON public.agents USING btree (id)
+index CREATE UNIQUE INDEX agents_token_hash_key ON public.agents USING btree (token_hash)
 index CREATE UNIQUE INDEX audit_logs_pkey ON public.audit_logs USING btree (id)
 index CREATE UNIQUE INDEX brain_decisions_pkey ON public.brain_decisions USING btree (project_id, need_id, user_id)
 index CREATE UNIQUE INDEX brand_rules_id_project_id_key ON public.brand_rules USING btree (id, project_id)
@@ -3400,6 +3540,7 @@ index CREATE UNIQUE INDEX hub_incident_updates_pkey ON public.hub_incident_updat
 index CREATE UNIQUE INDEX hub_posts_pkey ON public.hub_posts USING btree (id)
 index CREATE UNIQUE INDEX hub_reads_pkey ON public.hub_reads USING btree (user_id, post_id)
 index CREATE UNIQUE INDEX idx_portfolio_projects_source_unique ON public.portfolio_projects USING btree (user_id, source_project_id) WHERE (source_project_id IS NOT NULL)
+index CREATE UNIQUE INDEX intake_gate_pkey ON public.intake_gate USING btree (id)
 index CREATE UNIQUE INDEX intake_items_once ON public.intake_items USING btree (user_id, project_id, key)
 index CREATE UNIQUE INDEX intake_items_pkey ON public.intake_items USING btree (id)
 index CREATE UNIQUE INDEX item_versions_board_number_key ON public.item_versions USING btree (board_id, number) WHERE (board_id IS NOT NULL)
@@ -3418,6 +3559,9 @@ index CREATE UNIQUE INDEX lounge_reads_pkey ON public.lounge_reads USING btree (
 index CREATE UNIQUE INDEX media_id_project_key ON public.media USING btree (id, project_id)
 index CREATE UNIQUE INDEX media_pkey ON public.media USING btree (id)
 index CREATE UNIQUE INDEX media_storage_path_key ON public.media USING btree (storage_path)
+index CREATE UNIQUE INDEX media_versions_media_id_version_no_key ON public.media_versions USING btree (media_id, version_no)
+index CREATE UNIQUE INDEX media_versions_one_approved ON public.media_versions USING btree (media_id) WHERE (approved_at IS NOT NULL)
+index CREATE UNIQUE INDEX media_versions_pkey ON public.media_versions USING btree (id)
 index CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)
 index CREATE UNIQUE INDEX mood_board_groups_id_board_key ON public.mood_board_groups USING btree (id, board_id)
 index CREATE UNIQUE INDEX mood_board_groups_pkey ON public.mood_board_groups USING btree (id)
@@ -3528,217 +3672,343 @@ index CREATE UNIQUE INDEX worlds_pkey ON public.worlds USING btree (project_id)
 index CREATE UNIQUE INDEX writing_days_pkey ON public.writing_days USING btree (user_id, day)
 policy public.activity_feed "activity insert" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND ((internal.activity_project_id(metadata) IS NULL) OR internal.can_access_project(internal.activity_project_id(metadata))) AND (((metadata ->> 'audience'::text) IS DISTINCT FROM 'shapers'::text) OR internal.can_shape_project(internal.activity_project_id(metadata))))
 policy public.activity_feed "activity view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR CASE WHEN ((metadata ->> 'audience'::text) = 'shapers'::text) THEN internal.can_shape_project(internal.activity_project_id(metadata)) ELSE internal.can_access_project(internal.activity_project_id(metadata)) END) check -
+policy public.activity_feed "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.ad_references "ad references delete" PERMISSIVE DELETE to authenticated using ((status = 'draft'::text) AND (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid)))))) check -
 policy public.ad_references "ad references insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))))
 policy public.ad_references "ad references read" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
 policy public.ad_references "ad references update" PERMISSIVE UPDATE to authenticated using (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))) check (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid)))))
+policy public.ad_references "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.ad_references "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.ad_references "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
+policy public.ad_references "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
+policy public.agent_grants "agent grants read" PERMISSIVE SELECT to authenticated using (internal.is_project_creator(project_id) OR (EXISTS ( SELECT 1 FROM agents a WHERE ((a.id = agent_grants.agent_id) AND (a.owner_id = ( SELECT auth.uid() AS uid)))))) check -
+policy public.agent_grants "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.agents "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.agents "agents read" PERMISSIVE SELECT to authenticated using (owner_id = ( SELECT auth.uid() AS uid)) check -
+policy public.audit_logs "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.audit_logs "audit_logs admins read" PERMISSIVE SELECT to authenticated using internal.caller_is_admin() check -
 policy public.audit_logs "audit_logs insert own" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
+policy public.brain_decisions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.brain_decisions "brain decisions add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.brain_decisions "brain decisions change" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.brain_decisions "brain decisions remove" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.brain_decisions "brain decisions view" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.brand_rules "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.brand_rules "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.brand_rules "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
+policy public.brand_rules "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.brand_rules "brand rules delete" PERMISSIVE DELETE to authenticated using (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = brand_rules.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))) check -
 policy public.brand_rules "brand rules insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = brand_rules.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))))
 policy public.brand_rules "brand rules read" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
 policy public.brand_rules "brand rules update" PERMISSIVE UPDATE to authenticated using (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = brand_rules.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))) check (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = brand_rules.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid)))))
+policy public.breakdown_categories "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text))
+policy public.breakdown_categories "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text))
+policy public.breakdown_categories "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.read'::text)) check -
+policy public.breakdown_categories "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text)) check -
 policy public.breakdown_categories "breakdown_categories delete" PERMISSIVE DELETE to authenticated using internal.is_project_creator(project_id) check -
 policy public.breakdown_categories "breakdown_categories insert" PERMISSIVE INSERT to authenticated using - check internal.can_access_project(project_id)
 policy public.breakdown_categories "breakdown_categories update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.breakdown_categories "breakdown_categories view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.breakdown_dismissals "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.breakdown_dismissals "breakdown_dismissals access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.breakdown_elements "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text))
+policy public.breakdown_elements "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text))
+policy public.breakdown_elements "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.read'::text)) check -
+policy public.breakdown_elements "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text)) check -
 policy public.breakdown_elements "breakdown_elements access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.brief_questions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.brief_questions "brief_questions admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.brief_questions "brief_questions admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.brief_questions "brief_questions admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check -
 policy public.brief_questions "brief_questions read" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.budget_alerts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.budget_fringes "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.budget_fringes "budget fringes add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND internal.has_capability(project_id, 'budget.write'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.budget_fringes "budget fringes change" PERMISSIVE UPDATE to authenticated using (internal.can_shape_project(project_id) AND internal.has_capability(project_id, 'budget.write'::text)) check (internal.can_shape_project(project_id) AND internal.has_capability(project_id, 'budget.write'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.budget_fringes "budget fringes read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
 policy public.budget_fringes "budget fringes remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND internal.has_capability(project_id, 'budget.write'::text)) check -
+policy public.budget_item_fringes "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.budget_item_fringes "budget item fringes add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND internal.has_capability(project_id, 'budget.write'::text))
 policy public.budget_item_fringes "budget item fringes read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
 policy public.budget_item_fringes "budget item fringes remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND internal.has_capability(project_id, 'budget.write'::text)) check -
+policy public.budget_items "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text))
+policy public.budget_items "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text))
+policy public.budget_items "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.read'::text)) check -
+policy public.budget_items "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text)) check -
 policy public.budget_items "budget items add" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'budget.write'::text)
 policy public.budget_items "budget items change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check internal.has_capability(project_id, 'budget.write'::text)
 policy public.budget_items "budget items read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
 policy public.budget_items "budget items remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check -
+policy public.budget_templates "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.budget_templates "budget templates admin add" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.budget_templates "budget templates admin change" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.budget_templates "budget templates admin remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.budget_templates "budget templates view" PERMISSIVE SELECT to authenticated using true check -
+policy public.calendar_feeds "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.calendar_feeds "calendar_feeds_owner" PERMISSIVE ALL to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check (user_id = ( SELECT auth.uid() AS uid))
+policy public.call_sheet_acks "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.call_sheet_acks "call_sheet_acks read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.call_sheet_calls "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.call_sheet_calls "call_sheet_calls access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.call_sheets "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text))
+policy public.call_sheets "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text))
+policy public.call_sheets "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.read'::text)) check -
+policy public.call_sheets "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text)) check -
 policy public.call_sheets "call_sheets access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.campaigns "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.campaigns "campaigns access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.capabilities "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.capabilities "capabilities view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.casting_audition_days "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_audition_days "casting_audition_days add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))) AND ((issued_by IS NULL) OR (issued_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_audition_days "casting_audition_days change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_audition_days "casting_audition_days remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_audition_days "casting_audition_days view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.casting_audition_slots "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_audition_slots "casting_audition_slots add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_audition_slots "casting_audition_slots change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_audition_slots "casting_audition_slots remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_audition_slots "casting_audition_slots view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.casting_auditions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_auditions "casting_auditions_delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_auditions "casting_auditions_insert" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_auditions "casting_auditions_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.casting_auditions "casting_auditions_update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.casting_candidate_photos "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_candidate_photos "casting_candidate_photos add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_candidate_photos "casting_candidate_photos change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_candidate_photos "casting_candidate_photos remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_candidate_photos "casting_candidate_photos view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.casting_candidate_tapes "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_candidate_tapes "casting_candidate_tapes add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_candidate_tapes "casting_candidate_tapes change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_candidate_tapes "casting_candidate_tapes remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_candidate_tapes "casting_candidate_tapes view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.casting_candidates "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_candidates "casting_candidates_delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_candidates "casting_candidates_insert" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_candidates "casting_candidates_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.casting_candidates "casting_candidates_update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.casting_history "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_history "casting_history_insert" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((actor_id IS NULL) OR (actor_id = ( SELECT auth.uid() AS uid))))
 policy public.casting_history "casting_history_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
+policy public.casting_notes "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_notes "casting_notes_delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_notes "casting_notes_insert" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND ((created_by IS NULL) OR (created_by = ( SELECT auth.uid() AS uid))))
 policy public.casting_notes "casting_notes_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.casting_notes "casting_notes_update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.casting_tape_requests "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_tape_requests "casting_tape_requests add" PERMISSIVE INSERT to authenticated using - check (internal.has_capability(project_id, 'casting.decide'::text) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.casting_tape_requests "casting_tape_requests change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_tape_requests "casting_tape_requests remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.casting_tape_requests "casting_tape_requests view" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
+policy public.casting_tape_submissions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.casting_tape_submissions "casting_tape_submissions decide" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.casting_tape_submissions "casting_tape_submissions remove" PERMISSIVE DELETE to authenticated using (internal.has_capability(project_id, 'casting.decide'::text) OR ((user_id = ( SELECT auth.uid() AS uid)) AND (status = 'new'::text))) check -
 policy public.casting_tape_submissions "casting_tape_submissions view" PERMISSIVE SELECT to authenticated using (internal.has_capability(project_id, 'casting.read'::text) OR (user_id = ( SELECT auth.uid() AS uid))) check -
+policy public.change_acknowledgements "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.change_acknowledgements "change acks add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.change_acknowledgements "change acks view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.can_shape_project(project_id)) check -
 policy public.change_acknowledgements "change acks withdraw" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.change_reviews "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.change_reviews "change_reviews_delete" PERMISSIVE DELETE to public using internal.is_project_creator(project_id) check -
 policy public.change_reviews "change_reviews_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
 policy public.change_reviews "change_reviews_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.change_reviews "change_reviews_update" PERMISSIVE UPDATE to public using internal.can_access_project(project_id) check internal.is_project_creator(project_id)
+policy public.channel_members "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.channel_members "channel_members delete" PERMISSIVE DELETE to authenticated using can_manage_channel(channel_id) check -
 policy public.channel_members "channel_members insert" PERMISSIVE INSERT to authenticated using - check can_manage_channel(channel_id)
 policy public.channel_members "channel_members update" PERMISSIVE UPDATE to authenticated using can_manage_channel(channel_id) check -
 policy public.channel_members "channel_members viewable" PERMISSIVE SELECT to authenticated using internal.can_view_channel(channel_id) check -
+policy public.channel_presets "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.channel_presets "channel_presets admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.channel_presets "channel_presets admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.channel_presets "channel_presets admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check -
 policy public.channel_presets "channel_presets read" PERMISSIVE SELECT to authenticated using true check -
+policy public.channels "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.channels "channels create" PERMISSIVE INSERT to authenticated using - check (((project_id IS NOT NULL) AND (internal.is_project_creator(project_id) OR internal.is_project_member(project_id))) OR ((project_id IS NULL) AND internal.caller_is_admin()))
 policy public.channels "channels delete" PERMISSIVE DELETE to authenticated using can_manage_channel(id) check -
 policy public.channels "channels update" PERMISSIVE UPDATE to authenticated using can_manage_channel(id) check -
 policy public.channels "channels viewable" PERMISSIVE SELECT to authenticated using internal.can_view_channel(id) check -
+policy public.character_arcs "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.character_arcs "character_arcs delete" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.character_arcs "character_arcs insert" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = character_arcs.character_id) AND (s.project_id = character_arcs.project_id)))))
 policy public.character_arcs "character_arcs update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check (internal.can_shape_project(project_id) AND (EXISTS ( SELECT 1 FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = character_arcs.character_id) AND (s.project_id = character_arcs.project_id)))))
 policy public.character_arcs "character_arcs view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.character_cards "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.character_cards "character_cards delete" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.character_cards "character_cards insert" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (updated_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = character_cards.character_id) AND (s.project_id = character_cards.project_id)))))
 policy public.character_cards "character_cards update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check (internal.can_shape_project(project_id) AND (updated_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = character_cards.character_id) AND (s.project_id = character_cards.project_id)))))
 policy public.character_cards "character_cards view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.character_castings "Castings viewable by project creator or crew" PERMISSIVE SELECT to public using (internal.is_project_creator(project_id) OR internal.is_project_member(project_id)) check -
+policy public.character_castings "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.character_castings "castings delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check -
 policy public.character_castings "castings insert" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'casting.decide'::text)
 policy public.character_castings "castings update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'casting.decide'::text) check internal.has_capability(project_id, 'casting.decide'::text)
+policy public.character_media "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.character_media "character_media delete" PERMISSIVE DELETE to authenticated using internal.can_access_project(project_id) check -
 policy public.character_media "character_media insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = character_media.character_id) AND (s.project_id = character_media.project_id)))))
 policy public.character_media "character_media view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.character_relationships "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.character_relationships "character_relationships delete" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.character_relationships "character_relationships insert" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (( SELECT count(*) AS count FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = ANY (ARRAY[character_relationships.character_id, character_relationships.other_id])) AND (s.project_id = character_relationships.project_id))) = 2))
 policy public.character_relationships "character_relationships update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check (internal.can_shape_project(project_id) AND (( SELECT count(*) AS count FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = ANY (ARRAY[character_relationships.character_id, character_relationships.other_id])) AND (s.project_id = character_relationships.project_id))) = 2))
 policy public.character_relationships "character_relationships view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.characters "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
+policy public.characters "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
+policy public.characters "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
+policy public.characters "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check -
 policy public.characters "characters access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.client_errors "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.client_errors "client_errors: admins clear" PERMISSIVE DELETE to authenticated using ( SELECT internal.caller_is_admin() AS caller_is_admin) check -
 policy public.client_errors "client_errors: admins read" PERMISSIVE SELECT to authenticated using ( SELECT internal.caller_is_admin() AS caller_is_admin) check -
+policy public.context_notices "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.craft_capabilities "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.craft_capabilities "craft capabilities admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.craft_capabilities "craft capabilities admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.craft_capabilities "craft capabilities admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.craft_capabilities "craft capabilities view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.crafts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.crafts "crafts admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.crafts "crafts admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.crafts "crafts admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check -
 policy public.crafts "crafts view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.credit_requests "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.credit_requests "credit requests ask" PERMISSIVE INSERT to authenticated using - check ((requester_id = ( SELECT auth.uid() AS uid)) AND (status = 'pending'::text) AND (decided_at IS NULL) AND internal.takes_credit_requests(project_id) AND (NOT internal.is_project_creator(project_id)) AND (NOT internal.is_project_member(project_id)))
 policy public.credit_requests "credit requests decide" PERMISSIVE UPDATE to authenticated using internal.is_project_creator(project_id) check internal.is_project_creator(project_id)
 policy public.credit_requests "credit requests delete" PERMISSIVE DELETE to authenticated using (((requester_id = ( SELECT auth.uid() AS uid)) AND (status = 'pending'::text)) OR internal.is_project_creator(project_id)) check -
 policy public.credit_requests "credit requests view" PERMISSIVE SELECT to authenticated using ((requester_id = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id)) check -
+policy public.crew_capability_overrides "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.crew_capability_overrides "capability overrides add" PERMISSIVE INSERT to authenticated using - check internal.is_project_creator(project_id)
 policy public.crew_capability_overrides "capability overrides change" PERMISSIVE UPDATE to authenticated using internal.is_project_creator(project_id) check internal.is_project_creator(project_id)
 policy public.crew_capability_overrides "capability overrides remove" PERMISSIVE DELETE to authenticated using internal.is_project_creator(project_id) check -
 policy public.crew_capability_overrides "capability overrides view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id)) check -
+policy public.deliverables "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.deliverables "deliverables insert" PERMISSIVE INSERT to authenticated using - check internal.can_shape_project(project_id)
 policy public.deliverables "deliverables read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.deliverables "deliverables update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check internal.can_shape_project(project_id)
+policy public.discord_integrations "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.discord_integrations "discord webhook removed by channel managers" PERMISSIVE DELETE to authenticated using can_manage_channel(channel_id) check -
 policy public.discord_integrations "discord webhook set by channel managers" PERMISSIVE INSERT to authenticated using - check (can_manage_channel(channel_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.discord_integrations "discord webhook updated by channel managers" PERMISSIVE UPDATE to authenticated using can_manage_channel(channel_id) check can_manage_channel(channel_id)
+policy public.entities "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.entities "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.entities "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
+policy public.entities "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.entities "entities read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((kind <> 'brand_rule'::text) OR internal.can_shape_project(project_id)) AND ((kind <> 'note'::text) OR internal.is_project_creator(project_id) OR internal.is_project_member(project_id)) AND ((kind <> 'media'::text) OR (EXISTS ( SELECT 1 FROM media m WHERE (m.id = entities.id))))) check -
+policy public.expenses "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.expenses "expenses add" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'budget.write'::text)
 policy public.expenses "expenses change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check internal.has_capability(project_id, 'budget.write'::text)
 policy public.expenses "expenses read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
 policy public.expenses "expenses remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check -
+policy public.google_accounts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.google_accounts "google_accounts_owner_read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.google_tokens "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.guide_progress "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.guide_progress "guide_progress delete own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.guide_progress "guide_progress insert own" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.guide_progress "guide_progress own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.guide_progress "guide_progress update own" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
+policy public.hidden_messages "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hidden_messages "hidden_messages admin read" PERMISSIVE SELECT to authenticated using internal.caller_is_admin() check -
+policy public.hub_incident_updates "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hub_incident_updates "hub incident updates delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.hub_incident_updates "hub incident updates insert" PERMISSIVE INSERT to authenticated using - check (internal.caller_is_admin() AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.hub_incident_updates "hub incident updates read" PERMISSIVE SELECT to authenticated using (EXISTS ( SELECT 1 FROM hub_posts p WHERE ((p.id = hub_incident_updates.post_id) AND (p.kind = 'incident'::text)))) check -
+policy public.hub_posts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hub_posts "hub posts delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.hub_posts "hub posts insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.hub_posts "hub posts read" PERMISSIVE SELECT to authenticated using (((published_at IS NOT NULL) AND (published_at <= now())) OR internal.caller_is_admin()) check -
 policy public.hub_posts "hub posts update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
+policy public.hub_reads "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hub_reads "hub reads delete" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.hub_reads "hub reads insert" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.hub_reads "hub reads read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.intake_gate "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.intake_gate "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.intake_gate "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_has_any('intake.read'::text)) check -
+policy public.intake_gate "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
+policy public.intake_gate "intake gate read" PERMISSIVE SELECT to authenticated using true check -
+policy public.intake_items "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'intake.write'::text))
+policy public.intake_items "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'intake.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'intake.write'::text))
+policy public.intake_items "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'intake.read'::text)) check -
+policy public.intake_items "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'intake.write'::text)) check -
 policy public.intake_items "intake add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
+policy public.intake_items "intake change" PERMISSIVE UPDATE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.intake_items "intake remove" PERMISSIVE DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
 policy public.intake_items "intake view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
+policy public.item_versions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.item_versions "versions delete" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND (status = 'draft'::text)) check -
 policy public.item_versions "versions insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.item_versions "versions read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((entity_id IS NULL) OR (EXISTS ( SELECT 1 FROM entities e WHERE (e.id = item_versions.entity_id)))) AND ((board_id IS NULL) OR (EXISTS ( SELECT 1 FROM mood_boards b WHERE (b.id = item_versions.board_id))))) check -
 policy public.item_versions "versions update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check internal.can_shape_project(project_id)
 policy public.job_applications "Job owners can update application status" PERMISSIVE UPDATE to authenticated using (job_id IN ( SELECT jobs.id FROM jobs WHERE (jobs.created_by = ( SELECT auth.uid() AS uid)))) check (job_id IN ( SELECT jobs.id FROM jobs WHERE (jobs.created_by = ( SELECT auth.uid() AS uid))))
 policy public.job_applications "Users can apply for jobs" PERMISSIVE INSERT to authenticated using - check (( SELECT auth.uid() AS uid) = applicant_id)
+policy public.job_applications "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.job_applications "job_applications read" PERMISSIVE SELECT to authenticated using ((applicant_id = ( SELECT auth.uid() AS uid)) OR (job_id IN ( SELECT jobs.id FROM jobs WHERE (jobs.created_by = ( SELECT auth.uid() AS uid))))) check -
 policy public.jobs "Authenticated users create jobs" PERMISSIVE INSERT to authenticated using - check ((( SELECT auth.uid() AS uid) IS NOT NULL) AND (created_by = ( SELECT auth.uid() AS uid)) AND ((project_id IS NULL) OR internal.can_shape_project(project_id)))
 policy public.jobs "Job creators can update" PERMISSIVE UPDATE to authenticated using (created_by = ( SELECT auth.uid() AS uid)) check -
 policy public.jobs "Jobs readable" PERMISSIVE SELECT to public using ((created_by = ( SELECT auth.uid() AS uid)) OR ( SELECT internal.caller_is_admin() AS caller_is_admin) OR ((hidden_at IS NULL) AND (((status = 'open'::text) AND internal.job_listed(created_by, project_id)) OR internal.applied_to(id)))) check -
+policy public.jobs "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.links "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text))
+policy public.links "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text))
+policy public.links "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.read'::text)) check -
+policy public.links "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text)) check -
 policy public.links "links delete" PERMISSIVE DELETE to authenticated using ((created_by = ( SELECT auth.uid() AS uid)) OR internal.can_shape_project(project_id)) check -
 policy public.links "links insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.links "links read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.links "reference links delete" PERMISSIVE DELETE to authenticated using ((kind = 'reference'::text) AND internal.can_shape_project(project_id)) check -
+policy public.lounge_reads "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.lounge_reads "lounge_reads own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.media "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text))
+policy public.media "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text))
+policy public.media "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.read'::text)) check -
+policy public.media "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text)) check -
 policy public.media "media delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.media "media insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.media "media update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id)))
 policy public.media "media view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((hidden_at IS NULL) OR (created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
+policy public.media_versions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.media_versions "media versions add" PERMISSIVE INSERT to authenticated using - check internal.can_shape_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id)))
+policy public.media_versions "media versions approve" PERMISSIVE UPDATE to authenticated using internal.is_project_creator(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id))) check internal.is_project_creator(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id)))
+policy public.media_versions "media versions read" PERMISSIVE SELECT to authenticated using internal.can_access_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id))) check -
+policy public.media_versions "media versions remove" PERMISSIVE DELETE to authenticated using internal.can_shape_project(( SELECT m.project_id FROM media m WHERE (m.id = media_versions.media_id))) check -
+policy public.messages "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.messages "messages delete" PERMISSIVE DELETE to authenticated using ((hidden_at IS NULL) AND ((sender_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND can_manage_channel(channel_uuid)))) check -
 policy public.messages "messages read" PERMISSIVE SELECT to authenticated using ((sender_id = ( SELECT auth.uid() AS uid)) OR (receiver_id = ( SELECT auth.uid() AS uid)) OR ((channel_uuid IS NOT NULL) AND internal.can_view_channel(channel_uuid))) check -
 policy public.messages "messages send" PERMISSIVE INSERT to authenticated using - check ((sender_id = ( SELECT auth.uid() AS uid)) AND (((receiver_id IS NOT NULL) AND (channel_uuid IS NULL)) OR ((receiver_id IS NULL) AND (channel_uuid IS NOT NULL) AND can_post_channel(channel_uuid))) AND (COALESCE(reactions, '{}'::jsonb) = '{}'::jsonb) AND (NOT pinned) AND (pinned_by IS NULL) AND (edited_at IS NULL))
+policy public.mood_board_groups "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.mood_board_groups "mood_board_groups delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check -
 policy public.mood_board_groups "mood_board_groups insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_groups "mood_board_groups update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_groups "mood_board_groups view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_groups.board_id) AND (b.project_id = mood_board_groups.project_id))))) check -
+policy public.mood_board_items "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text))
+policy public.mood_board_items "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text))
+policy public.mood_board_items "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.read'::text)) check -
+policy public.mood_board_items "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text)) check -
 policy public.mood_board_items "mood_board_items delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check -
 policy public.mood_board_items "mood_board_items insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_items "mood_board_items update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_items "mood_board_items view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_boards b WHERE ((b.id = mood_board_items.board_id) AND (b.project_id = mood_board_items.project_id))))) check -
+policy public.mood_board_pins "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.mood_board_pins "mood_board_pins delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM (mood_board_items i JOIN mood_boards b ON (((b.id = i.board_id) AND (b.project_id = i.project_id)))) WHERE ((i.id = mood_board_pins.item_id) AND (i.project_id = mood_board_pins.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check -
 policy public.mood_board_pins "mood_board_pins insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM (mood_board_items i JOIN mood_boards b ON (((b.id = i.board_id) AND (b.project_id = i.project_id)))) WHERE ((i.id = mood_board_pins.item_id) AND (i.project_id = mood_board_pins.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_pins "mood_board_pins update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM (mood_board_items i JOIN mood_boards b ON (((b.id = i.board_id) AND (b.project_id = i.project_id)))) WHERE ((i.id = mood_board_pins.item_id) AND (i.project_id = mood_board_pins.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id)))))) check (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM (mood_board_items i JOIN mood_boards b ON (((b.id = i.board_id) AND (b.project_id = i.project_id)))) WHERE ((i.id = mood_board_pins.item_id) AND (i.project_id = mood_board_pins.project_id) AND ((b.access = 'open'::text) OR internal.can_shape_project(b.project_id))))))
 policy public.mood_board_pins "mood_board_pins view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND (EXISTS ( SELECT 1 FROM mood_board_items i WHERE ((i.id = mood_board_pins.item_id) AND (i.project_id = mood_board_pins.project_id))))) check -
+policy public.mood_board_shares "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.mood_board_shares "mood_board_shares delete" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.mood_board_shares "mood_board_shares insert" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.mood_board_shares "mood_board_shares update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check internal.can_shape_project(project_id)
 policy public.mood_board_shares "mood_board_shares view" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
+policy public.mood_boards "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text))
+policy public.mood_boards "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text))
+policy public.mood_boards "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.read'::text)) check -
+policy public.mood_boards "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'library.write'::text)) check -
 policy public.mood_boards "mood_boards delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((access = 'open'::text) OR internal.can_shape_project(project_id))) check -
 policy public.mood_boards "mood_boards insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND ((access = 'open'::text) OR internal.can_shape_project(project_id)))
 policy public.mood_boards "mood_boards update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND ((access = 'open'::text) OR internal.can_shape_project(project_id))) check (internal.can_access_project(project_id) AND ((access = 'open'::text) OR internal.can_shape_project(project_id)))
 policy public.mood_boards "mood_boards view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((access <> 'private'::text) OR internal.can_shape_project(project_id))) check -
+policy public.notes "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.notes "notes delete" PERMISSIVE DELETE to authenticated using ((created_by = ( SELECT auth.uid() AS uid)) OR ((scope = 'project'::text) AND internal.is_project_creator(project_id))) check -
 policy public.notes "notes insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND (((scope = 'private'::text) AND ((project_id IS NULL) OR internal.can_access_project(project_id)) AND ((script_id IS NULL) OR internal.can_access_script(script_id))) OR ((scope = 'project'::text) AND internal.can_access_project(project_id)) OR ((scope = 'writer'::text) AND internal.can_access_script(script_id))))
 policy public.notes "notes update" PERMISSIVE UPDATE to authenticated using ((created_by = ( SELECT auth.uid() AS uid)) AND ((scope = 'private'::text) OR ((scope = 'project'::text) AND internal.can_access_project(project_id)) OR ((scope = 'writer'::text) AND internal.can_access_script(script_id)))) check (created_by = ( SELECT auth.uid() AS uid))
@@ -3746,43 +4016,56 @@ policy public.notes "notes view" PERMISSIVE SELECT to authenticated using ((crea
 policy public.notifications "Users can delete their own notifications" PERMISSIVE DELETE to authenticated using (( SELECT auth.uid() AS uid) = user_id) check -
 policy public.notifications "Users can update their own notifications" PERMISSIVE UPDATE to authenticated using (( SELECT auth.uid() AS uid) = user_id) check -
 policy public.notifications "Users can view their own notifications" PERMISSIVE SELECT to authenticated using (( SELECT auth.uid() AS uid) = user_id) check -
+policy public.notifications "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.notifications "notifications insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_notify(user_id))
+policy public.path_rules "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.path_rules "path rules add" PERMISSIVE INSERT to authenticated using - check (internal.caller_is_admin() AND (updated_by = ( SELECT auth.uid() AS uid)))
 policy public.path_rules "path rules edit" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check (internal.caller_is_admin() AND (updated_by = ( SELECT auth.uid() AS uid)))
 policy public.path_rules "path rules remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.path_rules "path rules view" PERMISSIVE SELECT to authenticated using true check -
+policy public.phase_gates "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.phase_gates "phase gates read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.portfolio_blocks "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.portfolio_blocks "portfolio_blocks delete own" PERMISSIVE DELETE to authenticated using (portfolio_project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid)))) check -
 policy public.portfolio_blocks "portfolio_blocks insert own" PERMISSIVE INSERT to authenticated using - check (portfolio_project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid))))
 policy public.portfolio_blocks "portfolio_blocks update own" PERMISSIVE UPDATE to authenticated using (portfolio_project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid)))) check -
 policy public.portfolio_blocks "portfolio_blocks view" PERMISSIVE SELECT to anon,authenticated using (EXISTS ( SELECT 1 FROM portfolio_projects p WHERE (p.id = portfolio_blocks.portfolio_project_id))) check -
+policy public.portfolio_laurels "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.portfolio_laurels "portfolio laurels add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM portfolio_projects p WHERE ((p.id = portfolio_laurels.portfolio_project_id) AND (p.user_id = ( SELECT auth.uid() AS uid))))))
 policy public.portfolio_laurels "portfolio laurels edit" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check (user_id = ( SELECT auth.uid() AS uid))
 policy public.portfolio_laurels "portfolio laurels remove" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.portfolio_laurels "portfolio laurels view" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.portfolio_media "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.portfolio_media "portfolio_media delete own" PERMISSIVE DELETE to authenticated using (project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid)))) check -
 policy public.portfolio_media "portfolio_media insert own" PERMISSIVE INSERT to authenticated using - check (project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid))))
 policy public.portfolio_media "portfolio_media update own" PERMISSIVE UPDATE to authenticated using (project_id IN ( SELECT portfolio_projects.id FROM portfolio_projects WHERE (portfolio_projects.user_id = ( SELECT auth.uid() AS uid)))) check -
 policy public.portfolio_media "portfolio_media view" PERMISSIVE SELECT to anon,authenticated using (EXISTS ( SELECT 1 FROM portfolio_projects p WHERE (p.id = portfolio_media.project_id))) check -
+policy public.portfolio_projects "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.portfolio_projects "portfolio_projects delete own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.portfolio_projects "portfolio_projects insert own" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.portfolio_projects "portfolio_projects update own" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.portfolio_projects "portfolio_projects view" PERMISSIVE SELECT to anon,authenticated using (((visibility = 'public'::text) AND (hidden_at IS NULL)) OR (user_id = ( SELECT auth.uid() AS uid))) check -
+policy public.post_cuts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.post_cuts "post_cuts delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.post_cuts "post_cuts insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.post_cuts "post_cuts update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.post_cuts "post_cuts view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.post_items "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.post_items "post_items access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.post_items "post_items step removal" RESTRICTIVE DELETE to authenticated using ((step_key IS NULL) OR internal.is_project_creator(project_id)) check -
+policy public.post_notes "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.post_notes "post_notes delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.post_notes "post_notes insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (resolved_at IS NULL))
 policy public.post_notes "post_notes update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.post_notes "post_notes view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.post_paths "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.post_paths "post_paths read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.production_record_departments "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.production_record_departments "production record departments admin add" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.production_record_departments "production record departments admin edit" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.production_record_departments "production record departments admin remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.production_record_departments "production record departments view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.production_records "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.production_records "production records add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END)
 policy public.production_records "production records edit" PERMISSIVE UPDATE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END)
 policy public.production_records "production records remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check -
@@ -3790,11 +4073,18 @@ policy public.production_records "production records view" PERMISSIVE SELECT to 
 policy public.profiles "Profiles readable by all" PERMISSIVE SELECT to public using true check -
 policy public.profiles "Users insert own profile" PERMISSIVE INSERT to authenticated using - check (( SELECT auth.uid() AS uid) = id)
 policy public.profiles "Users update own profile" PERMISSIVE UPDATE to authenticated using (( SELECT auth.uid() AS uid) = id) check -
+policy public.profiles "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.profiles "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.profiles "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_has_any('project.read'::text)) check -
+policy public.profiles "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
+policy public.project_audio_references "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.project_audio_references "audio refs delete" PERMISSIVE DELETE to authenticated using ((added_by = ( SELECT auth.uid() AS uid)) OR ((project_id IS NOT NULL) AND internal.is_project_creator(project_id))) check -
 policy public.project_audio_references "audio refs insert" PERMISSIVE INSERT to authenticated using - check ((added_by = ( SELECT auth.uid() AS uid)) AND ((project_id IS NULL) OR (internal.can_access_project(project_id) AND (for_scene IS NULL) AND (role IS NULL) AND (tags = '{}'::text[])) OR internal.can_shape_project(project_id)))
 policy public.project_audio_references "audio refs update" PERMISSIVE UPDATE to authenticated using (((project_id IS NULL) AND (added_by = ( SELECT auth.uid() AS uid))) OR ((project_id IS NOT NULL) AND internal.can_shape_project(project_id))) check (((project_id IS NULL) AND (added_by = ( SELECT auth.uid() AS uid))) OR ((project_id IS NOT NULL) AND internal.can_shape_project(project_id)))
 policy public.project_audio_references "audio refs view" PERMISSIVE SELECT to authenticated using ((added_by = ( SELECT auth.uid() AS uid)) OR ((project_id IS NOT NULL) AND internal.can_access_project(project_id))) check -
+policy public.project_beats "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.project_beats "project_beats access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.project_brief "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.project_brief "project_brief delete" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.project_brief "project_brief insert" PERMISSIVE INSERT to authenticated using - check internal.can_shape_project(project_id)
 policy public.project_brief "project_brief read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
@@ -3802,127 +4092,222 @@ policy public.project_brief "project_brief update" PERMISSIVE UPDATE to authenti
 policy public.project_crew "Project creators can manage crew" PERMISSIVE INSERT to authenticated using - check internal.is_project_creator(project_id)
 policy public.project_crew "Project creators can remove crew" PERMISSIVE DELETE to authenticated using (internal.is_project_creator(project_id) OR (user_id = ( SELECT auth.uid() AS uid))) check -
 policy public.project_crew "Project creators can update crew" PERMISSIVE UPDATE to authenticated using internal.is_project_creator(project_id) check -
+policy public.project_crew "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_crew "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_crew "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
+policy public.project_crew "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.project_crew "project_crew view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.can_access_project(project_id)) check -
+policy public.project_crew_crafts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.project_crew_crafts "crew crafts add" PERMISSIVE INSERT to authenticated using - check internal.is_project_creator(project_id)
 policy public.project_crew_crafts "crew crafts remove" PERMISSIVE DELETE to authenticated using internal.is_project_creator(project_id) check -
 policy public.project_crew_crafts "crew crafts view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.can_access_project(project_id)) check -
+policy public.project_documents "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_documents "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_documents "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
+policy public.project_documents "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.project_documents "project_documents delete" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'paperwork.write'::text) check -
 policy public.project_documents "project_documents insert" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'paperwork.write'::text)
 policy public.project_documents "project_documents read" PERMISSIVE SELECT to authenticated using (internal.has_capability(project_id, 'paperwork.read'::text) OR (person_id = ( SELECT auth.uid() AS uid))) check -
 policy public.project_documents "project_documents update" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'paperwork.write'::text) check internal.has_capability(project_id, 'paperwork.write'::text)
+policy public.project_events "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_events "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_events "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'events.read'::text)) check -
+policy public.project_events "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.project_events "project events read" PERMISSIVE SELECT to authenticated using (internal.can_shape_project(project_id) AND CASE table_name WHEN 'budget_items'::text THEN internal.has_capability(project_id, 'budget.read'::text) WHEN 'production_records'::text THEN internal.has_capability(project_id, 'budget.read'::text) WHEN 'project_documents'::text THEN internal.has_capability(project_id, 'paperwork.read'::text) ELSE true END) check -
+policy public.project_formats "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_formats "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_formats "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_has_any('project.read'::text)) check -
+policy public.project_formats "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.project_formats "project formats admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.project_formats "project formats admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.project_formats "project formats admin update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check -
 policy public.project_formats "project formats view" PERMISSIVE SELECT to anon,authenticated using true check -
+policy public.project_guide_ticks "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.project_guide_ticks "project_guide_ticks read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.project_guide_ticks "project_guide_ticks tick" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (ticked_by = ( SELECT auth.uid() AS uid)))
 policy public.project_guide_ticks "project_guide_ticks untick" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
+policy public.project_items "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text))
+policy public.project_items "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text))
+policy public.project_items "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.read'::text)) check -
+policy public.project_items "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'items.write'::text)) check -
 policy public.project_items "project items delete" PERMISSIVE DELETE to authenticated using ((created_by = ( SELECT auth.uid() AS uid)) OR internal.can_shape_project(project_id)) check -
 policy public.project_items "project items insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.project_items "project items read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
 policy public.project_items "project items update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.project_locations "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text))
+policy public.project_locations "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text))
+policy public.project_locations "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.read'::text)) check -
+policy public.project_locations "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text)) check -
 policy public.project_locations "project_locations access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.project_tasks "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_tasks "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.project_tasks "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
+policy public.project_tasks "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.project_tasks "project_tasks access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.projects "Authenticated users create projects" PERMISSIVE INSERT to authenticated using - check ((( SELECT auth.uid() AS uid) IS NOT NULL) AND (creator_id = ( SELECT auth.uid() AS uid)))
 policy public.projects "Creators delete projects" PERMISSIVE DELETE to authenticated using (creator_id = ( SELECT auth.uid() AS uid)) check -
 policy public.projects "Creators update projects" PERMISSIVE UPDATE to authenticated using (creator_id = ( SELECT auth.uid() AS uid)) check -
 policy public.projects "Project members can view" PERMISSIVE SELECT to authenticated using ((creator_id = ( SELECT auth.uid() AS uid)) OR ((visibility <> 'private'::text) AND internal.is_project_member(id))) check -
+policy public.projects "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.projects "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.projects "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(id, 'project.read'::text)) check -
+policy public.projects "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
+policy public.push_subscriptions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.push_subscriptions "push_subscriptions add own" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.push_subscriptions "push_subscriptions read own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.push_subscriptions "push_subscriptions remove own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.reading_corrections "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.reading_corrections "reading_corrections access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.reading_line_overrides "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.reading_line_overrides "reading_line_overrides access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.reading_memory "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.reading_memory "reading_memory own" PERMISSIVE ALL to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check (user_id = ( SELECT auth.uid() AS uid))
+policy public.reports "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.reports "reports insert" PERMISSIVE INSERT to authenticated using - check ((reporter_id = ( SELECT auth.uid() AS uid)) AND (status = 'open'::text) AND (resolved_by IS NULL))
 policy public.reports "reports settle" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.reports "reports view" PERMISSIVE SELECT to authenticated using ((reporter_id = ( SELECT auth.uid() AS uid)) OR internal.caller_is_admin()) check -
+policy public.review_comments "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.review_comments "review comments insert" PERMISSIVE INSERT to authenticated using - check ((author_id = ( SELECT auth.uid() AS uid)) AND (guest_name IS NULL) AND (link_id IS NULL) AND (EXISTS ( SELECT 1 FROM item_versions v WHERE ((v.id = review_comments.version_id) AND (v.status = 'sent'::text)))))
 policy public.review_comments "review comments read" PERMISSIVE SELECT to authenticated using (EXISTS ( SELECT 1 FROM item_versions v WHERE (v.id = review_comments.version_id))) check -
+policy public.review_links "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.review_links "review links delete" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.review_links "review links insert" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.review_links "review links read" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
 policy public.review_links "review links update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check internal.can_shape_project(project_id)
+policy public.scene_characters "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
+policy public.scene_characters "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
+policy public.scene_characters "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
+policy public.scene_characters "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check -
 policy public.scene_characters "scene_characters access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.scene_elements "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text))
+policy public.scene_elements "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text))
+policy public.scene_elements "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.read'::text)) check -
+policy public.scene_elements "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'breakdown.write'::text)) check -
 policy public.scene_elements "scene_elements access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.scene_media "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.scene_media "scene_media delete" PERMISSIVE DELETE to authenticated using internal.can_access_project(project_id) check -
 policy public.scene_media "scene_media insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.scene_media "scene_media update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.scene_media "scene_media view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.scene_state_elements "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.scene_state_elements "scene_state_elements access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.scene_states "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.scene_states "scene_states access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.scenes "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
+policy public.scenes "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
+policy public.scenes "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
+policy public.scenes "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check -
 policy public.scenes "scenes delete" PERMISSIVE DELETE to authenticated using internal.can_access_project(project_id) check -
 policy public.scenes "scenes insert" PERMISSIVE INSERT to authenticated using - check internal.can_access_project(project_id)
 policy public.scenes "scenes update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.scenes "scenes view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.schedule_versions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.schedule_versions "schedule versions add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.schedule_versions "schedule versions remove" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.schedule_versions "schedule versions view" PERMISSIVE SELECT to authenticated using (internal.can_shape_project(project_id) OR internal.has_capability(project_id, 'schedule.write'::text)) check -
+policy public.script_annotations "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.script_annotations "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.script_annotations "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
+policy public.script_annotations "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.script_annotations "script_annotations delete" PERMISSIVE DELETE to authenticated using (internal.is_project_creator(project_id) OR internal.is_project_member(project_id)) check -
 policy public.script_annotations "script_annotations insert" PERMISSIVE INSERT to authenticated using - check ((internal.is_project_creator(project_id) OR internal.is_project_member(project_id)) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.script_annotations "script_annotations view" PERMISSIVE SELECT to authenticated using (internal.is_project_creator(project_id) OR internal.is_project_member(project_id)) check -
+policy public.script_characters "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(( SELECT s.project_id FROM scripts s WHERE (s.id = script_characters.script_id)), 'script.write'::text))
+policy public.script_characters "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(( SELECT s.project_id FROM scripts s WHERE (s.id = script_characters.script_id)), 'script.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(( SELECT s.project_id FROM scripts s WHERE (s.id = script_characters.script_id)), 'script.write'::text))
+policy public.script_characters "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(( SELECT s.project_id FROM scripts s WHERE (s.id = script_characters.script_id)), 'script.read'::text)) check -
+policy public.script_characters "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(( SELECT s.project_id FROM scripts s WHERE (s.id = script_characters.script_id)), 'script.write'::text)) check -
 policy public.script_characters "script_characters access" PERMISSIVE ALL to authenticated using internal.can_access_script(script_id) check internal.can_access_script(script_id)
+policy public.script_metadata "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.script_metadata "metadata delete by script members" PERMISSIVE DELETE to authenticated using internal.can_access_script(script_id) check -
 policy public.script_metadata "metadata insert by script members" PERMISSIVE INSERT to authenticated using - check internal.can_access_script(script_id)
 policy public.script_metadata "metadata readable by script members" PERMISSIVE SELECT to public using internal.can_access_script(script_id) check -
 policy public.script_metadata "metadata update by script members" PERMISSIVE UPDATE to authenticated using internal.can_access_script(script_id) check -
 policy public.script_revisions "Script members can manage revisions" PERMISSIVE ALL to public using internal.can_access_script(script_id) check internal.can_access_script(script_id)
+policy public.script_revisions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.script_stash "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.script_stash "script_stash delete" PERMISSIVE DELETE to authenticated using internal.can_access_script(script_id) check -
 policy public.script_stash "script_stash insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_access_script(script_id))
 policy public.script_stash "script_stash update" PERMISSIVE UPDATE to authenticated using internal.can_access_script(script_id) check internal.can_access_script(script_id)
 policy public.script_stash "script_stash view" PERMISSIVE SELECT to authenticated using internal.can_access_script(script_id) check -
+policy public.scripts "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.scripts "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.scripts "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
+policy public.scripts "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.scripts "scripts delete" PERMISSIVE DELETE to authenticated using (((project_id IS NULL) AND (created_by = ( SELECT auth.uid() AS uid))) OR ((project_id IS NOT NULL) AND (internal.is_project_creator(project_id) OR ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))))) check -
 policy public.scripts "scripts insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND ((project_id IS NULL) OR internal.can_access_project(project_id)))
 policy public.scripts "scripts update" PERMISSIVE UPDATE to authenticated using (((project_id IS NULL) AND (created_by = ( SELECT auth.uid() AS uid))) OR ((project_id IS NOT NULL) AND internal.can_access_project(project_id))) check (((project_id IS NULL) AND (created_by = ( SELECT auth.uid() AS uid))) OR ((project_id IS NOT NULL) AND internal.can_access_project(project_id)))
 policy public.scripts "scripts view" PERMISSIVE SELECT to authenticated using (((project_id IS NULL) AND (created_by = ( SELECT auth.uid() AS uid))) OR ((project_id IS NOT NULL) AND internal.can_access_project(project_id))) check -
+policy public.set_log "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.set_log "set_log delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.set_log "set_log insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.set_log "set_log update" PERMISSIVE UPDATE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check internal.can_access_project(project_id)
 policy public.set_log "set_log view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.sfx_assets "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.sfx_assets "sfx_assets delete own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.sfx_assets "sfx_assets insert" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND ((project_id IS NULL) OR internal.can_access_project(project_id)))
 policy public.sfx_assets "sfx_assets read" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.can_access_project(project_id)) check -
 policy public.sfx_assets "sfx_assets update own" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.shoot_days "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text))
+policy public.shoot_days "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text))
+policy public.shoot_days "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.read'::text)) check -
+policy public.shoot_days "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'schedule.write'::text)) check -
 policy public.shoot_days "shoot_days access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.shots "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.shots "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.shots "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
+policy public.shots "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
 policy public.shots "shots access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.signing_requests "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.signing_requests "signing_requests_create" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (status = 'pending'::text) AND (signed_at IS NULL) AND (signed_name IS NULL) AND (body_hash IS NULL) AND (decline_reason IS NULL) AND (created_by = ( SELECT auth.uid() AS uid)) AND ((document_id IS NULL) OR (EXISTS ( SELECT 1 FROM project_documents d WHERE ((d.id = signing_requests.document_id) AND (d.project_id = signing_requests.project_id))))))
 policy public.signing_requests "signing_requests_read" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
+policy public.spotify_connections "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.spotify_connections "spotify_connections delete own" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.spotify_connections "spotify_connections insert own" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.spotify_connections "spotify_connections read own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.spotify_connections "spotify_connections update own" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.story_interviews "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.story_interviews "story_interviews_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
 policy public.story_interviews "story_interviews_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.story_interviews "story_interviews_update" PERMISSIVE UPDATE to public using internal.can_access_project(project_id) check internal.is_project_creator(project_id)
+policy public.support_case_messages "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.support_case_messages "support case messages insert" PERMISSIVE INSERT to authenticated using - check ((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM support_cases c WHERE (c.id = support_case_messages.case_id))))
 policy public.support_case_messages "support case messages read" PERMISSIVE SELECT to authenticated using (EXISTS ( SELECT 1 FROM support_cases c WHERE (c.id = support_case_messages.case_id))) check -
+policy public.support_cases "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.support_cases "support cases insert" PERMISSIVE INSERT to authenticated using - check ((opened_by = ( SELECT auth.uid() AS uid)) AND (status = 'open'::text))
 policy public.support_cases "support cases read" PERMISSIVE SELECT to authenticated using ((opened_by = ( SELECT auth.uid() AS uid)) OR internal.caller_is_admin()) check -
 policy public.support_cases "support cases update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
+policy public.tax_profiles "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.tax_profiles "tax profiles admin add" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.tax_profiles "tax profiles admin change" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.tax_profiles "tax profiles admin remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.tax_profiles "tax profiles view" PERMISSIVE SELECT to authenticated using true check -
+policy public.timeline_items "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.timeline_items "timeline_items access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
+policy public.timesheets "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.timesheets "timesheets change" PERMISSIVE UPDATE to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) AND (status = 'submitted'::text)) OR internal.has_capability(project_id, 'budget.write'::text)) check (((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) OR internal.has_capability(project_id, 'budget.write'::text))
 policy public.timesheets "timesheets log own" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.timesheets "timesheets read" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.has_capability(project_id, 'budget.write'::text)) check -
 policy public.timesheets "timesheets remove" PERMISSIVE DELETE to authenticated using (((user_id = ( SELECT auth.uid() AS uid)) AND (status = 'submitted'::text)) OR internal.has_capability(project_id, 'budget.write'::text)) check -
+policy public.transcript_lines "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.transcript_lines "transcript_lines delete" PERMISSIVE DELETE to authenticated using (internal.can_access_project(project_id) AND ((created_by = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id))) check -
 policy public.transcript_lines "transcript_lines insert" PERMISSIVE INSERT to authenticated using - check (internal.can_access_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.transcript_lines "transcript_lines update" PERMISSIVE UPDATE to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.transcript_lines "transcript_lines view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.unavailability "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.unavailability "unavailability own delete" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.unavailability "unavailability own insert" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.unavailability "unavailability own read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.unavailability "unavailability own update" PERMISSIVE UPDATE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check (user_id = ( SELECT auth.uid() AS uid))
+policy public.vendors "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.vendors "vendors add" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'budget.write'::text)
 policy public.vendors "vendors change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check internal.has_capability(project_id, 'budget.write'::text)
 policy public.vendors "vendors read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
 policy public.vendors "vendors remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check -
+policy public.worlds "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.worlds "worlds_insert" PERMISSIVE INSERT to public using - check internal.is_project_creator(project_id)
 policy public.worlds "worlds_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.worlds "worlds_update" PERMISSIVE UPDATE to public using internal.can_access_project(project_id) check internal.is_project_creator(project_id)
+policy public.writing_days "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.writing_days "writing_days own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy storage.objects "project-media: members read" PERMISSIVE SELECT to authenticated using ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name)) AND (NOT internal.media_object_hidden_from_me(name))) check -
 policy storage.objects "project-media: members upload" PERMISSIVE INSERT to authenticated using - check ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name)))
@@ -3947,6 +4332,7 @@ realtime public.casting_candidates
 realtime public.character_castings
 realtime public.character_media
 realtime public.characters
+realtime public.deliverables
 realtime public.entities
 realtime public.expenses
 realtime public.links
@@ -3965,6 +4351,7 @@ realtime public.production_records
 realtime public.project_beats
 realtime public.project_crew
 realtime public.project_documents
+realtime public.project_guide_ticks
 realtime public.project_items
 realtime public.project_locations
 realtime public.projects
@@ -3985,6 +4372,8 @@ realtime public.timesheets
 realtime public.transcript_lines
 rls activity_feed enabled=true forced=false
 rls ad_references enabled=true forced=false
+rls agent_grants enabled=true forced=false
+rls agents enabled=true forced=false
 rls audit_logs enabled=true forced=false
 rls brain_decisions enabled=true forced=false
 rls brand_rules enabled=true forced=false
@@ -4041,6 +4430,7 @@ rls hidden_messages enabled=true forced=false
 rls hub_incident_updates enabled=true forced=false
 rls hub_posts enabled=true forced=false
 rls hub_reads enabled=true forced=false
+rls intake_gate enabled=true forced=false
 rls intake_items enabled=true forced=false
 rls item_versions enabled=true forced=false
 rls job_applications enabled=true forced=false
@@ -4048,6 +4438,7 @@ rls jobs enabled=true forced=false
 rls links enabled=true forced=false
 rls lounge_reads enabled=true forced=false
 rls media enabled=true forced=false
+rls media_versions enabled=true forced=false
 rls messages enabled=true forced=false
 rls mood_board_groups enabled=true forced=false
 rls mood_board_items enabled=true forced=false
@@ -4166,6 +4557,7 @@ trigger CREATE TRIGGER castings_link_character BEFORE INSERT OR UPDATE OF charac
 trigger CREATE TRIGGER channel_presets_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.channel_presets FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('key')
 trigger CREATE TRIGGER channels_default_audience BEFORE INSERT ON public.channels FOR EACH ROW EXECUTE FUNCTION internal.channels_default_audience()
 trigger CREATE TRIGGER character_arcs_keep_author BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.character_arcs_keep_author()
+trigger CREATE TRIGGER character_arcs_scene_link BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_ref', 'scene_id')
 trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER character_cards_touch_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
@@ -4199,14 +4591,18 @@ trigger CREATE TRIGGER guide_progress_updated_at BEFORE UPDATE ON public.guide_p
 trigger CREATE TRIGGER hub_posts_announce AFTER INSERT OR UPDATE OF published_at, important ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.hub_posts_announce()
 trigger CREATE TRIGGER hub_posts_check_consent BEFORE INSERT OR UPDATE OF project_id ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.hub_posts_check_consent()
 trigger CREATE TRIGGER hub_posts_touch BEFORE INSERT OR UPDATE ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.hub_posts_touch()
+trigger CREATE TRIGGER intake_items_daily_cap BEFORE INSERT ON public.intake_items FOR EACH ROW EXECUTE FUNCTION internal.intake_daily_cap()
+trigger CREATE TRIGGER intake_items_touch_updated_at BEFORE UPDATE ON public.intake_items FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER item_versions_guard BEFORE UPDATE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_guard()
 trigger CREATE TRIGGER item_versions_keep_draft BEFORE DELETE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_keep_draft()
 trigger CREATE TRIGGER item_versions_prepare BEFORE INSERT ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_prepare()
+trigger CREATE TRIGGER jobs_character_link BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.job_character_follows_name()
 trigger CREATE TRIGGER jobs_moderation_guard BEFORE INSERT OR UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.jobs_moderation_guard()
 trigger CREATE TRIGGER jobs_touch_updated_at BEFORE UPDATE ON public.jobs FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER media_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_guard()
 trigger CREATE TRIGGER media_lifecycle_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_lifecycle_guard()
 trigger CREATE TRIGGER media_moderation_guard BEFORE INSERT OR UPDATE ON public.media FOR EACH ROW EXECUTE FUNCTION internal.media_moderation_guard()
+trigger CREATE TRIGGER media_versions_stamp BEFORE INSERT OR UPDATE ON public.media_versions FOR EACH ROW EXECUTE FUNCTION internal.media_versions_stamp()
 trigger CREATE TRIGGER messages_delete_guard BEFORE DELETE ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_delete_guard()
 trigger CREATE TRIGGER messages_insert_guard BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION internal.messages_insert_guard()
 trigger CREATE TRIGGER moderation_write_guard BEFORE INSERT ON public.job_applications FOR EACH ROW EXECUTE FUNCTION internal.moderation_write_guard()
@@ -4255,6 +4651,7 @@ trigger CREATE TRIGGER mood_board_groups_touch BEFORE UPDATE ON public.mood_boar
 trigger CREATE TRIGGER mood_board_items_touch BEFORE UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER mood_board_pins_keep_author BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_board_pins_keep_author()
 trigger CREATE TRIGGER mood_board_pins_touch BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
+trigger CREATE TRIGGER mood_board_shares_set_expiry BEFORE INSERT OR UPDATE ON public.mood_board_shares FOR EACH ROW EXECUTE FUNCTION internal.mood_board_shares_set_expiry()
 trigger CREATE TRIGGER mood_boards_touch BEFORE UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER notes_guard BEFORE INSERT OR UPDATE ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.notes_guard()
 trigger CREATE TRIGGER notes_notify AFTER INSERT ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.notes_notify()
@@ -4275,6 +4672,7 @@ trigger CREATE TRIGGER post_items_step_stays BEFORE UPDATE OF project_id ON publ
 trigger CREATE TRIGGER post_items_updated_at BEFORE UPDATE ON public.post_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER post_notes_guard BEFORE UPDATE ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_guard()
 trigger CREATE TRIGGER post_notes_lock_guard BEFORE INSERT ON public.post_notes FOR EACH ROW EXECUTE FUNCTION internal.post_notes_lock_guard()
+trigger CREATE TRIGGER production_record_departments_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.production_record_departments FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('kind,department')
 trigger CREATE TRIGGER production_records_guard BEFORE UPDATE ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_guard()
 trigger CREATE TRIGGER production_records_links_guard BEFORE INSERT OR UPDATE OF scene_ids, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_links_guard()
 trigger CREATE TRIGGER production_records_person_guard BEFORE INSERT OR UPDATE OF person_id, project_id ON public.production_records FOR EACH ROW EXECUTE FUNCTION internal.production_records_person_guard()
@@ -4282,6 +4680,7 @@ trigger CREATE TRIGGER production_records_unlink_person AFTER DELETE ON public.p
 trigger CREATE TRIGGER production_records_unlink_scene AFTER DELETE ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.production_records_unlink_scene()
 trigger CREATE TRIGGER profiles_guard BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION internal.profiles_guard()
 trigger CREATE TRIGGER profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER project_beats_scene_link BEFORE UPDATE ON public.project_beats FOR EACH ROW EXECUTE FUNCTION internal.scene_link_follows_text('scene_number', 'linked_scene_id')
 trigger CREATE TRIGGER project_beats_touch_updated_at BEFORE UPDATE ON public.project_beats FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER project_brief_guard BEFORE INSERT OR UPDATE ON public.project_brief FOR EACH ROW EXECUTE FUNCTION internal.project_brief_guard()
 trigger CREATE TRIGGER project_documents_sync_permit AFTER INSERT OR UPDATE ON public.project_documents FOR EACH ROW EXECUTE FUNCTION internal.project_documents_sync_permit()
@@ -4344,7 +4743,7 @@ trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.shoot_days FOR 
 trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.shots FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
 trigger CREATE TRIGGER project_formats_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.project_formats FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('name')
 trigger CREATE TRIGGER project_items_touch_updated_at BEFORE UPDATE ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
-trigger CREATE TRIGGER project_locations_link_scenes AFTER INSERT ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_link_scenes()
+trigger CREATE TRIGGER project_locations_link_scenes AFTER INSERT ON public.project_locations FOR EACH ROW WHEN ((pg_trigger_depth() < 1)) EXECUTE FUNCTION internal.project_locations_link_scenes()
 trigger CREATE TRIGGER project_locations_touch BEFORE INSERT OR UPDATE ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_touch()
 trigger CREATE TRIGGER projects_approval_gate BEFORE UPDATE OF status ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.projects_approval_gate()
 trigger CREATE TRIGGER projects_budget_approval BEFORE INSERT OR UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.projects_budget_approval()

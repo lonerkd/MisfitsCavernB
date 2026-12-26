@@ -9,7 +9,7 @@
 .meta { color: var(--fg-muted); font-size: 13px; }
 .error { color: var(--danger); }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .line { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-bottom: 12px; border-bottom: 1px solid rgba(var(--ink-rgb), 0.12); }
   .line > :last-child { grid-column: 1 / -1; justify-self: end; }
 }

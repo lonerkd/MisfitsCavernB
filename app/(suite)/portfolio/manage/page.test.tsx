@@ -47,6 +47,17 @@ describe('/portfolio/manage', () => {
     expect(screen.queryByText(/could not load your portfolio/i)).toBeNull();
   });
 
+  it('a piece header wraps its buttons under the title instead of squeezing it (3.89)', async () => {
+    list.mockResolvedValue([{ id: 'p1', title: 'Pier', visibility: 'private', portfolio_media: [] }]);
+    render(<ManagePortfolioPage />);
+    await screen.findByLabelText('Delete Pier');
+    const head = screen.getByTestId('portfolio-piece-head');
+    expect(head.style.flexWrap).toBe('wrap');
+    const title = head.firstElementChild as HTMLElement;
+    expect(title.style.flex).toBe('1 1 200px');
+    expect(title.style.minWidth).toBe('0px');
+  });
+
   it('a refused delete reads the list again, so a piece already gone elsewhere does not stay', async () => {
     list.mockResolvedValueOnce([{ id: 'p1', title: 'Pier', visibility: 'private', portfolio_media: [] }]).mockResolvedValue([]);
     del.mockRejectedValue(new Error('nothing was removed'));

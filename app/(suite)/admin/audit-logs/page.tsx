@@ -76,7 +76,7 @@ export default function AuditLogsPage() {
     setExportingAll(true);
     try {
       const all = await fetchAllAuditLogs(supabase, { action: actionFilter || undefined, actions: presetActions, search: searchTerm });
-      if (all.length === 0) { toast('No logs match — nothing to export', 'info'); return; }
+      if (all.length === 0) { toast('No logs match, so there is nothing to export. Clear the search or filter first.', 'info'); return; }
       downloadCsv(auditLogsToCsv(all), `audit-logs-all-${new Date().toISOString()}.csv`);
       toast(`Exported ${all.length} log${all.length === 1 ? '' : 's'}`, 'success');
     } catch (e) {
@@ -134,12 +134,13 @@ export default function AuditLogsPage() {
             onClick={() => { setPreset(preset === p.id ? '' : p.id); setPage(0); }}>{p.label}</Button>
         ))}
       </div>
-      <div style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div style={{ flex: 1 }}>
+      {/* On a phone the action filter drops under the search, so the search keeps a usable width (3.89). */}
+      <div data-testid="audit-filters" style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <Input
             icon={<Search size={16} />}
             label="Search"
-            placeholder="Search by user, action, or resource..."
+            placeholder="Search by user, action or resource"
             value={searchTerm}
             onChange={e => {
               setSearchTerm(e.target.value);

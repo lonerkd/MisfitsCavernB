@@ -87,6 +87,7 @@ export function PitchBoard() {
   const confirm = useConfirm();
 
   const [state, setState] = useState<'loading' | 'none' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0); // Try again on a failed read loads the board again
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [boardId, setBoardId] = useState<string | null>(null);
@@ -119,6 +120,7 @@ export function PitchBoard() {
     let alive = true;
     (async () => {
       try {
+        if (attempt) setState('loading');
         const existing = await findPitchBoard(projectId, userId);
         if (!alive) return;
         if (!existing) { setState('none'); return; }
@@ -135,13 +137,13 @@ export function PitchBoard() {
         setBlocks(rows);
         setState('ready');
       } catch (e) {
-        if (alive) { setError(message(e, 'Could not load the pitch board.')); setState('error'); }
+        if (alive) { setError(message(e, 'Could not load the pitch board. Try again.')); setState('error'); }
       }
     })();
     return () => { alive = false; };
     // The project's title and description only seed a missing cover; a rename should not reload the board.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, userId]);
+  }, [projectId, userId, attempt]);
 
   // The material the board is built from, once there is a board to build.
   useEffect(() => {
@@ -177,7 +179,7 @@ export function PitchBoard() {
           })));
         }
       } catch (e) {
-        if (alive) toast(message(e, 'Could not load the project’s material'), 'error');
+        if (alive) toast(message(e, 'Could not load the project’s material. Try again.'), 'error');
       }
     })();
     return () => { alive = false; };
@@ -207,7 +209,7 @@ export function PitchBoard() {
       setBlocks([cover]);
       setState('ready');
     } catch (e) {
-      toast(message(e, 'Could not start the pitch board'), 'error');
+      toast(message(e, 'Could not start the pitch board. Try again.'), 'error');
     } finally {
       setStarting(false);
     }
@@ -220,7 +222,7 @@ export function PitchBoard() {
       const created = await addPortfolioBlock({ ...payload, portfolio_project_id: boardId, position });
       setBlocks((prev) => [...prev, created]);
     } catch (e) {
-      toast(message(e, 'Could not add that block'), 'error');
+      toast(message(e, 'Could not add that block. Try again.'), 'error');
     }
   }, [boardId, blocks, toast]);
 
@@ -239,7 +241,7 @@ export function PitchBoard() {
         redoAfter: () => setBlocks((p) => p.filter((b) => b.id !== id)),
       });
     } catch (e) {
-      toast(message(e, 'Could not remove the block'), 'error');
+      toast(message(e, 'Could not remove the block. Try again.'), 'error');
       setBlocks(before);
     }
   }, [blocks, confirm, toast]);
@@ -251,7 +253,7 @@ export function PitchBoard() {
       await updatePortfolioBlock(id, patch);
     } catch (e) {
       setBlocks(before);
-      toast(message(e, 'Could not save the edit'), 'error');
+      toast(message(e, 'Could not save the edit. Try again.'), 'error');
     }
   }, [blocks, toast]);
 
@@ -268,7 +270,7 @@ export function PitchBoard() {
       await reorderPortfolioBlocks(renumbered.map((b) => b.id));
     } catch (e) {
       setBlocks(before);
-      toast(message(e, 'Could not save the new order'), 'error');
+      toast(message(e, 'Could not save the new order. Try again.'), 'error');
     }
   }, [blocks, toast]);
 
@@ -276,7 +278,7 @@ export function PitchBoard() {
     if (!boardId) return;
     setPortfolioVisibility(boardId, 'unlisted')
       .then(() => { setVisibility('unlisted'); toast('Anyone with the link can now see this board', 'success'); })
-      .catch((e: unknown) => toast(message(e, 'Could not publish the link'), 'error'));
+      .catch((e: unknown) => toast(message(e, 'Could not publish the link. Try again.'), 'error'));
   };
   const copyLink = () => {
     if (!shareToken) return;
@@ -317,7 +319,7 @@ export function PitchBoard() {
   );
 
   if (state === 'loading') return <PanelLoading label="Loading the pitch board" minHeight={160} />;
-  if (state === 'error') return <div className={`${s.board} ${s.start}`} role="alert"><p>{error}</p></div>;
+  if (state === 'error') return <div className={`${s.board} ${s.start}`} role="alert"><p>{error}</p><Button type="button" variant="quiet" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button></div>;
   if (state === 'none') {
     return (
       <div className={`${s.board} ${s.start}`}>

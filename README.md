@@ -9,6 +9,8 @@
   Made by <strong>Misfits Cavern</strong> in Calgary.
 </p>
 
+> What the Cavern is, the owner's rulings and what to build next: [the canon](.cavern-intelligence/CANON.md).
+
 <p align="center">
   <a href="https://misfitscavern.com"><strong>misfitscavern.com</strong></a> ·
   <a href="#what-you-can-make">What you can make</a> ·

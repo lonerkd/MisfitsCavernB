@@ -1,5 +1,7 @@
 # The Cavern's design language
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Agreed with the owner 2026-10-10, from a side-by-side of three art directions
 on the same call sheet (`Lens`, `Sheet`, `Sky`) and then of the two picks
 joined. The owner's words: *"3 is most polished and intuitive for what the

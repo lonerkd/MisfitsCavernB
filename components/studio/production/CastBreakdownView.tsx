@@ -15,6 +15,8 @@ import { CastingBoard } from '../CastingBoard';
 import { countNewTapes } from '@/lib/supabase/casting';
 import { BriefHints } from '@/components/brief/BriefHints';
 import type { CrewRow } from './CrewView';
+import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui/LongListNav';
+import { findJumpTarget } from '@/lib/ui/long-list';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
@@ -78,6 +80,7 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
     [scenes.rows, sceneLines],
   );
 
+  const [density, setDensity] = useLongListChoice('mc_longlist_density', ['comfortable', 'compact'], 'comfortable');
   const [newTapes, setNewTapes] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -110,6 +113,16 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
     if (wb) return 1;
     return (sceneCountByChar.get(b.name) ?? 0) - (sceneCountByChar.get(a.name) ?? 0);
   });
+  // A long cast gets the shared bar: jump to a character by name, then focus their row.
+  const jumpToCharacter = (query: string): boolean => {
+    const at = findJumpTarget(sorted.map((c) => ({ label: c.name, heading: c.name })), query);
+    if (at < 0) return false;
+    const el = document.getElementById('cast-' + sorted[at].name.replace(/[^A-Za-z0-9]+/g, '-'));
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.focus({ preventScroll: true });
+    return true;
+  };
+  const compact = density === 'compact';
   const castCount = sorted.filter((c) => castingByChar.has(c.name.toUpperCase())).length;
 
   return (
@@ -126,7 +139,11 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
           generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
         })} /></>} />
 
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {sorted.length >= 8 && (
+        <LongListNav label="Character list" jumpLabel="Jump to character" jumpPlaceholder="Jump to character…" missLabel="No character matches"
+          onJump={jumpToCharacter} density={density} onDensity={setDensity} />
+      )}
+      <ul onKeyDown={longListKeyDown} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: compact ? 2 : 6 }}>
         {sorted.map((c) => {
           const crewId = castingByChar.get(c.name.toUpperCase());
           const actorName = crewId ? (crewById.get(crewId) ?? 'Unknown') : null;
@@ -134,7 +151,7 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
           const days = daysByChar.get(c.name);
           const dayList = days ? Array.from(days).sort((a, b) => a - b) : [];
           return (
-            <li key={c.name} className={s.panel} style={{ padding: 12 }}>
+            <li key={c.name} id={'cast-' + c.name.replace(/[^A-Za-z0-9]+/g, '-')} tabIndex={-1} data-longlist-row className={s.panel} style={{ padding: compact ? '6px 12px' : 12 }}>
               <div className={s.row} style={{ gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                 <span style={{ width: 10, height: 10, borderRadius: '50%', background: c.color, flexShrink: 0 }} aria-hidden />
                 <span style={{ fontFamily: 'var(--display)', fontSize: '1.05rem', flex: 1, minWidth: 0 }}>{c.name}</span>
@@ -150,7 +167,7 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
                   </span>
                 )}
               </div>
-              <div className={s.row} style={{ gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
+              {!compact && <div className={s.row} style={{ gap: 12, marginTop: 4, flexWrap: 'wrap' }}>
                 <span className={s.hint}>{scenes} scene{scenes === 1 ? '' : 's'}</span>
                 {(() => {
                   const w = weightByName.get(c.name.toUpperCase());
@@ -158,14 +175,14 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
                 })()}
                 {dayList.length > 0 && <span className={s.hint}>Day{dayList.length === 1 ? '' : 's'} {dayList.join(', ')}</span>}
                 {c.row?.arc && <span className={s.hint} style={{ fontStyle: 'italic' }}>{c.row.arc}</span>}
-              </div>
+              </div>}
             </li>
           );
         })}
       </ul>
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule; who speaks, and how much, comes from the script itself — and orders the board.
+        Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule; who speaks, and how much, comes from the script itself, and that orders the board.
       </p>
     </div>
     <CastingBoard crew={crew} crewUnknown={crewUnknown} />

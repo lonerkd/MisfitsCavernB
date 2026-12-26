@@ -35,6 +35,8 @@ import { useCanShape } from '@/lib/brief';
 import { cx } from '../ui';
 import { WideView } from '@/components/phone/WideView';
 import { TabStrip } from '@/components/ui/TabStrip';
+import { LongListNav, useLongListChoice } from '@/components/ui/LongListNav';
+import { findJumpTarget } from '@/lib/ui/long-list';
 import { DoodTable } from './DoodTable';
 import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
 import { lazyPanel } from '@/components/ui/lazyPanel';
@@ -81,6 +83,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const [busy, setBusy] = useState(false);
   const [announce, setAnnounce] = useState('');
   const stripRefs = useRef(new Map<string, HTMLLIElement>());
+  const [density, setDensity] = useLongListChoice('mc_longlist_density', ['comfortable', 'compact'], 'comfortable');
   const dragIdRef = useRef<string | null>(null);
   const draggedAtRef = useRef(Number.NEGATIVE_INFINITY);
   // Linked split screen: the script's scene is a strip, so following it
@@ -418,9 +421,21 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
 
       {view === 'board' ? (
         <>
+          {list.length >= 20 && (
+            <LongListNav className={b.sheetNav} label="Scene strips" jumpLabel="Jump to scene" jumpPlaceholder="Jump to scene… (12, cave)"
+              onJump={(q) => {
+                const at = findJumpTarget(list.map((sc) => ({ label: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })), q);
+                if (at < 0) return false;
+                const el = stripRefs.current.get(list[at].id);
+                el?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+                el?.focus({ preventScroll: true });
+                return true;
+              }}
+              density={density} onDensity={setDensity} />
+          )}
           <p className={b.hint} id="strip-help" style={{ margin: '0 0 12px' }}>Drag a strip to another day, or focus it and press Alt+← / Alt+→. The dot marks planned → shot → wrapped.</p>
           <WideView id="stripboard" what="more shoot days at once">
-          <div className={b.board} data-frost="off">
+          <div className={cx(b.board, density === 'compact' && b.compact)} data-frost="off">
             {board.map((d) => {
               const date = dateOf.get(d.day);
               const fd = film.get(d.day);
@@ -524,7 +539,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                         <li
                           ref={(el) => { if (el) stripRefs.current.set(sc.id, el); else stripRefs.current.delete(sc.id); }}
                           className={cx(b.strip, dragId === sc.id && b.dragging, status === 'wrapped' && b.wrapped, followScene?.sceneId === sc.id && b.stripFollow)}
-                          style={{ ['--k' as string]: KIND_COLOR[kind], ['--kt' as string]: readable(KIND_COLOR[kind]), minHeight: 44 + Math.min(e, 16) * 2 }}
+                          style={{ ['--k' as string]: KIND_COLOR[kind], ['--kt' as string]: readable(KIND_COLOR[kind]), minHeight: density === 'compact' ? undefined : 44 + Math.min(e, 16) * 2 }}
                           data-cursor="grab"
                           draggable
                           tabIndex={0}

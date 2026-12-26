@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useProject } from '@/lib/os/hooks';
 import { listProjectScripts, loadScriptForTimeline } from '@/lib/supabase/audio';
 import { useToast } from '@/components/ui/Toast';
+import { loadReadingContext } from '@/lib/studio/reading-context';
 import { journeyFromScenes, type Journey, type JourneyStatus } from './journey';
 import { pickScript, readScriptChoice, saveScriptChoice } from './scriptChoice';
 
@@ -39,8 +40,11 @@ export function useJourney(): JourneyState {
       try {
         scripts = (await listProjectScripts(projectId)).map((s) => ({ id: s.id, title: s.title || 'Untitled script' }));
         scriptId = pickScript(scripts.map((s) => s.id), wanted, readScriptChoice(projectId));
-        const script = scriptId ? await loadScriptForTimeline(scriptId) : { content: null, scenes: [] };
-        if (on) setLoaded({ projectId, wanted, journey: journeyFromScenes(script.scenes, script.content), failed: false, scripts, scriptId });
+        const [script, context] = await Promise.all([
+          scriptId ? loadScriptForTimeline(scriptId) : Promise.resolve({ content: null, scenes: [] }),
+          scriptId ? loadReadingContext(scriptId) : Promise.resolve(undefined),
+        ]);
+        if (on) setLoaded({ projectId, wanted, journey: journeyFromScenes(script.scenes, script.content, context), failed: false, scripts, scriptId });
       } catch (e) {
         console.error('The cavern could not read the project scenes:', e);
         if (!on) return;

@@ -158,7 +158,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
         type="button"
         onClick={() => onArchive(project)}
         aria-label={`${project.archived ? 'Restore' : 'Archive'} “${project.title}”`}
-        title={project.archived ? 'Restore to the board' : 'Archive — off the board until restored'}
+        title={project.archived ? 'Restore to the board' : 'Archive: off the board until restored'}
         style={{
           position: 'absolute', top: 12, right: 12, zIndex: 2,
           width: 26, height: 26, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -501,10 +501,10 @@ export default function ProjectsPage() {
     setProjectsList((prev) => prev.map((x) => (x.id === p.id ? { ...x, archived: next } : x)));
     try {
       await setProjectArchived(p.id, next);
-      toast(next ? `Archived “${p.title}” — find it under Archived` : `“${p.title}” is back on the board`, 'success');
+      toast(next ? `Archived “${p.title}”. Find it under Archived.` : `“${p.title}” is back on the board`, 'success');
     } catch (e) {
       setProjectsList((prev) => prev.map((x) => (x.id === p.id ? { ...x, archived: p.archived } : x)));
-      toast(e instanceof Error ? e.message : 'Could not archive the project', 'error');
+      toast(e instanceof Error ? e.message : 'Could not archive the project. Try again.', 'error');
     }
   };
 
@@ -632,7 +632,7 @@ export default function ProjectsPage() {
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.4rem, 6vw, 4rem)', letterSpacing: '-0.02em', lineHeight: 1, margin: 0, fontWeight: 400 }}>Start your first<br />production</h2>
             <p style={{ fontFamily: 'var(--serif)', fontSize: '1.05rem', color: 'var(--fg-muted)', maxWidth: 460, lineHeight: 1.6 }}>
-              One project ties your screenplay, schedule, budget, concept board, characters and pitch together. Create one to begin — everything flows from it.
+              One project ties your screenplay, schedule, budget, concept board, characters and pitch together. Create one to begin, and everything flows from it.
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
               <Button onClick={() => setShowNew(true)} variant="solid" size="lg">Start Project</Button>
@@ -683,7 +683,7 @@ export default function ProjectsPage() {
         ) : query.trim() && shown.length === 0 ? (
           <div style={{ maxWidth: 'var(--w-form)' }}>
             <EmptyState icon={<Search size={28} />} title={`No project matches “${query.trim()}”`}
-              subtitle={archived.some((p) => matches(p, query.trim())) ? 'An archived project does — look under Archived.' : 'Try other words.'}
+              subtitle={archived.some((p) => matches(p, query.trim())) ? 'An archived project does. Look under Archived.' : 'Try other words.'}
               action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>} />
           </div>
         ) : (

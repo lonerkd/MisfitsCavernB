@@ -294,7 +294,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
         <label className="sr-only" htmlFor="budget-pd-days">Days</label>
         <Input id="budget-pd-days" size="sm" style={{ width: 80 }} type="number" min="0" step="any" placeholder="Days" value={pdDays} onChange={(e) => setPdDays(e.target.value)} />
         <label className="sr-only" htmlFor="budget-pd-rate">Daily rate</label>
-        <Input id="budget-pd-rate" size="sm" style={{ width: 100 }} type="number" min="0" step="any" placeholder="Daily rate $" value={pdRate} onChange={(e) => setPdRate(e.target.value)} />
+        <Input id="budget-pd-rate" size="sm" style={{ flex: '1 1 130px', minWidth: 0 }} type="number" min="0" step="any" placeholder="Daily rate $" value={pdRate} onChange={(e) => setPdRate(e.target.value)} />
         <label className="sr-only" htmlFor="budget-pd-people">People</label>
         <Input id="budget-pd-people" size="sm" style={{ width: 80 }} type="number" min="0" step="any" placeholder="People" value={pdPeople} onChange={(e) => setPdPeople(e.target.value)} />
         <span className={s.hint} style={{ margin: 0 }} aria-live="polite">{pdDays && pdRate ? `= ${money(perDiemAmount(pdDays, pdRate, pdPeople))}` : ''}</span>
@@ -316,9 +316,9 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
           <label className="sr-only" htmlFor="budget-fringe-name">Fringe name</label>
           <Input id="budget-fringe-name" size="sm" style={{ flex: '1 1 160px' }} placeholder="Fringe name" value={fName} onChange={(e) => setFName(e.target.value)} />
           <label className="sr-only" htmlFor="budget-fringe-percent">Fringe percent</label>
-          <Input id="budget-fringe-percent" size="sm" style={{ width: 100 }} type="number" min="0" max="100" step="any" placeholder="Percent %" value={fPercent} onChange={(e) => setFPercent(e.target.value)} />
+          <Input id="budget-fringe-percent" size="sm" style={{ flex: '1 1 120px', minWidth: 0 }} type="number" min="0" max="100" step="any" placeholder="Percent %" value={fPercent} onChange={(e) => setFPercent(e.target.value)} />
           <label className="sr-only" htmlFor="budget-fringe-cap">Cap per line</label>
-          <Input id="budget-fringe-cap" size="sm" style={{ width: 120 }} type="number" min="0" step="any" placeholder="Cap per line $ (optional)" value={fCap} onChange={(e) => setFCap(e.target.value)} />
+          <Input id="budget-fringe-cap" size="sm" style={{ flex: '1 1 220px', minWidth: 0 }} type="number" min="0" step="any" placeholder="Cap per line $ (optional)" value={fCap} onChange={(e) => setFCap(e.target.value)} />
           <Button type="submit" variant="quiet" size="sm" disabled={!fName.trim() || fPercent === '' || busy}><Plus size={12} aria-hidden /> Add fringe</Button>
         </form>
       </div>

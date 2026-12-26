@@ -261,15 +261,16 @@ export default function ManagePortfolioPage() {
               <div key={project.id} style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid var(--hairline)', transition: 'border-color var(--dur), box-shadow var(--dur)' }}
                 onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.3)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--accent-rgb), 0.15)'; }}
                 onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.06)'; e.currentTarget.style.boxShadow = 'none'; }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                  <div>
+                {/* The title keeps at least 200px: on a phone the buttons wrap under it instead of squeezing it (3.89). */}
+                <div data-testid="portfolio-piece-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
+                  <div style={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>
                     <div style={{ fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 'bold' }}>{project.title}</div>
                     <div style={{ fontSize: 11, fontFamily: 'var(--mono)', marginTop: 4, color: 'var(--fg-dim)' }}>
                       {[project.category, project.year, project.role].filter(Boolean).join(' · ')}
                     </div>
                     {project.hidden_at && <div role="status" style={{ marginTop: 6, fontSize: 12, color: 'var(--danger)' }}>{removedNote('portfolio', project.hidden_reason)}</div>}
                   </div>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8, flex: 'none' }}>
                     <button onClick={() => void rearrange(togglePin(projects, project.id))} aria-pressed={!!project.pinned} aria-label={project.pinned ? `Unpin ${project.title}` : `Pin ${project.title} to the top`} title={project.pinned ? 'Unpin' : 'Pin to the top'}
                       style={{ background: project.pinned ? 'var(--accent)' : 'var(--panel-2)', border: '1px solid var(--border)', color: project.pinned ? 'var(--on-accent)' : 'var(--fg)', cursor: 'pointer', padding: 6, display: 'flex' }}>
                       <Pin size={12} />

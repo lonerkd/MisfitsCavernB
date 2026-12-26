@@ -1,5 +1,7 @@
 # Film, whole and complete: the launch checklist (Project OS slice 0)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner, 2026-12-05: "the suite needs to support much more than just film, but film must be whole and complete in every sense for us to go live." This is that sentence as a list: what a feature or short film needs from idea to delivery, phase by phase, each line marked against `main` with where it lives. **Built** = a working tool with tests. **Partial** = it works but a named piece a real production would hit is missing. **Missing** = not in the suite. **Owner** = waits on a decision, account or device.
 
 Checked from the code and the docs on `main` (2026-12-05), not by a producer using it. The practitioner run (a real producer or 1st AD working a project through it, BACKLOG 3.51) is line 0 and the honest gate on top of this list.

@@ -1,5 +1,7 @@
 # Overview and Goals — The Cavern
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](CANON.md) §1. This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 > **Naming (owner decision, 2026-10-06):** the suite is **The Cavern**.
 > **Misfits Cavern** is the owner's network company and media-production brand —
 > the maker of The Cavern, not the product's name. Use "The Cavern" for the

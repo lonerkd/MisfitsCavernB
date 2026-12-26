@@ -11,7 +11,7 @@
 /* The typed name takes the squeeze before the fixed words do. */
 .crumbs li.long { flex: 0 1 auto; min-width: var(--mc-touch, 44px); max-width: 40ch; }
 .crumbs li.long > a { font-weight: 600; }
-/* A thumb's height on touch and on a phone: the global touch rule reaches buttons, not links. */
-@media (pointer: coarse), (max-width: 640px) {
-  .crumbs li > a { line-height: var(--mc-touch, 44px); }
+/* A thumb's height and width on touch and on a phone: the global touch rule reaches buttons, not links. */
+@media (pointer: coarse), (max-width: 760px) {
+  .crumbs li > a { line-height: var(--mc-touch, 44px); min-width: var(--mc-touch, 44px); text-align: center; }
 }

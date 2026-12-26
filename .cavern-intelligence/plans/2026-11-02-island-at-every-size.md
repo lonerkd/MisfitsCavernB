@@ -1,5 +1,7 @@
 # The island at every size — keyboard, mouse and touch as one workflow (plan)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner direction, 2026-11-02: under 760 px the island vanishes and the phone's tab-bar pill takes over, but plenty of devices under 760 px are not phones (narrow desktop windows, split screens, small tablets with keyboards). The island is a key part of the experience; it has to be an extension of the tools at every size, not a stripped pill, and the whole screen should be designed for how a keyboard, a pointer and the island work together: fast, layered, smooth.
 
 ## What is true today (checked in the code)

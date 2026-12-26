@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { callFor, changesBetween, issuedCallFor, issueState, issueTally, sameSnapshot, snapshotOf, toSnapshot } from './call-sheet';
+import { callAgainstGeneral, callFor, castSeedTargets, followGeneralCall, changesBetween, issuedCallFor, issueState, issueTally, sameSnapshot, snapshotOf, toSnapshot } from './call-sheet';
 
 const sheet = {
   shoot_date: '2026-11-03', general_call: '06:00:00', shooting_call: null, estimated_wrap: null,
@@ -86,5 +86,35 @@ describe('issueTally', () => {
     expect(issueTally([{ status: 'draft' }, { status: 'issued', version: 1 }, { status: 'issued', version: 2 }, { status: 'changed', version: 1, changes: ['call'] }]))
       .toEqual({ issued: 2, draft: 1, changed: 1 });
     expect(issueTally([])).toEqual({ issued: 0, draft: 0, changed: 0 });
+  });
+});
+
+describe('castSeedTargets', () => {
+  const cast = [{ id: 'a', name: 'ANNA' }, { id: 'b', name: 'BO' }];
+  it('starts every speaking cast member without a call on the general call', () => {
+    expect(castSeedTargets(cast, '07:00', (id) => id === 'b')).toEqual([{ character_id: 'a', character_name: 'ANNA' }]);
+  });
+  it('seeds nobody without a general call', () => {
+    expect(castSeedTargets(cast, null, () => false)).toEqual([]);
+    expect(castSeedTargets(cast, '', () => false)).toEqual([]);
+  });
+});
+
+describe('the general call and a person’s own call (owner, 2026-12-26)', () => {
+  it('reads a cast call as on the general call, earlier, or later', () => {
+    expect(callAgainstGeneral('07:00:00', null)).toBe('general');
+    expect(callAgainstGeneral('07:00:00', '07:00')).toBe('general');
+    expect(callAgainstGeneral('07:00', '05:30:00')).toBe('earlier');
+    expect(callAgainstGeneral('07:00', '08:15')).toBe('later');
+  });
+  it('moves the cast on the general call with it, and leaves an earlier call and the crew alone', () => {
+    const calls = [
+      { id: 'a', character_id: 'maya', call_time: '07:00:00' },
+      { id: 'b', character_id: 'ben', call_time: '05:30:00' },
+      { id: 'c', character_id: null, call_time: '07:00:00' },
+    ];
+    expect(followGeneralCall(calls, '07:00:00', '08:00').map((c) => c.id)).toEqual(['a']);
+    expect(followGeneralCall(calls, '07:00', '07:00:00')).toEqual([]);
+    expect(followGeneralCall(calls, null, '08:00')).toEqual([]);
   });
 });

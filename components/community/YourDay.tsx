@@ -19,10 +19,10 @@ import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { loadCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_VIEW_LABELS } from '@/lib/os/progress';
 import { getMyInvitations, respondToInvitation, type CrewInvitation } from '@/lib/supabase/crew-management';
-import { getTodayWork, getOwnerData, getDirectorDay, getLookDay, getUsernames, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
+import { getTodayWork, getOwnerData, getDirectorDay, getOwnerDirectionFacts, getLookDay, getUsernames, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
 import { orderRoleCards, roleCardLabels, type RoleCardLabel } from '@/lib/today/roles';
 import { ownerRows, type OwnerData } from '@/lib/today/owner';
-import { dayGlance, isDirectionCraft, seesDayAtAGlance, type DayGlance } from '@/lib/today/director';
+import { dayGlance, isDirectionCraft, ownerDirects, seesDayAtAGlance, type DayGlance } from '@/lib/today/director';
 import { isLookCraft, lookDay, type LookDay } from '@/lib/today/looks';
 import { updateTask } from '@/lib/supabase/project-hub';
 import { useCurrentUser, useOSGate, useProject, mapStatusToPhase, PHASES, osAdoptSession } from '@/lib/os';
@@ -36,6 +36,7 @@ import t from './yourDay.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 import { PillZone } from '@/components/island/PillZone';
+import { Button } from '@/components/ui/Button';
 
 type Sheet = TodaySheet;
 type Task = TodayTask;
@@ -140,9 +141,12 @@ export function YourDay() {
       ].sort((a, b) => b.count - a.count);
       // The director's day at a glance: the productions this person directs (a Direction craft on the crew, or their own profile's
       // craft on a production they run). A nicety: a project that does not load shows no card.
+      // An owner with no director on the crew and a dated call sheet is the one directing, whatever their profile says.
+      const facts = await getOwnerDirectionFacts(ownedIds).catch(() => null);
       const directing = Array.from(new Set([
         ...myRoles.filter((r) => seesDayAtAGlance(r.craft)).map((r) => r.project_id),
         ...(isDirectionCraft(profileCraft) ? ownedIds : []),
+        ...(facts ? ownerDirects(ownedIds, facts.dated, facts.crew) : []),
       ]));
       const glances = (await Promise.all(directing.map(async (id) => {
         const input = await getDirectorDay(id, today).catch(() => null);
@@ -273,8 +277,8 @@ export function YourDay() {
                 </div>
                 <RoleSentence craft={inv.craft} tier={inv.role} label={`What you would be able to do on ${inv.title}`} />
                 <div className={t.actions}>
-                  <button type="button" className={`${t.btn} ${t.primary}`} disabled={answering === inv.project_id} onClick={() => void answer(inv, true)}>Accept</button>
-                  <button type="button" className={t.btn} disabled={answering === inv.project_id} onClick={() => void answer(inv, false)}>Decline</button>
+                  <Button type="button" variant="primary" size="sm" disabled={answering === inv.project_id} onClick={() => void answer(inv, true)}>Accept</Button>
+                  <Button type="button" variant="quiet" size="sm" disabled={answering === inv.project_id} onClick={() => void answer(inv, false)}>Decline</Button>
                 </div>
               </div>
             </article>
@@ -300,7 +304,7 @@ export function YourDay() {
                 {r.tools.length > 0 && (
                   <div className={t.actions}>
                     {r.tools.map((tool) => (
-                      <button key={tool.view} type="button" className={t.btn} onClick={() => void goTo(r.project_id, `/studio?tab=production&view=${tool.view}`)}>{tool.label}</button>
+                      <Button key={tool.view} type="button" variant="quiet" size="sm" onClick={() => void goTo(r.project_id, `/studio?tab=production&view=${tool.view}`)}>{tool.label}</Button>
                     ))}
                   </div>
                 )}
@@ -336,8 +340,8 @@ export function YourDay() {
                   ))}
                 </ol>
                 <div className={t.actions}>
-                  <button type="button" className={t.btn} onClick={() => void goTo(project_id, '/studio?tab=production&view=shots')}>Shot list</button>
-                  <button type="button" className={t.btn} onClick={() => void goTo(project_id, '/studio?tab=production&view=schedule')}>Schedule</button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=shots')}>Shot list</Button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=schedule')}>Schedule</Button>
                 </div>
               </div>
             </article>
@@ -364,7 +368,7 @@ export function YourDay() {
                   ))}
                 </ol>
                 <div className={t.actions}>
-                  <button type="button" className={t.btn} onClick={() => void goTo(project_id, '/studio?tab=production&view=continuity')}>Continuity</button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=continuity')}>Continuity</Button>
                 </div>
               </div>
             </article>
@@ -404,9 +408,9 @@ export function YourDay() {
                   {d.location_address && (
                     <a className={t.btn} href={mapsHref(d.location_address)} target="_blank" rel="noopener noreferrer"><MapPin size={15} aria-hidden /> {d.location_address.length > 26 ? 'Directions' : d.location_address}</a>
                   )}
-                  {isToday && <button type="button" className={`${t.btn} ${t.primary}`} onClick={() => void goTo(d.project_id, '/studio?tab=production&view=onset')}>Open On Set</button>}
+                  {isToday && <Button type="button" variant="primary" size="sm" onClick={() => void goTo(d.project_id, '/studio?tab=production&view=onset')}>Open On Set</Button>}
                   {p?.creator_id === user.id
-                    ? <button type="button" className={t.btn} onClick={() => void goTo(d.project_id, schedule)}>Call sheet</button>
+                    ? <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(d.project_id, schedule)}>Call sheet</Button>
                     : <Link className={t.btn} href={`/call/${d.id}`}>{mine ? 'My call' : 'Call sheet'}</Link>}
                 </div>
               </div>

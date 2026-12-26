@@ -13,8 +13,8 @@ export type AudioReference = Tables<'project_audio_references'>;
 export const SFX_BUCKET = 'sfx_library';
 
 /** The project's most recently edited script (title and text), for reading moods; null when it has none. */
-export async function getLatestScript(projectId: string): Promise<{ title: string | null; content: string | null } | null> {
-  const { data, error } = await supabase.from('scripts').select('title, content').eq('project_id', projectId)
+export async function getLatestScript(projectId: string): Promise<{ id?: string; title: string | null; content: string | null } | null> {
+  const { data, error } = await supabase.from('scripts').select('id, title, content').eq('project_id', projectId)
     .order('updated_at', { ascending: false }).limit(1);
   if (error) throw error;
   return data?.[0] ?? null;
@@ -93,7 +93,7 @@ export async function tagAudioRef(id: string, tag: { sceneId: string | null; rol
 export async function addAudioRef(ref: {
   projectId: string;
   userId: string | null;
-  type: 'spotify' | 'custom_upload';
+  type: 'spotify' | 'custom_upload' | 'catalogue';
   uri: string;
   title: string;
   description: string;

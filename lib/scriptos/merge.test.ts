@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeScripts, resolveMerge, takenFromTheirs, unresolvedClashes, type MergeChoice } from './merge';
+import { changedWords, mergeScripts, mergeWords, movedBlocks, resolveMerge, takenFromTheirs, unresolvedClashes, type MergeChoice } from './merge';
 
 const BASE = [
   'INT. KITCHEN - DAY',
@@ -108,5 +108,52 @@ describe('mergeScripts', () => {
     expect(takenFromTheirs(r.chunks, new Map([[clash, 'ours']]))).toBe(1);
     expect(takenFromTheirs(r.chunks, new Map([[clash, 'both'], [incoming, 'ours']]))).toBe(1);
     expect(takenFromTheirs(r.chunks, new Map([[clash, 'theirs']]))).toBe(2);
+  });
+});
+
+describe('word-level clashes inside one line', () => {
+  it('combines two edits to different words', () => {
+    expect(mergeWords('Mara pours hot coffee slowly.', 'Mara pours cold coffee slowly.', 'Mara pours hot coffee at dawn.')).toBe('Mara pours cold coffee at dawn.');
+  });
+  it('takes a word both sides changed the same way once', () => {
+    expect(mergeWords('a b c', 'a X c', 'a X c d')).toBe('a X c d');
+  });
+  it('gives up when both rewrote the same word differently', () => {
+    expect(mergeWords('Morning.', 'Morning, sunshine.', 'Go away.')).toBeNull();
+  });
+  it('marks the words a side changed and keeps the text whole', () => {
+    const runs = changedWords('Mara pours hot coffee.', 'Mara pours cold coffee.');
+    expect(runs.map((r) => r.text).join('')).toBe('Mara pours cold coffee.');
+    expect(runs.filter((r) => r.changed).map((r) => r.text)).toEqual(['cold']);
+  });
+  it('a clash chunk offers the combination and resolves to it', () => {
+    const base = 'INT. KITCHEN - DAY\n\nMara pours hot coffee slowly.\n';
+    const ours = base.replace('hot', 'cold');
+    const theirs = base.replace('slowly', 'at dawn');
+    const r = mergeScripts(base, ours, theirs);
+    expect(r.clashes).toBe(1);
+    const idx = r.chunks.findIndex((c) => c.kind === 'clash');
+    expect(resolveMerge(r.chunks, new Map([[idx, 'words']]))).toBe('INT. KITCHEN - DAY\n\nMara pours cold coffee at dawn.\n');
+    expect(takenFromTheirs(r.chunks, new Map([[idx, 'words']]))).toBe(1);
+  });
+  it('a clash on the same word has no combination', () => {
+    const r = mergeScripts('A\n\nMorning.\n', 'A\n\nMorning, sunshine.\n', 'A\n\nGo away.\n');
+    expect(r.chunks.find((c) => c.kind === 'clash' && c.combined)).toBeUndefined();
+  });
+});
+
+describe('a block the other side moved', () => {
+  const A = 'ONE\n\nalpha beta\ngamma\n\nTWO\n\ndelta';
+  const B = 'ONE\n\nTWO\n\ndelta\n\nalpha beta\ngamma';
+  it('pairs the cut with the new place', () => {
+    const r = mergeScripts(A, A, B);
+    const moves = movedBlocks(r.chunks);
+    expect(moves.size).toBe(1);
+    const [from, to] = [...moves.entries()][0];
+    expect(r.chunks[from].kind).toBe('theirs');
+    expect(r.chunks[to].kind).toBe('theirs');
+  });
+  it('does not read one repeated line as a move', () => {
+    expect(movedBlocks(mergeScripts('a\n\nx\n\nb', 'a\n\nx\n\nb', 'a\n\nb\n\nx').chunks).size).toBe(0);
   });
 });

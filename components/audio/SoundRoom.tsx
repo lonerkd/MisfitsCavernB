@@ -17,7 +17,9 @@ import { redirectToSpotifyAuth, SPOTIFY_CONFIGURED, SPOTIFY_SETUP_GUIDANCE } fro
 import { searchSpotify } from '@/lib/spotify/search';
 import { scriptBrief, type ScriptBrief } from '@/lib/references/script-brief';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
+import { loadReadingContext } from '@/lib/studio/reading-context';
 import { CatalogueSearch } from '@/components/audio/CatalogueSearch';
+import type { CatalogueTrack } from '@/lib/music/catalogue';
 import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useCanShape } from '@/lib/brief';
 import { lazyPanel } from '@/components/ui/lazyPanel';
@@ -124,9 +126,11 @@ export function SoundRoom({ project, userId }: {
   const fillFromScript = useCallback(async (projectId: string, quiet: boolean) => {
     setIsSearching(true);
     try {
-      const content = (await getLatestScript(projectId))?.content;
+      const latest = await getLatestScript(projectId);
+      const content = latest?.content;
+      const context = latest?.id ? await loadReadingContext(latest.id).catch(() => undefined) : undefined;
       if (!content || !content.trim()) { if (!quiet) toast('This project has no script content yet to read mood from', 'error'); return; }
-      const query = scriptBrief(content).queries?.music;
+      const query = scriptBrief(content, context).queries?.music;
       if (!query) { if (!quiet) toast('This script has no scenes to read mood from yet', 'error'); return; }
       setSearchQuery(query);
       setSearchResults(((await searchSpotify<SpotifyItem>(query, 'track')) || []) as SpotifyItem[]);
@@ -177,7 +181,11 @@ export function SoundRoom({ project, userId }: {
     if (activeTab !== 'search' || !pid || brief?.projectId === pid) return;
     let live = true;
     getLatestScript(pid)
-      .then((script) => { if (live && script?.content?.trim()) setBrief({ projectId: pid, read: scriptBrief(script.content) }); })
+      .then(async (script) => {
+        if (!script?.content?.trim()) return;
+        const context = script.id ? await loadReadingContext(script.id).catch(() => undefined) : undefined;
+        if (live) setBrief({ projectId: pid, read: scriptBrief(script.content!, context) });
+      })
       .catch(() => { /* the picker just stays away; search by hand still works */ });
     return () => { live = false; };
   }, [activeTab, project?.id, brief?.projectId]);
@@ -202,6 +210,18 @@ export function SoundRoom({ project, userId }: {
       toast('Saved to the library', 'success');
     } catch (err) {
       toast('Failed to save to project: ' + messageOf(err), 'error');
+    }
+  };
+
+  const saveCatalogueSong = async (t: CatalogueTrack): Promise<boolean> => {
+    if (!project?.id || !t.pageUrl) { toast('No active project selected', 'error'); return false; }
+    try {
+      await addAudioRef({ projectId: project.id, userId: (await awaitOSUser())?.id ?? null, type: 'catalogue', uri: t.pageUrl, title: t.title, description: [t.artist, t.album].filter(Boolean).join(' · ') });
+      toast('Saved to the library', 'success');
+      return true;
+    } catch (err) {
+      toast('Failed to save to project: ' + messageOf(err), 'error');
+      return false;
     }
   };
 
@@ -279,7 +299,7 @@ export function SoundRoom({ project, userId }: {
           {activeTab === 'search' && !isAuthenticated && (
             <>
               {connectSpotify}
-              <CatalogueSearch initialQuery={searchQuery || null} />
+              <CatalogueSearch initialQuery={searchQuery || null} onSave={canTag ? saveCatalogueSong : undefined} />
             </>
           )}
           {activeTab === 'search' && isAuthenticated && (

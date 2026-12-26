@@ -25,7 +25,7 @@ describe('the deck stands in the owner’s order (2026-12-13)', () => {
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     // Three divider rules in the nav row: after Search, after Split, before the tail.
-    const nav = taskbar.slice(taskbar.indexOf('className={s.nav}'), taskbar.indexOf('className={s.main}'));
+    const nav = taskbar.slice(taskbar.indexOf('className={`${s.nav} mc-edge-fade`}'), taskbar.indexOf('className={s.main}'));
     expect(nav.split('className={s.rule}').length - 1).toBe(3);
   });
 

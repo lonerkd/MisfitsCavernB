@@ -189,9 +189,9 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
       const n = costs.filter((c) => c.amount > 0).length;
       const estimated = costs.reduce((x, c) => x + c.estimated, 0);
       const basis = estimated > 0 ? ` (${money(estimated)} of it from category unit costs, not element prices)` : '';
-      toast(changed ? `Budget updated from the breakdown — ${money(total)}${basis} across ${n} categor${n === 1 ? 'y' : 'ies'}.` : 'The budget already matches the breakdown.', 'success');
+      toast(changed ? `Budget updated from the breakdown: ${money(total)}${basis} across ${n} categor${n === 1 ? 'y' : 'ies'}.` : 'The budget already matches the breakdown.', 'success');
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not update the budget', 'error');
+      toast(e instanceof Error ? e.message : 'Could not update the budget. Try again.', 'error');
     } finally {
       setPushing(false);
     }
@@ -223,7 +223,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
       }),
       generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
     }));
-    if (!ok) toast('Could not open the print dialog.', 'error');
+    if (!ok) toast('Could not open the print dialog. Try again, or print from your browser’s menu.', 'error');
   };
 
   const today = () => new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -231,7 +231,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
 
   // What is on screen: the status filter and the search narrow the element report too.
   const elementReport = () => {
-    if (!reportMods) throw new Error('The report is still loading — give it a beat and try again.');
+    if (!reportMods) throw new Error('The report is still loading. Try again in a moment.');
     reportMods.assertReportRead([['the breakdown', bd.status], ['the scenes', scenes.status]]);
     return reportMods.elementReportDoc({
     ...reportHead(),
@@ -248,7 +248,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   };
 
   const locationReport = () => {
-    if (!reportMods) throw new Error('The report is still loading — give it a beat and try again.');
+    if (!reportMods) throw new Error('The report is still loading. Try again in a moment.');
     // Without the records the report would show places as having no address.
     reportMods.assertReportRead([['the scenes', scenes.status], ['the locations’ records', places.status]]);
     const nameOfId = new Map(places.rows.map((r) => [r.id, r.name]));
@@ -274,6 +274,20 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
         (key) => (sheetGroup === 'day' ? (unsplit ? 'Not split into days yet' : `Day ${key}`) : key || 'No location'),
         sheetGroup === 'day' ? (a, b) => Number(a) - Number(b) : (a, b) => a.localeCompare(b),
       );
+  // Category mode: jump to an element by name, open it, and bring its row into view.
+  const jumpToElement = (query: string): boolean => {
+    const list = [...categories].sort((a, b) => a.position - b.position).flatMap((c) => elements.filter((e) => e.category_id === c.id));
+    const at = findJumpTarget(list.map((e) => ({ label: e.name, heading: e.name })), query);
+    if (at < 0) return false;
+    const el = list[at];
+    setQ(''); setStatus('all'); setOpenId(el.id);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const row = document.querySelector<HTMLElement>('[data-element-row="' + el.id + '"] button');
+      row?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      row?.focus({ preventScroll: true });
+    }));
+    return true;
+  };
   const jumpToScene = (query: string): boolean => {
     const at = findJumpTarget(scenes.rows.map((sc) => ({ label: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })), query);
     if (at < 0) return false;
@@ -306,7 +320,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
   return (
     <div>
       <ToolHeader icon={<Tags size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.breakdown} title="Breakdown"
-        purpose="Everything each scene needs, by category, scene or day — sourced, priced and printed from here."
+        purpose="Everything each scene needs, by category, scene or day: sourced, priced and printed from here."
         accent={project.accent_color}
         summary={<>{elements.length} elements · {ready} ready · {money(total)} estimated{unpriced > 0 ? ` · ${unpriced} unpriced` : ''}</>}
         progress={elements.length ? { value: ready, of: elements.length, label: 'ready' } : null} />
@@ -357,6 +371,10 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
             <Input id="bd-search" size="sm" aria-label="Find an element" className={v.search} placeholder="Find an element…" value={q} onChange={(e) => setQ(e.target.value)} />
           </div>
 
+          {mode === 'category' && elements.length >= 12 && (
+            <LongListNav className={v.sheetNav} label="Element list" jumpLabel="Jump to element" jumpPlaceholder="Jump to element… (lantern)" missLabel="No element matches"
+              onJump={jumpToElement} density={density} onDensity={setDensity} />
+          )}
           {mode === 'scene' && (
             <LongListNav
               className={v.sheetNav}
@@ -375,7 +393,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
           )}
           <div className={cx(v.layout, open && v.layoutOpen)}>
             {mode === 'category' ? (
-              <div className={v.cats}>
+              <div className={cx(v.cats, density === 'compact' && v.compactCats)} onKeyDown={longListKeyDown}>
                 {[...categories].sort((a, b) => a.position - b.position).map((c) => {
                   const mine = elements.filter((e) => e.category_id === c.id);
                   const shown = mine.filter(visible);
@@ -393,7 +411,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                           const where = scenesOf.get(e.id) ?? [];
                           const owner = crew.find((m) => m.user_id === e.assigned_to)?.username;
                           return (
-                            <li key={e.id}>
+                            <li key={e.id} data-element-row={e.id}>
                               <PillZone descriptor={{ module: 'studio', title: e.name, fields: [{ label: 'Category', value: c.label }, { label: 'Status', value: STATUS_LABEL[e.status] }, { label: 'Scenes', value: where.length ? where.map((x) => sceneLabel(x)).join(' · ') : 'Not in this script' }], actions: [
                                 { id: `open-element-${e.id}`, slot: 'open', label: openId === e.id ? 'Close element' : '→ Open element', onClick: () => toggleElement(e.id) },
                               ] }}>
@@ -531,7 +549,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
       bd.categories.upsertLocal(await breakdown.updateCategory(c.id, patch));
     } catch (e) {
       bd.categories.upsertLocal(c);
-      toast(e instanceof Error ? e.message : 'Could not save the category', 'error');
+      toast(e instanceof Error ? e.message : 'Could not save the category. Try again.', 'error');
     }
   };
 
@@ -550,7 +568,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
       bd.categories.upsertLocal(row);
       setLabel('');
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not add the category', 'error');
+      toast(e instanceof Error ? e.message : 'Could not add the category. Try again.', 'error');
     }
   };
 
@@ -569,7 +587,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
       bd.categories.removeLocal(c.id);
       await bd.elements.reload();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not delete the category', 'error');
+      toast(e instanceof Error ? e.message : 'Could not delete the category. Try again.', 'error');
     }
   };
 
