@@ -1,0 +1,3 @@
+# Session - 2026-12-26: save a song found without Spotify (BACKLOG 3.82)
+
+Migration `20261226000100_audio_references_catalogue.sql` (waits for the owner to apply): `project_audio_references.reference_type` allows `catalogue`; `uri` holds the song's page link. `addAudioRef` takes the type; `CatalogueSearch` shows Save when the person may add to the project (`onSave`, from `SoundRoom`, same rule as tagging); the Library, the Sound panel and the editor's play handler treat it as a song that opens its page (never played as an upload). Verified locally: typecheck, `lib/audio` and `CatalogueSearch` tests, the persona test (Sam and Jordan can save, Riley cannot, an unknown kind is refused). Not looked at in a browser; no e2e spec yet.

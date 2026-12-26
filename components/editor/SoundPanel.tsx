@@ -214,7 +214,7 @@ export function SoundPanel(p: SoundPanelProps) {
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ref.title || ref.name || ref.uri || 'Untitled track'}</div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 2, fontSize: 11, color: 'var(--fg-muted)' }}>
-                        <span>{ref.reference_type === 'spotify' ? 'Spotify' : ref.reference_type === 'custom_upload' ? 'Upload' : ref.reference_type || 'audio'}</span>
+                        <span>{ref.reference_type === 'spotify' ? 'Spotify' : ref.reference_type === 'custom_upload' ? 'Upload' : ref.reference_type === 'catalogue' ? 'Song page' : ref.reference_type || 'audio'}</span>
                         {here && <span style={{ color: 'var(--accent)' }}>· this scene</span>}
                         {ref.role && <span>· {AUDIO_ROLES[ref.role as AudioRole] ?? ref.role}</span>}
                         {(ref.tags ?? []).map((t) => <span key={t} style={{ padding: '0 6px', borderRadius: 4, border: '1px solid rgba(var(--ink-rgb), 0.14)' }}>{t}</span>)}

@@ -18,6 +18,7 @@ import { searchSpotify } from '@/lib/spotify/search';
 import { scriptBrief, type ScriptBrief } from '@/lib/references/script-brief';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
 import { CatalogueSearch } from '@/components/audio/CatalogueSearch';
+import type { CatalogueTrack } from '@/lib/music/catalogue';
 import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useCanShape } from '@/lib/brief';
 import { lazyPanel } from '@/components/ui/lazyPanel';
@@ -205,6 +206,18 @@ export function SoundRoom({ project, userId }: {
     }
   };
 
+  const saveCatalogueSong = async (t: CatalogueTrack): Promise<boolean> => {
+    if (!project?.id || !t.pageUrl) { toast('No active project selected', 'error'); return false; }
+    try {
+      await addAudioRef({ projectId: project.id, userId: (await awaitOSUser())?.id ?? null, type: 'catalogue', uri: t.pageUrl, title: t.title, description: [t.artist, t.album].filter(Boolean).join(' · ') });
+      toast('Saved to the library', 'success');
+      return true;
+    } catch (err) {
+      toast('Failed to save to project: ' + messageOf(err), 'error');
+      return false;
+    }
+  };
+
   // Unconfigured is a state, not a dead button: no client id in this build
   // means Connect could only fail, so the card names what to set instead.
   const connectDisc = <Disc size={20} className="opacity-40 shrink-0" />;
@@ -279,7 +292,7 @@ export function SoundRoom({ project, userId }: {
           {activeTab === 'search' && !isAuthenticated && (
             <>
               {connectSpotify}
-              <CatalogueSearch initialQuery={searchQuery || null} />
+              <CatalogueSearch initialQuery={searchQuery || null} onSave={canTag ? saveCatalogueSong : undefined} />
             </>
           )}
           {activeTab === 'search' && isAuthenticated && (
