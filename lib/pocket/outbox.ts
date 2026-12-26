@@ -8,8 +8,7 @@
 
 import { studio } from '@/lib/studio';
 import { isOffline, ownedBy, sendOrder, type Capture } from './capture';
-import { addIntake, listMyIntakeKeys } from '@/lib/supabase/intake';
-import { intakeKey } from '@/lib/intake/keys';
+import { keepOnce } from '@/lib/intake/keep';
 
 const DB = 'mc-pocket';
 const STORE = 'outbox';
@@ -66,13 +65,10 @@ export async function capture(c: Capture, userId: string): Promise<FlushResult> 
  */
 async function sendOnce(c: Capture & { kind: 'note' | 'link' }, userId: string): Promise<boolean> {
   const raw = c.kind === 'note' ? c.text : c.url;
-  const entry = await intakeKey(raw);
-  if (entry && (await listMyIntakeKeys(c.projectId, userId)).includes(entry.key)) return true;
-  if (c.kind === 'note') await studio.addNote(c.projectId, userId, { title: c.title ?? undefined, text: c.text });
-  else await studio.addLink(c.projectId, userId, { url: c.url });
-  // The item is in; failing to note its key only costs the dedupe next time, and must not retry the add.
-  try { await addIntake(c.projectId, userId, [raw]); } catch { /* the library has it */ }
-  return false;
+  const r = await keepOnce(c.projectId, userId, raw, () => c.kind === 'note'
+    ? studio.addNote(c.projectId, userId, { title: c.title ?? undefined, text: c.text })
+    : studio.addLink(c.projectId, userId, { url: c.url }));
+  return r.repeat;
 }
 
 async function send(c: Capture, userId: string): Promise<boolean> {

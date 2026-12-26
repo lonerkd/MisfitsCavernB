@@ -90,9 +90,12 @@ describe('sending a tape', () => {
     expect((await subs(cleo.client).insert({ request_id: requestId, project_id: projectId, character_name: 'MAYA', user_id: cleo.id, name: 'C', url: 'https://x.test/2' })).error).not.toBeNull();
   });
   it('Sam was told once', async () => {
-    const { data } = await adminClient().from('notifications').select('title, body').eq('user_id', cast.sam.id).eq('type', 'casting');
+    const { data } = await adminClient().from('notifications').select('title, body, link, project_id').eq('user_id', cast.sam.id).eq('type', 'casting');
     expect(data).toHaveLength(1);
     expect(data![0].title).toMatch(/MAYA/);
+    // The notice names its project (20261225110000), so muting that project mutes it.
+    expect(data![0].link).toBe(`/studio?tab=production&view=cast&project=${projectId}`);
+    expect(data![0].project_id).toBe(projectId);
   });
 });
 

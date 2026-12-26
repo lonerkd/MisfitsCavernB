@@ -58,4 +58,18 @@ describe('Review mode', () => {
     expect(screen.getByText(/already reads the same/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Take/ })).toBeNull();
   });
+
+  it('offers a scene the other version moved as one change, taken or left whole', () => {
+    const A = 'INT. KITCHEN - DAY\n\nMara pours coffee.\n\nEXT. ROOF - NIGHT\n\nLeo waits by the ledge.\n\nINT. HALL - DAY\n\nA door slams.';
+    // The other version has the roof scene last.
+    const B = 'INT. KITCHEN - DAY\n\nMara pours coffee.\n\nINT. HALL - DAY\n\nA door slams.\n\nEXT. ROOF - NIGHT\n\nLeo waits by the ledge.';
+    expect(reviewOf(A, B).offered).toHaveLength(1);
+    const onApply = vi.fn();
+    const toast = vi.fn();
+    render(<ReviewChanges draft={A} otherTitle="Blue revision" otherText={B} onApply={onApply} onClose={() => {}} toast={toast} />);
+    fireEvent.click(screen.getByRole('switch', { name: /Take change 1, in Moved: EXT\. ROOF - NIGHT/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Take 1 change' }));
+    expect(onApply).toHaveBeenCalledWith(B);
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/Took 1 change/), 'success');
+  });
 });

@@ -137,12 +137,12 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
       }}>
         Projects
         <Link href="/projects" prefetch={false} onClick={onClose} style={{
-          color: 'rgba(var(--accent-rgb), 0.7)', textDecoration: 'none', fontSize: 11,
+          color: 'var(--accent)', textDecoration: 'none', fontSize: 11,
           letterSpacing: 'var(--caps-track)',
           transition: 'color var(--dur)',
         }}
-          onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent)')}
-          onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'rgba(var(--accent-rgb), 0.7)')}
+          onMouseEnter={e => ((e.currentTarget as HTMLElement).style.color = 'var(--fg)')}
+          onMouseLeave={e => ((e.currentTarget as HTMLElement).style.color = 'var(--accent)')}
         >
           All →
         </Link>
@@ -190,7 +190,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
                 {proj.status || 'project'}
               </div>
             </div>
-            {isActive && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: color, flexShrink: 0 }}>ACTIVE</div>}
+            {isActive && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', flexShrink: 0 }}>ACTIVE</div>}
             <button
               onClick={(e) => { e.stopPropagation(); setActiveProject(proj); onClose(); router.push(`/projects/${proj.id}`); }}
               aria-label="open hub"

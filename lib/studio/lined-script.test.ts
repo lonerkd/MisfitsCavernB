@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { circleTake, coverage, formatDuration, selectedTakes, shotRunTime, takeSpan, type ScriptTake } from './lined-script';
+import { paginate } from '@/lib/scriptos/paginate';
+import { circleTake, coverage, formatDuration, pagedSpans, selectedTakes, shotRunTime, takeSpan, type ScriptTake } from './lined-script';
 
 const take = (id: string, extra: Partial<ScriptTake> = {}): ScriptTake => ({ id, take: id, circle: false, scene_ids: ['sc1'], ...extra });
 
@@ -92,5 +93,43 @@ describe('shotRunTime', () => {
   it('is zero with no selected take, or none with a duration', () => {
     expect(shotRunTime([])).toBe(0);
     expect(shotRunTime([take('a', { circle: false, duration_s: 40 }), take('b', { circle: true, duration_s: null })])).toBe(0);
+  });
+});
+
+describe('pagedSpans', () => {
+  // One character count per inch stands in for the PDF's measurer.
+  const wrap = (text: string, width: number) => {
+    const n = Math.max(1, Math.floor(width * 10));
+    const out: string[] = [];
+    for (let i = 0; i < text.length; i += n) out.push(text.slice(i, i + n));
+    return out.length ? out : [''];
+  };
+  // Action to fill most of the first page, then a speech that breaks across the page with (MORE) and (CONT'D).
+  const lines = [
+    ...Array.from({ length: 40 }, (_, i) => ({ type: 'action', text: `Action ${i + 1}.` })),
+    { type: 'character', text: 'MAYA' },
+    { type: 'dialogue', text: 'x'.repeat(35 * 8) },
+    { type: 'dialogue', text: 'And then the last line.' },
+  ];
+
+  it('splits a take that crosses a page break into two pieces that continue', () => {
+    const pages = paginate(lines, { wrap });
+    expect(pages.length).toBe(2);
+    expect(pages[0].ops.some((o) => o.text === '(MORE)')).toBe(true);
+    const t = take('T', { from_line: 38, to_line: lines.length, circle: true });
+    const pieces = pagedSpans(pages, [t], lines.length);
+    expect(pieces.map((p) => [p.page, p.continuesBefore, p.continuesAfter])).toEqual([[0, false, true], [1, true, false]]);
+    // The first piece starts at line 38's row and ends before (MORE); the second starts after (CONT'D).
+    expect(pages[0].ops[pieces[0].fromRow].line).toBe(37);
+    expect(pages[0].ops[pieces[0].toRow].line).not.toBeNull();
+    expect(pages[1].ops[0].line).toBeNull();
+    expect(pieces[1].fromRow).toBe(1);
+    expect(pages[1].ops[pieces[1].toRow].line).toBe(lines.length - 1);
+  });
+
+  it('keeps a take on one page in one piece, carries the off-camera mark, and skips an unlined take', () => {
+    const pages = paginate(lines, { wrap });
+    const pieces = pagedSpans(pages, [take('A', { from_line: 2, to_line: 5, off_camera: true }), take('B', {})], lines.length);
+    expect(pieces).toEqual([{ take_id: 'A', page: 0, fromRow: 1, toRow: 4, continuesBefore: false, continuesAfter: false, off_camera: true, circle: false }]);
   });
 });
