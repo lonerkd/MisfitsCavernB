@@ -12,7 +12,6 @@ import { Modal, Toggle, cx } from '../ui';
 import { useCanShape } from '@/lib/brief';
 import { MediaViewer } from './MediaViewer';
 import { MediaVersions } from './MediaVersions';
-import { useIsProjectLead } from '@/lib/hooks/useIsProjectLead';
 import { TranscriptPanel } from './TranscriptPanel';
 import { kindLabel } from './MediaThumb';
 import s from '../studio.module.css';
@@ -30,7 +29,8 @@ type Field = 'title' | 'board' | 'notes';
 export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: () => void }) {
   const { project, userId, isOwner, media, links, scenes, mediaById, scenesByMedia, openCard } = useStudio();
   const canShape = useCanShape(project.id, isOwner);
-  const canApprove = useIsProjectLead(project.id, isOwner);
+  // Approving a version is the owner's alone (3.91, owner decision 2026-12-26: the owner reviews first).
+  const canApprove = isOwner;
   const { toast } = useToast();
   const confirm = useConfirm();
   const item = mediaById.get(mediaId);

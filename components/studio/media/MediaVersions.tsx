@@ -1,7 +1,8 @@
 'use client';
 
 // A media item's versions and which one is approved (3.91). Everyone who sees the item sees this list; people who shape
-// the project add a version (a label and a link), approve or withdraw one, and remove one.
+// the project add a version (a label and a link) and remove one; only the owner approves or withdraws one (the owner
+// reviews first, owner decision 2026-12-26).
 
 import { useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
