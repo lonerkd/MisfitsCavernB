@@ -229,6 +229,8 @@ Callable by **signed-in users**:
 | `respond_to_application(app, status, close)` | the job's poster |
 | `has_discord_webhook(channel)` | `can_manage_channel` — false for anyone else (gated in `20261004010000`; before, it answered any signed-in user) |
 
+`20261226130000` (the intake layer, BACKLOG 3.88 slice 2a) adds the definer **trigger** function `internal.intake_daily_cap()` (not callable): before each new `intake_items` row it counts the person's items of the last 24 hours across projects and refuses the 501st with `P0001` `intake_daily_cap`.
+
 `20261226120000` (the project event log, BACKLOG 3.88 slice 1) adds three definer **trigger** functions, `internal.log_event_insert()`, `internal.log_event_delete()` and `internal.log_event_update()` (not callable; they are the only writers of `public.project_events` and `internal.row_heads`), and one callable definer function, `public.project_event_access(project)`, gated by `internal.can_shape_project`: a non-shaper gets `can_read = false` and no horizon. `project_changes` and `project_events_since` are SECURITY INVOKER (RLS on the log decides).
 
 `20261224130000` adds the definer trigger function `internal.brief_question_edit_log()` (not callable): a signed-in edit to a brief question's words, phase, answer kind or an option's words writes `admin_edit_brief_question` to `audit_logs`, with what changed from what.

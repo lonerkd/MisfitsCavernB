@@ -2764,8 +2764,13 @@ export type Database = {
           flags: string[];
           id: string;
           key: string;
+          meta: Json;
           project_id: string;
+          promoted_item: string | null;
           raw: string;
+          source: string;
+          state: string;
+          updated_at: string;
           user_id: string;
         };
         ComputedFields: never;
@@ -2774,8 +2779,13 @@ export type Database = {
           flags?: string[];
           id?: string;
           key: string;
+          meta?: Json;
           project_id: string;
+          promoted_item?: string | null;
           raw: string;
+          source?: string;
+          state?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Update: {
@@ -2783,8 +2793,13 @@ export type Database = {
           flags?: string[];
           id?: string;
           key?: string;
+          meta?: Json;
           project_id?: string;
+          promoted_item?: string | null;
           raw?: string;
+          source?: string;
+          state?: string;
+          updated_at?: string;
           user_id?: string;
         };
         Relationships: [
@@ -2794,6 +2809,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "intake_items_promoted_fkey";
+            columns: ["promoted_item", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "entities";
+            referencedColumns: ["id", "project_id"];
           },
         ];
       };

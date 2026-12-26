@@ -470,8 +470,13 @@ column intake_items.created_at timestamp with time zone default now() not null
 column intake_items.flags text[] default '{}'::text[] not null
 column intake_items.id uuid default gen_random_uuid() not null
 column intake_items.key text not null
+column intake_items.meta jsonb default '{}'::jsonb not null
 column intake_items.project_id uuid not null
+column intake_items.promoted_item uuid
 column intake_items.raw text not null
+column intake_items.source text default 'paste'::text not null
+column intake_items.state text default 'kept'::text not null
+column intake_items.updated_at timestamp with time zone default now() not null
 column intake_items.user_id uuid default auth.uid() not null
 column item_versions.board_id uuid
 column item_versions.confirmed_at timestamp with time zone
@@ -1598,10 +1603,15 @@ constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint intake_items.intake_items_flags_check CHECK ((flags <@ ARRAY['malformed_url'::text]))
 constraint intake_items.intake_items_key_check CHECK ((key ~ '^ik1:(url|note):[0-9a-f]{64}$'::text))
+constraint intake_items.intake_items_meta_check CHECK (((jsonb_typeof(meta) = 'object'::text) AND (octet_length((meta)::text) <= 4096)))
 constraint intake_items.intake_items_once UNIQUE (user_id, project_id, key)
 constraint intake_items.intake_items_pkey PRIMARY KEY (id)
 constraint intake_items.intake_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint intake_items.intake_items_promoted_fkey FOREIGN KEY (promoted_item, project_id) REFERENCES entities(id, project_id) ON DELETE SET NULL (promoted_item)
+constraint intake_items.intake_items_promoted_state CHECK (((state = 'promoted'::text) OR (promoted_item IS NULL)))
 constraint intake_items.intake_items_raw_check CHECK (((char_length(raw) >= 1) AND (char_length(raw) <= 20000)))
+constraint intake_items.intake_items_source_check CHECK ((source = ANY (ARRAY['paste'::text, 'capture'::text, 'share'::text, 'api'::text, 'mcp'::text, 'import'::text])))
+constraint intake_items.intake_items_state_check CHECK ((state = ANY (ARRAY['kept'::text, 'promoted'::text, 'dismissed'::text])))
 constraint intake_items.intake_items_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint item_versions.item_versions_board_fkey FOREIGN KEY (board_id, project_id) REFERENCES mood_boards(id, project_id) ON DELETE CASCADE
 constraint item_versions.item_versions_confirmed_by_fkey FOREIGN KEY (confirmed_by) REFERENCES auth.users(id) ON DELETE SET NULL
@@ -2219,6 +2229,7 @@ function internal.hub_posts_check_consent() body=627e8ed75a5d3f2bf1eadc5d338453e
 function internal.hub_posts_touch() body=c072cc45379bf5457d16b3a473ea3cd5
 function internal.in_project_audience(pid uuid, aud text) body=0b751b6d12fe9b75547caadcf4a98d08
 function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) body=94996fbd3356b20837ceea8403c493c3
+function internal.intake_daily_cap() body=5c3fab4b551d40b19644c723c8e6a989
 function internal.is_project_creator(pid uuid) body=cde749e8dbf09f4c25357e28bd0271fe
 function internal.is_project_member(pid uuid) body=3ec152b6e40d467766b845bd2d662376
 function internal.is_shared_media_object(object_name text) body=45648eb39ba285d3667d7d89a15de797
@@ -2431,6 +2442,9 @@ grant column deliverables.max_chars authenticated UPDATE
 grant column deliverables.max_seconds authenticated UPDATE
 grant column deliverables.notes authenticated UPDATE
 grant column deliverables.words_per_second authenticated UPDATE
+grant column intake_items.meta authenticated UPDATE
+grant column intake_items.promoted_item authenticated UPDATE
+grant column intake_items.state authenticated UPDATE
 grant column item_versions.board_id authenticated INSERT
 grant column item_versions.confirmed_at authenticated UPDATE
 grant column item_versions.confirmed_by authenticated UPDATE
@@ -2550,6 +2564,7 @@ grant function internal.hub_posts_check_consent() postgres
 grant function internal.hub_posts_touch() postgres
 grant function internal.in_project_audience(pid uuid, aud text) authenticated,postgres
 grant function internal.in_quiet_hours(p_prefs jsonb, p_at timestamp with time zone) postgres
+grant function internal.intake_daily_cap() postgres
 grant function internal.is_project_creator(pid uuid) authenticated,postgres,service_role
 grant function internal.is_project_member(pid uuid) authenticated,postgres,service_role
 grant function internal.is_shared_media_object(object_name text) anon,authenticated,postgres,service_role
@@ -2839,8 +2854,7 @@ grant table hidden_messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGE
 grant table hub_incident_updates authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table hub_posts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table hub_reads authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
-grant table intake_items anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
-grant table intake_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table intake_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
 grant table item_versions authenticated DELETE,SELECT
 grant table job_applications anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table job_applications authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3119,6 +3133,8 @@ index CREATE INDEX idx_timeline_items_assigned_to ON public.timeline_items USING
 index CREATE INDEX idx_timeline_items_created_by ON public.timeline_items USING btree (created_by)
 index CREATE INDEX idx_timeline_items_project ON public.timeline_items USING btree (project_id)
 index CREATE INDEX intake_items_project_idx ON public.intake_items USING btree (project_id)
+index CREATE INDEX intake_items_promoted_idx ON public.intake_items USING btree (promoted_item, project_id)
+index CREATE INDEX intake_items_user_created_idx ON public.intake_items USING btree (user_id, created_at DESC)
 index CREATE INDEX item_versions_board_idx ON public.item_versions USING btree (board_id, project_id)
 index CREATE INDEX item_versions_confirmed_by_idx ON public.item_versions USING btree (confirmed_by)
 index CREATE INDEX item_versions_created_by_idx ON public.item_versions USING btree (created_by)
@@ -3695,6 +3711,7 @@ policy public.hub_reads "hub reads delete" PERMISSIVE DELETE to authenticated us
 policy public.hub_reads "hub reads insert" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.hub_reads "hub reads read" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.intake_items "intake add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
+policy public.intake_items "intake change" PERMISSIVE UPDATE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
 policy public.intake_items "intake remove" PERMISSIVE DELETE to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
 policy public.intake_items "intake view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id)) check -
 policy public.item_versions "versions delete" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND (status = 'draft'::text)) check -
@@ -4199,6 +4216,8 @@ trigger CREATE TRIGGER guide_progress_updated_at BEFORE UPDATE ON public.guide_p
 trigger CREATE TRIGGER hub_posts_announce AFTER INSERT OR UPDATE OF published_at, important ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.hub_posts_announce()
 trigger CREATE TRIGGER hub_posts_check_consent BEFORE INSERT OR UPDATE OF project_id ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.hub_posts_check_consent()
 trigger CREATE TRIGGER hub_posts_touch BEFORE INSERT OR UPDATE ON public.hub_posts FOR EACH ROW EXECUTE FUNCTION internal.hub_posts_touch()
+trigger CREATE TRIGGER intake_items_daily_cap BEFORE INSERT ON public.intake_items FOR EACH ROW EXECUTE FUNCTION internal.intake_daily_cap()
+trigger CREATE TRIGGER intake_items_touch_updated_at BEFORE UPDATE ON public.intake_items FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER item_versions_guard BEFORE UPDATE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_guard()
 trigger CREATE TRIGGER item_versions_keep_draft BEFORE DELETE ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_keep_draft()
 trigger CREATE TRIGGER item_versions_prepare BEFORE INSERT ON public.item_versions FOR EACH ROW EXECUTE FUNCTION internal.item_versions_prepare()
