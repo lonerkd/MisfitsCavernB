@@ -128,13 +128,20 @@ describe('what each person sees', () => {
   });
 
   it('brand_rule_node_is_dropped_for_plain_crew', async () => {
+    // A contributor shapes the project; a viewer is plain crew.
+    expect((await cast.sam.client.from('project_crew').update({ role: 'viewer' }).eq('project_id', projectId).eq('user_id', cast.jordan.id)).error).toBeNull();
+    try { await brandRuleCase(); } finally {
+      expect((await cast.sam.client.from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id)).error).toBeNull();
+    }
+  });
+  async function brandRuleCase() {
     const root = await item('on brand');
     const rule = await cast.sam.client.from('brand_rules').insert({ project_id: projectId, kind: 'tone_note', text: `Warm, never smug ${++n}` }).select('id').single();
     expect(rule.error).toBeNull();
     await link(root, rule.data!.id, 'constrained_by');
     expect((await walk(cast.sam, root)).nodes.find((x) => x.id === rule.data!.id)?.tier).toBe('constraint');
     expect((await walk(cast.jordan, root)).nodes.map((x) => x.id)).toEqual([root]);
-  });
+  }
 
   it('hidden_root_is_404', async () => {
     const hidden = await media(cast.sam, true);

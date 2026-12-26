@@ -107,7 +107,8 @@ export async function promoteIntake(client: Client, principal: Principal, rawPid
       const t = cut(row.raw, MAX_TEXT, SPARK_TEXT_BYTES);
       truncated = t.cut;
       const fields = isLink ? { url: t.text, intake_key: row.key } : { text: t.text, intake_key: row.key };
-      const ins = await client.from('project_items').insert({ project_id: pid, kind: 'spark', label, fields, sort_order: 0, created_by: me })
+      // created_by is its default, auth.uid(): signed-in users may write only these five columns.
+      const ins = await client.from('project_items').insert({ project_id: pid, kind: 'spark', label, fields, sort_order: 0 })
         .select('id, label').single();
       if (ins.error) throw fromPostgres(ins.error);
       entity = { id: ins.data.id, kind: 'spark', label: ins.data.label, tier: 'spark', table: 'project_items' };
