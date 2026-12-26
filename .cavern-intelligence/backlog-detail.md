@@ -307,7 +307,7 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 - *Opened island* · 393x852 · the dock row's icons after Library sit off the right edge with nothing showing the row goes on (not checked whether it scrolls) · S3 · island.
 
 **Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
-1. Editor panels (compare, branches, reading corrections, songs): "could not", "cannot", "is not".
+1. ~~Editor panels (compare, branches, reading corrections, songs)~~: done 2026-12-26 (every "Could not …" now says what to do; `editor-copy.test.ts`). The "cannot" and "is not" lines in those files are comments or already say what to do.
 2. Studio production tools (breakdown, continuity, safety and risk, editor package, change impact): the same, plus em dashes. Money is done (2026-12-25).
 3. Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check).
 4. Shell, settings, projects and world (account sync, keymap, announcements, World editor).
