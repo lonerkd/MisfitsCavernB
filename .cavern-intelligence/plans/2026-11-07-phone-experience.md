@@ -1,5 +1,7 @@
 # The phone experience (owner, 2026-11-07)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **The owner's words:** a full mobile upgrade for iOS (an iPhone 15 Pro, 393×852 pt portrait, 852×393 landscape, Dynamic Island, home indicator): "a lot of functionality and UI is clipped or broken, or the keyboard makes it impossible"; hold the phone sideways too, with horizontal-only views where they help. Then: "not clipped — the trash UI and no logic": the phone shows the desk layout squeezed, with no phone behaviour of its own.
 
 ## What the audit found (`scripts/mobile-audit.mjs`, 2026-11-07, Chromium imitating an iPhone 15 Pro; real Safari still needs a real device)

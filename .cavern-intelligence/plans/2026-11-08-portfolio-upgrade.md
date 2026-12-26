@@ -1,5 +1,7 @@
 # The portfolio — an audit and an upgrade (sketch, 2026-11-08)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner: "the next major upgrade needed is the portfolio." Nothing here is built. This is what the portfolio is today, what is wrong with it, and what it should become, with the decisions that are the owner's.
 
 ## What it is today

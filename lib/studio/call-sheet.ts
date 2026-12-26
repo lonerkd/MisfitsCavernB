@@ -157,3 +157,20 @@ export function castSeedTargets(entries: readonly { id: string; name: string }[]
   if (!generalCall) return [];
   return entries.filter((e) => !has(e.id)).map((e) => ({ character_id: e.id, character_name: e.name }));
 }
+
+const hm = (t: string | null | undefined) => (t ?? '').slice(0, 5);
+
+/** A cast member's call against the general call (the owner's rule, 2026-12-26): on the general call, or set earlier for them alone.
+ *  A later time is kept as typed but read as "later", so the panel can say it. */
+export function callAgainstGeneral(generalCall: string | null | undefined, personal: string | null | undefined): 'general' | 'earlier' | 'later' {
+  const g = hm(generalCall), p = hm(personal);
+  if (!p || !g || p === g) return 'general';
+  return p < g ? 'earlier' : 'later';
+}
+
+/** When the general call moves, the cast calls that were on it move with it; a call set earlier (or later) for one person stays theirs. */
+export function followGeneralCall<T extends { id: string; character_id: string | null; call_time: string | null }>(calls: readonly T[], before: string | null | undefined, after: string | null | undefined): T[] {
+  const b = hm(before), a = hm(after);
+  if (!b || !a || a === b) return [];
+  return calls.filter((c) => c.character_id && hm(c.call_time) === b);
+}
