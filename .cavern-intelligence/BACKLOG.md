@@ -41,22 +41,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   (Organization › Usage: which line is over — likely egress or Realtime; the
   database, storage and request counts are well inside). Decide: trim it, or
   move to Pro (also brings daily backups).
-- **Vercel usage** — the Hobby free tier caps Deployment Storage at 10 GB and
-  deployments at 100/day; the multi-agent workflow (every branch push is a
-  preview deployment) hit both on 2026-11-09 and the daily cap again on
-  2026-11-18. **Decided 2026-11-18 (owner): cut deployment volume.** Built:
-  `scripts/vercel-ignore.sh` (the `ignoreCommand`) builds only when a file that
-  goes into the app changed since the branch's last deployment, never for
-  tests, e2e, migrations, dev scripts, docs or dependency-bot branches; the
-  habit stays: one push per PR, update a branch only right before it merges.
-  **Hit again 2026-12-12** (100 in six hours, nearly all real app pushes from
-  many parallel threads). The owner kept the free plan until launch and chose
-  the skip rule plus fewer pushes: the script now also skips a push that only
-  brings main in (merge or rebase) and fetches what Vercel's shallow clone
-  lacks; RULES 9 adds that a redo is a push to the same branch, never a new one. Pro stays open
-  for launch. **Hit again 2026-12-19** at 09:29 UTC with about ten threads: a cancelled (skipped) deployment still
-  counts, so the owner chose to stop automatic deployments for `claude/**` and bot branches (`vercel.json`
-  `git.deploymentEnabled`); `main` deploys production, `preview/<name>` branches get a preview on request.
+- **Vercel usage** — the Hobby free tier caps deployments at 100 a day and storage at 10 GB. **Decided (owner):** stay on the free plan until launch and cut deployment volume: `scripts/vercel-ignore.sh` skips a push that changes nothing in the app or only brings `main` in; since 2026-12-19 `claude/**` and bot branches start no deployment (`vercel.json` `git.deploymentEnabled`); `main` deploys production and a `preview/<name>` branch gets a preview on request; a redo is a push to the same branch (RULES 9). Pro stays open for launch. The cap was hit on 2026-11-09, 11-18, 12-12 and 12-19 (STATE Known issues).
 - **Left over from closed items (2026-12-25):** (3.83) the QA account still appears under "People open to work" in production: delete it with the other throwaway accounts below. (3.66 e) World reference linkage (media or boards tied to world locations) is a schema call to make only if boards-as-convention proves thin: yours, when you see it.
 - **GitGuardian**: mark the two open incidents false positives (test fixtures); delete the two throwaway e2e accounts in production (Authentication › Users).
 - **Cast calls on a seeded call sheet** — decided 2026-12-26: the general call, and a person's earlier call overrides it (`CANON.md` §3). Seeding on the general call is built (#1665); the override is queued (3.51).
