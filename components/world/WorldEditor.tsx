@@ -171,7 +171,7 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
         <h3 style={{ margin: 0, fontSize: 12, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>Timeline</h3>
         {world.timeline.map((t: WorldTimelineEvent) => (
           <div key={t.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <span style={{ fontSize: 12 }}><strong>{t.when}</strong> — {t.what}</span>
+            <span style={{ fontSize: 12 }}><strong>{t.when}</strong>: {t.what}</span>
             <Button type="button" onClick={() => setWorld((w) => ({ ...w, timeline: w.timeline.filter((x) => x.id !== t.id) }))} variant="ghost" size="sm" style={{ marginLeft: 'auto' }}>×</Button>
           </div>
         ))}

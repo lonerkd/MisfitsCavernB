@@ -114,7 +114,7 @@ export default function ProjectHubPage() {
   const flipProjectGuidance = (off: boolean) => {
     void setProjectGuidanceOff(id, off)
       .then(() => refreshProject(id))
-      .catch(() => toast('Could not save that — guidance stays as it was.', 'error'));
+      .catch(() => toast('Could not save that, so the guidance stays as it was. Try again.', 'error'));
   };
   const brain = useProjectBrain(id, {
     guidanceOff: projectGuidanceOff,
@@ -159,7 +159,7 @@ export default function ProjectHubPage() {
       toast(msg, 'success');
       refreshProject(id);
     } catch (e: any) {
-      toast(e?.message || 'Could not update visibility', 'error');
+      toast(e?.message || 'Could not change who can see it. Try again.', 'error');
     }
   };
 
@@ -169,7 +169,7 @@ export default function ProjectHubPage() {
       await navigator.clipboard.writeText(`${window.location.origin}${project.shareUrl}`);
       toast('Share link copied.', 'success');
     } catch {
-      toast('Could not copy — copy it manually: ' + window.location.origin + project.shareUrl, 'info');
+      toast('Could not copy. Copy the link yourself: ' + window.location.origin + project.shareUrl, 'info');
     }
   };
 
@@ -246,15 +246,15 @@ export default function ProjectHubPage() {
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <ProjectCavern
               projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color} hideAlsoOpen={nextPressShown}
-              onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal — the need will stay for now.', 'error')); }}
+              onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal, so the need stays for now. Try again.', 'error')); }}
               isOwner={ownerSoFar}
               offers={brain.suggestions}
-              onDismissOffer={(o) => { brain.dismiss(o.id).catch(() => toast('Could not save that dismissal — the offer will stay for now.', 'error')); }}
+              onDismissOffer={(o) => { brain.dismiss(o.id).catch(() => toast('Could not save that dismissal, so the offer stays for now. Try again.', 'error')); }}
               setAside={brain.decisions.filter((d) => d.decision === 'dismissed').map((d) => ({
                 id: d.need_id,
                 label: brain.read?.needs.find((n) => n.id === d.need_id)?.detail ?? (d.need_id.startsWith('stripboard:') ? 'A first board' : d.need_id.startsWith('breakdown:') ? `Tag ${d.need_id.slice(10)}` : d.need_id),
               }))}
-              onRestore={(id) => { brain.clearDecision(id).catch(() => toast('Could not take that back — try again.', 'error')); }}
+              onRestore={(id) => { brain.clearDecision(id).catch(() => toast('Could not take that back. Try again.', 'error')); }}
             />
           </motion.div>
         )}

@@ -141,13 +141,13 @@ export default function AdminHubPage() {
           {preview
             ? <div style={{ minHeight: 200, padding: 12, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.08)' }}><HubMarkdown source={draft.body} /></div>
             : (
-              <label style={label}>Body — markdown: # heading, **bold**, *italic*, - list, [link](https://…)
+              <label style={label}>Body, in markdown: # heading, **bold**, *italic*, - list, [link](https://…)
                 <textarea value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={14} maxLength={50000} style={{ ...field, fontFamily: 'var(--mono)', lineHeight: 1.5 }} />
               </label>
             )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 13 }}>
             <DiscSwitch compact hideState label="Pinned to the top" text="Pinned to the top" on={draft.pinned} onChange={(next) => setDraft({ ...draft, pinned: next })} />
-            <DiscSwitch compact hideState label="Important — notify everyone when published" text="Important — notify everyone when published" on={draft.important} onChange={(next) => setDraft({ ...draft, important: next })} />
+            <DiscSwitch compact hideState label="Important: notify everyone when published" text="Important: notify everyone when published" on={draft.important} onChange={(next) => setDraft({ ...draft, important: next })} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <Button type="submit" disabled={busy}>{busy ? 'Saving…' : editing === 'new' ? 'Save draft' : 'Save'}</Button>

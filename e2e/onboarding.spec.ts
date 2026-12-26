@@ -129,7 +129,7 @@ test.describe('Onboarding + the projects board (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('projects').select('archived_at').eq('id', noir.id).single()).data?.archived_at).not.toBeNull();
     await expect(noirCard).toHaveCount(0);
     await expect(page.getByText(`No project matches “singer”`)).toBeVisible();
-    await expect(page.getByText('An archived project does — look under Archived.')).toBeVisible();
+    await expect(page.getByText('An archived project does. Look under Archived.')).toBeVisible();
 
     await page.getByRole('button', { name: /Archived \(1\)/ }).click();
     await page.getByRole('button', { name: `Restore “${noir.title}”` }).click();

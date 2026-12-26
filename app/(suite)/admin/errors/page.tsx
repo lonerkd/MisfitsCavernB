@@ -39,7 +39,7 @@ export default function AdminErrorsPage() {
   });
   const waiting = useLoadingHold(!data && !loadError);
   const rows = waiting ? null : data ?? null;
-  const error = loadError ? (loadError as { message?: string }).message ?? 'Could not load errors' : null;
+  const error = loadError ? (loadError as { message?: string }).message ?? 'Could not load errors. Reload the page to try again.' : null;
 
   const groups = useMemo(() => {
     const map = new Map<string, Group>();
@@ -56,9 +56,9 @@ export default function AdminErrorsPage() {
   }, [rows]);
 
   const clear = async (g: Group) => {
-    if (!(await confirm({ title: 'Clear this error?', message: `Removes its ${g.count} report${g.count === 1 ? '' : 's'} from the log — do it once it's fixed.`, confirmLabel: 'Clear' }))) return;
+    if (!(await confirm({ title: 'Clear this error?', message: `Removes its ${g.count} report${g.count === 1 ? '' : 's'} from the log. Do it once it's fixed.`, confirmLabel: 'Clear' }))) return;
     try { await clearClientErrors(g.ids); }
-    catch (e) { toast((e as { message?: string })?.message || 'Could not clear it', 'error'); return; }
+    catch (e) { toast((e as { message?: string })?.message || 'Could not clear it. Try again.', 'error'); return; }
     toast('Cleared', 'success');
     load();
   };

@@ -40,7 +40,7 @@ function castingCallHref(projectTitle: string, character: string, fp: { sceneNum
   const where = fp.sceneNums.length
     ? `${fp.sceneNums.length} scene${fp.sceneNums.length === 1 ? '' : 's'} over ${fp.days.length} shoot day${fp.days.length === 1 ? '' : 's'}`
     : 'scenes to be scheduled';
-  const description = `Casting ${character} in ${projectTitle} — ${where}. Tell us about your experience and send a reel or self-tape.`;
+  const description = `Casting ${character} in ${projectTitle}, ${where}. Tell us about your experience and send a reel or self-tape.`;
   return `/jobs?${new URLSearchParams({ title: `Casting: ${character}`, role: 'Actor', character, description }).toString()}`;
 }
 
@@ -154,7 +154,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
       await loadCastings();
       setAssigning(false);
       toast(saved.historyRecorded ? `Cast ${selected}` : `Cast ${selected}. ${NOT_IN_HISTORY}`, 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not cast', 'error'); }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not cast the role. Try again.', 'error'); }
   };
   const clearCasting = async (name: string) => {
     try { 
@@ -167,17 +167,17 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
       await loadCastings(); 
       toast(removed.historyRecorded ? `${name} reopened` : `${name} reopened. ${NOT_IN_HISTORY}`, 'info'); 
     }
-    catch (e) { toast(e instanceof Error ? e.message : 'Could not update', 'error'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not update the casting. Try again.', 'error'); }
   };
   const addNote = async () => {
     if (!selected || !noteDraft.trim()) return;
     try { await addCastingNote(projectId, selected, noteDraft.trim(), userId, selectedId); setNoteDraft(''); await loadCastings(); }
-    catch (e) { toast(e instanceof Error ? e.message : 'Could not add note', 'error'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not add the note. Try again.', 'error'); }
   };
   const removeNote = async (id: string) => {
     if (!await confirm('Remove this note? Ctrl/⌘ Z brings it back.')) return;
     try { await undoableDelete({ label: 'Removed a casting note', sources: [{ table: 'casting_notes', column: 'id', value: id }], remove: () => deleteCastingNote(id), after: () => loadCastings(), redoAfter: () => setNotes((n) => n.filter((x) => x.id !== id)) }); setNotes((n) => n.filter((x) => x.id !== id)); }
-    catch (e) { toast(e instanceof Error ? e.message : 'Could not remove note', 'error'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not remove the note. Try again.', 'error'); }
   };
   // What the printed sheet needs beyond the board's own state: every role's notes and shortlist, kept fresh so the button builds at once.
   const [sheetNotes, setSheetNotes] = useState<Array<CastingNote & { character_name: string }>>([]);
@@ -222,7 +222,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
       setAuditionAt(''); setAuditionUser('');
       await loadCastings();
       toast('Audition scheduled', 'success');
-    } catch (e) { toast(e instanceof Error ? e.message : 'Could not schedule', 'error'); }
+    } catch (e) { toast(e instanceof Error ? e.message : 'Could not schedule the audition. Try again.', 'error'); }
   };
   const cancelAud = async (id: string) => {
     if (!await confirm('Cancel this audition? Ctrl/⌘ Z brings it back.')) return;
@@ -230,7 +230,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
       await undoableDelete({ label: 'Cancelled an audition', sources: [{ table: 'casting_auditions', column: 'id', value: id }], remove: () => cancelAudition(id), after: () => setAttempt((n) => n + 1), redoAfter: () => setAuditions((a) => a.filter((x) => x.id !== id)) });
       setAuditions((a) => a.filter((x) => x.id !== id));
     }
-    catch (e) { toast(e instanceof Error ? e.message : 'Could not cancel', 'error'); }
+    catch (e) { toast(e instanceof Error ? e.message : 'Could not cancel the audition. Try again.', 'error'); }
   };
 
   // A decision reads under its character's current name (the row keeps the name it was made under).
@@ -305,7 +305,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                   </div>
                 ) : (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px dashed rgba(var(--ink-rgb), 0.14)', borderRadius: 8, marginBottom: assigning ? 12 : 24 }}>
-                    <span style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>Open — not yet cast{!caps.loading && !decides ? ' · the people who decide casting assign it' : ''}</span>
+                    <span style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>Open, not yet cast{!caps.loading && !decides ? ' · the people who decide casting assign it' : ''}</span>
                     {!caps.loading && !decides && <NeedsCapability projectId={project.id} capability="casting.decide" lead="" />}
                     {decides && <button onClick={() => setAssigning(a => !a)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: readable(sel.color), background: `${sel.color}14`, border: `1px solid ${sel.color}44`, borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>Assign crew</button>}
                     <Link href={castingCallHref(project.title, sel.name, fp)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--jobs-text)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 8, padding: '6px 12px', textDecoration: 'none' }}>Post a casting call →</Link>
@@ -317,7 +317,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                     {crewUnknown ? (
                       <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>The crew has not been read, so there is no one to pick yet.</span>
                     ) : crew.length === 0 ? (
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No crew recruited yet — recruit talent in the Crew tab or post the role to Jobs.</span>
+                      <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>No crew recruited yet. Recruit talent in the Crew tab, or post the role to Jobs.</span>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         {crew.map((m) => {
@@ -404,7 +404,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                     ))}
                   </div>
                 ) : (
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginBottom: 24 }}>No looks yet — add them to this character in the Character Bible (Story).</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginBottom: 24 }}>No looks yet. Add them to this character in the Character Bible (Story).</div>
                 )}
 
                 <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 }}>Notes</div>
@@ -437,7 +437,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                     </div>
                   </div>
                 ) : (
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Not tagged into any scene yet — add this character to scene cast lists in the schedule.</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Not tagged into any scene yet. Add this character to the scenes’ cast lists in the schedule.</div>
                 )}
               </div>
             );

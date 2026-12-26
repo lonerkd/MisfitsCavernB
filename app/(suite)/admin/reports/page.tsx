@@ -106,34 +106,34 @@ function ReportCard({ report: r, adminId, onChanged }: { report: ReportRow; admi
       : r.kind === 'review' ? 'The review link is revoked at once. It cannot be reopened. Other review links to the same versions stay open, and the project’s team can send a new one.'
       : 'Their public portfolio page comes down and they cannot turn it back on until you restore it.';
     if (!(await confirm({ title: linkKind ? `Close the link to this ${thing}?` : `Hide this ${thing}?`, message: `${message} Recorded in the audit log${open ? ', and the person who reported it is told it was resolved' : ''}.`, confirmLabel: linkKind ? 'Close the link' : 'Hide it' }))) return;
-    await run(() => moderateReport(r.id, 'hide', why), !open ? 'Link closed' : linkKind ? 'Link closed, and the report is resolved' : 'Hidden, and the report is resolved', linkKind ? 'Could not close the link' : 'Could not hide it');
+    await run(() => moderateReport(r.id, 'hide', why), !open ? 'Link closed' : linkKind ? 'Link closed, and the report is resolved' : 'Hidden, and the report is resolved', linkKind ? 'Could not close the link. Try again.' : 'Could not hide it. Try again.');
   };
   const suspend = async () => {
     const why = cleanReason(reason);
     if (!why) { toast(`Say why in a line (up to ${REASON_MAX} characters) first.`, 'error'); return; }
     if (!(await confirm({ title: `Suspend ${t?.author_name ?? 'this person'}?`, message: 'They cannot sign in, and cannot post, apply, create or report even on a session they already hold. Nothing is deleted, you can reinstate them here or from Users, and it is recorded in the audit log.', confirmLabel: 'Suspend' }))) return;
-    await run(() => moderateReport(r.id, 'suspend', why), 'Suspended, and the report is resolved', 'Could not suspend them');
+    await run(() => moderateReport(r.id, 'suspend', why), 'Suspended, and the report is resolved', 'Could not suspend them. Try again.');
   };
   const dismiss = async () => {
     if (!(await confirm({ title: 'Dismiss this report?', message: 'No action is taken. The person who reported it is told it was dismissed.', confirmLabel: 'Dismiss', danger: false }))) return;
-    await run(() => moderateReport(r.id, 'dismiss', reason.trim()), 'Dismissed', 'Could not dismiss it');
+    await run(() => moderateReport(r.id, 'dismiss', reason.trim()), 'Dismissed', 'Could not dismiss it. Try again.');
   };
   const markResolved = async () => {
     if (!adminId) return;
-    await run(() => settleReport(r.id, 'resolved', adminId), 'Marked resolved', 'Could not update it');
+    await run(() => settleReport(r.id, 'resolved', adminId), 'Marked resolved', 'Could not update it. Try again.');
   };
   const closeJob = async () => {
     if (!(await confirm({ title: 'Close this job?', message: 'It stops taking applications but stays visible to people who applied. Nothing is deleted, and it is recorded in the audit log. To take it off the board for everyone, hide it instead.', confirmLabel: 'Close job' }))) return;
-    await run(async () => (await closeReportedJob(r.target_id)) ?? (adminId ? await settleReport(r.id, 'resolved', adminId) : null), 'Job closed. Marked resolved', 'Could not close it');
+    await run(async () => (await closeReportedJob(r.target_id)) ?? (adminId ? await settleReport(r.id, 'resolved', adminId) : null), 'Job closed. Marked resolved', 'Could not close it. Try again.');
   };
   const restore = async () => {
     if (!(await confirm({ title: `Bring this ${thing} back?`, message: r.kind === 'profile' ? 'The page stays off until its owner turns it on again.' : 'Everyone can see it again. Recorded in the audit log.', confirmLabel: 'Bring it back', danger: false }))) return;
-    await run(() => restoreContent(r.kind, r.target_id), 'Brought back', 'Could not bring it back');
+    await run(() => restoreContent(r.kind, r.target_id), 'Brought back', 'Could not bring it back. Try again.');
   };
   const reinstate = async () => {
     if (!t) return;
     if (!(await confirm({ title: `Reinstate ${t.author_name}?`, message: 'They can sign in and write again. Recorded in the audit log.', confirmLabel: 'Reinstate', danger: false }))) return;
-    await run(() => reinstateUser(t.author_id), 'Reinstated', 'Could not reinstate them');
+    await run(() => reinstateUser(t.author_id), 'Reinstated', 'Could not reinstate them. Try again.');
   };
 
   return (

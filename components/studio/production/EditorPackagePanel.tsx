@@ -63,7 +63,7 @@ export function EditorPackagePanel() {
       }
       toast(failed ? `Sent to ${sent}; could not reach ${failed}. Try again for the rest.` : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}.`, failed ? 'error' : 'success');
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not send the package.', 'error');
+      toast(e instanceof Error ? e.message : 'Could not send the package. Try again.', 'error');
     } finally { setSending(false); }
   };
 

@@ -97,7 +97,7 @@ describe('ChangeImpactPanel', () => {
     h.getProjectCrew.mockRejectedValue(refused);
     render(<ChangeImpactPanel note={{ id: 'n1', scene: '1', title: 'Rain', notes: '' }} onSent={async () => {}} />);
     fireEvent.click(screen.getByRole('button', { name: /Who does this touch/ }));
-    await waitFor(() => expect(h.toast).toHaveBeenCalledWith('Could not work out who this touches.', 'error'));
+    await waitFor(() => expect(h.toast).toHaveBeenCalledWith('Could not work out who this touches. Try again.', 'error'));
     expect(screen.queryByRole('region')).toBeNull();
   });
 });

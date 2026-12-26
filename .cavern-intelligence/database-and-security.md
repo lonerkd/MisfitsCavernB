@@ -232,6 +232,14 @@ Callable by **signed-in users**:
 | `respond_to_application(app, status, close)` | the job's poster |
 | `has_discord_webhook(channel)` | `can_manage_channel` — false for anyone else (gated in `20261004010000`; before, it answered any signed-in user) |
 | `api_take(project, calls, bytes, writes)` | the caller only: it names who is asking from `auth.uid()` (or the agent claim), so it can spend nobody else's allowance (`20261226140000`) |
+| `agent_register(name, kind, prefix, hash, days)` | a person only (refused for an agent's request): makes their own agent, at most 10 live, 1 to 90 days (`20261227000500`) |
+| `agent_revoke(agent)` | the agent's owner, from a person's request; anything else changes nothing |
+| `agent_grant(agent, project, scope, apply_mode)` | the agent's owner, from a person's request, who can open the project; refused when the project's creator switched agents off (or chose owner-only and the caller is not the creator), when the scope is shaper-only and the caller cannot shape, when the scope needs a capability the caller lacks, and for `direct` unless the caller is the project's creator |
+| `agent_ungrant(agent, project, scope)` | the agent's owner or the project's creator, from a person's request |
+| `agent_can(project, scope)` | the caller only: whether their own request (a person's always, an agent's by its live grants) may use that scope there; it names nothing about anyone else |
+| `agent_session(hash)` | `service_role` only (revoked from PUBLIC, anon, authenticated); unused until slice 10 mints sessions |
+
+`20261227000500` (agents and grants, BACKLOG 3.88 slice 9, the core) adds three internal definer checks: `internal.agent_may(project, scope)` and `internal.agent_has_any(scope)` (callable by signed-in users, for the per-table layer to come: true for a person's own request, and for an agent's request only with a live grant of that scope, an owner who can still open the project, and agents not switched off), and `internal.agent_policy(project)` (nobody may call it: only the checks read a project's setting; an unknown value reads as `off`). `public.agent_can(project, scope)` is a definer wrapper over `agent_may` (an invoker one cannot reach the internal schema: signed-in roles hold no USAGE on it), and answers only for the caller. `public.agents` shows its owner every column but `token_hash`; `public.agent_grants` shows the agent's owner and the project's creator; neither takes a direct write. The event log keeps `actor_agent` without a foreign key, so deleting an account never updates the append-only log.
 
 `20261226140000` (the API meter, BACKLOG 3.88 slice 2b) adds one callable definer function, `public.api_take(project, calls, bytes, writes)`, signed-in only: it names the caller from `auth.uid()` (or the agent claim, once agents exist), never from an argument, so it spends only the caller's own allowance, and it is the only reader and writer of `internal.api_meter` and `internal.api_limits` (no role has grants on either). It answers `{allowed, reason, retry_after}`; arguments out of range raise `22023`.
 
@@ -258,6 +266,10 @@ Definer **trigger** functions in `internal` (not callable through the API; liste
 - **Rollback:** stage A (stop writing, keeps every event, no owner yes needed): a new migration that drops the three `project_events_ins|_del|_upd` triggers on the 18 tables and unschedules the cron job. Stage B (drop the log's tables and functions) deletes production data: only on the owner's word.
 
 Test: `tests/integration/project-events.test.ts`.
+
+### D3. The agent scope layer (generated; BACKLOG 3.88 slice 9, owner decision O5)
+
+The owner chose (2026-12-26) a rule on **every** public table with RLS that narrows an agent's request to the scopes it holds; a person's request passes it at the cost of one initplan. The map is `lib/api/table-scopes.ts`: each table an API handler reads or a project summary count needs, its read scope, its write scope (if agents may write it at all) and how a row names its project (`project_id`, `id` for `projects`, `script` through `script_id`, `any` for a table with no project). `scripts/gen-agent-scope.mjs` renders it, against the local stack's list of RLS tables, into literal SQL between two marker lines of a migration: four restrictive policies per mapped table (`agent scope read` / `add` / `change` / `remove`, so a read scope never passes an insert, update or delete) and one restrictive `agent scope` `FOR ALL` policy closing every other table to agents. They call `internal.agent_may` and `internal.agent_has_any` (the agents migration). **A new public table** gets its line in the map (or stays closed to agents) and a regenerated block in a new migration; `--check` fails when a block is stale. Tests: `lib/api/table-scopes.test.ts` (tables and their columns against the generated types, scopes against the agents migration, every table `lib/api` reads is mapped), `lib/api/agent-scope-sql.test.ts`. The catalog test that every RLS table carries a policy named `agent scope%`, and the persona tests with an agent token, ride with the migration.
 
 ### E. Realtime channels (`realtime.messages`)
 
