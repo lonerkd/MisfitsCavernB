@@ -143,7 +143,7 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
         <LongListNav label="Character list" jumpLabel="Jump to character" jumpPlaceholder="Jump to character…" missLabel="No character matches"
           onJump={jumpToCharacter} density={density} onDensity={setDensity} />
       )}
-      <ul onKeyDown={longListKeyDown} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: compact ? 3 : 6 }}>
+      <ul onKeyDown={longListKeyDown} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: compact ? 2 : 6 }}>
         {sorted.map((c) => {
           const crewId = castingByChar.get(c.name.toUpperCase());
           const actorName = crewId ? (crewById.get(crewId) ?? 'Unknown') : null;
