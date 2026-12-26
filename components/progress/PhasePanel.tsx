@@ -19,6 +19,8 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 const PhaseGate = lazyPanel(() => import('./PhaseGate').then((m) => m.PhaseGate));
 import { FormatPicker } from '@/components/formats/FormatPicker';
 import { Brick, PlaceLink, accentVars } from './Bricks';
+import { usePackShape } from '@/components/studio/StudioSections';
+import { placeShown } from '@/lib/os/studio-sections';
 import { Lamp } from '@/components/ui/DiscSwitch';
 import { MILESTONE_ROLES } from '@/lib/os/phase-needs';
 import { finishSteps, pathBadges } from '@/lib/os/finish';
@@ -52,6 +54,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   const confirm = useConfirm();
   const { toast } = useToast();
   const { formats } = useFormats();
+  const shape = usePackShape(); // a pack shows only the tools it uses: film's tiles are not offered, locked, on a song or a book
   const { progress, signals, loading, error, reload } = state;
   const [selected, setSelected] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -317,7 +320,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
             )}
           </div>
           <div className={p.bricks}>
-            {progress.tools.map((t) => <Brick key={t.id} tool={t} projectId={projectId} onNavigate={onNavigate} />)}
+            {progress.tools.filter((t) => placeShown(shape, t.place)).map((t) => <Brick key={t.id} tool={t} projectId={projectId} onNavigate={onNavigate} />)}
           </div>
         </div>
       </div>
@@ -348,6 +351,8 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
   projectId: string;
   onNavigate?: (place: Place) => boolean;
 }) {
+  // The crafts a milestone names are film crew: a pack without the production layer does not name them.
+  const withProduction = usePackShape().layers.includes('production');
   const phase = progress.phases[phaseIndex];
   if (!phase.milestones.length) return <p className={p.note}>Nothing to track in this phase for this kind of project.</p>;
   // Only the next thing to do explains itself; the rest are names.
@@ -365,7 +370,7 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
             {m.notFor && <div className={p.mHint}>Not for this project: its brief rules this out.</div>}
             {m.id === next && <div className={p.mHint}>{m.hint}</div>}
             {!m.done && m.detail && <div className={p.mDetail}>{m.detail}</div>}
-            {m.id === next && MILESTONE_ROLES[m.id]?.length > 0 && <div className={p.mWho}>Usually: {MILESTONE_ROLES[m.id].join(', ')}</div>}
+            {m.id === next && withProduction && MILESTONE_ROLES[m.id]?.length > 0 && <div className={p.mWho}>Usually: {MILESTONE_ROLES[m.id].join(', ')}</div>}
             {!m.done && m.progress && (
               <ProgressBar value={m.progress.value} max={m.progress.of} label={`${m.label} progress`} tone="phase" size="sm" style={{ marginTop: 6 }} />
             )}

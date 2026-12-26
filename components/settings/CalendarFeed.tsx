@@ -7,13 +7,9 @@ import { useCurrentUser } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { LoadingText } from '@/components/ui/Skeleton';
-
-const mono: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' };
-const btn: React.CSSProperties = {
-  ...mono, padding: '6px 12px', background: 'transparent', color: 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer',
-  border: '1px solid rgba(var(--ink-rgb), 0.12)', display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none',
-};
-const hint: React.CSSProperties = { fontSize: 11, color: 'var(--fg-dim)', lineHeight: 1.5, margin: 0 };
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import css from '@/app/(suite)/settings/settings.module.css';
 
 /** The person's calendar subscription link: their shoot days, issued call sheets and assigned tasks in any calendar app. The link is the secret, so it can be replaced (the old one stops) or switched off. */
 export function CalendarFeed() {
@@ -28,7 +24,7 @@ export function CalendarFeed() {
     let alive = true;
     getFeedToken(user.id).then(
       (tk) => { if (alive) setToken(tk); },
-      (e: unknown) => { if (alive) { toast(e instanceof Error ? e.message : 'Could not load your calendar link', 'error'); setToken(null); } },
+      (e: unknown) => { if (alive) { toast(e instanceof Error ? e.message : "Couldn't load your calendar link. Reload to try again.", 'error'); setToken(null); } },
     );
     return () => { alive = false; };
   }, [user, toast]);
@@ -39,7 +35,7 @@ export function CalendarFeed() {
   const run = async (action: () => Promise<string | null>, done?: string) => {
     setBusy(true);
     try { setToken(await action()); if (done) toast(done, 'success'); }
-    catch (e) { toast(e instanceof Error ? e.message : 'Something went wrong', 'error'); }
+    catch (e) { toast(e instanceof Error ? e.message : "Couldn't change your calendar link. Try again.", 'error'); }
     finally { setBusy(false); }
   };
   const turnOn = () => { if (user) void run(() => createFeed(user.id)); };
@@ -53,27 +49,27 @@ export function CalendarFeed() {
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); toast('Link copied', 'success'); }
-    catch { toast('Could not copy. Select the link and copy it.', 'error'); }
+    catch { toast("Couldn't copy. Select the link and copy it.", 'error'); }
   };
 
-  if (token === undefined) return <p style={hint}><LoadingText label="Loading your calendar link" /></p>;
+  if (token === undefined) return <p className={`${css.hint} ${css.pad}`}><LoadingText label="Loading your calendar link" /></p>;
   if (token === null) {
     return (
-      <div style={{ display: 'grid', gap: 10 }}>
-        <p style={hint}>Your shoot days, issued call sheets (with your own call time) and the tasks assigned to you, in the calendar on your phone. Anyone with the link can read it, so keep it to yourself.</p>
-        <div><button type="button" style={btn} onClick={turnOn} disabled={busy}><CalendarPlus size={12} /> {busy ? 'MAKING…' : 'MAKE MY CALENDAR LINK'}</button></div>
+      <div className={`${css.stack} ${css.pad}`}>
+        <p className={css.hint}>Your shoot days, issued call sheets (with your own call time) and the tasks assigned to you, in the calendar on your phone. Anyone with the link can read it, so keep it to yourself.</p>
+        <div><Button type="button" variant="quiet" size="md" leftIcon={<CalendarPlus size={16} aria-hidden />} onClick={turnOn} isLoading={busy}>Make my calendar link</Button></div>
       </div>
     );
   }
   return (
-    <div style={{ display: 'grid', gap: 10 }}>
-      <p style={hint}>Add this link to Apple Calendar, Google Calendar or Outlook as a subscription. It updates itself. Anyone with the link can read it.</p>
-      <input readOnly aria-label="Calendar link" value={url} onFocus={(e) => e.currentTarget.select()} style={{ ...mono, padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', color: 'var(--fg)', borderRadius: 8, width: '100%', boxSizing: 'border-box' }} />
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" style={btn} onClick={() => void copy()}><Copy size={12} /> COPY</button>
-        <a style={btn} href={webcal}><CalendarPlus size={12} /> OPEN IN CALENDAR</a>
-        <button type="button" style={btn} onClick={() => void replace()} disabled={busy}><RefreshCw size={12} /> NEW LINK</button>
-        <button type="button" style={{ ...btn, color: 'var(--danger)' }} onClick={() => void turnOff()} disabled={busy}>TURN OFF</button>
+    <div className={`${css.stack} ${css.pad}`}>
+      <p className={css.hint}>Add this link to Apple Calendar, Google Calendar or Outlook as a subscription. It updates itself. Anyone with the link can read it.</p>
+      <Input readOnly aria-label="Calendar link" value={url} size="sm" onFocus={(e) => e.currentTarget.select()} />
+      <div className={css.wrap}>
+        <Button type="button" variant="quiet" size="sm" leftIcon={<Copy size={14} aria-hidden />} onClick={() => void copy()}>Copy</Button>
+        <Button external href={webcal} variant="quiet" size="sm" leftIcon={<CalendarPlus size={14} aria-hidden />}>Open in calendar</Button>
+        <Button type="button" variant="quiet" size="sm" leftIcon={<RefreshCw size={14} aria-hidden />} onClick={() => void replace()} disabled={busy}>New link</Button>
+        <Button type="button" variant="danger" size="sm" onClick={() => void turnOff()} disabled={busy}>Turn off</Button>
       </div>
     </div>
   );

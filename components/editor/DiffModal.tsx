@@ -271,11 +271,11 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
           onClick={e => e.stopPropagation()}
         >
           <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap',
             padding: '12px 20px', borderBottom: '1px solid var(--hairline)',
             gap: 12, flexShrink: 0,
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', minWidth: 0 }}>
               <h3 style={{ margin: 0, fontSize: 15, fontFamily: 'var(--display)', color: 'var(--fg)', letterSpacing: '-0.02em' }}>
                 Diff — <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{label}</span>
               </h3>
@@ -286,7 +286,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                 −{stats.removed}
               </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
               <div style={{ display: 'flex', background: 'rgba(var(--ink-rgb), 0.05)', borderRadius: 8, padding: 2 }}>
                 {(['lines', 'words', 'side'] as DiffMode[]).map(m => (
                   <button
@@ -544,14 +544,14 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
 
           <div style={{
             padding: '10px 20px', borderTop: '1px solid var(--hairline)',
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8,
             flexShrink: 0,
           }}>
             <span style={{ fontSize: 11, color: 'var(--fg-dim)', fontFamily: 'var(--mono)' }}>
               {stats.unchanged} unchanged · {hunks.length} hunk{hunks.length !== 1 ? 's' : ''}
               {hunks.length > 0 && ` · change ${currentHunk + 1}/${hunks.length}`}
             </span>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               {hunks.length > 0 && (
                 <>
                   <Button onClick={() => jumpToHunk(currentHunk - 1)} variant="quiet" size="sm">‹ Prev</Button>

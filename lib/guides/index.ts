@@ -100,7 +100,12 @@ function watchGuideEntry(key: string, projectId: string) {
   const again = () => { if (document.visibilityState === 'visible') loadGuideEntry(key, projectId, true); };
   document.addEventListener('visibilitychange', again);
   window.addEventListener('online', again);
-  e.unwatch = () => { document.removeEventListener('visibilitychange', again); window.removeEventListener('online', again); e.unwatch = undefined; };
+  // Another person's tick arrives at once: INSERT only, because Realtime does not filter DELETE events by row security (an
+  // untick is read on return, as above). The topic is allowed by the `project:<id>:…` rule in realtime.messages.
+  const channel = supabase.channel(`project:${projectId}:guide`, { config: { private: true } })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'project_guide_ticks', filter: `project_id=eq.${projectId}` }, () => loadGuideEntry(key, projectId, true))
+    .subscribe();
+  e.unwatch = () => { document.removeEventListener('visibilitychange', again); window.removeEventListener('online', again); void supabase.removeChannel(channel); e.unwatch = undefined; };
 }
 
 /** This person's guide state on a project, saved as it changes (optimistically). Shared: see above. */

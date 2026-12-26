@@ -1,0 +1,34 @@
+// The API meter, client side (build pack slice 2, 2.2): one call to public.api_take per request, as the person asking,
+// so it can spend only their own allowance. A refusal becomes the API's 429 or 503; a meter that cannot be read is a 500.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/lib/supabase/database.types';
+import { ApiError } from './errors';
+import { METER } from './limits';
+
+type Client = SupabaseClient<Database>;
+interface Take { allowed: boolean; reason: string | null; retry_after: number | null }
+
+export async function take(client: Client, projectId: string | null, endpoint: keyof typeof METER): Promise<void> {
+  const w = METER[endpoint];
+  const { data, error } = await client.rpc('api_take', { p_project: projectId as string, p_calls: w.calls, p_bytes: 0, p_writes: w.writes });
+  if (error) throw new ApiError('internal');
+  const t = data as unknown as Take | null;
+  if (t?.allowed) return;
+  if (t?.reason === 'paused') throw new ApiError('paused');
+  if (t?.reason === 'unauthenticated') throw new ApiError('unauthenticated', { reason: 'no_session' });
+  if (t?.reason) {
+    throw new ApiError('rate_limited', { reason: t.reason }, {
+      retryAfter: t.retry_after ?? null,
+      message: t.reason === 'minute' ? 'Too many requests this minute.' : t.reason === 'day' ? 'Too many requests today.' : undefined,
+    });
+  }
+  throw new ApiError('internal');
+}
+
+/** Record the bytes a response sent. Never refused and never throws: it runs after the answer has gone. */
+export async function recordBytes(client: Client, projectId: string | null, bytes: number): Promise<void> {
+  if (!(bytes > 0)) return;
+  try {
+    await client.rpc('api_take', { p_project: projectId as string, p_calls: 0, p_bytes: Math.min(Math.round(bytes), 536870912), p_writes: 0 });
+  } catch { /* a lost bytes record is not worth failing anything for */ }
+}

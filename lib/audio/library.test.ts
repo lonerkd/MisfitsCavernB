@@ -56,3 +56,12 @@ describe('matchesQuery', () => {
     expect(matchesQuery([item('Low Strings', [])], '  ')).toEqual([]);
   });
 });
+
+describe('a song saved from the catalogue search', () => {
+  it('is a song that opens its page, never played as an upload, and is not doubled by an upload of the same address', () => {
+    const items = buildLibrary([ref({ id: 'c', reference_type: 'catalogue', uri: 'https://music.apple.com/x/1', title: 'Night Drive' })], []);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: 'song', page: true, uri: 'https://music.apple.com/x/1', title: 'Night Drive' });
+    expect(buildLibrary([ref({ id: 's' })], [])[0].page).toBeUndefined();
+  });
+});

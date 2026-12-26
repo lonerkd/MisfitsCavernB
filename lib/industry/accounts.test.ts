@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountFor, CHART_OF_ACCOUNTS, groupByAccount, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from './accounts';
+import { accountFor, CHART_OF_ACCOUNTS, groupByAccount, accountsByLine, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from './accounts';
 
 const line = (id: string, category: string, description: string | null, planned: number, paid = 0): AccountedLine => ({ id, category, description, planned, committed: 0, paid, left: planned - paid });
 
@@ -75,5 +75,23 @@ describe('per-project overrides', () => {
   });
   it('keeps overrides only for lines that still exist', () => {
     expect(pruneOverrides({ a: 1300, gone: 2100 }, ['a'])).toEqual({ a: 1300 });
+  });
+});
+
+describe('accountsByLine (the one resolver the screen, print and exports share)', () => {
+  const lines = [line('1', 'Director fee', 'Direction', 500), line('2', 'Gaffer', 'Lighting', 9), line('3', 'Lead cast', 'Cast', 40)];
+  it('is null for a line the chart does not know, never a guess', () => {
+    expect(accountsByLine(lines).get('2')).toBeNull();
+  });
+  it('honours an override, and ignores one that is off the chart', () => {
+    const m = accountsByLine(lines, { '2': 2100, '1': 4242 });
+    expect(m.get('2')?.number).toBe(2100);
+    expect(m.get('1')?.number).toBe(1300);
+  });
+  it('places every line exactly where groupByAccount does', () => {
+    const o = { '2': 2100, '3': 1200 };
+    const by = accountsByLine(lines, o);
+    for (const g of groupByAccount(lines, o).accounts) for (const l of g.lines) expect(by.get(l.id)?.number).toBe(g.account.number);
+    for (const l of groupByAccount(lines, o).unmapped) expect(by.get(l.id)).toBeNull();
   });
 });

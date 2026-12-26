@@ -1,17 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
-import { oembedEndpoint, pinterestBoardFeed, readOembed, readPinterestRss } from '@/lib/integrations/links';
-import { isPinterestPin, pinFromPage, readPageMeta, readWikipediaSummary, wikipediaSummaryUrl } from '@/lib/integrations/page-meta';
+import { linkDetails } from '@/lib/integrations/link-details';
 import { fetchPublicPage } from '@/lib/integrations/safe-fetch';
 
-// What a pasted link is, from public sources (lib/integrations/links and
-// page-meta): a YouTube/Vimeo video's real title and thumbnail, a public
-// Pinterest board's pins, a single pin's picture, a Wikipedia article's
-// summary, or any other page's own title, description and picture. Video,
-// board and Wikipedia answers come from fixed provider endpoints built from a
-// checked address. Any other page is fetched itself, through
-// lib/integrations/safe-fetch, which refuses internal addresses, follows
-// redirects by hand and reads only an HTML page's start.
+// What a pasted link is, from public sources: the logic is lib/integrations/link-details (shared with the spark unfurl); this
+// route adds the rate limit, the address check and the two real fetchers. Any page other than a fixed provider endpoint is fetched
+// through lib/integrations/safe-fetch, which refuses internal addresses, follows redirects by hand and reads only an HTML page's start.
 
 const UA = 'MisfitsCavern/1.0 (link-details; +https://misfitscavern.com)';
 
@@ -39,37 +33,5 @@ export async function GET(req: NextRequest) {
   }
   const url = new URL(req.url).searchParams.get('url') ?? '';
   if (!url || url.length > 2000) return NextResponse.json({ type: 'none' }, { status: 400 });
-
-  const oembed = oembedEndpoint(url);
-  if (oembed) {
-    const text = await fetchText(oembed, 'application/json');
-    let details = null;
-    try { details = text ? readOembed(JSON.parse(text)) : null; } catch { details = null; }
-    return NextResponse.json(details ? { type: 'video', details } : { type: 'none' });
-  }
-
-  const feed = pinterestBoardFeed(url);
-  if (feed) {
-    const xml = await fetchText(feed, 'application/rss+xml, application/xml');
-    if (!xml) return NextResponse.json({ type: 'board', board: null, pins: [], error: 'That board is private, empty, or Pinterest didn’t answer.' });
-    return NextResponse.json({ type: 'board', ...readPinterestRss(xml) });
-  }
-
-  const summary = wikipediaSummaryUrl(url);
-  if (summary) {
-    const text = await fetchText(summary, 'application/json');
-    let details = null;
-    try { details = text ? readWikipediaSummary(JSON.parse(text)) : null; } catch { details = null; }
-    if (details) return NextResponse.json({ type: 'page', details });
-  }
-
-  // A bare http address is asked for over https: the page is the same, the connection is not.
-  const page = await fetchPublicPage(url.trim().replace(/^http:\/\//i, 'https://'), { userAgent: UA });
-  const details = page ? readPageMeta(page.html, page.url) : null;
-  if (!details) return NextResponse.json({ type: 'none' });
-  if (isPinterestPin(url)) {
-    const pin = pinFromPage(details, page!.url);
-    if (pin) return NextResponse.json({ type: 'pin', pin });
-  }
-  return NextResponse.json({ type: 'page', details });
+  return NextResponse.json(await linkDetails(url, { fetchText, fetchPage: (u) => fetchPublicPage(u, { userAgent: UA }) }));
 }

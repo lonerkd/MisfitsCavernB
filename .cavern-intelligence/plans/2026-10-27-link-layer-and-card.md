@@ -1,5 +1,7 @@
 # The link layer and the card — spec (film-graph step 4)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Status: **approved by the owner 2026-10-27; slice A built behind flag `entity_cards` (the flag has since been removed from `lib/flags.ts`, as ADR 0007 asks once a feature is on: the feature is live)** (migration `20261029000000`, `lib/film/links.ts`, `lib/film/card.ts`, `components/film/EntityCard.tsx`; opened from a stripboard strip and the call sheet's scene list). Parent design, already
 approved: [film-graph-spec.md](../film-graph-spec.md) §2b and §3. Order agreed
 with the owner (2026-10-27): graph cutover → this → navigation and tool layouts →

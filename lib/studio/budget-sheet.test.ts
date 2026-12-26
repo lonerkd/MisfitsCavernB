@@ -150,3 +150,32 @@ describe('the sheet with fringes', () => {
     expect(rows.find((r) => r[0] === 'Account')).toEqual(['Account', 'Category', 'Description', 'Planned', 'Committed', 'Paid', 'Left (negative is over)']);
   });
 });
+
+describe('the sheet when every line carries an account decision (chart mode even when none is known)', () => {
+  const base = { project: 'P', totals: { planned: 300, committed: 0, paid: 0, left: 300 }, labourPaid: 0, unassigned: { committed: 0, paid: 0 }, generated: 'd' };
+  const crew = CHART_OF_ACCOUNTS.find((a) => a.number === 2100)!;
+
+  it('numbers nothing by position when no line is on the chart, and says so', () => {
+    const rows = cells(budgetSpreadsheetXml({ ...base, lines: [
+      { category: 'Gaffer', planned: 100, committed: 0, paid: 0, left: 100, account: null },
+      { category: 'Grip', planned: 200, committed: 0, paid: 0, left: 200, account: null },
+    ] }));
+    expect(rows.filter((r) => /^\d{4}$/.test(r[0]))).toEqual([]);
+    expect(rows.find((r) => r[1] === 'Gaffer')?.[0]).toBe('');
+    expect(rows.some((r) => /2 lines have no account/.test(r[0]) && /Gaffer/.test(r[0]) && /Grip/.test(r[0]))).toBe(true);
+  });
+  it('warns once for a mixed budget and names only the unknown lines', () => {
+    const rows = cells(budgetSpreadsheetXml({ ...base, lines: [
+      { category: 'Gaffer', planned: 100, committed: 0, paid: 0, left: 100, account: crew },
+      { category: 'Mystery', planned: 200, committed: 0, paid: 0, left: 200, account: null },
+    ] }));
+    const warn = rows.filter((r) => /have no account|has no account/.test(r[0]));
+    expect(warn).toHaveLength(1);
+    expect(warn[0][0]).toMatch(/Mystery/);
+    expect(warn[0][0]).not.toMatch(/Gaffer/);
+  });
+  it('has no warning row when every line is filed', () => {
+    const rows = cells(budgetSpreadsheetXml({ ...base, lines: [{ category: 'Gaffer', planned: 300, committed: 0, paid: 0, left: 300, account: crew }] }));
+    expect(rows.some((r) => /no account/.test(r[0]))).toBe(false);
+  });
+});

@@ -22,11 +22,12 @@ const minutes = (ms: number | null) => {
 
 /**
  * Song search with no Spotify connection (lib/music/catalogue): find a track,
- * hear its 30-second preview, and open it on Spotify, where the connection
- * plays it in full and saves it to the project. `initialQuery` is a scene's
+ * hear its 30-second preview, save it to the project (its page link, from Apple or Deezer) when the person may add to it, and open it on
+ * Spotify, where the connection plays it in full. `initialQuery` is a scene's
  * music search, run once when it arrives.
  */
-export function CatalogueSearch({ initialQuery }: { initialQuery?: string | null }) {
+export function CatalogueSearch({ initialQuery, onSave }: { initialQuery?: string | null; /** Given when the person can add to the project: saves the song (its page link) to the library. */ onSave?: (t: CatalogueTrack) => Promise<boolean> }) {
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState(initialQuery ?? '');
   const [tracks, setTracks] = useState<CatalogueTrack[]>([]);
   const [source, setSource] = useState<string | null>(null);
@@ -98,6 +99,12 @@ export function CatalogueSearch({ initialQuery }: { initialQuery?: string | null
                   <Button type="button" variant="icon" aria-label={playing === t.id ? `Stop the preview of ${t.title}` : `Play a preview of ${t.title}`} aria-pressed={playing === t.id}
                     className="w-11 h-11 md:w-9 md:h-9 rounded flex items-center justify-center" onClick={() => toggle(t)}>
                     {playing === t.id ? <Pause style={icon('md')} aria-hidden /> : <Play style={icon('md')} aria-hidden />}
+                  </Button>
+                )}
+                {onSave && t.pageUrl && (
+                  <Button type="button" variant="ghost" size="sm" disabled={savedIds.has(t.id)} aria-label={`Save ${t.title} to the project`}
+                    onClick={async () => { if (await onSave(t)) setSavedIds((s) => new Set(s).add(t.id)); }}>
+                    {savedIds.has(t.id) ? 'Saved' : 'Save'}
                   </Button>
                 )}
                 <Button type="button" variant="ghost" size="sm" onClick={() => window.open(spotifySearchLink(t), '_blank', 'noopener,noreferrer')}>

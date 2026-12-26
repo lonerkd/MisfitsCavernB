@@ -207,13 +207,15 @@ export function nextScheduledDays(ahead: ScheduledDay[], per = 3): ScheduledDay[
  * acknowledgement of the current version). Reads through the person's own access; throws if any part fails.
  */
 export async function getDirectorDay(projectId: string, today: string): Promise<import('@/lib/today/director').GlanceInput | null> {
-  const days = await supabase.from('shoot_days').select('day_number, shoot_date').eq('project_id', projectId).gte('shoot_date', today).order('shoot_date').limit(1);
+  const days = await supabase.from('shoot_days').select('id, day_number, shoot_date').eq('project_id', projectId).gte('shoot_date', today).order('shoot_date').limit(1);
   if (days.error) throw days.error;
-  const day = (days.data ?? [])[0] as { day_number: number; shoot_date: string | null } | undefined;
-  if (!day) return null;
+  const found = (days.data ?? [])[0] as { id: string; day_number: number; shoot_date: string | null } | undefined;
+  if (!found) return null;
+  // The scenes and the sheet are those linked to this day's record (`shoot_day_id`), not those that happen to carry its number.
+  const day = { day_number: found.day_number, shoot_date: found.shoot_date };
   const [scenes, sheet, crew] = await Promise.all([
-    supabase.from('scenes').select('id, scene_number, title, time_of_day, location, status, scene_characters(characters(name))').eq('project_id', projectId).eq('shoot_day', day.day_number).eq('omitted', false).is('removed_at', null).order('scene_number'),
-    supabase.from('call_sheets').select('id, issued_at, version, general_call, location_address, weather').eq('project_id', projectId).eq('shoot_day', day.day_number).maybeSingle(),
+    supabase.from('scenes').select('id, scene_number, title, time_of_day, location, status, scene_characters(characters(name))').eq('project_id', projectId).eq('shoot_day_id', found.id).eq('omitted', false).is('removed_at', null).order('scene_number'),
+    supabase.from('call_sheets').select('id, issued_at, version, general_call, location_address, weather').eq('project_id', projectId).eq('shoot_day_id', found.id).maybeSingle(),
     supabase.from('project_crew').select('user_id').eq('project_id', projectId).eq('status', 'confirmed'),
   ]);
   for (const r of [scenes, sheet, crew]) if (r.error) throw r.error;
@@ -266,4 +268,28 @@ export async function getUsernames(ids: string[]): Promise<Map<string, string>> 
   const { data, error } = await supabase.from('profiles').select('id, username').in('id', unique);
   if (error) return new Map();
   return new Map((data ?? []).filter((p) => p.username).map((p) => [p.id, p.username as string]));
+}
+
+/**
+ * What decides whether an owner's own production gets the director's day card (BACKLOG 3.51, slice 19): the owned projects that
+ * have a dated call sheet, and the crew rows (main craft plus extra crafts) of those projects. Read through the owner's access.
+ */
+export async function getOwnerDirectionFacts(ownedIds: string[]): Promise<{ dated: Set<string>; crew: import('@/lib/today/director').OwnerCrewRow[] }> {
+  if (!ownedIds.length) return { dated: new Set(), crew: [] };
+  const [sheets, crew, extra] = await Promise.all([
+    supabase.from('call_sheets').select('project_id').in('project_id', ownedIds).not('shoot_date', 'is', null),
+    supabase.from('project_crew').select('project_id, user_id, status, craft').in('project_id', ownedIds),
+    supabase.from('project_crew_crafts').select('project_id, user_id, craft').in('project_id', ownedIds),
+  ]);
+  for (const r of [sheets, crew, extra]) if (r.error) throw r.error;
+  const more = new Map<string, string[]>();
+  for (const e of (extra.data ?? []) as Array<{ project_id: string; user_id: string; craft: string }>) {
+    const k = `${e.project_id}:${e.user_id}`;
+    more.set(k, [...(more.get(k) ?? []), e.craft]);
+  }
+  return {
+    dated: new Set(((sheets.data ?? []) as Array<{ project_id: string }>).map((s) => s.project_id)),
+    crew: ((crew.data ?? []) as Array<{ project_id: string; user_id: string; status: string | null; craft: string | null }>)
+      .map((c) => ({ ...c, crafts: more.get(`${c.project_id}:${c.user_id}`) ?? [] })),
+  };
 }

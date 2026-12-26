@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 const api = vi.hoisted(() => ({ list: vi.fn(), add: vi.fn(), remove: vi.fn(), toast: vi.fn(), confirm: vi.fn() }));
 vi.mock('@/lib/supabase/admin-record-departments', () => ({ listRecordDepartments: api.list, addRecordDepartment: api.add, removeRecordDepartment: api.remove }));
 vi.mock('@/lib/crafts/crafts', () => ({ loadCrafts: async () => [], byDepartment: () => [{ department: 'Camera' }, { department: 'Sound' }] }));
+vi.mock('@/components/admin/CatalogueFeed', () => ({ CatalogueFeed: () => null }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: api.toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => api.confirm }));
 

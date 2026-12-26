@@ -148,6 +148,15 @@ test.describe('Script supervisor: lined script and selected takes (local Supabas
     await expect(page.getByRole('status').filter({ hasText: 'Every line is covered by a selected take.' })).toBeVisible();
     await expect(table.getByLabel(/Take T3 covers line 5, off camera/)).toBeVisible();
 
+    // The same lines on the pages the crew holds: the bars sit beside the rows each take covers.
+    await page.getByLabel('Lined script layout').selectOption('pages');
+    const paged = page.getByTestId('paged-lined-script');
+    await expect(paged.getByRole('region', { name: 'Page 1' })).toBeVisible();
+    await expect(paged.getByText('Traffic.')).toBeVisible();
+    await expect(paged.getByLabel(/^Take T2 circled/).first()).toBeVisible();
+    if (process.env.SHOTS) await paged.screenshot({ path: `${process.env.SHOTS}/lined-pages.png` });
+    await page.getByLabel('Lined script layout').selectOption('column');
+
     // What the editor should use, by scene and shot.
     const picks = page.getByRole('list', { name: 'Selected takes' });
     await expect(picks).toContainText('Scene 1');

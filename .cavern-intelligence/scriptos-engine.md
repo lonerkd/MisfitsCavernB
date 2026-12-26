@@ -1,5 +1,7 @@
 # ScriptOS — The Screenplay Engine
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 ## 1. Syntax Parsing (Fountain Aware)
 **ScriptOS** is built on the Fountain markup syntax, a plain-text standard for screenplays. The parsing engine parses a plain-text string and structures it into discrete blocks of formatted metadata.
 
@@ -17,6 +19,8 @@
 
 ### Script formats (`lib/formats/script-formats.ts`, `lib/scriptos/reading-format.ts`)
 The format list is one registry; a script's format picks the reading rules (`readingFormat`). Screenplay, teleplay, stage play and treatment read as screenplay grammar. The others have rules of their own in `analyzeNonScreenplayLine`, and in each a section is a "scene" so the scene index, outline and Studio work: **podcast** (`NAME: line`, segment headers), **doc-outline** (timecodes, labelled segments, soundbites), **copy** (advertising, per-piece limits), **video-script** (YouTube and kin: HOOK / CHAPTER / OUTRO sections, `[B-ROLL: …]` cues as shots, spoken lines as dialogue), **prose** (articles, blogs, newsletters: `#` and short CAPS headings are sections, paragraphs are text; Fountain's `>`, `@`, `!`, `~` and leading-dot markers are ordinary text), **game-script** (parts such as ACT / LEVEL / QUEST / NODE, choices as the player's lines, `[IF …]` / `[SET …]` logic, `-> node` jumps, other `[cues]`), **lyrics** (a song, the Music pack: `[Verse 1]`, `Chorus:`, `BRIDGE` and `# Bridge` are sections, a line of only chords and a bracketed direction such as `(x2)` are performer notes (parenthetical), every other line is sung (`lyric`); exports as PDF and text, not Fountain). A project type (`project_formats`) says which format a new script opens in; the database checks the format in `scripts` and `project_formats` (the CHECK lists must match the registry: migrations `20261115000300`, `20261219150000` for lyrics).
+
+**Plan the shoot (`lib/scriptos/plan-sections.ts`, 2026-12-26).** An ad (`copy`), an article (`prose`) or a video script whose reading finds no section heading has no scenes, so nothing to break down or schedule. `planSections` turns its blank-line blocks into scenes in order (at most 50; the rest are kept in the last one), each headed by its number and its first sentence, in the shape `syncScriptScenes` takes. A script the reader already gives scenes is never planned again, so there is one scene index. The Scenes tab's button is still to wire.
 
 ### Known gaps in the classifier and the importer
 

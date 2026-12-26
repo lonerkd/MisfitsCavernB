@@ -1,5 +1,7 @@
 # Competitor parity pass: StudioBinder, Filmustage and the rest (BACKLOG 3.54, slice 6)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner, 2026-11-22: role tools "at minimum competing" with FilmUsage (the owner's spelling; the product that matches is **Filmustage**) and StudioBinder. This is the first pass: what they say they do, set against what the Cavern has, with the gaps ranked.
 
 ## How far to trust this

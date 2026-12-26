@@ -11,6 +11,9 @@ vi.mock('./Bricks', () => ({
   PlaceLink: ({ children }: { children: React.ReactNode }) => <a href="#go">{children}</a>,
 }));
 import { MilestoneList } from './PhasePanel';
+import { PackShapeContext } from '@/components/studio/StudioSections';
+import { toPackShape } from '@/lib/os/studio-sections';
+import { MILESTONE_ROLES } from '@/lib/os/phase-needs';
 
 const ms = (id: string, done: boolean) => ({ id, label: id, hint: `hint ${id}`, done, place: { kind: 'project' } });
 const progress = { phases: [{ milestones: [ms('a', true), ms('b', false), ms('c', false)] }] } as unknown as ProjectProgress;
@@ -31,5 +34,20 @@ describe('MilestoneList', () => {
     expect(container.querySelectorAll('li')[0].textContent).toMatch(/not for this project/i);
     expect(getByText(/rules this out/)).toBeTruthy();
     expect(container.querySelectorAll('li')[0].querySelector('a')).toBeNull();
+  });
+  describe('the crafts a milestone usually needs', () => {
+    afterEach(() => { delete MILESTONE_ROLES.b; });
+    it('names them on a pack with the production layer, and not on one without it', () => {
+      MILESTONE_ROLES.b = ['Director'];
+      const film = render(<MilestoneList progress={progress} phaseIndex={0} projectId="p1" />);
+      expect(film.container.textContent).toContain('Usually: Director');
+      cleanup();
+      const song = render(
+        <PackShapeContext.Provider value={toPackShape({ layers: ['core', 'story'] })}>
+          <MilestoneList progress={progress} phaseIndex={0} projectId="p1" />
+        </PackShapeContext.Provider>,
+      );
+      expect(song.container.textContent).not.toContain('Usually');
+    });
   });
 });

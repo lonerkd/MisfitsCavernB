@@ -8,6 +8,7 @@ vi.mock('@/lib/supabase/audio', () => ({
   listProjectScripts: () => Promise.resolve([{ id: 'a', title: 'Draft' }, { id: 'b', title: null }]),
   loadScriptForTimeline: h.load,
 }));
+vi.mock('@/lib/studio/reading-context', () => ({ loadReadingContext: () => Promise.resolve({}) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: h.toast }) }));
 import { useJourney } from './useJourney';
 

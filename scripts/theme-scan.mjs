@@ -40,6 +40,7 @@ const routes = ROUTE_ARGS.length ? ROUTE_ARGS : WITH_STATES ? [] : DEFAULT_ROUTE
 const browser = await chromium.launch(process.env.MC_LOCAL_CHROMIUM ? { executablePath: process.env.MC_LOCAL_CHROMIUM } : {});
 const ctx = await browser.newContext({ viewport: PHONE ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: PHONE, isMobile: PHONE, colorScheme: 'dark' });
 if (THEME) await ctx.addInitScript(([t, f]) => { try { localStorage.setItem('mc_theme', JSON.stringify(f ? { id: t, frosted: true } : { id: t })); } catch { /* private mode */ } }, [THEME, FROSTED]);
+await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE }).catch(() => { /* a browser without the permission names */ });
 const page = await ctx.newPage();
 await page.goto(`${BASE}/auth`, { waitUntil: 'networkidle' });
 await page.fill('input[name="email"]', EMAIL);
@@ -202,6 +203,38 @@ const STATES = [
     await menus.nth(n).click({ timeout: 8000 });
     await page.getByRole('menu').first().waitFor({ timeout: 8000 });
   } })),
+  // More of the Studio's and the editor's click surfaces (3.35, second pass): the project switcher, the add forms, the editor's last menus, its share dialog and its two side drawers.
+  { name: '/studio › the project switcher', route: '/studio?tab=overview', desktopOnly: true, open: async () => {
+    const sw = page.getByRole('button', { name: 'Switch project' }).first();
+    // It lives in the island's dock: open that first when it is not on show.
+    if (!(await sw.isVisible().catch(() => false))) await page.getByRole('button', { name: PHONE ? /^(Open menu|Menu\.)/ : /^Open the island/ }).first().click({ timeout: 8000 });
+    await sw.click({ timeout: 8000 });
+  } },
+  { name: '/studio › Library, Add link', route: '/studio?tab=library', open: async () => {
+    await page.getByRole('button', { name: 'Add link' }).first().click({ timeout: 8000 });
+  } },
+  { name: '/studio › Story, New beat', route: '/studio?tab=story', open: async () => {
+    await page.getByRole('button', { name: 'New beat' }).first().click({ timeout: 8000 });
+  } },
+  ...[['More editor actions', /^More editor actions/], ['New', /^New$/]].map(([label, name]) => ({ name: `/editor › ${label}, open`, route: '/editor', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name }).first().click({ timeout: 8000 });
+    await page.getByRole('menu').first().waitFor({ timeout: 8000 });
+  } })),
+  { name: '/editor › Share (dialog)', route: '/editor', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: 'Share', exact: true }).first().click({ timeout: 8000 });
+    await page.getByRole('dialog').first().waitFor({ timeout: 8000 });
+  } },
+  ...['Breakdown', 'References'].map((label) => ({ name: `/editor › the ${label} drawer`, route: '/editor', desktopOnly: true, open: async () => {
+    await page.getByRole('button', { name: label, exact: true }).first().click({ timeout: 8000 });
+  } })),
+  // A toast (3.35): the settings' calendar link copied. Local stack only (this script refuses any other host); the link is the demo account's own.
+  { name: '/settings › the "Link copied" toast', route: '/settings', open: async () => {
+    // The demo account may have no link yet: make one (a write to the local stack's own demo account).
+    const copy = page.getByRole('button', { name: /^COPY$/ }).first();
+    if (!(await copy.isVisible().catch(() => false))) await page.getByRole('button', { name: /MAKE MY CALENDAR LINK/ }).first().click({ timeout: 8000 });
+    await copy.click({ timeout: 10000 });
+    await page.getByText('Link copied').first().waitFor({ timeout: 8000 });
+  } },
 ];
 let stateCount = 0;
 if (WITH_STATES) {

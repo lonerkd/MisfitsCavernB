@@ -99,3 +99,17 @@ describe('tagging a track to a scene', () => {
     expect(r.data).toMatchObject({ id: refId, for_scene: null });
   });
 });
+
+describe('a song saved from the catalogue search (3.82)', () => {
+  const row = (who: 'sam' | 'jordan' | 'riley', uri: string) => cast[who].client.from('project_audio_references')
+    .insert({ project_id: projectId, added_by: cast[who].id, reference_type: 'catalogue', uri, title: 'Night Drive', description: 'Artist' }).select('id');
+  it('the owner and crew can save one; an outsider cannot', async () => {
+    expect((await row('sam', 'https://music.apple.com/x/1')).error).toBeNull();
+    expect((await row('jordan', 'https://music.apple.com/x/2')).error).toBeNull();
+    expect((await row('riley', 'https://music.apple.com/x/3')).error).not.toBeNull();
+  });
+  it('the type check still refuses an unknown kind', async () => {
+    const r = await cast.sam.client.from('project_audio_references').insert({ project_id: projectId, added_by: cast.sam.id, reference_type: 'napster', uri: 'x', title: 't' });
+    expect(r.error).not.toBeNull();
+  });
+});

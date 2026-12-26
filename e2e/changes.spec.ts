@@ -43,6 +43,12 @@ test.describe.serial('Changes (local Supabase)', () => {
     await expect(lines.filter({ hasText: /added 12\. INT\. HALL - DAY/ })).toHaveCount(1);
     await expect(lines.filter({ hasText: /12\. INT\. HALL - DAY/ })).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Today', level: 2 })).toBeVisible();
+    // What the page shows, printed into the run's log so a session that cannot open the report can read it.
+    console.log(`changes page (1280 px):\n${await page.locator('main').ariaSnapshot()}`);
+    // On a phone the page fits its width: no sideways scroll.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('heading', { name: 'Changes', level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 
   test('a viewer gets the not-found state', async ({ page }) => {
