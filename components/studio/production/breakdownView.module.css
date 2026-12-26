@@ -114,6 +114,8 @@
 .sheet:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 760px) { .sheet { scroll-margin-top: calc(var(--mc-safe-top, 0px) + 150px); } }
 /* Compact density: tighter sheets, smaller boxes. */
+.compactCats .rows { gap: 0; }
+.compactCats .rows li button > span:nth-child(2) > span:nth-child(2) { display: none; }
 .compact .sheet { padding: 8px 10px; contain-intrinsic-size: auto 110px; }
 .compact .sheetHead { margin-bottom: 4px; }
 .compact .boxes { gap: 4px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
