@@ -20,7 +20,3 @@ Persona tests: `tests/integration/api-intake.test.ts`; unit tests for the meter 
 
 **Verified:** see the PR's Verified line.
 
-**Also:** `main` was red on `scripts/backlog-index.test.mjs` (the generated index had grown past a tenth of the detail
-file: 28,844 characters against 28,632). The owner's "Vercel usage" entry in section 1, which the index copies in full,
-was a dated history of each time the cap was hit; it is now the same decisions and what is built, in fewer words
-(nothing dropped but the retelling), which brings the index back under its limit.
