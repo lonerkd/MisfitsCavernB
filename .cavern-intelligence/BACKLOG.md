@@ -21,6 +21,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   - **Contract-line mapping (3.79).** Which contract lines file to which chart account is a product call. Recommend: a small per-project table (line → account number) with the chart's own default for unmapped lines.
   - **`character_id` on castings and candidates (3.18).** Both key on the character's name today (the Casting board and call sheets prefer the id and fall back to the name). Recommend: a nullable `character_id` backfilled by name, the name kept for display, then the readers move to the id.
 - **Per-person board grants (4.5, 2026-12-26).** A board has three levels today (open, view, private). Decide whether a board should name people (a list of who may edit it) and who may grant: my recommendation is only people who shape the project, writing one row per person and board with row security through `can_shape_project`, which is a table and a migration.
+- **Mood boards (was 4.5, closed 2026-12-26: everything buildable is built, `sessions/2026-12-26-close-4-5.md`; the rest needs a licence, a service or your call).** (1) *Stills straight from a film and a film's palette and poster*: TMDB has them but its free tier is non-commercial, so say whether to take a commercial licence. (2) *Search by description or look* ("rainy neon streets"): needs a semantic index, an outside service you would choose and pay for. (3) *Google Images import*: licensing, so Openverse stays the source unless you say otherwise. (4) *AI mood suggestions and AI frame generation*: an outside service, yours to choose. The per-person grants above are the one thing left that is a decision with a design behind it.
 - **Moved from 3.33, 3.42 and 3.44 on 2026-12-26 (none closed; the code side is done and checked):** (3.33) with the fix in PR 1770 merged, two real browsers on the preview: one pushes a beat from the board with the other's editor closed, the closed one finds it and its next save keeps it, and a signed-in non-member is refused the private channel. (3.42) a by-eye look at the expanded Analytics fold and the Sound minimap, and a real-phone pass. (3.44) the writing strip on a real iPhone.
 
 - **Moved from 3.77 and 3.64 on 2026-12-25 (none closed; only your steps are left, nothing in them is buildable without you):**
@@ -120,7 +121,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
 - **4.1** The island: live activities
-- **4.5** Mood boards
 - **4.6** Budget and money
 - **4.9** Script formats, import and export
 - **4.10** Breakdown and scheduling
