@@ -5,6 +5,8 @@
 
 import { useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { addMediaVersion, approveMediaVersion, listMediaVersions, removeMediaVersion, withdrawMediaVersion } from '@/lib/supabase/media-versions';
@@ -46,9 +48,9 @@ export function MediaVersions({ mediaId, canShape }: { mediaId: string; canShape
             {canShape && (
               <span style={{ display: 'flex', gap: 6 }}>
                 {v.approved_at
-                  ? <button type="button" className={s.btn} disabled={busy} onClick={() => void act(() => withdrawMediaVersion(v.id), 'Could not withdraw')}>Withdraw</button>
-                  : <button type="button" className={s.btn} disabled={busy} onClick={() => void act(() => approveMediaVersion(v, approved?.id ?? null), 'Could not approve')}>Approve</button>}
-                <button type="button" className={s.btn} disabled={busy} onClick={async () => { if (await confirm({ title: `Remove version ${v.version_no}?`, message: 'The version is removed from the list. The item itself stays.', confirmLabel: 'Remove' })) void act(() => removeMediaVersion(v.id), 'Could not remove'); }}>Remove</button>
+                  ? <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void act(() => withdrawMediaVersion(v.id), 'Could not withdraw')}>Withdraw</Button>
+                  : <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void act(() => approveMediaVersion(v, approved?.id ?? null), 'Could not approve')}>Approve</Button>}
+                <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={async () => { if (await confirm({ title: `Remove version ${v.version_no}?`, message: 'The version is removed from the list. The item itself stays.', confirmLabel: 'Remove' })) void act(() => removeMediaVersion(v.id), 'Could not remove'); }}>Remove</Button>
               </span>
             )}
           </li>
@@ -56,9 +58,9 @@ export function MediaVersions({ mediaId, canShape }: { mediaId: string; canShape
       </ul>
       {canShape && (
         <form className={s.row} style={{ gap: 6, flexWrap: 'wrap' }} onSubmit={(e) => { e.preventDefault(); void act(async () => { const r = await addMediaVersion(mediaId, label, url); if (!r.error) { setLabel(''); setUrl(''); } return r; }, 'Could not add the version'); }}>
-          <input aria-label="Version label" placeholder="Label, e.g. Director's cut" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={200} className={s.input} />
-          <input aria-label="Version link" placeholder="Link (optional)" value={url} onChange={(e) => setUrl(e.target.value)} className={s.input} />
-          <button type="submit" className={s.btn} disabled={busy || !label.trim()}>Add version</button>
+          <Input aria-label="Version label" placeholder="Label, e.g. Director's cut" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={200} />
+          <Input aria-label="Version link" placeholder="Link (optional)" value={url} onChange={(e) => setUrl(e.target.value)} />
+          <Button type="submit" variant="quiet" size="sm" disabled={busy || !label.trim()}>Add version</Button>
         </form>
       )}
     </div>
