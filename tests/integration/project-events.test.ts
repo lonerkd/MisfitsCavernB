@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -126,7 +127,7 @@ describe('what the log writes', () => {
   it('private-layer writes (a private note, an intake item) are never logged', async () => {
     const note = await cast.sam.client.from('notes').insert({ body: 'only mine', scope: 'private', project_id: projectId, created_by: cast.sam.id }).select('id').single();
     expect(note.error).toBeNull();
-    const intake = await cast.sam.client.from('intake_items').insert({ project_id: projectId, key: `note:${Date.now()}`, raw: 'a spark' }).select('id').single();
+    const intake = await cast.sam.client.from('intake_items').insert({ project_id: projectId, key: `ik1:note:${createHash('sha256').update(`spark ${Date.now()}`).digest('hex')}`, raw: 'a spark' }).select('id').single();
     expect(intake.error).toBeNull();
     expect(await eventsFor(note.data!.id)).toHaveLength(0);
     expect(await eventsFor(intake.data!.id)).toHaveLength(0);
