@@ -66,6 +66,7 @@ export async function proxy(request: NextRequest) {
     '/hub',
     '/community',
     '/call',
+    '/direct',
     '/cast',
   ];
   const isAdminPath = path.startsWith('/admin');

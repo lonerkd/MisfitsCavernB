@@ -90,6 +90,15 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
 
     const reassembler = new ChunkReassembler();
 
+    // A broadcast the channel refused reached nobody, and nothing else would tell the other windows: owe
+    // one full-state resync and try to pay it soon (BACKLOG 3.33). The retry timer is one at a time.
+    let resyncTimer: ReturnType<typeof setTimeout> | null = null;
+    const refused = () => {
+      gate.noteDropped();
+      if (resyncTimer || cancelled) return;
+      resyncTimer = setTimeout(() => { resyncTimer = null; if (!cancelled) flushResync(); }, 1500);
+    };
+
     /** Send one encoded update, in numbered chunks when it is too large for one Realtime message. */
     const sendEncoded = (event: string, encoded: string, what: string) => {
       if (!channel || !gate.allowSend()) return;
@@ -105,10 +114,10 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         try {
           for (const payload of toWirePayloads(encoded)) {
             const status = await ch.send({ type: 'broadcast', event, payload });
-            if (status !== 'ok') return;
+            if (status !== 'ok') { refused(); return; }
           }
           setLastSyncedAt(new Date());
-        } catch (error) { console.warn(`[Script Sync] Could not broadcast ${what}:`, error); }
+        } catch (error) { console.warn(`[Script Sync] Could not broadcast ${what}:`, error); refused(); }
       })();
     };
 
@@ -161,6 +170,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         if (readError) return { error: readError };
         if (cancelled || !doc || !text) return null;
         const scratch = new Y.Doc();
+        let storedState: Uint8Array | null = null;
         Y.applyUpdate(scratch, Y.encodeStateAsUpdate(doc));
         if (row?.yjs_state) {
           // A stored shared document we cannot read is not ours to overwrite: report it and write nothing.
@@ -168,6 +178,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
           try {
             if (!serverState) throw new Error('unreadable');
             Y.applyUpdate(scratch, serverState);
+            storedState = serverState;
           } catch {
             scratch.destroy();
             return { error: { message: 'The shared document stored for this script cannot be read; not saving over it.' }, permanent: true };
@@ -184,7 +195,15 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         // Guarded on every attempt (a null timestamp is guarded with `is null`): losing the race means read again.
         const { data: written, error } = await (row?.updated_at ? write.eq('updated_at', row.updated_at) : write.is('updated_at', null)).select('id');
         if (error) return { error };
-        if (written?.length) return { written: content };
+        if (written?.length) {
+          // What this save wrote includes the stored words; a broadcast that never reached this window must not
+          // leave them out of the live text. Applying the same state again changes nothing (BACKLOG 3.33).
+          if (storedState && doc && !cancelled) {
+            try { Y.applyUpdate(doc, storedState, REMOTE_EDIT_ORIGIN); }
+            catch (applyError) { console.warn('[Script Sync] Could not fold in the stored state:', applyError); }
+          }
+          return { written: content };
+        }
       }
       return { error: { message: 'The script kept changing under this save; it will be tried again.' } };
     };
@@ -192,6 +211,25 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
     // A save that keeps failing (a policy refusal, the network gone for minutes) must not leave the send gate
     // shut until the writer happens to type again: after a few quick tries, keep trying on a slower timer and
     // say so once, then say so again when a save lands (BACKLOG 3.55).
+    // A broadcast can be lost on the way in as well as on the way out, and then this window would never learn
+    // the other writer's last words (they are stored, but nothing here would read them). A little after a save
+    // lands, read the stored shared state (three times, four seconds apart) and fold it in; it is a no-op when nothing
+    // was missed, and what it finds saves again and starts the checks over, so it ends once the two agree.
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
+    const settleCheck = (checksLeft = 3) => {
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = setTimeout(async () => {
+        settleTimer = null;
+        if (cancelled || !doc) return;
+        const { data } = await supabase.from('scripts').select('yjs_state').eq('id', scriptId).maybeSingle();
+        const stored = !cancelled && doc && data?.yjs_state ? decodeScriptTextUpdate(data.yjs_state) : null;
+        if (!stored) { if (!cancelled && checksLeft > 1) settleCheck(checksLeft - 1); return; }
+        try { Y.applyUpdate(doc, stored, REMOTE_EDIT_ORIGIN); }
+        catch (applyError) { console.warn('[Script Sync] Could not fold in the stored state:', applyError); }
+        // The other writer's own save may still be on its way: look a couple more times.
+        if (checksLeft > 1) settleCheck(checksLeft - 1);
+      }, 4000);
+    };
     let saveRetries = 0;
     let stuckTold = false;
     const saveContent = (delay = 1200) => {
@@ -213,6 +251,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
             console.warn('[Script Sync] Could not save the merged script:', result.error);
           } else {
             if (gate.recordSave(true)) flushResync();
+            settleCheck();
             saveRetries = 0;
             if (stuckTold) { stuckTold = false; tellSaveBack(); }
             // What the column holds now is the ancestor the next open reconciles against.
@@ -404,6 +443,8 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       if (saveTimer) clearTimeout(saveTimer);
+      if (resyncTimer) clearTimeout(resyncTimer);
+      if (settleTimer) clearTimeout(settleTimer);
       if (channel) void supabase.removeChannel(channel);
       if (channelRef.current === channel) channelRef.current = null;
       if (undoManager) undoManager.destroy();

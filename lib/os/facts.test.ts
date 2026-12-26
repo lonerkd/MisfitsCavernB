@@ -151,7 +151,7 @@ describe('one state read serves the brief, the context and the graph', () => {
     });
     t.eq.mockResolvedValue({ data: [{ question: 'tone', value: 'dark' }], error: null });
     const s = await readState('p1');
-    expect(s).toEqual({ signals: { status: 'development' }, context: { ...EMPTY_CONTEXT, scenes: 2 }, answers: { tone: 'dark' }, graph: null });
+    expect(s).toEqual({ signals: { status: 'development' }, context: { ...EMPTY_CONTEXT, scenes: 2 }, answers: { tone: 'dark' }, graph: null, development: null });
   });
 
   it('an error raised inside the function is not mistaken for a missing one, even if its words are alike', async () => {

@@ -223,13 +223,14 @@ export type Blocker =
   | { code: string; kind: 'vfx'; n: number }
   | { code: string; kind: 'vfx-none' }
   | { code: string; kind: 'asset' }
+  | { code: string; kind: 'asset-kind' }
   | { code: string; kind: 'unknown' };
 
 export function parseBlocker(code: string): Blocker {
   const [head, a, b] = code.split(':');
   const n = (v: string | undefined) => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : 0; };
   if (head === 'after' && isFinishKey(a)) return { code, kind: 'after', key: a };
-  if (head === 'cut-locked' || head === 'vfx-none' || head === 'asset') return { code, kind: head } as Blocker;
+  if (head === 'cut-locked' || head === 'vfx-none' || head === 'asset' || head === 'asset-kind') return { code, kind: head } as Blocker;
   if (head === 'notes' && a && n(b)) return { code, kind: 'notes', department: a, n: n(b) };
   if ((head === 'spots' || head === 'cues' || head === 'vfx') && n(a)) return { code, kind: head, n: n(a) } as Blocker;
   return { code, kind: 'unknown' };
@@ -249,6 +250,7 @@ export function blockerText(b: Blocker, ctx: { format?: string | null; step?: Fi
     case 'vfx': return `${many(b.n, 'VFX shot')} not approved yet`;
     case 'vfx-none': return 'No VFX shots are logged: log them. If the film has none, the project owner can remove this step';
     case 'asset': return `Attach ${(ctx.step && FINISH_STEPS[ctx.step].assetLabel) || 'the file'}`;
+    case 'asset-kind': return 'The picture master has to be a video: attach the video file, not an image, sound or document';
     default: return 'Not finished yet';
   }
 }

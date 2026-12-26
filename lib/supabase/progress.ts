@@ -31,13 +31,15 @@ export async function fetchProjectSignals(projectId: string): Promise<ProjectSig
 /** The signals through the one state read (lib/os/facts): one request per project at a time, briefly reused, shared with the Brief and the brain. */
 export function readSignals(projectId: string, opts: ReadOptions = {}): Promise<ProjectSignals | null> {
   return sharedFactRead(`${projectId}|signals`, async () => {
-    const [state, own, development] = await Promise.all([readState(projectId, opts), readOwnPath(projectId, opts), readDevelopmentFacts(projectId)]);
+    const [state, own] = await Promise.all([readState(projectId, opts), readOwnPath(projectId, opts)]);
+    // The development counts come in the state read; the seven separate reads are for a server whose answer has none yet.
+    const development = state ? developmentFrom(state.development) ?? await readDevelopmentFacts(projectId) : null;
     const signals = state ? toSignals(state.signals) : null;
     if (!signals || !state) return signals;
     // The format's rules, with its companion packs alongside, then the project's own stages (skipped or renamed phases) over both.
     const items = state.graph?.items ?? 0;
     const [shaped, item_tally] = await Promise.all([withOwnPath(signals, own), items > 0 ? readItemTally(projectId) : Promise.resolve({})]);
-    return { ...shaped, items, item_tally, ...own.work, ...own.selling, ...development, answers: state.answers };
+    return { ...shaped, items, item_tally, ...own.work, ...own.selling, ...(development as DevelopmentFacts), answers: state.answers };
   }, !!opts.fresh);
 }
 
@@ -135,6 +137,13 @@ async function readPitchBoards(projectId: string): Promise<number> {
  * world's entries and pitch boards. Each read that fails counts as nothing, so
  * the lifecycle never claims material it could not read.
  */
+/** The counts from the state read, or null when the server's answer carries none. */
+function developmentFrom(d: Record<string, number> | null | undefined): DevelopmentFacts | null {
+  if (!d || typeof d !== 'object') return null;
+  const n = (k: string) => (typeof d[k] === 'number' ? d[k] : 0);
+  return { boards: n('boards'), world_entries: n('world_entries'), pitch_boards: n('pitch_boards'), job_posts_open: n('job_posts_open'), casting_candidates: n('casting_candidates'), campaigns_live: n('campaigns_live'), campaigns_dated: n('campaigns_dated') };
+}
+
 async function readDevelopmentFacts(projectId: string): Promise<DevelopmentFacts> {
   const [boards, world, pitch, posts, candidates, campaigns] = await Promise.all([
     supabase.from('mood_boards').select('id', { count: 'exact', head: true }).eq('project_id', projectId),

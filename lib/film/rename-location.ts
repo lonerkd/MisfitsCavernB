@@ -21,6 +21,22 @@ export function planPlaceChange(places: { id: string; name: string }[], from: st
   return { action: 'text-only' };
 }
 
+/**
+ * Rooms kept as their own record under the place being renamed ("HOUSE - KITCHEN" with a permit when HOUSE becomes HOME): their
+ * headings move to the new place, so the old record is left with no scenes. Named in the rename's note so it is not a surprise.
+ */
+export function roomsLeftBehind(places: { name: string }[], from: string): string[] {
+  const prefix = `${locationKey(from)} - `;
+  return places.filter((p) => locationKey(p.name).startsWith(prefix)).map((p) => p.name);
+}
+
+/** The sentence for the rename's note about those rooms, or '' when there are none. */
+export function roomsNote(rooms: readonly string[]): string {
+  if (rooms.length === 0) return '';
+  const names = rooms.length <= 2 ? rooms.map((r) => `“${r}”`).join(' and ') : `${rooms.length} rooms`;
+  return ` ${rooms.length === 1 ? 'The record' : 'The records'} ${names} still ${rooms.length === 1 ? 'sits' : 'sit'} in Locations with no scenes: merge or delete ${rooms.length === 1 ? 'it' : 'them'} there.`;
+}
+
 /** The names of the project's places, for the rename field to offer (choosing one folds this place into it). */
 export async function placeNames(projectId: string): Promise<string[]> {
   try {
@@ -31,12 +47,12 @@ export async function placeNames(projectId: string): Promise<string[]> {
 }
 
 /** Returns what happened, or a sentence when it cannot. */
-export async function renameLocationRecord(projectId: string, from: string, to: string): Promise<{ change: PlaceChange } | { problem: string }> {
+export async function renameLocationRecord(projectId: string, from: string, to: string): Promise<{ change: PlaceChange; rooms: string[] } | { problem: string }> {
   try {
     const places = await studio.listLocations(projectId);
     const change = planPlaceChange(places, from, to);
     if (change.action === 'rename') await studio.renameLocation(change.id, to);
-    return { change };
+    return { change, rooms: change.action === 'text-only' ? [] : roomsLeftBehind(places, from) };
   } catch (e) {
     return { problem: e instanceof Error ? e.message : 'Could not rename the location' };
   }
