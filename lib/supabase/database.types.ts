@@ -2764,7 +2764,7 @@ export type Database = {
           flags: string[];
           id: string;
           key: string;
-          meta: Json;
+          meta: NonNullable<Json>;
           project_id: string;
           promoted_item: string | null;
           raw: string;
@@ -2779,7 +2779,7 @@ export type Database = {
           flags?: string[];
           id?: string;
           key: string;
-          meta?: Json;
+          meta?: NonNullable<Json>;
           project_id: string;
           promoted_item?: string | null;
           raw: string;
@@ -2793,7 +2793,7 @@ export type Database = {
           flags?: string[];
           id?: string;
           key?: string;
-          meta?: Json;
+          meta?: NonNullable<Json>;
           project_id?: string;
           promoted_item?: string | null;
           raw?: string;
