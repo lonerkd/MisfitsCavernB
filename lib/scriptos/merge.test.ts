@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedWords, mergeScripts, mergeWords, resolveMerge, takenFromTheirs, unresolvedClashes, type MergeChoice } from './merge';
+import { changedWords, mergeScripts, mergeWords, movedBlocks, resolveMerge, takenFromTheirs, unresolvedClashes, type MergeChoice } from './merge';
 
 const BASE = [
   'INT. KITCHEN - DAY',
@@ -139,5 +139,21 @@ describe('word-level clashes inside one line', () => {
   it('a clash on the same word has no combination', () => {
     const r = mergeScripts('A\n\nMorning.\n', 'A\n\nMorning, sunshine.\n', 'A\n\nGo away.\n');
     expect(r.chunks.find((c) => c.kind === 'clash' && c.combined)).toBeUndefined();
+  });
+});
+
+describe('a block the other side moved', () => {
+  const A = 'ONE\n\nalpha beta\ngamma\n\nTWO\n\ndelta';
+  const B = 'ONE\n\nTWO\n\ndelta\n\nalpha beta\ngamma';
+  it('pairs the cut with the new place', () => {
+    const r = mergeScripts(A, A, B);
+    const moves = movedBlocks(r.chunks);
+    expect(moves.size).toBe(1);
+    const [from, to] = [...moves.entries()][0];
+    expect(r.chunks[from].kind).toBe('theirs');
+    expect(r.chunks[to].kind).toBe('theirs');
+  });
+  it('does not read one repeated line as a move', () => {
+    expect(movedBlocks(mergeScripts('a\n\nx\n\nb', 'a\n\nx\n\nb', 'a\n\nb\n\nx').chunks).size).toBe(0);
   });
 });
