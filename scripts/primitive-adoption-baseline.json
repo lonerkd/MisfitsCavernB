@@ -106,10 +106,6 @@
   "components/ad/CopyEditor.tsx": {
     "textarea": 1
   },
-  "components/admin/BriefQuestionRow.tsx": {
-    "input": 12,
-    "textarea": 1
-  },
   "components/admin/ConditionEditor.tsx": {
     "button": 2,
     "input": 3,
