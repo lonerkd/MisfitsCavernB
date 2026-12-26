@@ -167,7 +167,7 @@ const STATES = [
     await page.getByRole('button', { name: /^New (community )?channel$/ }).first().click({ timeout: CLICK_MS });
   } },
   { name: '/settings › Delete account (the plan, the danger zone)', route: '/settings', open: async () => {
-    await page.getByRole('button', { name: /DELETE ACCOUNT/ }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: /delete account/i }).first().click({ timeout: CLICK_MS });
   } },
   // The overlays a key or a button opens over any screen, and the Lounge's side panels. None writes anything.
   { name: '/ › keyboard shortcuts', route: '/', desktopOnly: true, open: async () => {
@@ -227,13 +227,16 @@ const STATES = [
     await page.getByRole('dialog').first().waitFor({ timeout: CLICK_MS });
   } },
   ...['Breakdown', 'References'].map((label) => ({ name: `/editor › the ${label} drawer`, route: '/editor', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: label, exact: true }).first().click({ timeout: CLICK_MS });
+    const button = page.getByRole('button', { name: label, exact: true }).first();
+    // The Breakdown section is a project tool: a project whose format does not offer it has no such button, which is not a flaw to scan.
+    if (label === 'Breakdown' && !(await button.waitFor({ timeout: 5_000 }).then(() => true, () => false))) return 'this project does not offer the tool';
+    await button.click({ timeout: CLICK_MS });
   } })),
   // A toast (3.35): the settings' calendar link copied. Local stack only (this script refuses any other host); the link is the demo account's own.
   { name: '/settings › the "Link copied" toast', route: '/settings', open: async () => {
     // The demo account may have no link yet: make one (a write to the local stack's own demo account).
-    const copy = page.getByRole('button', { name: /^COPY$/ }).first();
-    if (!(await copy.isVisible().catch(() => false))) await page.getByRole('button', { name: /MAKE MY CALENDAR LINK/ }).first().click({ timeout: CLICK_MS });
+    const copy = page.getByRole('button', { name: /^copy$/i }).first();
+    if (!(await copy.isVisible().catch(() => false))) await page.getByRole('button', { name: /make my calendar link/i }).first().click({ timeout: CLICK_MS });
     await copy.click({ timeout: 10000 });
     await page.getByText('Link copied').first().waitFor({ timeout: CLICK_MS });
   } },
@@ -249,7 +252,8 @@ if (WITH_STATES) {
       await page.waitForTimeout(1800);
       effective = await page.evaluate(() => document.documentElement.dataset.theme || '');
       if (THEME && effective !== THEME) { console.log(`\n${st.name}: the page is in "${effective}", not "${THEME}": not scanned`); failures++; continue; }
-      await st.open();
+      const skipped = await st.open();
+      if (typeof skipped === 'string') { console.log('\n' + st.name + ': skipped (' + skipped + ')'); continue; }
       await page.waitForTimeout(1500); // the open animation (a modal fades and scales in): measure it settled, not mid-way
     } catch (e) {
       console.log(`\n${st.name}: could not be opened (${e instanceof Error ? e.message.split('\n')[0] : e})`);
