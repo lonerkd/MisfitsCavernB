@@ -4,7 +4,7 @@
 // hook (`useJourney`) loads the scenes, the cavern's loop asks these functions. Plan: .cavern-intelligence/plans/2026-11-08-the-cavern-experience.md
 import { cueName, nameKey } from '../scriptos/character-checks';
 import { buildTimeline, type TimelineSceneInput } from '../audio/timeline';
-import { parseScript } from '../scriptos/parser';
+import { parseScript, type ParseContext } from '../scriptos/parser';
 import { sceneMood } from '../spotify/moods';
 import { seedOf, type ZoneKind, type ZoneSegment } from './cave';
 import { asLight, type Rgb } from './palette';
@@ -48,13 +48,14 @@ export function hexToRgb(hex: string): Rgb {
 }
 
 /** The journey a script makes: one section per scene, in order, as wide as the scene is long (the timeline's own lengths). Null with no scenes. */
-export function journeyFromScenes(scenes: TimelineSceneInput[], content: string | null): Journey | null {
+export function journeyFromScenes(scenes: TimelineSceneInput[], content: string | null, context?: ParseContext): Journey | null {
   if (!scenes.length) return null;
   const moods = new Map<number, { mood: string; color: string }>();
   const lineCounts = new Map<number, number>();
   const casts = new Map<number, string[]>();
   if (content) {
-    const parsed = parseScript(content);
+    // Read with the project's cast and verdicts when the caller has them (BACKLOG 3.22), so a name a person rejected is no firefly.
+    const parsed = parseScript(content, undefined, undefined, context ? { context } : undefined);
     parsed.scenes.forEach((sc, i) => {
       const body = parsed.lines.slice(sc.startIndex + 1, sc.endIndex + 1).map((l) => l.text).join('\n');
       const m = sceneMood(body, sc.timeOfDay);
