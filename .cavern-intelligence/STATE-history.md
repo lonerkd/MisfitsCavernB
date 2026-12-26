@@ -1,5 +1,7 @@
 # The Cavern — State History
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Archive of past sessions, moved out of STATE.md to keep session context small. Read on demand.
 
 ## 2026-12-24: handoffs of 2026-12-16 to 12-23, moved out of STATE.md

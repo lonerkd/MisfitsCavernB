@@ -1,5 +1,7 @@
 # Sound — the Scenes timeline (sketch, 2026-11-08)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Step 3 of [soundtrack-home](2026-11-08-soundtrack-home.md). The owner chose a **timeline** over rows: the film's scenes left to right, width by length, each scene's music as bars beneath it, its mood as the colour. This sketch is the design to approve before anything is built. Nothing here is built.
 
 ## What it is for
