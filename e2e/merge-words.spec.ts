@@ -63,6 +63,14 @@ test.describe('Word-level merge clashes (local Supabase)', () => {
     expect(overflow).toBeLessThanOrEqual(1);
     if (process.env.SHOTS) { await page.waitForTimeout(600); await page.screenshot({ path: `${process.env.SHOTS}/merge-words-390.png` }); }
     // The Merge button is reachable: nothing floating over the sheet covers it.
+    // Nothing from the page (the floating scene bar, its round button) paints over the sheet: the point at the middle of
+    // Merge belongs to the dialog itself.
+    const covered = await dialog.getByRole('button', { name: 'Merge' }).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !el.contains(top);
+    });
+    expect(covered).toBe(false);
     await dialog.getByRole('radio', { name: 'Combine the words' }).click();
     await dialog.getByRole('button', { name: 'Merge' }).click({ timeout: 10_000 });
     await expect(dialog).toBeHidden();

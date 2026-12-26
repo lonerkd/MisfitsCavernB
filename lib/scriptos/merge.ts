@@ -209,6 +209,25 @@ export function takenFromTheirs(chunks: MergeChunk[], choices: ReadonlyMap<numbe
   }, 0);
 }
 
+/**
+ * Changes that are one move: the other side cut a block of lines in one place (a chunk whose lines are gone) and put the very
+ * same lines somewhere else (a chunk that adds them). Maps the cut chunk's index to the added chunk's index. A block counts
+ * only when it holds at least two lines of text, so a single repeated line is never read as a move.
+ */
+export function movedBlocks(chunks: MergeChunk[]): Map<number, number> {
+  const key = (lines: string[]) => lines.map((l) => l.trim()).filter(Boolean).join('\n');
+  const adds = new Map<string, number>();
+  chunks.forEach((c, i) => { if (c.kind === 'theirs' && !key(c.base) && key(c.lines).split('\n').length >= 2) adds.set(key(c.lines), i); });
+  const out = new Map<number, number>();
+  chunks.forEach((c, i) => {
+    if (c.kind !== 'theirs' || key(c.lines)) return;
+    const k = key(c.base);
+    const to = adds.get(k);
+    if (to !== undefined && k.split('\n').length >= 2) { out.set(i, to); adds.delete(k); }
+  });
+  return out;
+}
+
 /** Clashes not yet picked. */
 export function unresolvedClashes(chunks: MergeChunk[], choices: ReadonlyMap<number, MergeChoice>): number {
   return chunks.reduce((n, c, idx) => n + (c.kind === 'clash' && !choices.has(idx) ? 1 : 0), 0);

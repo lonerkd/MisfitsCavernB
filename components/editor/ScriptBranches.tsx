@@ -11,6 +11,7 @@ import { DUR } from '@/lib/ui/motion';
 // record, once the text is back to what it was before the merge). The merge itself is `lib/scriptos/merge.ts`; the rows
 // are `lib/scriptos/branches.ts`.
 
+import { createPortal } from 'react-dom';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { GitBranch, GitMerge, X } from 'lucide-react';
@@ -107,7 +108,7 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
   const changed = result?.chunks.map((c, i) => [c, i] as const).filter(([c]) => c.kind === 'theirs' || c.kind === 'clash') ?? [];
   const ownCount = result ? result.kept : 0;
 
-  return (
+  return createPortal(
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 'var(--mc-safe-top) 0 0' : 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))' }}>
       <motion.div
         ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={heading}
@@ -160,7 +161,7 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
         )}
       </motion.div>
     </div>
-  );
+  , document.body);
 }
 
 /** "<title> (branch n)" with the first n no listed branch already uses, so two branches never share a name. */
