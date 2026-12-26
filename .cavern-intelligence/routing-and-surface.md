@@ -113,6 +113,8 @@ mid-OAuth from an authed session.
 | `/api/time` | GET | — (public) | the server's clock in ms, so a voice room orders seats the same for everyone |
 | `/api/calendar/[token]` | GET | the token is the secret | a person's calendar feed (`calendar_feed(token)`), empty for an unknown token |
 | `/api/v1/projects/[pid]/events` | GET | the signed-in person's session cookie (a bearer token is 401 `tokens_not_enabled`); shapers only (403 `not_a_shaper`), outsiders 404 | the project event log (BACKLOG 3.88): feed mode `after=<cursor>` oldest first and replay-safe, page mode `before=<id>` newest first; the product API's error shape (`lib/api/errors.ts`); not metered yet (the meter is slice 2b) |
+| `/api/v1/me`, `/api/v1/projects`, `/api/v1/projects/[pid]` | GET | the session cookie, as above | who the API sees; the projects a person can open (created, or confirmed crew on a project that is not private; `archived=include`); one project's format, pack, kinds, stage on the Path, `project_state` counts and `events.can_read` (BACKLOG 3.88, slice 8). Outsiders, pending crew and crew of a private project get 404 |
+| `/api/v1/projects/[pid]/entities`, `…/entities/[eid]`, `…/links`, `…/items` | GET | the session cookie, as above | the project's things (`kind`, `q`), one thing with its row (fixed columns, `lib/api/columns.ts`) and its links, the links, and the open kinds' items; a thing whose row the reader cannot select (a hidden file, a paperwork document) is left out; lists page with an opaque `cursor` and stop at 512 KB |
 | `/m/[id]` | GET | — (public) | stable permalink to a published file: `get_published_media`, then a 302 to a short-lived signed URL (`no-store`) |
 
 `/api/discord/notify` uses `SUPABASE_SERVICE_ROLE_KEY` server-side to read

@@ -8,6 +8,13 @@ export const ENDPOINT_SCOPES = {
   'intake.list': 'intake.read',
   'intake.remove': 'intake.write',
   'events.list': 'events.read',
+  me: 'me',
+  'projects.list': 'projects.list',
+  'project.summary': 'project.read',
+  'entities.list': 'project.read',
+  'entities.get': 'project.read',
+  'links.list': 'items.read',
+  'items.list': 'items.read',
 } as const;
 
 export type Endpoint = keyof typeof ENDPOINT_SCOPES;

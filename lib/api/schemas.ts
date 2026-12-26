@@ -12,6 +12,32 @@ export const EventsQuery = z.strictObject({
 });
 export type EventsQuery = z.infer<typeof EventsQuery>;
 
+const Limit = z.string().regex(/^\d{1,4}$/).optional();
+const Cursor = z.string().min(1).max(200).optional();
+const Kind = z.string().regex(/^[a-z][a-z0-9_]{1,31}$/).optional();
+
+export const ProjectsQuery = z.strictObject({ limit: Limit, cursor: Cursor, archived: z.enum(['exclude', 'include']).optional() });
+export const EntitiesQuery = z.strictObject({ kind: Kind, q: z.string().min(1).max(100).optional(), limit: Limit, cursor: Cursor });
+export const LinksQuery = z.strictObject({ entity: UuidParam.optional(), kind: z.string().min(1).max(40).optional(), limit: Limit, cursor: Cursor });
+export const ItemsQuery = z.strictObject({ kind: Kind, limit: Limit, cursor: Cursor });
+export const NoQuery = z.strictObject({});
+
+/** The reasons each list query names when a value is wrong. */
+export const LIST_REASONS = { limit: 'bad_limit', cursor: 'bad_cursor', kind: 'bad_kind', q: 'bad_query', entity: 'bad_id', archived: 'bad_archived' };
+
+/** A list's page size: 1 to 200, default 50. */
+export function pageSize(raw: string | undefined): number {
+  if (raw === undefined) return 50;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1) throw new ApiError('invalid', { reason: 'bad_limit', path: 'limit' });
+  return Math.min(n, 200);
+}
+
+/** A search term for `ilike`, with its own `%`, `_` and backslash taken literally. */
+export function likePattern(q: string): string {
+  return `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
 /** Parse a URLSearchParams against a strict schema; a repeated key or an unknown one is a 400 naming it. */
 export function parseQuery<T extends z.ZodType>(schema: T, params: URLSearchParams, reasons: Record<string, string> = {}): z.infer<T> {
   const raw: Record<string, string> = {};
