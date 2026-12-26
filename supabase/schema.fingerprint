@@ -2534,12 +2534,12 @@ grant function internal.character_arcs_keep_author() postgres
 grant function internal.character_relationships_keep_author() postgres
 grant function internal.characters_rename() postgres
 grant function internal.credit_requests_guard() postgres
-grant function internal.current_actor() postgres,service_role
-grant function internal.current_agent() authenticated,postgres,service_role
-grant function internal.current_request() postgres,service_role
-grant function internal.current_setting_uuid(name text) postgres,service_role
-grant function internal.current_source() postgres,service_role
-grant function internal.current_surface() postgres,service_role
+grant function internal.current_actor() postgres
+grant function internal.current_agent() authenticated,postgres
+grant function internal.current_request() postgres
+grant function internal.current_setting_uuid(name text) postgres
+grant function internal.current_source() postgres
+grant function internal.current_surface() postgres
 grant function internal.entity_sync() postgres
 grant function internal.expenses_guard() postgres
 grant function internal.expenses_sync_actuals() postgres
@@ -2563,9 +2563,9 @@ grant function internal.line_overrides_check_script() postgres
 grant function internal.line_overrides_set_forced_by() postgres
 grant function internal.live_review_link(p_token text) postgres
 grant function internal.log_catalogue_change() postgres
-grant function internal.log_event_delete() postgres,service_role
-grant function internal.log_event_insert() postgres,service_role
-grant function internal.log_event_update() postgres,service_role
+grant function internal.log_event_delete() postgres
+grant function internal.log_event_insert() postgres
+grant function internal.log_event_update() postgres
 grant function internal.media_guard() postgres,service_role
 grant function internal.media_lifecycle_guard() postgres
 grant function internal.media_moderation_guard() postgres,service_role
@@ -2606,21 +2606,21 @@ grant function internal.profiles_guard() postgres,service_role
 grant function internal.project_brief_guard() postgres
 grant function internal.project_documents_sync_permit() postgres
 grant function internal.project_documents_touch() postgres
-grant function internal.project_events_guard_truncate() postgres,service_role
-grant function internal.project_events_guard_update() postgres,service_role
+grant function internal.project_events_guard_truncate() postgres
+grant function internal.project_events_guard_update() postgres
 grant function internal.project_locations_link_scenes() postgres
 grant function internal.project_locations_touch() postgres
 grant function internal.projects_approval_gate() postgres
 grant function internal.projects_budget_approval() postgres
 grant function internal.projects_seed_breakdown() postgres,service_role
 grant function internal.projects_withdraw_case_study() postgres
-grant function internal.prune_project_events() postgres,service_role
+grant function internal.prune_project_events() postgres
 grant function internal.push_notification() postgres
 grant function internal.push_release_held() postgres
 grant function internal.reading_memory_forget_correction() postgres
 grant function internal.reading_memory_from_correction() postgres
 grant function internal.reports_notify_outcome() postgres
-grant function internal.request_header(name text) postgres,service_role
+grant function internal.request_header(name text) postgres
 grant function internal.review_links_check() postgres
 grant function internal.review_links_stay_revoked() postgres
 grant function internal.scenes_link_place_and_day() postgres
