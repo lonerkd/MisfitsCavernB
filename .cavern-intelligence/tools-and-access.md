@@ -1,5 +1,7 @@
 # Tools & Access — The Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Everything an AI agent can reach in this repo, and how it's wired. This is the
 single source of truth for **capabilities**; `.claude/settings.json` is the
 machine-readable enforcement of it.
