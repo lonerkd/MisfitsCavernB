@@ -4,8 +4,8 @@ import { ACCESS_MESSAGE, accessFor, adminClient, session } from './server';
 import type { GoogleFeature } from './scopes';
 import { checkRateLimit } from '@/lib/util/api-rate-limit';
 
-/** Per person, per feature, per minute: these act on the person's own Google account (Gmail sends real mail). */
-const PER_MINUTE: Partial<Record<GoogleFeature, number>> = { gmail: 10, meet: 10 };
+/** Per person, per feature, per minute: these act on the person's own Google account. */
+const PER_MINUTE: Partial<Record<GoogleFeature, number>> = { meet: 10 };
 
 export async function withGoogle(req: NextRequest, feature: GoogleFeature, run: (token: string, email: string) => Promise<NextResponse>): Promise<NextResponse> {
   const s = await session(req);

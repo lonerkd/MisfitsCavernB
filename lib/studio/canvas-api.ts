@@ -78,6 +78,22 @@ export function createCanvasApi(db: SupabaseClient<Database>) {
     return data as Card;
   }
 
+  /**
+   * Make a note card a thing so it can be linked (3.80 D): the note becomes an Idea in the project (its first line the name, the
+   * whole text in its notes) and the card stands for it. Two writes, so a failure of the second leaves the idea (real, in Things)
+   * and says so; the card keeps its note until the swap lands.
+   */
+  async function noteToIdea(projectId: string, card: Pick<Card, 'id' | 'note'>): Promise<Card> {
+    const text = (card.note ?? '').trim();
+    if (!text) throw new Error('That card has no note to make into a thing.');
+    const label = (text.split('\n')[0] || text).slice(0, 200);
+    const made = await db.from('project_items').insert({ project_id: projectId, kind: 'idea', label, fields: { status: 'Loose', notes: text } }).select('id').single();
+    fail(made.error, 'Could not make an idea from the note');
+    const { data, error } = await db.from('mood_board_items').update({ note: null, entity_id: made.data!.id }).eq('id', card.id).select('*').single();
+    if (error) throw new Error(`The idea was made (it is in Things), but the card could not point to it: ${error.message}`);
+    return data as Card;
+  }
+
   const cleanLabel = (label: string) => {
     const l = label.trim().replace(/\s+/g, ' ');
     if (!l) throw new Error('Give the frame a name.');
@@ -152,12 +168,12 @@ export function createCanvasApi(db: SupabaseClient<Database>) {
     fail(error, 'Could not reopen the branch');
     return data as Board;
   }
-  return { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch };
+  return { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, noteToIdea, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch };
 }
 
 /** The app's own. */
 export const canvasApi = createCanvasApi(supabase);
-export const { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch } = canvasApi;
+export const { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, noteToIdea, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch } = canvasApi;
 
 export function useMoodBoardGroups(projectId: string | null) {
   return useLiveRows<MoodBoardGroup>({

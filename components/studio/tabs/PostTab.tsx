@@ -41,6 +41,9 @@ import { PRODUCTION_VIEW_LABELS, type Place, type PostToolView } from '@/lib/os/
 import { FinishingPath } from '../post/FinishingPath';
 import { CUT_KINDS, CUT_KIND_LABEL, cutKindOf, groupCuts, lineageLabel, type CutKind } from '@/lib/studio/cuts';
 import { DELIVERABLE_KEYS, FINISH_STEPS } from '@/lib/os/finish';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 type View = 'review' | 'paper' | 'pipeline';
 
@@ -266,14 +269,14 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
         )}
         <div className={s.stack} style={{ gap: 6, marginTop: 14 }}>
           <label className={s.srOnly} htmlFor="cut-title">Cut name</label>
-          <input id="cut-title" className={s.input} placeholder="Cut name — e.g. “Rough cut v2”" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+          <Input id="cut-title" size="sm" placeholder="Cut name — e.g. “Rough cut v2”" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
           <label className={s.srOnly} htmlFor="cut-source">Cut link or library video</label>
-          <input id="cut-source" className={s.input} placeholder="Link: YouTube, Vimeo, Google Drive…" value={source.startsWith('media:') ? '' : source} onChange={(e) => setSource(e.target.value)} disabled={source.startsWith('media:')} />
+          <Input id="cut-source" size="sm" placeholder="Link: YouTube, Vimeo, Google Drive…" value={source.startsWith('media:') ? '' : source} onChange={(e) => setSource(e.target.value)} disabled={source.startsWith('media:')} />
           {videos.length > 0 && (
-            <select className={s.select} aria-label="Or a video from the library" value={source.startsWith('media:') ? source : ''} onChange={(e) => setSource(e.target.value)}>
+            <Select size="sm" aria-label="Or a video from the library" value={source.startsWith('media:') ? source : ''} onChange={(e) => setSource(e.target.value)}>
               <option value="">…or a video from the library</option>
               {videos.map((v) => <option key={v.id} value={`media:${v.id}`}>{v.title || 'Untitled video'}</option>)}
-            </select>
+            </Select>
           )}
           <Select size="sm" aria-label="Kind of the new cut" value={kind} onChange={(e) => setKind(e.target.value as CutKind)}>
             {CUT_KINDS.map((k) => <option key={k} value={k}>{CUT_KIND_LABEL[k]}</option>)}
@@ -288,7 +291,7 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
             <option value="">Satisfies: no deliverable</option>
             {DELIVERABLE_KEYS.map((k) => <option key={k} value={k}>{FINISH_STEPS[k].label}</option>)}
           </Select>
-          <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void addCut()} disabled={!source.trim()}><Plus size={12} /> Add cut</button>
+          <Button type="button" variant="primary" size="sm" onClick={() => void addCut()} disabled={!source.trim()}><Plus size={12} /> Add cut</Button>
         </div>
       </section>
 
@@ -356,12 +359,12 @@ function NoteComposer({ cutId, live, player, scenes, picked, shownScene, onAdded
       <div className={s.noteForm}>
         <div className={s.row} style={{ gap: 6 }}>
           <label className={s.srOnly} htmlFor="note-at">Timecode</label>
-          <input id="note-at" className={cx(s.input, s.mono)} style={{ width: 92 }} placeholder={live ? 'now' : '0:00'} value={at} onChange={(e) => setAt(e.target.value)} />
-          <button type="button" className={cx(s.btnGhost, s.small)} onClick={now} disabled={!live} title={live ? 'Use the player’s current position' : 'This player can’t report its position — type the timecode'}>Now</button>
+          <Input id="note-at" size="sm" className={s.mono} style={{ width: 92 }} placeholder={live ? 'now' : '0:00'} value={at} onChange={(e) => setAt(e.target.value)} />
+          <Button type="button" variant="ghost" size="sm" onClick={now} disabled={!live} title={live ? 'Use the player’s current position' : 'This player can’t report its position — type the timecode'}>Now</Button>
         </div>
-        <select className={s.select} aria-label="Department" value={dept} onChange={(e) => setDept(e.target.value as PostDepartment)}>
+        <Select size="sm" aria-label="Department" value={dept} onChange={(e) => setDept(e.target.value as PostDepartment)}>
           {POST_DEPARTMENTS.map((d) => <option key={d} value={d}>{DEPT_LABEL[d]}</option>)}
-        </select>
+        </Select>
         <div className={s.noteTie} aria-live="polite">
           {picked && scene ? (
             <>
@@ -381,13 +384,13 @@ function NoteComposer({ cutId, live, player, scenes, picked, shownScene, onAdded
       </div>
       <div className={s.row} style={{ marginTop: 8, alignItems: 'stretch' }}>
         <label className={s.srOnly} htmlFor="note-body">Note</label>
-        <textarea
-          id="note-body" className={s.textarea} rows={2} maxLength={4000} style={{ flex: 1 }}
+        <Textarea
+          id="note-body" rows={2} maxLength={4000} style={{ flex: 1 }}
           placeholder={live ? 'Note at the current moment — Enter to add' : 'Note — Enter to add'}
           value={body} onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void add(); } }}
         />
-        <button type="button" className={s.btnPrimary} onClick={() => void add()} disabled={busy || !body.trim()}><Plus size={12} /> Note</button>
+        <Button type="button" variant="primary" size="sm" onClick={() => void add()} disabled={busy || !body.trim()}><Plus size={12} /> Note</Button>
       </div>
     </div>
   );
@@ -430,10 +433,10 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
       <div className={s.toolbar} style={{ marginBottom: 10 }}>
         <div className={s.panelTitle} style={{ marginBottom: 0 }}>Notes · {open} open</div>
         <div className={s.actions}>
-          <select className={s.select} aria-label="Filter by department" value={dept} onChange={(e) => setDept(e.target.value as PostDepartment | '')}>
+          <Select size="sm" aria-label="Filter by department" value={dept} onChange={(e) => setDept(e.target.value as PostDepartment | '')}>
             <option value="">All departments</option>
             {POST_DEPARTMENTS.map((d) => <option key={d} value={d}>{DEPT_LABEL[d]}</option>)}
-          </select>
+          </Select>
           <FilterBar label="Show notes" groups={[{ name: 'Show', value: show, onChange: setShow, options: [
             { value: 'open', label: 'Open', count: open },
             { value: 'all', label: 'All', count: notes.length },
@@ -548,10 +551,10 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
               style={{ color: item.status !== 'done' && item.due_date && item.due_date < today ? 'var(--danger)' : undefined }}
               onChange={(e) => void save(item, { due_date: e.target.value || null })}
             />
-            <select className={s.select} aria-label={`Owner of ${item.title}`} value={item.assigned_to ?? ''} onChange={(e) => void save(item, { assigned_to: e.target.value || null })}>
+            <Select size="sm" aria-label={`Owner of ${item.title}`} value={item.assigned_to ?? ''} onChange={(e) => void save(item, { assigned_to: e.target.value || null })}>
               <option value="">No owner</option>
               {people.map((p) => <option key={p.id} value={p.id}>{p.username}</option>)}
-            </select>
+            </Select>
             </div>
             <button type="button" className={s.refRemoveInline} onClick={() => void remove(item)} aria-label={`Remove ${item.title}`}><Trash2 size={12} /></button>
           </div>
@@ -559,9 +562,9 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
       </div>
       <div className={s.row} style={{ marginTop: 10 }}>
         <label className={s.srOnly} htmlFor={`add-${kind}`}>Add to {title.toLowerCase()}</label>
-        <input id={`add-${kind}`} className={s.input} style={{ flex: 1 }} placeholder={kind === 'stage' ? 'Add a stage…' : 'Add a deliverable…'} value={draft} maxLength={200}
+        <Input id={`add-${kind}`} size="sm" style={{ flex: 1 }} placeholder={kind === 'stage' ? 'Add a stage…' : 'Add a deliverable…'} value={draft} maxLength={200}
           onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); }} />
-        <button aria-label="Add" type="button" className={cx(s.btn, s.small)} onClick={() => void add()} disabled={!draft.trim()}><Plus size={12} /></button>
+        <Button aria-label="Add" type="button" variant="quiet" size="sm" onClick={() => void add()} disabled={!draft.trim()}><Plus size={12} /></Button>
       </div>
     </div>
   );
