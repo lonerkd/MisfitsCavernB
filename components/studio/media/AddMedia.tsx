@@ -2,6 +2,10 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlertCircle, Link2, RotateCw, Upload, X } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { ACCEPTED_UPLOAD_TYPES, studio, type Media } from '@/lib/studio';
 import { lookupLink } from '@/lib/integrations/lookup';
@@ -16,9 +20,9 @@ export function UploadButton({ onFiles, primary = true, label = 'Upload' }: { on
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button type="button" className={primary ? s.btnPrimary : s.btn} onClick={() => input.current?.click()}>
-        <Upload size={12} /> {label}
-      </button>
+      <Button type="button" size="sm" variant={primary ? 'primary' : 'quiet'} leftIcon={<Upload aria-hidden />} onClick={() => input.current?.click()}>
+        {label}
+      </Button>
       <input
         ref={input}
         type="file"
@@ -90,16 +94,16 @@ export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinbo
       <div className={s.row}>
         <Link2 size={14} className={s.dim} aria-hidden />
         <label className={s.srOnly} htmlFor="studio-add-link">Web address</label>
-        <input id="studio-add-link" data-autofocus autoFocus className={s.input} type="url" inputMode="url" placeholder="Paste a link — an article, Wikipedia, YouTube, Vimeo, an image, a Pinterest pin or board…" value={url} onChange={(e) => { setUrl(e.target.value); setPinboard(null); }} />
-        <button type="submit" className={s.btnPrimary} disabled={busy || !url.trim() || !!pinboard}>{busy && !pinboard ? 'Adding…' : 'Add'}</button>
-        <button type="button" className={s.btnGhost} onClick={onCancel}>Cancel</button>
+        <Input id="studio-add-link" data-autofocus autoFocus style={{ flex: 1, minWidth: 0 }} type="url" inputMode="url" placeholder="Paste a link — an article, Wikipedia, YouTube, Vimeo, an image, a Pinterest pin or board…" value={url} onChange={(e) => { setUrl(e.target.value); setPinboard(null); }} />
+        <Button type="submit" size="sm" disabled={busy || !url.trim() || !!pinboard}>{busy && !pinboard ? 'Adding…' : 'Add'}</Button>
+        <Button type="button" size="sm" variant="quiet" onClick={onCancel}>Cancel</Button>
       </div>
       {pinboard && (
         <div className={s.row} style={{ marginTop: 10, justifyContent: 'space-between', flexWrap: 'wrap' }} role="status">
           <span className={s.hint}>
             Pinterest board{pinboard.board ? ` “${pinboard.board}”` : ''} · its latest {pinboard.pins.length} pin{pinboard.pins.length === 1 ? '' : 's'}, onto the board “{board || pinboard.board || 'Pinterest'}”.
           </span>
-          <button type="button" className={s.btnPrimary} disabled={busy} onClick={addPins}>{busy ? 'Adding…' : `Add ${pinboard.pins.length} pin${pinboard.pins.length === 1 ? '' : 's'}`}</button>
+          <Button type="button" size="sm" disabled={busy} onClick={addPins}>{busy ? 'Adding…' : `Add ${pinboard.pins.length} pin${pinboard.pins.length === 1 ? '' : 's'}`}</Button>
         </div>
       )}
       {error && <div className={cx(s.hint, s.queueError)} style={{ marginTop: 8 }} role="alert">{error}</div>}
@@ -160,12 +164,12 @@ export function AddNoteForm({ projectId, userId, board, onAdded, onCancel }: { p
   return (
     <form onSubmit={submit} className={s.panel} style={{ marginBottom: 18, padding: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <label className={s.srOnly} htmlFor="studio-note-title">Note title</label>
-      <input id="studio-note-title" className={s.input} placeholder="Title (optional)" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <Input id="studio-note-title" placeholder="Title (optional)" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
       <label className={s.srOnly} htmlFor="studio-note-text">Note</label>
-      <textarea id="studio-note-text" data-autofocus autoFocus className={s.textarea} rows={4} maxLength={5000} placeholder="A line, an idea, what someone said…" value={text} onChange={(e) => setText(e.target.value)} />
-      <div className={s.row} style={{ justifyContent: 'flex-end' }}>
-        <button type="button" className={s.btnGhost} onClick={onCancel}>Cancel</button>
-        <button type="submit" className={s.btnPrimary} disabled={busy || !text.trim()}>{busy ? 'Saving…' : 'Add note'}</button>
+      <Textarea id="studio-note-text" data-autofocus autoFocus rows={4} maxLength={5000} placeholder="A line, an idea, what someone said…" value={text} onChange={(e) => setText(e.target.value)} />
+      <div className={s.row} style={{ justifyContent: 'flex-end', marginTop: 16 }}>
+        <Button type="button" size="sm" variant="quiet" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" size="sm" disabled={busy || !text.trim()}>{busy ? 'Saving…' : 'Add note'}</Button>
       </div>
       {error && <div className={cx(s.hint, s.queueError)} role="alert">{error}</div>}
     </form>
@@ -185,8 +189,8 @@ export function UploadQueue({ queue, onRetry, onDismiss }: { queue: UploadItem[]
           ) : (
             <>
               <span className={s.queueError}>{item.error}</span>
-              <button type="button" className={s.iconBtn} onClick={() => onRetry(item.key)} aria-label={`Retry ${item.name}`}><RotateCw size={14} /></button>
-              <button type="button" className={s.iconBtn} onClick={() => onDismiss(item.key)} aria-label={`Dismiss ${item.name}`}><X size={14} /></button>
+              <IconButton size="sm" label={`Retry ${item.name}`} onClick={() => onRetry(item.key)}><RotateCw size={14} /></IconButton>
+              <IconButton size="sm" label={`Dismiss ${item.name}`} onClick={() => onDismiss(item.key)}><X size={14} /></IconButton>
             </>
           )}
         </div>

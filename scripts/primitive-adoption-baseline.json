@@ -497,9 +497,7 @@
     "select": 1
   },
   "components/studio/media/AddMedia.tsx": {
-    "button": 8,
-    "input": 3,
-    "textarea": 1
+    "input": 1
   },
   "components/studio/media/MediaDetail.tsx": {
     "button": 4,

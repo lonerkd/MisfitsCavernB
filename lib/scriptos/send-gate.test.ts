@@ -88,3 +88,26 @@ describe('isPermanentSaveFailure (a save that cannot land stops being retried)',
     expect(isPermanentSaveFailure({ error: { code: 'PGRST301' } })).toBe(false);
   });
 });
+
+describe('BroadcastGate: a refused send', () => {
+  it('owes a resync even though nothing held the send, and spends it once while healthy', () => {
+    const gate = new BroadcastGate(true);
+    gate.setSubscribed(true);
+    expect(gate.allowSend()).toBe(true);
+    expect(gate.owesResync).toBe(false);
+    gate.noteDropped();
+    expect(gate.owesResync).toBe(true);
+    expect(gate.consumeResync()).toBe(true);
+    expect(gate.consumeResync()).toBe(false);
+  });
+
+  it('keeps the debt while the connection is unhealthy', () => {
+    const gate = new BroadcastGate(true);
+    gate.setSubscribed(true);
+    gate.noteDropped();
+    gate.setOnline(false);
+    expect(gate.consumeResync()).toBe(false);
+    expect(gate.setOnline(true)).toBe(true);
+    expect(gate.consumeResync()).toBe(true);
+  });
+});

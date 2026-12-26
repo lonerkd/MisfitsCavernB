@@ -3,7 +3,7 @@ import { useFake } from '@/tests/unit-support/fakeSupabase';
 
 vi.mock('./client', async () => ({ supabase: (await import('@/tests/unit-support/fakeSupabase')).supabaseProxy }));
 
-import { getTodayWork, nameUnread, getOwnerData, getUnackedSheets } from './today';
+import { getTodayWork, nameUnread, getOwnerData, getUnackedSheets, getLiveDayData, getOwnerDirectionFacts } from './today';
 
 const boom = { message: 'nope' };
 
@@ -143,5 +143,49 @@ describe('getUnackedSheets (BACKLOG 3.62: reads only what lies ahead)', () => {
     expect(await getUnackedSheets(['p1'], '2026-10-10')).toEqual([]);
     expect(f.argsOf('shoot_days', 'in')).toEqual([['project_id', ['p1']], ['project_id', ['p1']], ['day_number', [3]]]);
     expect(f.calls.some((c) => c.table === 'call_sheet_acks')).toBe(false);
+  });
+});
+
+describe('getLiveDayData', () => {
+  it('names the next dated day, and reads nothing else, when no sheet is dated today', async () => {
+    const f = useFake({ projects: { data: { title: 'Pier' } }, call_sheets: { data: [{ id: 's2', shoot_day: 2, shoot_date: '2026-10-14', estimated_wrap: null }] } });
+    const d = await getLiveDayData('p1', '2026-10-12');
+    expect(d).toMatchObject({ title: 'Pier', sheet: null, next: { shoot_day: 2, shoot_date: '2026-10-14' }, scenes: [], takes: [] });
+    expect(f.calls.some((c) => c.table === 'scenes' || c.table === 'shots')).toBe(false);
+  });
+  it("reads today's clock, scenes and shots when there is a sheet today", async () => {
+    useFake({
+      projects: { data: { title: 'Pier' } },
+      call_sheets: { data: [{ id: 's1', shoot_day: 1, shoot_date: '2026-10-12', estimated_wrap: '19:00' }] },
+      set_log: { data: [{ kind: 'call', at: '2026-10-12T07:00:00Z' }] },
+      scenes: { data: [{ id: 'sc1', scene_number: 1 }] }, shots: { data: [{ id: 'sh1', scene_id: 'sc1' }] }, production_records: { data: [] },
+    });
+    const d = await getLiveDayData('p1', '2026-10-12');
+    expect(d.sheet?.id).toBe('s1');
+    expect(d.clockRows).toHaveLength(1);
+    expect(d.scenes).toHaveLength(1);
+    expect(d.shots).toHaveLength(1);
+  });
+  it('throws when a read fails', async () => {
+    useFake({ projects: { error: boom } });
+    await expect(getLiveDayData('p1', '2026-10-12')).rejects.toBe(boom);
+  });
+});
+
+describe('getOwnerDirectionFacts', () => {
+  it('reads nothing for an owner with no projects', async () => {
+    const f = useFake({});
+    expect(await getOwnerDirectionFacts([])).toEqual({ dated: new Set(), crew: [] });
+    expect(f.calls.length).toBe(0);
+  });
+  it('joins the extra crafts onto each crew row', async () => {
+    useFake({
+      call_sheets: { data: [{ project_id: 'p1' }] },
+      project_crew: { data: [{ project_id: 'p1', user_id: 'u1', status: 'confirmed', craft: 'Gaffer' }] },
+      project_crew_crafts: { data: [{ project_id: 'p1', user_id: 'u1', craft: 'Director' }] },
+    });
+    const r = await getOwnerDirectionFacts(['p1']);
+    expect([...r.dated]).toEqual(['p1']);
+    expect(r.crew[0].crafts).toEqual(['Director']);
   });
 });

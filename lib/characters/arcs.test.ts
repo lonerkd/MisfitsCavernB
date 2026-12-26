@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { beatsFor, clean, moveBeat, nextPosition, relationshipsOf, type ArcBeat, type NamedRelationship } from './arcs';
+import { beatsFor, clean, matchSceneRef, moveBeat, nextPosition, relationshipsOf, type ArcBeat, type NamedRelationship } from './arcs';
 
 const beat = (id: string, character_id: string, position: number, created_at = '2026-01-01'): ArcBeat => ({ id, character_id, project_id: 'p', position, label: id, note: null, scene_ref: null, scene_id: null, created_by: null, created_at, updated_at: created_at });
 
@@ -43,5 +43,24 @@ describe('named relationships', () => {
   it('lists those that touch a character from either side', () => {
     const r = [rel('1', 'M', 'L'), rel('2', 'R', 'M'), rel('3', 'R', 'L')];
     expect(relationshipsOf(r, 'M').map((x) => [x.rel.id, x.otherId, x.outgoing])).toEqual([['1', 'L', true], ['2', 'R', false]]);
+  });
+});
+
+describe('matchSceneRef', () => {
+  const scenes = [
+    { id: 'a', scene_label: null, scene_number: 3 },
+    { id: 'b', scene_label: '4A', scene_number: 4 },
+    { id: 'c', scene_label: null, scene_number: 7 },
+    { id: 'd', scene_label: null, scene_number: 7 },
+  ];
+  it('links a reference that names exactly one scene, by label or number', () => {
+    expect(matchSceneRef(scenes, '3')).toBe('a');
+    expect(matchSceneRef(scenes, ' 4A ')).toBe('b');
+  });
+  it('leaves a repeated number, an unknown name and an empty reference unlinked', () => {
+    expect(matchSceneRef(scenes, '7')).toBeNull();
+    expect(matchSceneRef(scenes, '99')).toBeNull();
+    expect(matchSceneRef(scenes, '')).toBeNull();
+    expect(matchSceneRef(scenes, null)).toBeNull();
   });
 });

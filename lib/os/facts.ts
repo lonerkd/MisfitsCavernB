@@ -122,6 +122,8 @@ export interface ProjectState {
   context: ProjectContext;
   answers: Answers;
   graph: GraphCounts | null;
+  /** The development counts (mood boards, world entries, pitch boards, open job posts, casting candidates, campaigns), or null when the server's answer has none yet. */
+  development: Record<string, number> | null;
 }
 
 /**
@@ -141,7 +143,7 @@ export function readState(projectId: string, opts: ReadOptions = {}): Promise<Pr
       return readStateApart(projectId);
     }
     if (data == null) return null;
-    const d = data as unknown as { signals: unknown; context?: Partial<ProjectContext> | null; answers?: Answers | null; graph?: GraphCounts; rules?: unknown };
+    const d = data as unknown as { signals: unknown; context?: Partial<ProjectContext> | null; answers?: Answers | null; graph?: GraphCounts; rules?: unknown; development?: Record<string, number> | null };
     applyRuleRows(d.rules ?? []); // the admin's edits to the rules (Admin › Path), laid over the shipped ones
     if (d.rules !== undefined) noteRulesRead(); // a server without `rules` in the answer applied nothing: the list still asks
     return {
@@ -149,6 +151,7 @@ export function readState(projectId: string, opts: ReadOptions = {}): Promise<Pr
       context: { ...EMPTY_CONTEXT, ...(d.context ?? {}) },
       answers: d.answers ?? {},
       graph: d.graph ?? null,
+      development: d.development ?? null,
     };
   }, !!opts.fresh);
 }
@@ -168,6 +171,7 @@ async function readStateApart(projectId: string): Promise<ProjectState | null> {
     context: { ...EMPTY_CONTEXT, ...((context.data ?? {}) as unknown as Partial<ProjectContext>) },
     answers: Object.fromEntries((brief.data ?? []).map((r) => [r.question, r.value as BriefValue])),
     graph: null,
+    development: null,
   };
 }
 

@@ -342,6 +342,7 @@ export function YourDay() {
                 <div className={t.actions}>
                   <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=shots')}>Shot list</Button>
                   <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=schedule')}>Schedule</Button>
+                  {g.date === today && <Button href={`/direct/${project_id}`} variant="quiet" size="sm">Live day</Button>}
                 </div>
               </div>
             </article>
