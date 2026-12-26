@@ -7,10 +7,10 @@ import { supabase } from '@/lib/supabase/client';
 import { announceProgressChange } from '@/lib/supabase/progress';
 
 /** The tables the fact read counts or reads, all in the realtime publication and all carrying `project_id`. A table outside the
- * publication makes the whole subscription fail, so `scripts` and `deliverables` wait for a migration that adds them. */
+ * publication makes the whole subscription fail, so `scripts` waits (kept out of the publication on purpose: the heaviest write). */
 export const FACT_TABLES = [
   'scenes', 'shoot_days', 'call_sheets', 'production_records', 'characters', 'character_castings', 'project_items',
-  'entities', 'links', 'shots', 'project_locations', 'post_cuts', 'project_crew', 'budget_items',
+  'entities', 'links', 'shots', 'project_locations', 'post_cuts', 'project_crew', 'budget_items', 'deliverables',
 ] as const;
 
 /** A burst of changes (a paste, an import, a renumbered shoot) is one announcement, after it settles. */

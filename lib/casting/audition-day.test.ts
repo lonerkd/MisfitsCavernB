@@ -54,3 +54,14 @@ describe('per-slot sides', () => {
     expect(text).not.toMatch(/JUDE\), reads/);
   });
 });
+
+import { auditionDayLine } from './audition-day';
+describe('auditionDayLine', () => {
+  it('says the call, the count and the place, never a name', () => {
+    const l = auditionDayLine({ id: 'd', day_date: '2027-01-05', general_call: '09:00:00', location_address: '12 High St', count: 1 });
+    expect(l).toContain('call 09:00'); expect(l).toContain('1 candidate'); expect(l).not.toContain('1 candidates'); expect(l).toContain('at 12 High St');
+  });
+  it('drops the place when there is none', () => {
+    expect(auditionDayLine({ id: 'd', day_date: 'x', general_call: '10:30', location_address: null, count: 3 })).toBe('Audition day · x · call 10:30 · 3 candidates');
+  });
+});

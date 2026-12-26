@@ -34,6 +34,9 @@ function listened(): Set<string> {
     if (!text.includes('postgres_changes') && !text.includes('useLiveRows')) continue;
     for (const m of text.matchAll(/table:\s*'([a-z_]+)'/g)) names.add(m[1]);
     for (const m of text.matchAll(/of \[([^\]]+)\]/g)) for (const t of m[1].matchAll(/'([a-z_]+)'/g)) names.add(t[1]);
+    // The project's facts channel loops over this list (lib/os/liveFacts.ts).
+    const facts = text.match(/FACT_TABLES[^=]*=\s*\[([^\]]+)\]/);
+    if (facts) for (const m of facts[1].matchAll(/'([a-z_]+)'/g)) names.add(m[1]);
     const map = text.match(/TABLE_TO_KEY[^=]*=\s*\{([^}]+)\}/);
     if (map) for (const m of map[1].matchAll(/([a-z_]+):/g)) names.add(m[1]);
   }
