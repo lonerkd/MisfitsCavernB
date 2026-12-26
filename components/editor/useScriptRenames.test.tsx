@@ -4,11 +4,11 @@ import { renderHook } from '@testing-library/react';
 
 const h = vi.hoisted(() => ({
   row: null as string | null,
-  record: { change: { action: 'renamed' } } as Record<string, unknown>,
+  record: { change: { action: 'renamed' }, rooms: [] } as Record<string, unknown>,
   others: { renamed: 1, failed: [] as string[] } as { renamed: number; failed?: string[] | null },
 }));
 vi.mock('@/lib/film/rename-character', () => ({ renameCharacterRow: vi.fn(async () => h.row) }));
-vi.mock('@/lib/film/rename-location', () => ({ renameLocationRecord: vi.fn(async () => h.record) }));
+vi.mock('@/lib/film/rename-location', async (orig) => ({ ...(await orig<typeof import('@/lib/film/rename-location')>()), renameLocationRecord: vi.fn(async () => h.record) }));
 vi.mock('@/lib/film/rename-in-other-scripts', () => ({
   renameCharacterInOtherScripts: vi.fn(async () => h.others),
   renamePlaceInOtherScripts: vi.fn(async () => h.others),
@@ -28,7 +28,7 @@ function setup(projectId: string | null = 'p1') {
   return { ...result.current, setContent, toast };
 }
 
-beforeEach(() => { h.row = null; h.record = { change: { action: 'renamed' } }; h.others = { renamed: 1, failed: [] }; });
+beforeEach(() => { h.row = null; h.record = { change: { action: 'renamed' }, rooms: [] }; h.others = { renamed: 1, failed: [] }; });
 
 describe('useScriptRenames', () => {
   it('renames every cue, says how many and in how many other scripts', async () => {
@@ -53,11 +53,17 @@ describe('useScriptRenames', () => {
     expect(r.toast).toHaveBeenCalledWith(expect.stringContaining('“Pilot” could not be changed'), 'error');
   });
   it('renames a place in every heading, and names a record left behind', async () => {
-    h.record = { change: { action: 'choose', existing: 'DINER', leftBehind: 'KITCHEN' } };
+    h.record = { change: { action: 'choose', existing: 'DINER', leftBehind: 'KITCHEN' }, rooms: [] };
     const r = setup();
     expect(await r.renamePlace('KITCHEN', 'Diner')).toBeNull();
     expect(r.setContent.mock.calls[0][0]).toContain('INT. DINER - NIGHT');
     expect(r.toast).toHaveBeenCalledWith(expect.stringContaining('The record “KITCHEN” is still in Locations'), 'success');
+  });
+  it('names the rooms a rename leaves with no scenes', async () => {
+    h.record = { change: { action: 'renamed' }, rooms: ['HOUSE - KITCHEN'] };
+    const r = setup();
+    await r.renamePlace('KITCHEN', 'Diner');
+    expect(r.toast).toHaveBeenCalledWith(expect.stringContaining('“HOUSE - KITCHEN” still sits in Locations with no scenes'), 'success');
   });
   it('returns the record’s problem and finds nothing for a place with no heading', async () => {
     h.record = { problem: 'That place is locked.' };
