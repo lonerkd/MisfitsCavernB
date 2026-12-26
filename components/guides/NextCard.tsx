@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
 import { accentVars } from '@/components/progress/Bricks';
 import { placeHref, type ProjectSignals } from '@/lib/os/progress';
 import { useGuidance } from '@/lib/guides/useGuidance';
@@ -48,7 +49,7 @@ export function NextCard({ projectId, signals, isOwner, format, structure, accen
             <Link href={placeHref(next.place, projectId)} className={g.btn}>Go <ArrowRight size={11} aria-hidden /></Link>
             {next.auto
               ? <span className={g.auto}>Ticks itself when the work is in.</span>
-              : <button type="button" className={g.ghost} disabled={busy} onClick={done}><Check size={11} aria-hidden /> I did this</button>}
+              : <Button variant="ghost" size="sm" disabled={busy} onClick={done} leftIcon={<Check size={11} aria-hidden />}>I did this</Button>}
           </div>
         </>
       ) : (
