@@ -11,7 +11,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import { getLiveDayData } from '@/lib/supabase/today';
 import { liveDay, pagesInWords, type LiveDay } from '@/lib/today/live-day';
 import { localDay } from '@/lib/today/core';
-import c from '../../call/[id]/call.module.css';
+import c from './direct.module.css';
 
 type Data = Awaited<ReturnType<typeof getLiveDayData>>;
 const when = (d: string | null) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : 'an undated day');
@@ -35,9 +35,9 @@ export default function LiveDayPage() {
   const day: LiveDay | null = data?.sheet ? liveDay({ sheet: data.sheet, clockRows: data.clockRows, scenes: data.scenes, shots: data.shots, takes: data.takes, now }) : null;
 
   return (
-    <main className={c.page ?? undefined} style={{ maxWidth: 560, margin: '0 auto', padding: 16, display: 'grid', gap: 16 }}>
-      <p style={{ margin: 0 }}><Link href="/community">← Your day</Link></p>
-      <h1 style={{ margin: 0, fontSize: 24 }}>{data?.title ?? 'Live day'}</h1>
+    <div className={c.page}>
+      <p className={c.back}><Link href="/community">← Your day</Link></p>
+      <h1 className={c.title}>{data?.title ?? 'Live day'}</h1>
       {!data && !failed && <SkeletonList label="Reading the day" rows={3} height={40} gap={8} />}
       {failed && <p role="alert">Could not read the day. Check your connection; this page tries again in half a minute.</p>}
       {data && !data.sheet && (
@@ -46,33 +46,33 @@ export default function LiveDayPage() {
       {day && data?.sheet && (
         <>
           <section aria-label="Where the day stands">
-            <h2 style={{ margin: 0, fontSize: 17 }}>Day {data.sheet.shoot_day}</h2>
-            <p role="status" style={{ margin: '4px 0' }}>{day.state}</p>
-            {day.pace && <p style={{ margin: 0 }}>{day.pace}</p>}
+            <h2 className={c.head}>Day {data.sheet.shoot_day}</h2>
+            <p role="status" className={c.line}>{day.state}</p>
+            {day.pace && <p className={c.line}>{day.pace}</p>}
           </section>
           {day.noScenes && <p>No scenes are planned for this day yet.</p>}
           {day.allDone && <p>Every scene of the day is shot.</p>}
           {day.now && (
             <section aria-label="Shooting now">
-              <h2 style={{ margin: 0, fontSize: 17 }}>Now: scene {day.now.scene_number}</h2>
-              <p style={{ margin: '4px 0' }}>{day.now.heading} · {pagesInWords(day.now.eighths)}</p>
-              <p style={{ margin: '4px 0' }}>{day.now.covered} of {day.now.planned} planned shots covered{day.now.atRisk ? ' · at risk at this pace' : ''}</p>
-              {day.now.uncoveredLines != null && day.now.uncoveredLines > 0 && <p style={{ margin: '4px 0' }}>{day.now.uncoveredLines} lines no selected take covers yet</p>}
-              <ul aria-label="Shots now" style={{ margin: 0, paddingLeft: 18 }}>
+              <h2 className={c.head}>Now: scene {day.now.scene_number}</h2>
+              <p className={c.line}>{day.now.heading} · {pagesInWords(day.now.eighths)}</p>
+              <p className={c.line}>{day.now.covered} of {day.now.planned} planned shots covered{day.now.atRisk ? ' · at risk at this pace' : ''}</p>
+              {day.now.uncoveredLines != null && day.now.uncoveredLines > 0 && <p className={c.line}>{day.now.uncoveredLines} lines no selected take covers yet</p>}
+              <ul aria-label="Shots now" className={c.list}>
                 {day.now.shots.map((s) => <li key={s.id}>{s.shot}{s.omitted ? ' · omitted' : s.covered ? ' · covered' : s.shot_done ? ' · shot, none circled' : ' · to shoot'}</li>)}
               </ul>
             </section>
           )}
           {day.left.length > 0 && (
             <section aria-label="Left today">
-              <h2 style={{ margin: 0, fontSize: 17 }}>Left today</h2>
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
+              <h2 className={c.head}>Left today</h2>
+              <ul className={c.list}>
                 {day.left.map((s) => <li key={s.id}>Scene {s.scene_number} · {s.heading} · {s.covered} of {s.planned} shots covered{s.atRisk ? ' · at risk' : ''}</li>)}
               </ul>
             </section>
           )}
         </>
       )}
-    </main>
+    </div>
   );
 }
