@@ -346,10 +346,9 @@
     "button": 1
   },
   "components/lounge/LoungePanels.tsx": {
-    "button": 3
+    "button": 2
   },
   "components/lounge/MessageParts.tsx": {
-    "button": 2,
     "textarea": 1
   },
   "components/mobile/Capture.tsx": {

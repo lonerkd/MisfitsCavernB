@@ -139,9 +139,9 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
       </div>
 
       {replyCount > 0 && onOpenThread && (
-        <button onClick={() => onOpenThread(msg)} style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(var(--ok-rgb), 0.08)', border: '1px solid rgba(var(--ok-rgb), 0.25)', borderRadius: 9999, padding: '2px 10px', cursor: 'pointer', color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
-          <MessageSquare size={12} /> {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
-        </button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => onOpenThread(msg)} leftIcon={<MessageSquare size={14} aria-hidden />} style={{ marginTop: 6, alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
+          {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+        </Button>
       )}
 
       {reactions.length > 0 && (
@@ -149,10 +149,9 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
           {reactions.map(([emoji, users]) => {
             const reacted = !!currentUserId && users.includes(currentUserId);
             return (
-              <button key={emoji} onClick={() => onReact(msg.id, emoji)}
-                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 9999, cursor: 'pointer', fontSize: 11, fontFamily: 'var(--mono)', background: reacted ? 'rgba(var(--accent-rgb), 0.16)' : 'rgba(var(--ink-rgb), 0.05)', border: `1px solid ${reacted ? 'rgba(var(--accent-rgb), 0.4)' : 'rgba(var(--ink-rgb), 0.08)'}`, color: reacted ? 'var(--fg-strong)' : 'var(--fg-muted)' }}>
-                <span>{emoji}</span><span>{users.length}</span>
-              </button>
+              <Button key={emoji} type="button" variant={reacted ? 'primary' : 'quiet'} size="sm" aria-pressed={reacted} aria-label={`${emoji} ${users.length}, ${reacted ? 'remove your reaction' : 'react too'}`} onClick={() => onReact(msg.id, emoji)}>
+                <span aria-hidden>{emoji}</span><span>{users.length}</span>
+              </Button>
             );
           })}
         </div>
