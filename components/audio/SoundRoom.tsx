@@ -17,6 +17,7 @@ import { redirectToSpotifyAuth, SPOTIFY_CONFIGURED, SPOTIFY_SETUP_GUIDANCE } fro
 import { searchSpotify } from '@/lib/spotify/search';
 import { scriptBrief, type ScriptBrief } from '@/lib/references/script-brief';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
+import { loadReadingContext } from '@/lib/studio/reading-context';
 import { CatalogueSearch } from '@/components/audio/CatalogueSearch';
 import type { CatalogueTrack } from '@/lib/music/catalogue';
 import { SoundDeck } from '@/components/audio/SoundDeck';
@@ -125,9 +126,11 @@ export function SoundRoom({ project, userId }: {
   const fillFromScript = useCallback(async (projectId: string, quiet: boolean) => {
     setIsSearching(true);
     try {
-      const content = (await getLatestScript(projectId))?.content;
+      const latest = await getLatestScript(projectId);
+      const content = latest?.content;
+      const context = latest?.id ? await loadReadingContext(latest.id).catch(() => undefined) : undefined;
       if (!content || !content.trim()) { if (!quiet) toast('This project has no script content yet to read mood from', 'error'); return; }
-      const query = scriptBrief(content).queries?.music;
+      const query = scriptBrief(content, context).queries?.music;
       if (!query) { if (!quiet) toast('This script has no scenes to read mood from yet', 'error'); return; }
       setSearchQuery(query);
       setSearchResults(((await searchSpotify<SpotifyItem>(query, 'track')) || []) as SpotifyItem[]);
@@ -178,7 +181,11 @@ export function SoundRoom({ project, userId }: {
     if (activeTab !== 'search' || !pid || brief?.projectId === pid) return;
     let live = true;
     getLatestScript(pid)
-      .then((script) => { if (live && script?.content?.trim()) setBrief({ projectId: pid, read: scriptBrief(script.content) }); })
+      .then(async (script) => {
+        if (!script?.content?.trim()) return;
+        const context = script.id ? await loadReadingContext(script.id).catch(() => undefined) : undefined;
+        if (live) setBrief({ projectId: pid, read: scriptBrief(script.content!, context) });
+      })
       .catch(() => { /* the picker just stays away; search by hand still works */ });
     return () => { live = false; };
   }, [activeTab, project?.id, brief?.projectId]);
