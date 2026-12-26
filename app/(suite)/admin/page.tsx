@@ -31,7 +31,7 @@ export default function AdminDashboard() {
 
   // The place describes itself to the island: what is waiting on the admin, before any card is hovered.
   const waiting = queues.data ? (queues.data.openReports ?? 0) + (queues.data.supportWaiting ?? 0) + (queues.data.hubDrafts ?? 0) : null;
-  usePillStage({ module: 'admin', title: 'Admin', accent: '#e8431a', fields: [{ label: 'Waiting', value: waiting == null ? '—' : `${waiting}` }] });
+  usePillStage({ module: 'admin', title: 'Admin', fields: [{ label: 'Waiting', value: waiting == null ? '—' : `${waiting}` }] });
 
   return (
     <>
