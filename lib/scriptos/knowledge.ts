@@ -11,6 +11,8 @@ export interface LanguageUse {
   language: string;
   speeches: number;
   words: number;
+  /** Of `speeches`, how many carry no tag of their own: the same speaker kept speaking the language they were tagged with earlier in the scene. */
+  carriedSpeeches: number;
   /** 1-based scene numbers (position in the script) where it is spoken. */
   scenes: number[];
   speakers: string[];
@@ -44,18 +46,24 @@ export interface ScriptKnowledge {
 const wordCount = (s: string) => (s.trim().match(/\S+/g) ?? []).length;
 
 export function scriptKnowledge(read: Pick<ParseResult, 'lines' | 'scenes'>): ScriptKnowledge {
-  const byLang = new Map<string, { speeches: number; words: number; scenes: Set<number>; speakers: Set<string> }>();
+  const byLang = new Map<string, { speeches: number; carried: number; words: number; scenes: Set<number>; speakers: Set<string> }>();
   const speakerLangs = new Map<string, Set<string>>();
   let untagged = 0;
 
   read.scenes.forEach((scene, si) => {
     let cue: { name: string; languages: string[]; words: number } | null = null;
+    // A speaker tagged with a language keeps it for the rest of the scene until a later cue of theirs is tagged
+    // otherwise (scripts tag the first cue of a conversation and no more). A new scene starts fresh.
+    const carry = new Map<string, string[]>();
     const close = () => {
       if (!cue) return;
-      if (cue.languages.length === 0) untagged += 1;
-      for (const language of cue.languages) {
-        const u = byLang.get(language) ?? { speeches: 0, words: 0, scenes: new Set<number>(), speakers: new Set<string>() };
-        u.speeches += 1; u.words += cue.words; u.scenes.add(si + 1); u.speakers.add(cue.name);
+      const carried = cue.languages.length === 0 ? carry.get(cue.name) : undefined;
+      if (cue.languages.length > 0) carry.set(cue.name, [...cue.languages]);
+      const spoken = carried ?? cue.languages;
+      if (spoken.length === 0) untagged += 1;
+      for (const language of spoken) {
+        const u = byLang.get(language) ?? { speeches: 0, carried: 0, words: 0, scenes: new Set<number>(), speakers: new Set<string>() };
+        u.speeches += 1; if (carried) u.carried += 1; u.words += cue.words; u.scenes.add(si + 1); u.speakers.add(cue.name);
         byLang.set(language, u);
         const set = speakerLangs.get(cue.name) ?? new Set<string>();
         set.add(language);
@@ -79,7 +87,7 @@ export function scriptKnowledge(read: Pick<ParseResult, 'lines' | 'scenes'>): Sc
     close();
   });
 
-  const languages = [...byLang].map(([language, u]) => ({ language, speeches: u.speeches, words: u.words, scenes: [...u.scenes].sort((a, b) => a - b), speakers: [...u.speakers].sort() }))
+  const languages = [...byLang].map(([language, u]) => ({ language, speeches: u.speeches, carriedSpeeches: u.carried, words: u.words, scenes: [...u.scenes].sort((a, b) => a - b), speakers: [...u.speakers].sort() }))
     .sort((a, b) => b.speeches - a.speeches || a.language.localeCompare(b.language));
 
   const eraCount = new Map<number, number>();

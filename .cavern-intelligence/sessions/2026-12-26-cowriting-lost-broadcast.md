@@ -1,0 +1,10 @@
+# 2026-12-26: co-writing windows that stop converging (BACKLOG 3.33)
+
+`e2e/editor-cowriting.spec.ts` "typing at the same moment in two places" failed about 1 run in 6 on `main`: both windows said Synced, one lacked the other's last words, the stored text and a reload had everything. Not a test timing problem; two lost-message holes in `lib/scriptos/sync.ts`:
+
+1. **A refused send owed nothing.** The send gate owed a resync only for sends it held itself. A broadcast the channel refused (status "error", "timed out", or Realtime's "unmatched topic" reply seen in the logs) reached nobody and was forgotten. Now `BroadcastGate.noteDropped()` records the debt and the provider pays it with one full-state send, retried every 1.5 s until it goes out.
+2. **A message lost on the way in was never repaired.** A save merged the stored state into a scratch copy only, so a window that missed the other writer's tail never got it back until reload. Now a landed save folds the stored state into the live text, and three reads 4 s apart after each save fold in what the other writer saved late (a no-op when nothing was missed; one read per check).
+
+The send gate's own protection (held sends while offline or while a save fails owe one resync) is unchanged and still covered by `send-gate.test.ts`.
+
+**Verified:** `lib/scriptos/sync-dropped.test.tsx` failed before the fix (no resync after a refused send) and passes; `send-gate.test.ts` gains two cases; `lib/scriptos` 971 tests, typecheck and lint clean. The spec on a production build against the local stack: 4 of 30 failed before, 13 of 55 with only the first fix, 6 of 55 with the second, **55 of 55 passed** with all three (`--repeat-each=55 --workers=2`). `e2e/phone-editor.spec.ts` gains a touch-tap-on-the-writing-strip test (passes; the strip survives the tap, so BACKLOG 3.44's concern is not a defect). The Script section of the editor's right rail (3.42) renders in a browser with Analytics, Validation, Revisions and the Stash. **Not verified:** the expanded Analytics fold, and two real browsers on a real network.
