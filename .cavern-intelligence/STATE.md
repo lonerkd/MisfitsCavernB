@@ -6,7 +6,7 @@
 
 ## Resume here (handoff, 2026-12-24)
 
-000. **The canon, 2026-12-26:** [`CANON.md`](CANON.md) is the one source of truth for direction, the owner's locked rulings and the build queue (§5); every plan now points to it. Three contradictions wait on the owner (§8 U1 to U3).
+000. **The canon, 2026-12-26:** [`CANON.md`](CANON.md) is the one source of truth for direction, the owner's locked rulings and the build queue (§5); every plan now points to it. The owner settled its three open contradictions the same day (§8).
 
 0000. **Handoff, 2026-12-24 (main `3d84731`, #1520).** 91 commits since the last handoff (`fa87ffd`), each noted in `sessions/`; most are 3.79 (the shared core and industry rules as data), 3.73 (shared controls) and security pins (3.49, 3.65). For agents: `bible/inventory.md` is no longer committed (`npm run bible`; #1503), and every push to `main` gets its own CI run (#1517). **Security lane** (from its checkpoint, main `40a1f185`, #1510): the fork-PR workflow files pass on reading, four settings are the owner's to check (BACKLOG §1, "Fork pull request settings"), the signed-out write surface is pinned (`lib/ci/write-surface.test.ts`); queued there and not re-checked here: "3.65 align uneven table grants (migration unapplied)". **Open pull requests** when written: #1521 (a parallel lane, drift check), #1407 (held for the owner), draft #1216 (owner). **Open issues:** nightly review #1508 comes before the backlog; no `e2e-red` issue is open. **Migrations:** none waiting (item 2).
 
@@ -33,7 +33,7 @@
 
 ## Standing permissions (owner, 2026-11-08)
 
-Claude may merge its own pull requests once the required checks are green (a pull request the risk bot rates high, or that declares a Large change, first gets the review RULES 11 asks for, which Claude may do itself, owner 2026-11-23), and may apply its own migrations (since 2026-12-26 the order is staging, production, verify, drift on the branch, then merge: `CANON.md` §3 R-M; whether a non-destructive one still needs a per-file yes is `CANON.md` §8 U1), without asking each time. Still ask first for anything destructive to live data, rotating keys, changing auth settings, or a design decision the owner has not made. (The head-bound `claude-review` approval and the `main-2` ruleset date from the cheaper-model days; `claude-review` is not a required check.)
+Claude may merge its own pull requests once the required checks are green (a pull request the risk bot rates high, or that declares a Large change, first gets the review RULES 11 asks for, which Claude may do itself, owner 2026-11-23), and may apply its own migrations (since 2026-12-26 the order is staging, production, verify, drift on the branch, then merge: `CANON.md` §3 R-M; one that drops or deletes nothing needs no per-file yes, one that drops or deletes waits for the owner, 2026-12-26, `CANON.md` §8 U1), without asking each time. Still ask first for anything destructive to live data, rotating keys, changing auth settings, or a design decision the owner has not made. (The head-bound `claude-review` approval and the `main-2` ruleset date from the cheaper-model days; `claude-review` is not a required check.)
 
 ## Direction (owner, 2026-10-10)
 
