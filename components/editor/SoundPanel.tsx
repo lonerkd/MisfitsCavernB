@@ -155,17 +155,17 @@ export function SoundPanel(p: SoundPanelProps) {
         </label>
         {stored && (
           <div style={{ marginTop: 10 }}>
-            <button type="button" style={ghost} disabled={tr.sceneStartLine == null}
+            <Button type="button" size="sm" variant="quiet" leftIcon={<BookmarkPlus aria-hidden />} disabled={tr.sceneStartLine == null}
               onClick={() => { addBookmark(stored, { line: tr.sceneStartLine!, label: p.sceneLabel ?? `Line ${tr.sceneStartLine! + 1}` }).then(setMarks).catch(markFailed); }}>
-              <BookmarkPlus size={14} aria-hidden /> Bookmark this scene
-            </button>
+              Bookmark this scene
+            </Button>
             {marks.length > 0 && (
               <ul aria-label="Table read bookmarks" style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {marks.map((m) => (
                   <li key={m.line} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
                     <span style={{ flex: 1, minWidth: 0, color: 'var(--fg)' }}>{m.label}</span>
-                    <button type="button" style={ghost} disabled={!tr.supported} aria-label={`Read from ${m.label}`} onClick={() => tr.start(m.line)}>Read from here</button>
-                    <button type="button" style={ghost} aria-label={`Remove the bookmark ${m.label}`} onClick={() => { removeBookmark(stored, m.line).then(setMarks).catch(markFailed); }}>Remove</button>
+                    <Button type="button" size="sm" variant="quiet" disabled={!tr.supported} aria-label={`Read from ${m.label}`} onClick={() => tr.start(m.line)}>Read from here</Button>
+                    <Button type="button" size="sm" variant="quiet" aria-label={`Remove the bookmark ${m.label}`} onClick={() => { removeBookmark(stored, m.line).then(setMarks).catch(markFailed); }}>Remove</Button>
                   </li>
                 ))}
               </ul>
