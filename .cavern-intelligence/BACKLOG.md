@@ -20,6 +20,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
   - **The Path's hidden Next card (3.57).** It only ever says "every step is done" because the guide's own step replaces it. Recommend: remove the card and show one quiet line when the path is complete.
   - **Contract-line mapping (3.79).** Which contract lines file to which chart account is a product call. Recommend: a small per-project table (line → account number) with the chart's own default for unmapped lines.
   - **`character_id` on castings and candidates (3.18).** Both key on the character's name today (the Casting board and call sheets prefer the id and fall back to the name). Recommend: a nullable `character_id` backfilled by name, the name kept for display, then the readers move to the id.
+- **Provenance (was 3.90, 2026-12-26; one decision of yours is all that is left, plan `plans/2026-12-25-provenance.md`).** Built: a thing's card lists the boards branched from it. (P1) *What counts as "came from"*: recommend only a press that makes one thing from another writes it (branch, promote, "use this as"; never a plain link, a guess or an auto-draft), as a `links.kind = 'from'` row, which needs no migration for the link itself. (P2) *The names*: recommend "Came from" and "Went into", no screen called "Provenance". Say yes and a session builds the writers, then the card's "Came from" row; the outside-source credit columns (`media.source_name`, `media.source_url`) are one small migration after that.
 - **Moved from 4.10 on 2026-12-26 (none closed; each is yours to decide, with a recommendation):**
   - **Day out of days codes R and T / WT.** R (rehearse) could come from the rehearsal records' dates; nothing records travel. Recommend: add R from rehearsals, leave T / WT out until a schedule has a travel day.
   - **The word list behind "noticed" breakdown suggestions.** English and hand-made. Recommend: keep it as is, and grow it only from what crews accept (`breakdown_memory`) once a real project has used it.
@@ -121,11 +122,9 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 - **3.78** Close the red-e2e issues once a scheduled run is green — S (found 2026-12-14, nightly review #1207; updated 2026-12-19)
 - **3.81** A script Content-Security-Policy — S left (security review, 2026-12-19)
-- **3.82** Sign-ins and search: done 2026-12-26
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)
 - **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
 - **3.89** The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
-- **3.90** Provenance: where a thing came from, and where it went — M (owner, 2026-12-25)
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
 
