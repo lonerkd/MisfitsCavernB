@@ -301,6 +301,8 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 7. ~~Money leftover (budget-line placeholders clipped at 390)~~: done 2026-12-26 (`e2e/budget-fringes.spec.ts` measures them on a phone).
 6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash, as do the Audience and "Anything special on set?" hints: all three are rows of `public.brief_questions` seeded by `20260928020000_project_brief.sql`, so they need a migration (handed to the migration lane, 2026-12-26). ~~At 390 with a long project title the page was 440px wide~~: does not reproduce on `main` (2026-12-26, with a 120-character title and scenes on the stripboard); `e2e/schedule-phone-width.spec.ts` now guards it.
 
+**Width sweep done by machine 2026-12-26** (`sessions/2026-12-26-width-sweep.md`): no sideways scroll at 390 or 1440 on 28 routes plus the studio, split, showcase, direct, cavern, welcome, crew, jobs and call pages; the scan now guards it. Still for a person: long, empty and dense states, and the look.
+
 **Not built yet (all free prep, no CI workflow, RULES 9):**
 - **The primitive state matrix page** (a dev-only route or a story under `components/ui`) for rule "Primitive state matrix".
 - **A census key for em dashes in UI strings**, only after the first batch removes the Guide ones (the census only ever shrinks).
