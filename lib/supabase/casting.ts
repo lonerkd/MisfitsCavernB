@@ -649,3 +649,16 @@ export async function getMyUsername(userId: string): Promise<string> {
   if (error) throw error;
   return data?.username ?? '';
 }
+
+/** Issued audition days, for the schedule: date, call, place and how many are booked. No candidate names; draft days stay on the board. */
+export async function listIssuedAuditionDayNotes(projectId: string): Promise<import('@/lib/casting/audition-day').AuditionDayNote[]> {
+  const days = await supabase.from('casting_audition_days').select('id, day_date, general_call, location_address')
+    .eq('project_id', projectId).not('issued_at', 'is', null).order('day_date');
+  if (days.error) throw days.error;
+  if (!days.data?.length) return [];
+  const slots = await supabase.from('casting_audition_slots').select('day_id').eq('project_id', projectId);
+  if (slots.error) throw slots.error;
+  const n = new Map<string, number>();
+  for (const r of (slots.data ?? []) as Array<{ day_id: string }>) n.set(r.day_id, (n.get(r.day_id) ?? 0) + 1);
+  return days.data.map((d) => ({ ...d, count: n.get(d.id) ?? 0 }));
+}
