@@ -2853,6 +2853,7 @@ export type Database = {
           id: boolean;
           legacy_before: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: boolean;
           legacy_before?: string;
