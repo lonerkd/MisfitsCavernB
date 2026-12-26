@@ -29,7 +29,8 @@ function stageOf(status: string | null, format: ProjectFormat | null) {
   return { phase: phases[index]?.id ?? phase, label: phases[index]?.label ?? phase, index, of: phases.length };
 }
 
-async function formats(client: Client): Promise<ProjectFormat[]> {
+/** Every project format, in order (read by any signed-in person). */
+export async function loadFormats(client: Client): Promise<ProjectFormat[]> {
   const r = await client.from('project_formats').select('*').order('position');
   if (r.error) throw fromPostgres(r.error);
   return (r.data ?? []).map((row) => toProjectFormat(row as unknown as Parameters<typeof toProjectFormat>[0]));
@@ -57,7 +58,7 @@ export async function listProjects(client: Client, principal: Principal, params:
     joined = r.data ?? [];
   }
 
-  const fmts = await formats(client);
+  const fmts = await loadFormats(client);
   const at = (p: ListRow) => p.updated_at ?? EPOCH;
   const rows = [...(own.data ?? []), ...joined]
     .filter((p) => q.archived === 'include' || !p.archived_at)
@@ -85,7 +86,7 @@ export async function projectSummary(client: Client, principal: Principal, rawPi
   const pid = parseId(rawPid);
   parseQuery(NoQuery, params);
   const { project, role } = await openProject(client, principal.userId, pid, ['title', 'description', 'project_type', 'status', 'settings', 'updated_at'] as const);
-  const fmts = await formats(client);
+  const fmts = await loadFormats(client);
   const format = findFormat(fmts, project.project_type);
   const s = (project.settings && typeof project.settings === 'object' ? project.settings : {}) as { kinds?: unknown; packs?: unknown };
   const kinds = kindsFor(project.project_type, s.kinds, toPacks(s.packs, project.project_type), formatKindsOf(fmts))

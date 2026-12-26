@@ -20,7 +20,8 @@ import { SIZES, clampPoint, isBoardAccess, isTemplate, nextSpot, templateSeed, t
 import { forgetReadingContext } from './reading-cache';
 import type { SuiteRows } from '@/lib/scriptos/suite-priors';
 import { refusalText } from '@/lib/os/finish';
-import { classifyUrl, kindFromMime, safeFileName, titleFromFileName, uploadProblem } from './media-kind';
+import { linkRow, noteRow } from './library-rows';
+import { kindFromMime, safeFileName, titleFromFileName, uploadProblem } from './media-kind';
 
 export type Client = SupabaseClient<Database>;
 export type Media = Tables<'media'>;
@@ -220,21 +221,9 @@ export function createStudioApi(db: Client) {
   }
 
   async function addLink(projectId: string, userId: string, input: { url: string; title?: string; notes?: string | null; board?: string | null }): Promise<Media> {
-    const link = classifyUrl(input.url);
-    if (!link) throw new StudioError('That doesn’t look like a web address (it should start with https://).');
-    const { data, error } = await db
-      .from('media')
-      .insert({
-        project_id: projectId,
-        kind: link.kind,
-        title: (input.title?.trim() || link.title).slice(0, 200),
-        external_url: link.url,
-        notes: input.notes?.trim().slice(0, 5000) || null,
-        board: input.board?.trim() || null,
-        created_by: userId,
-      })
-      .select('*')
-      .single();
+    const row = linkRow(projectId, userId, input);
+    if (!row) throw new StudioError('That doesn’t look like a web address (it should start with https://).');
+    const { data, error } = await db.from('media').insert(row).select('*').single();
     if (error) fail(error, 'Could not add the link');
     void logActivity('added an item to the library', 'media', data.id, { project_id: projectId });
     return data;
@@ -242,14 +231,9 @@ export function createStudioApi(db: Client) {
 
   /** A written note in the library: a line, an idea, what someone said. Its words live in notes. */
   async function addNote(projectId: string, userId: string, input: { title?: string; text: string; board?: string | null }): Promise<Media> {
-    const text = input.text.trim().slice(0, 5000);
-    if (!text) throw new StudioError('Write something first.');
-    const title = (input.title?.trim() || text.split('\n')[0]).replace(/\s+/g, ' ').slice(0, 80);
-    const { data, error } = await db
-      .from('media')
-      .insert({ project_id: projectId, kind: 'note', title, notes: text, board: input.board?.trim() || null, created_by: userId })
-      .select('*')
-      .single();
+    const note = noteRow(projectId, userId, input);
+    if (!note) throw new StudioError('Write something first.');
+    const { data, error } = await db.from('media').insert(note.row).select('*').single();
     if (error) fail(error, 'Could not save the note');
     void logActivity('added an item to the library', 'media', data.id, { project_id: projectId });
     return data;
