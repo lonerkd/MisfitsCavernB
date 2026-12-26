@@ -5,3 +5,5 @@ it to 29,049 bytes against a 28,724 limit, so `checks` failed on `main` and on e
 up again; the list itself, not the guard, is what to keep short.
 
 **Verified:** `npx vitest run scripts/backlog-index.test.mjs` (2 pass), `npm run sync-intel`.
+
+Later the same day (Lane D): `main` went red on the same test after two docs PRs merged one after the other. The 4.12 version-history proposal moved from §1 into 4.12's own entry, with a one-line pointer left in §1; the index is 27,559 characters against a limit of 28,047.
