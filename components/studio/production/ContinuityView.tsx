@@ -67,7 +67,7 @@ export function ContinuityView() {
     try {
       scenes.upsertLocal(await studio.setSceneStory(sc.id, story, confirmed));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the story time', 'error');
+      toast(e instanceof Error ? e.message : 'Could not save the story time. Try again.', 'error');
     }
   };
   const applyGuesses = async () => {
@@ -79,7 +79,7 @@ export function ContinuityView() {
       }
       toast(`Story time set on ${guesses.length} ${guesses.length === 1 ? 'scene' : 'scenes'}`, 'success');
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not apply the story times', 'error');
+      toast(e instanceof Error ? e.message : 'Could not apply the story times. Try again.', 'error');
     } finally {
       setBusy(false);
     }
@@ -89,7 +89,7 @@ export function ContinuityView() {
     try {
       states.upsertLocal(await studio.saveSceneState(project.id, sc.id, characterId, { look: look.trim() }));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the look', 'error');
+      toast(e instanceof Error ? e.message : 'Could not save the look. Try again.', 'error');
     }
   };
 
@@ -98,7 +98,7 @@ export function ContinuityView() {
       if (!prev) await studio.ensureSceneState(project.id, sc.id, characterId);
       states.upsertLocal(await studio.saveSceneState(project.id, sc.id, characterId, { media_id: mediaId || null }));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not save the photo', 'error');
+      toast(e instanceof Error ? e.message : 'Could not save the photo. Try again.', 'error');
     }
   };
   const toggleElement = async (sc: SceneRow, characterId: string, prev: SceneState | undefined, elementId: string, on: boolean) => {
@@ -108,7 +108,7 @@ export function ContinuityView() {
       await studio.setStateElement(project.id, state.id, elementId, on);
       setStateElements((rows) => on ? [...rows, { state_id: state.id, element_id: elementId }] : rows.filter((r) => !(r.state_id === state.id && r.element_id === elementId)));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not change the look’s elements', 'error');
+      toast(e instanceof Error ? e.message : 'Could not change the look’s elements. Try again.', 'error');
     }
   };
 
@@ -125,7 +125,8 @@ export function ContinuityView() {
       {loadError && (
         <div className={s.panel} role="alert">
           <div className={s.panelTitle}>Continuity could not load</div>
-          <p className={s.hint}>{loadError}</p>
+          <p className={s.hint}>{loadError} Check your connection, then try again.</p>
+          <Button type="button" variant="quiet" size="sm" onClick={() => { void states.reload(); void characters.reload(); }}>Try again</Button>
         </div>
       )}
       <ToolHeader icon={<Eye size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.continuity} title="Continuity" purpose="Scenes by story day, with each character's look and the changes to check."

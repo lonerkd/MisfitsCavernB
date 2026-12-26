@@ -182,7 +182,7 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
       </ul>
 
       <p className={s.hint} style={{ fontSize: 11 }}>
-        Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule; who speaks, and how much, comes from the script itself — and orders the board.
+        Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule; who speaks, and how much, comes from the script itself, and that orders the board.
       </p>
     </div>
     <CastingBoard crew={crew} crewUnknown={crewUnknown} />
