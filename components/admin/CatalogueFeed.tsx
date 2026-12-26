@@ -6,7 +6,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { describeCatalogueChange, listCatalogueChanges } from '@/lib/supabase/audit';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
-export function CatalogueFeed({ table, label }: { table: 'crafts' | 'project_formats' | 'channel_presets' | 'path_rules'; label: string }) {
+export function CatalogueFeed({ table, label }: { table: 'crafts' | 'project_formats' | 'channel_presets' | 'path_rules' | 'production_record_departments'; label: string }) {
   const loaded = useLoad(`catalogue-feed:${table}`, () => listCatalogueChanges(table));
   const waiting = useLoadingHold(loaded.loading);
   return (

@@ -1,0 +1,3 @@
+# Session - 2026-12-25: the department map joins the catalogue change feed (BACKLOG 3.53, from 3.38)
+
+Migration `20261225140000_department_map_change_feed.sql` (waits for the owner to apply): `internal.log_catalogue_change()` accepts a comma-separated key list and names a row "kind/department"; a trigger on `production_record_departments` logs add and remove as the signed-in admin; Admin › Departments shows the feed (`CatalogueFeed`). Persona test in `tests/integration/catalogue-change-feed.test.ts`: an admin's add and remove leave two rows as that admin; crew (Jordan) cannot write the map. Verified locally: that file (3 passed), typecheck, the departments page test.
