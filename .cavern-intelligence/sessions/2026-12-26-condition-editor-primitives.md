@@ -1,0 +1,3 @@
+# 2026-12-26 — Admin's condition editor on the shared controls (3.73)
+
+`components/admin/ConditionEditor.tsx` (Admin › Path, the milestone and "applies when" pickers): 6 raw selects, 4 inputs and 2 buttons moved to the shared `Select`, `Input` and `Button` (small size, widths set so a clause stays on one row); the JSON textarea for conditions nested too deep keeps its own mono field. `e2e/admin-path.spec.ts` gained a test that changes the pickers, adds and removes a condition, saves, and reads the saved condition. Looked at the open editor on the local stack at 1440 px before and after; the first pass made every picker full width, so widths were set.

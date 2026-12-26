@@ -107,9 +107,6 @@
     "textarea": 1
   },
   "components/admin/ConditionEditor.tsx": {
-    "button": 2,
-    "input": 3,
-    "select": 6,
     "textarea": 1
   },
   "components/admin/PathRuleRow.tsx": {

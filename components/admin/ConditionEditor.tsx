@@ -9,6 +9,9 @@ import { COUNT_FACTS, FLAG_FACTS, WORD_FACTS, checkCondition } from '@/lib/os/ru
 import { describeCondition } from '@/lib/os/rules/describe';
 import type { Condition, CountFact, Fact, FlagFact, WordFact } from '@/lib/os/rules/condition';
 import { FACT_SOURCES } from '@/lib/os/fact-sources';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 
 type Clause = { op: 'gt' | 'gte' | 'eq' | 'share' | 'is' | 'in'; fact: string; value: string; of: string };
 type Flat = { mode: 'all' | 'any'; clauses: Clause[] };
@@ -82,42 +85,42 @@ export function ConditionEditor({ value, onChange }: { value: Condition; onChang
   return (
     <div style={{ display: 'grid', gap: 6 }}>
       {flat.clauses.length > 1 && (
-        <label style={{ fontSize: 12, color: 'var(--fg-muted)' }}>It is done when{' '}
-          <select aria-label="Join the conditions with" value={flat.mode} style={sel} onChange={(e) => update({ ...flat, mode: e.target.value as 'all' | 'any' })}>
+        <label style={{ fontSize: 12, color: 'var(--fg-muted)', display: 'flex', alignItems: 'center', gap: 8 }}>It is done when{' '}
+          <Select size="sm" style={{ width: 220 }} aria-label="Join the conditions with" value={flat.mode} onChange={(e) => update({ ...flat, mode: e.target.value as 'all' | 'any' })}>
             <option value="all">all of these hold</option><option value="any">any of these holds</option>
-          </select>
+          </Select>
         </label>
       )}
       {flat.clauses.map((c, i) => (
         <div key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-          <select aria-label="Fact" value={c.fact} style={sel} onChange={(e) => setClause(i, { fact: e.target.value })}>
+          <Select size="sm" style={{ flex: '1 1 240px', maxWidth: 420 }} aria-label="Fact" value={c.fact} onChange={(e) => setClause(i, { fact: e.target.value })}>
             {factsFor(c.op).map((f) => <option key={f} value={f}>{name(f)}</option>)}
-          </select>
-          <select aria-label="Compared how" value={c.op} style={sel} onChange={(e) => setClause(i, { op: e.target.value as Clause['op'], ...defaults(e.target.value as Clause['op']) })}>
+          </Select>
+          <Select size="sm" style={{ width: 200 }} aria-label="Compared how" value={c.op} onChange={(e) => setClause(i, { op: e.target.value as Clause['op'], ...defaults(e.target.value as Clause['op']) })}>
             {OPS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-          </select>
+          </Select>
           {c.op === 'is' ? (
-            <select aria-label="Yes or no" value={c.value} style={sel} onChange={(e) => setClause(i, { value: e.target.value })}><option value="yes">yes</option><option value="no">no</option></select>
+            <Select size="sm" style={{ width: 90 }} aria-label="Yes or no" value={c.value} onChange={(e) => setClause(i, { value: e.target.value })}><option value="yes">yes</option><option value="no">no</option></Select>
           ) : c.op === 'share' ? (
             <>
-              <input aria-label="Percent" type="number" min={1} max={100} value={c.value} style={{ ...sel, width: 70 }} onChange={(e) => setClause(i, { value: e.target.value })} />
-              <select aria-label="Of this count" value={c.of} style={sel} onChange={(e) => setClause(i, { of: e.target.value })}>{COUNT_FACTS.map((f) => <option key={f} value={f}>{name(f)}</option>)}</select>
+              <Input size="sm" aria-label="Percent" type="number" min={1} max={100} value={c.value} style={{ width: 80 }} onChange={(e) => setClause(i, { value: e.target.value })} />
+              <Select size="sm" style={{ flex: '1 1 200px', maxWidth: 320 }} aria-label="Of this count" value={c.of} onChange={(e) => setClause(i, { of: e.target.value })}>{COUNT_FACTS.map((f) => <option key={f} value={f}>{name(f)}</option>)}</Select>
             </>
           ) : c.op === 'in' ? (
-            <input aria-label="Words" value={c.value} style={sel} onChange={(e) => setClause(i, { value: e.target.value })} />
+            <Input size="sm" style={{ flex: '1 1 240px', maxWidth: 420 }} aria-label="Words" value={c.value} onChange={(e) => setClause(i, { value: e.target.value })} />
           ) : (
             <>
-              <input aria-label="A number" type="number" min={0} value={COUNT_FACTS.includes(c.value as CountFact) ? '' : c.value} placeholder="number" style={{ ...sel, width: 90 }} onChange={(e) => setClause(i, { value: e.target.value })} />
+              <Input size="sm" aria-label="A number" type="number" min={0} value={COUNT_FACTS.includes(c.value as CountFact) ? '' : c.value} placeholder="number" style={{ width: 100 }} onChange={(e) => setClause(i, { value: e.target.value })} />
               <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>or</span>
-              <select aria-label="Another count" value={COUNT_FACTS.includes(c.value as CountFact) ? c.value : ''} style={sel} onChange={(e) => setClause(i, { value: e.target.value || '1' })}>
+              <Select size="sm" style={{ flex: '1 1 200px', maxWidth: 320 }} aria-label="Another count" value={COUNT_FACTS.includes(c.value as CountFact) ? c.value : ''} onChange={(e) => setClause(i, { value: e.target.value || '1' })}>
                 <option value="">another count…</option>{COUNT_FACTS.map((f) => <option key={f} value={f}>{name(f)}</option>)}
-              </select>
+              </Select>
             </>
           )}
-          {flat.clauses.length > 1 && <button type="button" onClick={() => update({ ...flat, clauses: flat.clauses.filter((_, j) => j !== i) })} style={{ ...sel, cursor: 'pointer' }}>Remove</button>}
+          {flat.clauses.length > 1 && <Button type="button" variant="quiet" size="sm" onClick={() => update({ ...flat, clauses: flat.clauses.filter((_, j) => j !== i) })}>Remove</Button>}
         </div>
       ))}
-      <div><button type="button" onClick={() => update({ ...flat, clauses: [...flat.clauses, { op: 'gt', fact: COUNT_FACTS[0], value: '0', of: '' }] })} style={{ ...sel, cursor: 'pointer' }}>Add a condition</button></div>
+      <div><Button type="button" variant="quiet" size="sm" onClick={() => update({ ...flat, clauses: [...flat.clauses, { op: 'gt', fact: COUNT_FACTS[0], value: '0', of: '' }] })}>Add a condition</Button></div>
       {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{error}</p>}
     </div>
   );
