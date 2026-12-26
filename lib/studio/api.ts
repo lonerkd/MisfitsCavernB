@@ -922,7 +922,7 @@ export function createStudioApi(db: Client) {
   async function setBoardShareExpiry(boardId: string, expiryDays: number | null): Promise<MoodBoardShare> {
     const { data, error } = await db.from('mood_board_shares').update(expiryDays == null ? { expires_at: null } : { expiry_days: expiryDays }).eq('board_id', boardId).select('*').maybeSingle();
     if (error) fail(error, 'Could not change when the link expires');
-    if (!data) throw new Error('Could not change when the link expires');
+    if (!data) throw new Error(withNextStep('Could not change when the link expires'));
     return data;
   }
 
