@@ -53,6 +53,7 @@ const ScriptAnalytics = lazyPanel(() => import('@/components/editor/ScriptAnalyt
 const CharacterWarnings = lazyPanel(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings));
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
+import { useEditorPanels } from '@/components/editor/useEditorPanels';
 import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
 import { useScriptAnnotations } from '@/components/editor/useScriptAnnotations';
 import { useScriptCasting } from '@/components/editor/useScriptCasting';
@@ -341,31 +342,25 @@ export default function EditorPage() {
   const { open: showFindReplace, setOpen: setShowFindReplace, findText, setFindText, replaceText, setReplaceText, matchCase, setMatchCase, findCount, replaceAll: handleFindReplace, replaceOne: handleFindReplaceOne } =
     useFindReplace(content, setContent, stopUndoCapturing);
 
+
   const [rightPanel, setRightPanel] = useState<RightPanelTab>('scene');
   const [revisionsFor, setRevisionsFor] = useState<string | null>(null);
-  const [showWatermark, setShowWatermark] = useState(false);
+  const [showGoToScene, setShowGoToScene] = useState(false);
+  // Which dialogs are open (components/editor/useEditorPanels).
+  const { showWatermark, setShowWatermark, showTitleEditor, setShowTitleEditor, showCharBible, setShowCharBible, bibleAt, setBibleAt, showStoryInterview, setShowStoryInterview, goToSceneNum, setGoToSceneNum, showCompare, setShowCompare, showDiff, setShowDiff, diffRevisionId, setDiffRevisionId } = useEditorPanels();
 
   const [titlePage, setTitlePage] = useState<TitlePage>(getDefaultTitlePage());
-  const [showTitleEditor, setShowTitleEditor] = useState(false);
   const [showSceneNumbers, setShowSceneNumbers] = useState(true);
   const [charProfiles, setCharProfiles] = useState<CharacterProfile[]>([]);
-  const [showCharBible, setShowCharBible] = useState(false);
-  const [bibleAt, setBibleAt] = useState<string | null>(null);
 
   const [sessionStartWords, setSessionStartWords] = useState(0);
-  const [showStoryInterview, setShowStoryInterview] = useState(false);
   const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
-  const [showGoToScene, setShowGoToScene] = useState(false);
-  const [goToSceneNum, setGoToSceneNum] = useState('');
-  const [showCompare, setShowCompare] = useState(false);
   const [navHistory, setNavHistory] = useState<HistoryState>(NO_HISTORY);
   const [typewriterMode, setTypewriterMode] = useState(false);
   const [nightModePreview, setNightModePreview] = useState(false);
 
   const [dragSceneIdx, setDragSceneIdx] = useState<number | null>(null);
   const [dropSceneIdx, setDropSceneIdx] = useState<number | null>(null);
-  const [showDiff, setShowDiff] = useState(false);
-  const [diffRevisionId, setDiffRevisionId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Which script opens, and following the session's project to its script

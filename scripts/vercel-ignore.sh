@@ -10,6 +10,8 @@
 #     nothing the branch itself adds, so its preview would show nothing new: it is skipped. That was about half of the
 #     preview rebuilds on 2026-12-12, the day the 100 ran out. A file the branch changed as last deployed counts as its
 #     own too, so putting it back to main's version (a revert, a new file deleted) still builds.
+#   - a redeploy of the commit production already runs builds: nobody pushed, so a person asked for it, usually after an
+#     environment variable changed (2026-12-25: the Geoapify key sat unused because the redeploy was skipped).
 #   - when it cannot tell, it builds: one deployment is the cost of never hiding a change from its preview.
 # It looks at everything since the last deployment (VERCEL_GIT_PREVIOUS_SHA), not only the tip commit.
 #
@@ -66,6 +68,7 @@ app_files() {
       e2e/*|tests/*|*.test.ts|*.test.tsx|*.test.mjs|playwright.config.ts|vitest*.config.ts) ;;
       supabase/*|eslint-suppressions.json|mobile-audit-baseline.json|performance-budget.json|skills-lock.json) ;;
       scripts/preview-env-guard*) echo "$f" ;;
+      scripts/vercel-ignore.sh) echo "$f" ;;   # a change to this rule builds once, so the new rule is proven on a real deployment
       scripts/*) ;;
       *) echo "$f" ;;
     esac
@@ -85,6 +88,9 @@ if [ -n "$prev" ] && ! have "$prev"; then fetch "$prev" 60 || true; fi
 
 if [ "$ref" = "main" ]; then
   [ -n "$prev" ] || build "production, and the previous production deployment is unknown"
+  # A redeploy of the commit that is already live: nobody pushed, so someone asked for it by hand, usually after an
+  # environment variable changed (the build bakes variables in). Skipping it would leave the new value unused.
+  [ "$(git rev-parse HEAD 2>/dev/null)" = "$(git rev-parse "$prev" 2>/dev/null)" ] && build "production: a redeploy of the live commit ${prev}, asked for by hand"
   since="$(changed "$prev" HEAD)" || build "production, and git cannot compare with ${prev}"
   [ -n "$since" ] || skip "production: nothing that goes into the app changed since ${prev}"
   build "production: $(echo "$since" | head -3 | tr '\n' ' ')…"

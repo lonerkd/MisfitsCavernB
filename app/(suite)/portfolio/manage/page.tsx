@@ -318,15 +318,15 @@ export default function ManagePortfolioPage() {
                   ))}
                 </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   <select aria-label={`Media link type for ${project.title}`} value={form.media_type} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, media_type: e.target.value } }))}
                     style={{ ...fieldStyle, width: 100, cursor: 'pointer' }}>
                     <option value="youtube">YouTube</option>
                     <option value="gdrive">G Drive</option>
                     <option value="image">Image</option>
                   </select>
-                  <input type="text" aria-label={`Media title for ${project.title}`} placeholder="Title (optional)" value={form.title} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, title: e.target.value } }))} style={{ ...fieldStyle, flex: 1 }} />
-                  <input type="url" aria-label={`Media link for ${project.title}`} placeholder="Link to the piece (YouTube, Drive or image)" value={form.url} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, url: e.target.value } }))} style={{ ...fieldStyle, flex: 2 }} />
+                  <input type="text" aria-label={`Media title for ${project.title}`} placeholder="Title (optional)" value={form.title} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, title: e.target.value } }))} style={{ ...fieldStyle, flex: '1 1 160px', minWidth: 0 }} />
+                  <input type="url" aria-label={`Media link for ${project.title}`} placeholder="Link to the piece (YouTube, Drive or image)" value={form.url} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, url: e.target.value } }))} style={{ ...fieldStyle, flex: '2 1 200px', minWidth: 0 }} />
                   <Button variant="quiet" onClick={() => addMedia(project.id)}>Add media</Button>
                 </div>
               </div>

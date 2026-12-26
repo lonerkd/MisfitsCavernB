@@ -23,7 +23,7 @@ import { toProjectPath, type ProjectPath } from '@/lib/os/project-path';
 import { getProductionData, type BudgetRow, type CrewRow, type FestivalRow, type PortfolioRow, type TaskRow, type TimelineRow } from '@/lib/supabase/project-hub';
 import { notify } from '@/lib/supabase/notifications';
 import type { ProjectSettings } from '@/lib/types/settings';
-import { SCRIPT_FORMAT_LABELS } from '@/lib/types/settings';
+import { SCRIPT_FORMAT_LABELS, getProjectModules } from '@/lib/types/settings';
 import { SCRIPT_FORMATS, type ScriptFormat } from '@/lib/formats/script-formats';
 import { awaitOSUser } from '@/lib/os';
 import { announceProgressChange } from '@/lib/supabase/progress';
@@ -85,7 +85,8 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
         setTimeline(d.timeline);
         setCrew(d.crew);
         setPortfolio(d.portfolio);
-        if (d.settings) setSettings(d.settings);
+        // A row saved without `modules` takes the defaults, as everywhere else (it crashed the whole page).
+        if (d.settings) setSettings({ ...d.settings, modules: getProjectModules(d.settings) });
         setFestivals(d.festivals);
         setOwner(d.owner);
       }, (e: { message?: string }) => setErr(e?.message || 'Could not load the production details.'));
