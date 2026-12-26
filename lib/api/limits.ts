@@ -1,0 +1,11 @@
+// What each endpoint takes from the API meter (build pack slice 2, 2.5): calls and writes per request. Bytes out are
+// recorded after the response. The ceilings themselves live in the database (internal.api_limits).
+export const METER = {
+  'intake.add': { calls: 1, writes: 1 },
+  'intake.list': { calls: 1, writes: 0 },
+  'intake.remove': { calls: 1, writes: 1 },
+  'events.list': { calls: 1, writes: 0 },
+} as const;
+
+/** The largest request body any endpoint reads (a list's page limit is PAGE_BYTES in list.ts). */
+export const MAX_BODY_BYTES = 256 * 1024;

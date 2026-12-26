@@ -39,8 +39,9 @@ beforeAll(async () => {
   ids.day = await id(cast.sam.client.from('shoot_days').insert({ project_id: pid, day_number: 1, shoot_date: '2027-01-05' }).select('id').single());
   ids.place = await id(cast.sam.client.from('project_locations').insert({ project_id: pid, name: 'MARA FLAT', address: '1 Main St', contact: 'Do not leak', cost: 500 }).select('id').single());
   ids.s1 = await id(cast.sam.client.from('scenes').insert({ project_id: pid, scene_number: 1, title: 'KITCHEN', heading: 'INT. KITCHEN - NIGHT', ordinal: 1, script_id: scriptId, shoot_day: 1, location: 'MARA FLAT' }).select('id').single());
-  ids.s2 = await id(cast.sam.client.from('scenes').insert({ project_id: pid, scene_number: 2, title: 'ROOF', heading: 'EXT. ROOF - DAY', ordinal: 2, script_id: scriptId }).select('id').single());
-  ids.s3 = await id(cast.sam.client.from('scenes').insert({ project_id: pid, scene_number: 3, title: 'HALL', heading: 'INT. HALL - DAY', ordinal: 3, script_id: scriptId }).select('id').single());
+  // scenes.shoot_day defaults to 1, so a scene off the schedule says so.
+  ids.s2 = await id(cast.sam.client.from('scenes').insert({ project_id: pid, scene_number: 2, title: 'ROOF', heading: 'EXT. ROOF - DAY', ordinal: 2, script_id: scriptId, shoot_day: null }).select('id').single());
+  ids.s3 = await id(cast.sam.client.from('scenes').insert({ project_id: pid, scene_number: 3, title: 'HALL', heading: 'INT. HALL - DAY', ordinal: 3, script_id: scriptId, shoot_day: null }).select('id').single());
   expect((await cast.sam.client.from('scenes').update({ removed_at: new Date().toISOString() }).eq('id', ids.s3)).error).toBeNull();
   ids.mara = await id(cast.sam.client.from('characters').insert({ project_id: pid, name: 'MARA' }).select('id').single());
   expect((await cast.sam.client.from('scene_characters').insert({ project_id: pid, scene_id: ids.s1, character_id: ids.mara })).error).toBeNull();
