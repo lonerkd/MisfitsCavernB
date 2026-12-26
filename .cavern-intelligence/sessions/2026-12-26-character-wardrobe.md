@@ -5,3 +5,4 @@ Each card in the Studio's Character bible now lists the wardrobe the breakdown t
 - Unit tests: `lib/characters/wardrobe.test.ts` (scene numbers in script order, other categories and other characters' scenes left out, no wardrobe category).
 - Browser: `e2e/character-insights.spec.ts` gained a case that tags a coat on the first scene and expects the card to show it; passed on the local stack, and the card was looked at at 1400 px.
 - Backlog: 4.8's "wardrobe from the breakdown" struck; left there: voice samples (with 4.14), per-direction relationship kinds (a migration), arc beats by scene id, a shared dismissal.
+- 4.1 uploads: the entry still listed a cancel button and a retry as left; both are in the code (`uploadActivity` Cancel control, one retry in `uploadWithProgress`), so the entry is corrected.
