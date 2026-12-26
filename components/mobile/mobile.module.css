@@ -127,21 +127,14 @@
 .captureGrid .tile:disabled { opacity: 0.5; }
 .captureField { display: flex; flex-direction: column; gap: 4px; }
 .captureField .section { margin-top: 4px; }
-.captureInput {
-  width: 100%; min-height: 48px; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border-2);
-  background: var(--sunken); color: var(--fg); font: inherit; font-size: 16px;
-}
-textarea.captureInput { resize: vertical; line-height: 1.45; }
-.captureInput:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .captureForm { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .captureRow { display: flex; gap: 8px; justify-content: flex-end; }
-.capturePrimary, .captureGhost {
+.capturePrimary {
   min-height: 48px; padding: 0 18px; border-radius: 14px; font: inherit; font-weight: 600; cursor: pointer;
 }
 .capturePrimary { border: 0; background: var(--accent); color: var(--on-accent); }
 a.capturePrimary { display: flex; align-items: center; justify-content: center; margin-top: 12px; text-decoration: none; }
 .capturePrimary:disabled { opacity: 0.5; cursor: default; }
-.captureGhost { border: 1px solid var(--border-2); background: none; color: var(--fg); }
 .captureHint { margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--fg-muted); }
 .captureCheck { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--fg); }
 .captureDone { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--accent-dim); font-size: 14px; }
