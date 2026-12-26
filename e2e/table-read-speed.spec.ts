@@ -29,6 +29,13 @@ test.describe('Table read speed (local Supabase)', () => {
       await expect(page.getByRole('button', { name: 'Stop looping' })).toBeVisible();
       await page.getByRole('button', { name: 'Stop looping' }).click();
       await expect(page.getByRole('button', { name: 'Loop this scene' })).toBeVisible();
+      // A note made while the table read plays lands on the line being read, as a margin note on the script.
+      await page.getByRole('button', { name: 'Play table read' }).click();
+      const noteField = page.getByRole('textbox', { name: 'Note on the line being read' });
+      await noteField.fill('Slower here');
+      await page.getByRole('button', { name: 'Add note' }).click();
+      await expect.poll(async () => (await stack.admin.from('script_annotations').select('type, text').eq('script_id', script)).data).toEqual([{ type: 'note', text: 'Slower here' }]);
+      await page.getByRole('button', { name: 'Stop table read' }).click({ timeout: 5000 }).catch(() => {});
       // A bookmark on the scene is kept with the script, listed after a reload, and removed again.
       await page.getByRole('button', { name: /Bookmark this scene/ }).click();
       await expect.poll(async () => (await stack.admin.from('script_metadata').select('read_bookmarks').eq('script_id', script).maybeSingle()).data?.read_bookmarks).toEqual([{ line: 0, label: 'Scene 1' }]);
