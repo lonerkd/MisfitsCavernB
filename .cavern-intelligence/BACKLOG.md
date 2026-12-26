@@ -39,6 +39,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Left over from 3.38 (closed 2026-12-25):** whether the editor's left bar should be redesigned is a design call, yours.
 - **Decisions waiting in 4.9 to 4.11 (2026-12-26; the items stay open for the buildable rest):** (4.9) which script elements can carry a custom style (all, or a short list) and where the choice is saved (per script, per project or per account); whether the PDF page header also wants a footer, and which fields. (4.10) what R (rehearse) and T / WT (travel) mean on the schedule, since nothing records travel; an automatic nearest-hospital lookup and server-side SMS (a places service and an SMS provider, both paid). (4.11) which of the world fields to store (time period, technology level, magic system, currency and culture notes, weather and season, a day and night cycle) and whether the map view needs a places key.
 - **Editor navigation and power editing (was 4.7, closed 2026-12-26: everything buildable is built, `sessions/2026-12-26-close-4-7.md`; three calls are yours).** (1) *Compare by character*: Compare has page, scene and line-kind shares; say what a share "by character" counts (their lines, their scenes, or both). Recommend: lines spoken, as a share of the dialogue lines compared. (2) *Commands on the selection or the caret's line*: say which they are and where they show (the search, a context menu, the island). Recommend: case, duplicate, wrap in parentheses and "make this a note", in the search only. (3) *Multi-caret on a phone*: there is no Alt or Ctrl, so say whether it should exist (a long-press to add a caret) or stay desktop-only. Recommend: desktop-only.
+- **Characters (was 4.8) and the table read (was 4.14), both closed 2026-12-26: everything buildable is built (`sessions/2026-12-26-close-4-8-and-4-14.md`); what is left is yours.** *Table read with AI voices:* every item left needs a voice service you would choose and pay for (50+ voices, emotion from parentheticals, ambience and sound effects, MP3 / WAV export, an actor-reference voice with consent and rights first, more languages, listening together live, comparing reads, scoring from the Soundtrack). Built and kept: the browser's voices, speed, bookmarks, a scene on loop, and a note on the line being read. Say which service, or leave it. *Characters:* (1) *voice samples* need a storage rule (a performer's or writer's audio kept per character): say yes, then a session writes the bucket and policy as one migration for you to apply. (2) *Relationship kinds per direction* ("mentor of" / "student of" on one pair): one nullable `kind_back` column on `character_relationships`, additive. Recommend: yes. (3) *Arc beats linked by scene id*: waits on 3.18's stable scene ids; no action from you. (4) *A shared dismissal for the consistency warnings* (so co-writers see one person's "on purpose"): a product call. Recommend: keep dismissals per writer.
 - **Version history for scripts (4.12, 2026-12-26):** a proposal waits for your yes or no, the retention (50 autosaves) and whether read-only crew see the history; its full text is under 4.12 below. Nothing written, no migration applied.
 - **From 3.36 (2026-12-25):** look at Community on a real phone, and decide whether the Lounge keeps its own island entry. The code side passes (`e2e/community-personas.spec.ts`, `e2e/community-phone.spec.ts`).
 - **Supabase usage** — the dashboard says the free-plan grace period is over
@@ -121,13 +122,11 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **4.1** The island: live activities
 - **4.5** Mood boards
 - **4.6** Budget and money
-- **4.8** Characters
 - **4.9** Script formats, import and export
 - **4.10** Breakdown and scheduling
 - **4.11** World building and locations
 - **4.12** Comparing versions
 - **4.13** Offline and installable
-- **4.14** Table read with AI voices
 - **4.15** Casting
 - **3.23** Owner's workflow: View as everywhere, announcements, an owner dashboard — M (owner request, 2026-10-12)
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
