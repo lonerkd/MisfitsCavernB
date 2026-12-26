@@ -7,7 +7,8 @@ import { parseScript } from '@/lib/scriptos/parser';
 const holder = vi.hoisted(() => ({ client: null as unknown }));
 vi.mock('@/lib/supabase/client', () => ({ get supabase() { return holder.client; } }));
 
-import { getDirectorDay } from '@/lib/supabase/today';
+import { lookDay } from '@/lib/today/looks';
+import { getDirectorDay, getLookDay } from '@/lib/supabase/today';
 
 // The director's day finds its scenes and call sheet by the day's record (shoot_day_id), not by the number they carry.
 let cast: Cast;
@@ -36,5 +37,22 @@ describe('getDirectorDay', () => {
     const glance = await getDirectorDay(projectId, new Date().toISOString().slice(0, 10));
     expect(glance?.day).toEqual({ day_number: 1, shoot_date: future });
     expect(glance?.scenes.map((s) => s.id)).toEqual([scenes[0].id]);
+  });
+});
+
+
+describe('getLookDay', () => {
+  it('places a scene on the day by its link, not by the number it carries', async () => {
+    const c = cast.sam.client;
+    const scenes = (await c.from('scenes').select('id, scene_number').eq('project_id', projectId).order('scene_number')).data!;
+    // scene 2 carries number 1 but is linked to no day; scene 1 stays linked to day 1. Add a second day and link scene 2 there.
+    expect((await c.from('shoot_days').insert({ project_id: projectId, day_number: 2 })).error).toBeNull();
+    const d2 = (await c.from('shoot_days').select('id').eq('project_id', projectId).eq('day_number', 2).single()).data!;
+    expect((await c.from('scenes').update({ shoot_day_id: d2.id }).eq('id', scenes[1].id)).error).toBeNull();
+    const input = await getLookDay(projectId, new Date().toISOString().slice(0, 10));
+    expect(input?.day.day_number).toBe(1);
+    const on = input!.scenes.filter((s) => s.shoot_day === 1).map((s) => s.id);
+    expect(on).toEqual([scenes[0].id]);
+    expect(lookDay(input!).scenes.map((s: { id: string }) => s.id)).not.toContain(scenes[1].id);
   });
 });
