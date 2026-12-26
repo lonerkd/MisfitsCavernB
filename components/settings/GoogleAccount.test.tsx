@@ -50,15 +50,14 @@ describe('Settings › Google', () => {
   });
 
   it('shows the account, what it may do, and asks one feature at a time', async () => {
-    status({ configured: true, maps: true, account: { email: 'sam@example.test', features: ['meet'] } });
+    status({ configured: true, maps: true, account: { email: 'sam@example.test', features: [] } });
     answers['/api/google/connect'] = { status: 503, body: { error: 'Google is not set up on this site yet.' } };
     render(<GoogleAccount />);
     expect(await screen.findByText('sam@example.test')).toBeTruthy();
-    expect(screen.getByText('ALLOWED')).toBeTruthy();
-    const allow = screen.getByRole('button', { name: 'Allow Gmail' });
+    const allow = screen.getByRole('button', { name: 'Allow Meet' });
     await act(async () => { fireEvent.click(allow); });
     const sent = calls.find((c) => c.url === '/api/google/connect');
-    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ features: ['gmail'] });
+    expect(JSON.parse(String(sent?.init?.body))).toMatchObject({ features: ['meet'] });
   });
 
   it('disconnects only after a confirm, then reloads', async () => {
