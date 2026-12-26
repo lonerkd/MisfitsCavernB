@@ -109,6 +109,9 @@ describe('blockers', () => {
     expect(parseBlocker('vfx:4')).toMatchObject({ kind: 'vfx', n: 4 });
     expect(parseBlocker('vfx-none').kind).toBe('vfx-none');
     expect(parseBlocker('asset').kind).toBe('asset');
+    expect(parseBlocker('asset-kind').kind).toBe('asset-kind');
+    expect(blockerText(parseBlocker('asset-kind'))).toMatch(/has to be a video/);
+    expect(blockerPlace(parseBlocker('asset-kind'))).toBeNull();
     for (const bad of ['after:nope', 'notes:sound:0', 'spots:x', 'whatever', '']) expect(parseBlocker(bad).kind, bad).toBe('unknown');
   });
 

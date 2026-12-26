@@ -12,6 +12,8 @@ interface FakeEngine {
 }
 const engines = vi.hoisted(() => [] as FakeEngine[]);
 const supported = vi.hoisted(() => ({ value: true }));
+const prefs = vi.hoisted(() => ({ read_rate: null as number | null }));
+vi.mock('@/lib/os/uiPrefs', () => ({ useUiPrefs: () => ({ prefs }) }));
 vi.mock('@/lib/scriptos/tableRead', () => ({
   isTableReadSupported: () => supported.value,
   getTableReadEngine: (_lines: unknown, opts: FakeEngine['opts']) => {
@@ -41,6 +43,19 @@ function setup() {
   const hook = renderHook(({ scriptId }) => useTableRead({ lines: LINES, scriptId, saveReadRef, textareaRef }), { initialProps: { scriptId: 's1' as string | undefined } });
   return { ...hook, saved, textarea };
 }
+
+describe('useTableRead speed', () => {
+  it('reads at the saved speed and saves each scene as its time at normal speed', () => {
+    prefs.read_rate = 2;
+    const { result, saved } = setup();
+    act(() => result.current.start());
+    expect((engines[0].opts as { rate?: number }).rate).toBe(2);
+    act(() => { now = 0; engines[0].opts.onLineStart?.(0); });
+    act(() => { now = 4000; engines[0].opts.onLineStart?.(2); }); // 4 s at double speed is 8 s at normal speed
+    expect(saved).toEqual([[0, 8]]);
+    prefs.read_rate = null;
+  });
+});
 
 describe('useTableRead', () => {
   it('says so, and starts nothing, where the browser can’t read aloud', () => {

@@ -21,3 +21,18 @@ describe('planPlaceChange', () => {
     expect(planPlaceChange(places, 'ATTIC', 'dock').action).toBe('choose');
   });
 });
+
+describe('rooms left behind by a place rename', () => {
+  const places = [{ name: 'HOUSE' }, { name: 'HOUSE - KITCHEN' }, { name: 'HOUSEBOAT' }, { name: 'GARDEN' }];
+  it('names the rooms kept as records under the place, not look-alikes', async () => {
+    const { roomsLeftBehind } = await import('./rename-location');
+    expect(roomsLeftBehind(places, 'house')).toEqual(['HOUSE - KITCHEN']);
+    expect(roomsLeftBehind(places, 'GARDEN')).toEqual([]);
+  });
+  it('says so in one sentence, or nothing', async () => {
+    const { roomsNote } = await import('./rename-location');
+    expect(roomsNote([])).toBe('');
+    expect(roomsNote(['HOUSE - KITCHEN'])).toContain('“HOUSE - KITCHEN” still sits in Locations with no scenes');
+    expect(roomsNote(['A - B', 'A - C', 'A - D'])).toContain('3 rooms');
+  });
+});

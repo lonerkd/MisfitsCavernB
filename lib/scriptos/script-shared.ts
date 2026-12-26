@@ -14,7 +14,7 @@
 import { supabase } from '@/lib/supabase/client';
 import type { Json } from '@/lib/supabase/database.types';
 
-export type SharedField = 'warning_dismissals' | 'scene_marks';
+export type SharedField = 'warning_dismissals' | 'scene_marks' | 'read_bookmarks';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Only a stored script has a row to keep things with; anything else (a world page, a draft not saved yet) stays on the device. */
@@ -38,8 +38,8 @@ export async function readShared(scriptId: string, field: SharedField): Promise<
 }
 
 async function put(scriptId: string, field: SharedField, value: Json) {
-  const row: { script_id: string; updated_at: string; scene_marks?: NonNullable<Json>; warning_dismissals?: NonNullable<Json> } = { script_id: scriptId, updated_at: new Date().toISOString() };
-  if (field === 'scene_marks') row.scene_marks = value ?? {}; else row.warning_dismissals = value ?? [];
+  const row: { script_id: string; updated_at: string; scene_marks?: NonNullable<Json>; warning_dismissals?: NonNullable<Json>; read_bookmarks?: NonNullable<Json> } = { script_id: scriptId, updated_at: new Date().toISOString() };
+  if (field === 'scene_marks') row.scene_marks = value ?? {}; else if (field === 'read_bookmarks') row.read_bookmarks = value ?? []; else row.warning_dismissals = value ?? [];
   const { error } = await supabase.from('script_metadata').upsert(row, { onConflict: 'script_id' });
   if (error) throw new SharedSaveError(error.message, error.code === '23503'); // 23503: the script is not stored yet
 }

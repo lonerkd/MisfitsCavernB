@@ -22,4 +22,6 @@ export default function setup() {
   process.env.SUPABASE_TEST_ANON_KEY = status.ANON_KEY;
   process.env.SUPABASE_TEST_SERVICE_KEY = status.SERVICE_ROLE_KEY;
   process.env.SUPABASE_TEST_DB_URL = status.DB_URL;
+  // The local stack's own signing secret, for the agent-session tests (it is a fixed development value, never production's).
+  if (status.JWT_SECRET) process.env.SUPABASE_TEST_JWT_SECRET = status.JWT_SECRET;
 }

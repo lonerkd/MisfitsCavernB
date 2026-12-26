@@ -14,6 +14,7 @@
 //   pairs          — the tool kept beside each project (lib/split/pair), newest first
 //   pair_offers    — projects whose "Two panes" offer was answered (lib/split/offer), newest first
 //   seen_phases    — the phase each project was last seen in, so an unlock shows once (PhasePanel), newest first
+//   read_rate      — the table read's speaking speed, 0.5 to 2 (null: the voice's own pace, 1)
 //   keymap         — Caps-layer rebinding (lib/island/keymap), the same keys on every device
 // The five before keymap are copies of what each device also keeps for its first paint: lib/os/account-prefs keeps them in step.
 
@@ -33,11 +34,11 @@ export interface SeenPhasePref { project: string; phase: number }
 /** The device-mirrored ones are null while the account has never held them, so a device's own copy can seed them. */
 export interface UiPrefs {
   show_all_tools: boolean; seen_tools: string[]; dismissed: string[]; guide: GuideProfile | null; guidance: GuidancePrefs; theme: ThemeChoice | null; places: Places; keymap: KeymapOverrides | null;
-  island: IslandPrefs | null; breakdown_mode: boolean | null; pairs: PairPref[] | null; pair_offers: string[] | null; seen_phases: SeenPhasePref[] | null;
+  island: IslandPrefs | null; breakdown_mode: boolean | null; pairs: PairPref[] | null; pair_offers: string[] | null; seen_phases: SeenPhasePref[] | null; read_rate: number | null;
 }
 export const DEFAULT_UI_PREFS: UiPrefs = {
   show_all_tools: false, seen_tools: [], dismissed: [], guide: null, guidance: DEFAULT_GUIDANCE_PREFS, theme: null, places: {}, keymap: null,
-  island: null, breakdown_mode: null, pairs: null, pair_offers: null, seen_phases: null,
+  island: null, breakdown_mode: null, pairs: null, pair_offers: null, seen_phases: null, read_rate: null,
 };
 
 const EVENT = 'mc:ui-prefs';
@@ -67,6 +68,7 @@ export function toPrefs(raw: unknown): UiPrefs {
     pairs: toPairs(r.pairs),
     pair_offers: Array.isArray(r.pair_offers) ? strings(r.pair_offers) : null,
     seen_phases: toSeenPhases(r.seen_phases),
+    read_rate: typeof r.read_rate === 'number' && r.read_rate >= 0.5 && r.read_rate <= 2 ? r.read_rate : null,
   };
 }
 
