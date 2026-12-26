@@ -41,13 +41,19 @@ export function unackedSheets(
 
 /**
  * The over-budget alert's rule (internal.budget_check_over): the plan is every budget line plus its fringes and counts only
- * above zero; spend is every expense, committed or paid; over means strictly more.
+ * above zero; spend is every expense, committed or paid, plus approved timesheet hours that carry a rate (hours x rate, as
+ * `20261228000400` adds); over means strictly more.
  */
-export function isOverBudget(lines: { amount: number | null; fringe_amount: number | null }[], expenses: { amount: number | null }[]): boolean {
+export function isOverBudget(
+  lines: { amount: number | null; fringe_amount: number | null }[],
+  expenses: { amount: number | null }[],
+  hours: { hours: number | null; rate: number | null; status: string }[] = [],
+): boolean {
   // In cents, so that sums of decimals which meet the plan exactly do not read as over it.
   const cents = (n: number | null) => Math.round(Number(n ?? 0) * 100);
   const planned = lines.reduce((t, l) => t + cents(l.amount) + cents(l.fringe_amount), 0);
-  const spent = expenses.reduce((t, e) => t + cents(e.amount), 0);
+  const labour = hours.reduce((t, h) => (h.status === 'approved' && h.rate != null ? t + Math.round(Math.round(Number(h.hours ?? 0) * Number(h.rate) * 100) / 100 * 100) : t), 0);
+  const spent = expenses.reduce((t, e) => t + cents(e.amount), 0) + labour;
   return planned > 0 && spent > planned;
 }
 

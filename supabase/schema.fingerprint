@@ -2238,7 +2238,7 @@ function internal.approval_pending_for(p_project uuid, p_pack text, p_main boole
 function internal.audio_refs_guard() body=ef569694d0c3833691dde513cf4baecd
 function internal.brief_question_edit_log() body=607c8ae87e85630f59aad42a03eeb964
 function internal.brief_question_guard() body=b1fe0fda5aa5f679ae8c969ec4f29a72
-function internal.budget_check_over(p_project uuid) body=268905067f3a72f7ea17905d0ed83ef8
+function internal.budget_check_over(p_project uuid) body=5beda3d0e098dc59ab73d5917d3b6343
 function internal.budget_fringe_for(p_item uuid, p_amount numeric) body=a2564ab440c7ad47b5f9fca1342b2cd9
 function internal.budget_fringes_retouch() body=11d6a98925cfd11438c52bc6758f376a
 function internal.budget_item_fringes_touch() body=81ecd69ed106c7fc45eaf64fd7c40821
@@ -2474,7 +2474,7 @@ function public.project_event_access(p_project uuid) body=a5dd3893fe07481d7ed44b
 function public.project_events_since(p_project uuid, p_after_txid xid8, p_after_id bigint, p_limit integer) body=ed36bba4f234b3a70406046aaf14f7bc
 function public.project_progress(p_project uuid) body=2c7b35db45e36a3b965a709165a42c50
 function public.project_state(p_project uuid) body=67cabc742a3f28cd5b8d9b10b9fb52d4
-function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
+function public.projects_over_budget(p_projects uuid[]) body=35e6a7a55b2e1d4623f7593e2aba05cc
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
 function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=9d773b68d457256987f6e4dbd800b270
@@ -4775,6 +4775,8 @@ trigger CREATE TRIGGER support_cases_touch BEFORE INSERT OR UPDATE ON public.sup
 trigger CREATE TRIGGER support_messages_route AFTER INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.support_messages_route()
 trigger CREATE TRIGGER support_messages_stamp BEFORE INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.support_messages_stamp()
 trigger CREATE TRIGGER timeline_items_updated_at BEFORE UPDATE ON public.timeline_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER timesheets_budget_over AFTER INSERT OR DELETE ON public.timesheets FOR EACH ROW EXECUTE FUNCTION internal.budget_over_trigger()
+trigger CREATE TRIGGER timesheets_budget_over_upd AFTER UPDATE OF hours, rate, status, project_id ON public.timesheets FOR EACH ROW EXECUTE FUNCTION internal.budget_over_trigger()
 trigger CREATE TRIGGER timesheets_guard BEFORE INSERT OR UPDATE ON public.timesheets FOR EACH ROW EXECUTE FUNCTION internal.timesheets_guard()
 trigger CREATE TRIGGER transcript_lines_touch BEFORE INSERT OR UPDATE ON public.transcript_lines FOR EACH ROW EXECUTE FUNCTION internal.transcript_lines_touch()
 trigger CREATE TRIGGER worlds_touch_updated_at BEFORE UPDATE ON public.worlds FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
