@@ -55,7 +55,7 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
       </div>
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 8, color: beat.color }}>{beat.title}</div>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 8, color: 'var(--fg)' }}>{beat.title}</div>
         </div>
         <div style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--fg-muted)' }}>{beat.content}</div>
       </div>

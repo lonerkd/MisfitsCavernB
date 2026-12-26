@@ -93,7 +93,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.43** The Cavern experience — an explorable cave that listens — M/L (owner, 2026-11-08)
 - **3.41** The phone experience (iPhone 15 Pro, both orientations) — L (owner, 2026-11-07)
 - **3.36** Community — one page for Today, the Hub, the Lounge, crew discovery and the front door — S (owner, 2026-11-03)
-- **3.35** Paper as the default: what the walk did not cover — S (owner, 2026-11-03)
 - **3.38** The 26 production tools: what review found and is left — M (found 2026-11-07, PR #427)
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
 - **3.61** A scene as a reference for another scene — S/M (owner, 2026-12-04: "a screenplay's scenes can be its own reference"; ambiguous, confirm)
