@@ -34,6 +34,8 @@ test.describe('Mood board pins, access and expiry (local Supabase)', () => {
       await page.getByRole('button', { name: 'Pin a note' }).click();
       await page.getByRole('option', { name: /Salt on the glass/ }).click({ position: { x: 40, y: 20 } });
       await page.getByLabel('Pin text').fill('Keep this grain');
+      await expect(page.getByRole('switch', { name: 'Crew only' })).toHaveAttribute('aria-checked', 'false');
+      await page.screenshot({ path: '/tmp/pw-out/pin-bar.png' });
       await page.getByRole('button', { name: 'Pin', exact: true }).click();
       await expect(page.getByRole('button', { name: /Pin 1: Keep this grain/ })).toBeVisible({ timeout: 15_000 });
       await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/board-pin.png` : undefined });

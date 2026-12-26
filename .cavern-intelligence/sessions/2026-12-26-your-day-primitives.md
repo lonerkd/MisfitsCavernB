@@ -1,0 +1,5 @@
+# 2026-12-26 — Home's "Your day" buttons on the shared Button (3.72)
+
+Lane E. `components/community/YourDay.tsx`: the buttons that took the community module's own `btn` and `primary` skins (Accept and Decline on an invitation, the role tool shortcuts, Shot list, Schedule, Continuity, Open On Set, Call sheet) now use `Button` (`quiet`, and `primary` for Accept and Open On Set), size `sm`. Raw buttons in the file 15 → 7; the adoption baseline and design census shrank. Left raw: the search, the tick circle, the update rows and the project jump buttons (own skins).
+
+Checked: typecheck and lint clean; community unit tests (12); `e2e/community-personas.spec.ts` (6) and `e2e/crew-invitations.spec.ts` (with its axe scan) pass against a production build on the local stack; the invitation card was looked at in a browser (dark theme, desktop): Accept reads as the primary action and Decline as the quiet one, aligned as before. The shot list, schedule and On Set buttons share the same component but their cards need seeded shoot days: not seen on screen here. Other themes and the phone width are for a PC lane.
