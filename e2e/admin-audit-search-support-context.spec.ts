@@ -53,6 +53,20 @@ test.describe.serial('Admin audit search and support context (local Supabase)', 
     if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/audit.png` });
   });
 
+  test('on a phone the audit search keeps its width and the action filter drops under it (3.89)', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInAs(page, { email: boss.email, password: PASSWORD });
+    await page.goto('/admin/audit-logs');
+    const search = page.getByRole('textbox', { name: 'Search', exact: true });
+    await expect(search).toBeVisible({ timeout: 30_000 });
+    expect((await search.boundingBox())!.width).toBeGreaterThan(200);
+    const filter = page.getByRole('combobox', { name: 'Filter by action' });
+    const fb = (await filter.boundingBox())!;
+    expect(fb.x + fb.width).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: 'test-results/audit-phone.png' });
+  });
+
   test('a support case shows the member and their recent errors beside the thread', async ({ page }) => {
     test.setTimeout(180_000);
     await signInAs(page, { email: boss.email, password: PASSWORD });
