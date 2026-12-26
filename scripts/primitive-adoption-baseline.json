@@ -344,7 +344,7 @@
     "button": 5
   },
   "components/lounge/ChatHeader.tsx": {
-    "button": 5
+    "button": 1
   },
   "components/lounge/Composer.tsx": {
     "button": 1
