@@ -48,6 +48,8 @@ export class ApiError extends Error {
 export function fromPostgres(err: { code?: string | null; message?: string | null } | null | undefined): ApiError {
   const code = err?.code ?? '';
   const message = err?.message ?? '';
+  // A minted agent token the database does not accept: the server's key is not the one the project trusts.
+  if (code === 'PGRST301' || code === 'PGRST302') return new ApiError('paused', { reason: 'signing_rejected' });
   if (code === '42501') return new ApiError('not_found');
   if (code === 'P0001' && message.includes('intake_daily_cap')) return new ApiError('rate_limited', { reason: 'daily_cap', cap: 500 });
   if (code === '22P02') return new ApiError('invalid', { reason: 'bad_id' });

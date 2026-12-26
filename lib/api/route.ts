@@ -4,9 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
-import { routeSession } from '@/lib/supabase/route-session';
 import { asApiError } from './errors';
-import { principalFrom, type Principal } from './principal';
+import { agentGate, resolveCaller } from './caller';
+import type { Principal } from './principal';
 
 export interface ApiContext { client: SupabaseClient<Database>; principal: Principal; params: URLSearchParams }
 
@@ -15,18 +15,20 @@ type Params = Record<string, string>;
 export function apiRoute<P extends Params>(name: string, fn: (ctx: ApiContext, path: P) => Promise<unknown>) {
   return async (req: NextRequest, route: { params: Promise<P> }) => {
     const requestId = randomUUID();
-    const session = await routeSession(req);
     const headers: Record<string, string> = { 'X-Request-Id': requestId, 'Cache-Control': 'private, no-store' };
+    let finish: <T extends NextResponse>(res: T) => T = (r) => r;
     try {
-      const principal = principalFrom(req.headers, session.userId);
-      if (!session.client) throw new Error('Supabase is not configured');
-      const body = await fn({ client: session.client, principal, params: req.nextUrl.searchParams }, await route.params);
-      return session.finish(NextResponse.json(body, { headers }));
+      const caller = await resolveCaller(req, requestId);
+      finish = caller.finish;
+      const path = await route.params;
+      await agentGate(caller.client, caller.principal, name, (path as Params).pid ?? null);
+      const body = await fn({ client: caller.client, principal: caller.principal, params: req.nextUrl.searchParams }, path);
+      return finish(NextResponse.json(body, { headers }));
     } catch (e) {
       const err = asApiError(e);
       if (err.code === 'internal') console.error('api', name, requestId, e);
       if (err.retryAfter != null) headers['Retry-After'] = String(err.retryAfter);
-      return session.finish(NextResponse.json(err.body(), { status: err.status, headers }));
+      return finish(NextResponse.json(err.body(), { status: err.status, headers }));
     }
   };
 }
