@@ -27,7 +27,7 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
     <header style={{
       position: 'sticky', top: 0, zIndex: 100, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 2,
       height: slim ? 40 : 52, boxSizing: 'content-box', /* the page already sits below the status bar (body padding) */
-      paddingLeft: 'max(4px, env(safe-area-inset-left))', paddingRight: 'max(4px, env(safe-area-inset-right))',
+      paddingLeft: 'max(4px, var(--mc-safe-left))', paddingRight: 'max(4px, var(--mc-safe-right))',
       background: 'var(--surface)', borderBottom: '1px solid var(--hairline)',
     }}>
       <Link href="/projects" prefetch={false} aria-label={back.kind === 'history' ? `Back to ${islandRoute(back.path).title}` : 'Back to projects'} onClick={(e) => followBack(e, back)} style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
