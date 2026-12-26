@@ -43,6 +43,7 @@ test.describe('On set shows the shoot day’s path (local Supabase)', () => {
 
       const path = page.getByTestId('day-path');
       await expect(path).toContainText('Next: Send the call sheet', { timeout: 30_000 });
+      await expect(page.getByRole('link', { name: 'Live day' })).toHaveAttribute('href', `/direct/${projectId}`);
 
       // Sent: the next step is the crew call, and tapping Crew call moves it on again.
       // Issued the way the app does it: the owner calls issue_call_sheet() (a direct write is refused by the database).
