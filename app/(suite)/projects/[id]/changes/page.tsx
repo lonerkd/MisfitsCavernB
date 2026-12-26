@@ -6,7 +6,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { History } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
 import { PanelLoading } from '@/components/ui/Loading';
@@ -92,7 +91,7 @@ export default function ChangesPage() {
   const oldest = events[events.length - 1];
 
   return (
-    <main style={{ maxWidth: 760, margin: '0 auto', padding: '24px 20px 64px' }}>
+    <div style={{ maxWidth: 760, margin: '0 auto', padding: '24px 20px 48px' }}>
       <p style={{ margin: 0 }}>
         <Link href={`/projects/${id}`} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>Back to the project</Link>
       </p>
@@ -101,15 +100,15 @@ export default function ChangesPage() {
       {state.kind === 'loading' && <PanelLoading label="Loading the changes" />}
 
       {state.kind === 'missing' && (
-        <EmptyState icon={<History size={28} />} title="Nothing was found here" subtitle="This project’s changes are for the people who shape it." action={<Button href={`/projects/${id}`} variant="quiet" size="sm">Back to the project</Button>} />
+        <EmptyState icon={null} title="Nothing was found here" subtitle="This project’s changes are for the people who shape it." action={<Button href={`/projects/${id}`} variant="quiet" size="sm">Back to the project</Button>} />
       )}
 
       {state.kind === 'failed' && (
-        <EmptyState icon={<History size={28} />} title="Couldn’t load the changes" action={<Button onClick={retry} size="sm">Retry</Button>} />
+        <EmptyState icon={null} title="Couldn’t load the changes" action={<Button onClick={retry} size="sm">Retry</Button>} />
       )}
 
       {state.kind === 'ready' && !lines.length && (
-        <EmptyState icon={<History size={28} />} title="No changes yet" subtitle="Edits to this project show here." />
+        <EmptyState icon={null} title="No changes yet" subtitle="Edits to this project show here." />
       )}
 
       {state.kind === 'ready' && lines.length > 0 && (
@@ -138,6 +137,6 @@ export default function ChangesPage() {
           ) : null}
         </div>
       )}
-    </main>
+    </div>
   );
 }
