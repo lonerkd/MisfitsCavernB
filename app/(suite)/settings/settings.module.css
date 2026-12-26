@@ -4,3 +4,48 @@
 
 /* A jump to a section (chip or address) stops below the sticky search bar. */
 .section { scroll-margin-top: calc(var(--s-12) * 3 + var(--s-2) + var(--mc-safe-top, 0px)); }
+
+.page { min-height: 100dvh; background: var(--bg); color: var(--fg); }
+.body { max-width: var(--w-form); margin: 0 auto; padding: 32px 24px calc(var(--taskbar-height, 94px) + 20px); }
+.bar { position: sticky; top: calc(12px + var(--mc-safe-top, 0px)); z-index: 5; margin-bottom: 20px; padding: 10px; border-radius: 12px; border: 1px solid var(--hairline); background: var(--surface); backdrop-filter: var(--frost, none); -webkit-backdrop-filter: var(--frost, none); }
+.search { display: flex; align-items: center; gap: 8px; }
+.grow { flex: 1; min-width: 0; }
+.chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; max-width: 100%; min-width: 0; }
+/* The whole card is one Button: doubled class so its box wins over the primitive's sizes and ghost colours. */
+.house.house { display: block; height: auto; margin-bottom: 32px; padding: 16px; text-align: left; white-space: normal; font: inherit; color: var(--fg); border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 8%, var(--bg-2)); }
+.house.house:hover { color: var(--fg); background: color-mix(in srgb, var(--accent) 12%, var(--bg-2)); }
+.house.house .hint { display: block; }
+.houseHead { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: var(--text-sm); font-weight: 600; }
+.nothing { padding: 24px 0; text-align: center; font-size: var(--text-sm); color: var(--fg-muted); }
+.section { margin-bottom: 32px; }
+.sectionHead { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--accent); }
+.sectionHead h2 { margin: 0; font-size: var(--text-md); font-weight: 800; color: var(--fg); }
+.card { background: var(--bg-2); border: 1px solid var(--hairline); border-radius: 12px; overflow: hidden; }
+.row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--hairline); }
+.rowText { min-width: 0; }
+.rowLabel { font-size: var(--text-sm); color: var(--fg); }
+.hint { display: block; margin-top: 4px; font-size: var(--text-xs); line-height: 1.4; color: var(--fg-muted); }
+.control { flex-shrink: 0; max-width: 100%; }
+.group { padding: 12px 16px 4px; border-bottom: 1px solid var(--hairline); }
+.group h3 { margin: 0; font-size: var(--text-sm); font-weight: 800; }
+.block { border-bottom: 1px solid var(--hairline); }
+.blockHead { padding: 12px 16px 0; }
+.inline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.field { width: 200px; max-width: 100%; }
+.slider { display: flex; align-items: center; gap: 12px; }
+.slider input { width: 120px; accent-color: var(--accent); }
+.value { min-width: 40px; text-align: right; font-size: var(--text-xs); color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.guide { padding: 0 16px 16px; --pa: var(--accent); --pa-dim: color-mix(in srgb, var(--accent) 14%, transparent); --pa-line: color-mix(in srgb, var(--accent) 45%, transparent); }
+.preview { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.foot { margin-top: 40px; text-align: center; font-size: var(--text-xs); color: var(--fg-muted); }
+.foot nav { display: flex; justify-content: center; gap: 16px; margin-top: 12px; }
+.foot a { color: inherit; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.pad { padding: 12px 16px; }
+.wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+.apart { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 12px 16px; }
+.apart > div { min-width: 0; flex: 1 1 220px; }
+.handovers { list-style: none; margin: 8px 0 0; padding: 0; }
+.handover { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 0; border-top: 1px solid var(--hairline); }
+.handover a { flex: 1 1 140px; min-width: 0; color: var(--fg); font-size: var(--text-sm); text-decoration: none; overflow-wrap: anywhere; }
+.pick { flex: 1 1 160px; min-width: 0; }

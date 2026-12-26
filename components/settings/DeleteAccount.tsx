@@ -6,23 +6,11 @@ import { useRouter } from 'next/navigation';
 import { Trash2, ArrowRightLeft } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import css from '@/app/(suite)/settings/settings.module.css';
 import { getDeletionPlan, transferProject, deleteMyAccount, type DeletionPlan, type SharedProject } from '@/lib/account/deletion';
-
-const mono: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' };
-const dangerBtn: React.CSSProperties = {
-  ...mono, padding: '8px 12px', background: 'transparent', color: 'var(--danger)', borderRadius: 8, cursor: 'pointer',
-  border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)', display: 'inline-flex', alignItems: 'center', gap: 6,
-};
-const ghostBtn: React.CSSProperties = {
-  ...mono, padding: '6px 12px', background: 'transparent', color: 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer',
-  border: '1px solid rgba(var(--ink-rgb), 0.12)', display: 'inline-flex', alignItems: 'center', gap: 6,
-};
-const field: React.CSSProperties = {
-  padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)',
-  color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, borderRadius: 8, outline: 'none',
-  boxSizing: 'border-box', minWidth: 0, maxWidth: '100%',
-};
-const hint: React.CSSProperties = { fontSize: 11, color: 'var(--fg-dim)', lineHeight: 1.5, margin: 0 };
 
 function Handover({ project, onDone }: { project: SharedProject; onDone: () => void }) {
   const { toast } = useToast();
@@ -52,17 +40,12 @@ function Handover({ project, onDone }: { project: SharedProject; onDone: () => v
   };
 
   return (
-    <li style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '8px 0', borderTop: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
-      <Link href={`/projects/${project.id}`} style={{ flex: '1 1 140px', minWidth: 0, color: 'var(--fg)', fontSize: 13, textDecoration: 'none' }}>{project.title}</Link>
-      <label style={{ display: 'contents' }}>
-        <span className="sr-only">New owner of {project.title}</span>
-        <select value={to} onChange={(e) => setTo(e.target.value)} style={{ ...field, flex: '1 1 160px' }}>
-          {project.crew.map((c) => <option key={c.id} value={c.id}>{c.username} · {c.role}</option>)}
-        </select>
-      </label>
-      <button type="button" style={ghostBtn} onClick={handOver} disabled={busy || !person}>
-        <ArrowRightLeft size={12} /> {busy ? '…' : 'HAND OVER'}
-      </button>
+    <li className={css.handover}>
+      <Link href={`/projects/${project.id}`}>{project.title}</Link>
+      <Select aria-label={`New owner of ${project.title}`} value={to} size="sm" className={css.pick} onChange={(e) => setTo(e.target.value)}>
+        {project.crew.map((c) => <option key={c.id} value={c.id}>{c.username} · {c.role}</option>)}
+      </Select>
+      <Button type="button" variant="quiet" size="sm" leftIcon={<ArrowRightLeft size={14} aria-hidden />} onClick={handOver} isLoading={busy} disabled={!person}>Hand over</Button>
     </li>
   );
 }
@@ -107,14 +90,12 @@ export default function DeleteAccount({ userId }: { userId: string }) {
 
   if (!plan) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '12px 16px', flexWrap: 'wrap' }}>
-        <div style={{ minWidth: 0, flex: '1 1 220px' }}>
-          <div style={{ fontSize: 13, color: 'var(--fg)' }}>Delete account</div>
-          <p style={{ ...hint, marginTop: 2 }}>Remove your account and the projects only you work on. Projects other people work on are handed over first.</p>
+      <div className={css.apart}>
+        <div>
+          <div className={css.rowLabel}>Delete account</div>
+          <p className={css.hint}>Remove your account and the projects only you work on. Projects other people work on are handed over first.</p>
         </div>
-        <button type="button" style={dangerBtn} onClick={load} disabled={loading}>
-          <Trash2 size={12} /> {loading ? '…' : 'DELETE ACCOUNT…'}
-        </button>
+        <Button type="button" variant="danger" size="md" leftIcon={<Trash2 size={16} aria-hidden />} onClick={load} isLoading={loading}>Delete account…</Button>
       </div>
     );
   }
@@ -123,37 +104,35 @@ export default function DeleteAccount({ userId }: { userId: string }) {
   const matches = typed.trim() === plan.username;
 
   return (
-    <div style={{ padding: '12px 16px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
+    <div className={`${css.stack} ${css.pad}`}>
       {blocked && (
         <div>
-          <div style={{ fontSize: 13, color: 'var(--fg)', marginBottom: 4 }}>First, hand these over</div>
-          <p style={hint}>Other people work on {plan.shared.length === 1 ? 'this project' : 'these projects'}, so {plan.shared.length === 1 ? 'it doesn\'t' : 'they don\'t'} go with your account. Give each to someone on its crew — or open it and delete it yourself.</p>
-          <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0' }}>
+          <div className={css.rowLabel}>First, hand these over</div>
+          <p className={css.hint}>Other people work on {plan.shared.length === 1 ? 'this project' : 'these projects'}, so {plan.shared.length === 1 ? 'it doesn\'t' : 'they don\'t'} go with your account. Give each to someone on its crew, or open it and delete it yourself.</p>
+          <ul className={css.handovers}>
             {plan.shared.map((p) => <Handover key={p.id} project={p} onDone={load} />)}
           </ul>
         </div>
       )}
 
       <div>
-        <div style={{ fontSize: 13, color: 'var(--fg)', marginBottom: 4 }}>What happens</div>
-        <p style={hint}>
+        <div className={css.rowLabel}>What happens</div>
+        <p className={css.hint}>
           {plan.solo.length
-            ? <>Deleted with your account: <strong style={{ color: 'var(--fg-muted)' }}>{plan.solo.map((p) => p.title).join(', ')}</strong>, with every script, file and note in {plan.solo.length === 1 ? 'it' : 'them'}. </>
+            ? <>Deleted with your account: <strong>{plan.solo.map((p) => p.title).join(', ')}</strong>, with every script, file and note in {plan.solo.length === 1 ? 'it' : 'them'}. </>
             : <>You have no projects of your own to delete. </>}
-          Your profile, portfolio, job posts, applications and direct messages go too. What you wrote in other people&rsquo;s projects — script edits, shots, notes, channel messages, timesheets — stays there, shown as &ldquo;Deleted account&rdquo;.
+          Your profile, portfolio, job posts, applications and direct messages go too. What you wrote in other people&rsquo;s projects (script edits, shots, notes, channel messages, timesheets) stays there, shown as &ldquo;Deleted account&rdquo;.
         </p>
       </div>
 
-      <label style={{ display: 'grid', gap: 6 }}>
-        <span style={{ fontSize: 11, color: 'var(--fg-muted)' }}>Type your username <strong style={{ color: 'var(--fg)' }}>{plan.username}</strong> to confirm</span>
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} disabled={blocked || deleting} autoComplete="off" spellCheck={false} style={{ ...field, width: '100%' }} />
+      <label className={css.stack}>
+        <span className={css.hint}>Type your username <strong>{plan.username}</strong> to confirm</span>
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} disabled={blocked || deleting} autoComplete="off" spellCheck={false} />
       </label>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button type="button" style={{ ...dangerBtn, opacity: blocked || !matches ? 0.5 : 1 }} onClick={remove} disabled={blocked || !matches || deleting}>
-          <Trash2 size={12} /> {deleting ? 'DELETING…' : 'DELETE MY ACCOUNT'}
-        </button>
-        <button type="button" style={ghostBtn} onClick={() => { setPlan(null); setTyped(''); }} disabled={deleting}>CANCEL</button>
+      <div className={css.wrap}>
+        <Button type="button" variant="danger" size="md" leftIcon={<Trash2 size={16} aria-hidden />} onClick={remove} isLoading={deleting} disabled={blocked || !matches}>Delete my account</Button>
+        <Button type="button" variant="quiet" size="md" onClick={() => { setPlan(null); setTyped(''); }} disabled={deleting}>Cancel</Button>
       </div>
     </div>
   );

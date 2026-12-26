@@ -47,3 +47,17 @@ describe('the printed budget with fringes', () => {
     for (const s of ['>Base<', '>Fringe<', 'USD 1000', 'USD 215', 'USD 1215']) expect(html).toContain(s);
   });
 });
+
+describe('the printed budget with accounts', () => {
+  const lines = (a: number | null | undefined) => [{ label: 'Gaffer', planned: 10, committed: 0, paid: 0, left: 10, ...(a === undefined ? {} : { account: a }) }];
+  it('is exactly what it was when no line carries an account decision', () => {
+    expect(printHtml(budgetDoc(input({ lines: lines(undefined), totals: { planned: 10, committed: 0, paid: 0, left: 10 } })))).not.toContain('Account');
+  });
+  it('adds an Account column with the number, blank for an unknown line, and a warning', () => {
+    const doc = budgetDoc(input({ lines: [{ label: 'Director', planned: 5, committed: 0, paid: 0, left: 5, account: 1300 }, { label: 'Mystery', planned: 7, committed: 0, paid: 0, left: 7, account: null }], totals: { planned: 12, committed: 0, paid: 0, left: 12 } }));
+    const html = printHtml(doc);
+    expect(html).toContain('Account');
+    expect(html).toContain('1300');
+    expect(html).toMatch(/1 line has no account[^<]*Mystery/);
+  });
+});
