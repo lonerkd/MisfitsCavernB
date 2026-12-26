@@ -21,9 +21,14 @@ export const EntitiesQuery = z.strictObject({ kind: Kind, q: z.string().min(1).m
 export const LinksQuery = z.strictObject({ entity: UuidParam.optional(), kind: z.string().min(1).max(40).optional(), limit: Limit, cursor: Cursor });
 export const ItemsQuery = z.strictObject({ kind: Kind, limit: Limit, cursor: Cursor });
 export const NoQuery = z.strictObject({});
+const Int = z.string().regex(/^\d{1,6}$/).optional();
+export const PageQuery = z.strictObject({ limit: Limit, cursor: Cursor });
+export const ScenesQuery = z.strictObject({ script: UuidParam.optional(), from: Int, to: Int, limit: Limit });
+export const LibraryQuery = z.strictObject({ kind: z.string().min(1).max(32).optional(), board: z.string().min(1).max(100).optional(), limit: Limit, cursor: Cursor });
+export const BreakdownQuery = z.strictObject({ scene: UuidParam.optional() });
 
 /** The reasons each list query names when a value is wrong. */
-export const LIST_REASONS = { limit: 'bad_limit', cursor: 'bad_cursor', kind: 'bad_kind', q: 'bad_query', entity: 'bad_id', archived: 'bad_archived' };
+export const LIST_REASONS = { limit: 'bad_limit', cursor: 'bad_cursor', kind: 'bad_kind', q: 'bad_query', entity: 'bad_id', archived: 'bad_archived', script: 'bad_id', scene: 'bad_id', from: 'bad_range', to: 'bad_range', board: 'bad_board' };
 
 /** A list's page size: 1 to 200, default 50. */
 export function pageSize(raw: string | undefined): number {

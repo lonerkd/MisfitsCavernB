@@ -20,6 +20,19 @@ export const READ_COLUMNS = {
   ad_references: 'id, kind, title, status, content, updated_at',
 } as const;
 
+/** The tool reads' lists (slice 8b). Money columns appear only in `budget_items`, which only `budget.read` reaches. */
+export const TOOL_COLUMNS = {
+  scripts: 'id, title, format, status, version, last_edited_by, updated_at',
+  script: 'id, title, format, status, version, last_edited_by, updated_at, content',
+  breakdown_categories: 'id, key, label, position',
+  breakdown_elements: 'id, name, category_id, status, notes, assigned_to, updated_at',
+  call_sheets: 'id, shoot_day_id, general_call, shooting_call, estimated_wrap, location_address, issued, issued_at, version',
+  budget_items: 'id, category, description, kind, above_the_line, amount, fringe_amount, actual_cost, currency',
+} as const;
+
+/** The money columns: allowed in `budget_items` alone. */
+export const MONEY_COLUMNS = ['amount', 'fringe_amount', 'actual_cost', 'unit_cost', 'fx_rate'] as const;
+
 export type ReadTable = keyof typeof READ_COLUMNS;
 
 export function columnsOf(table: ReadTable): string[] {

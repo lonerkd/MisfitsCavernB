@@ -46,7 +46,7 @@ beforeAll(async () => {
   ids.media = (await one(cast.sam.client.from('media').insert({ project_id: pid, kind: 'link', external_url: 'https://example.com/ref', title: 'Hidden ref', created_by: cast.sam.id }).select('id').single()) as { id: string }).id;
   await db.query('update public.media set hidden_at = now() where id = $1', [ids.media]);
   ids.doc = (await one(cast.sam.client.from('project_documents').insert({ project_id: pid, kind: 'release', title: 'Location release', created_by: cast.sam.id }).select('id').single()) as { id: string }).id;
-  ids.item = (await one(cast.sam.client.from('project_items').insert({ project_id: pid, kind: 'episode', label: 'Pilot', fields: { logline: 'It starts' }, created_by: cast.sam.id }).select('id').single()) as { id: string }).id;
+  ids.item = (await one(cast.sam.client.from('project_items').insert({ project_id: pid, kind: 'episode', label: 'Pilot', fields: { logline: 'It starts' } }).select('id').single()) as { id: string }).id;
   for (const [from, to, kind] of [[ids.scene, ids.character, 'appears'], [ids.scene, ids.media, 'reference'], [ids.item, ids.doc, 'needs']]) {
     expect((await cast.sam.client.from('links').insert({ project_id: pid, from_entity: from, to_entity: to, kind, created_by: cast.sam.id })).error).toBeNull();
   }

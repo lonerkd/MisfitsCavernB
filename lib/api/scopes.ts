@@ -15,6 +15,14 @@ export const ENDPOINT_SCOPES = {
   'entities.get': 'project.read',
   'links.list': 'items.read',
   'items.list': 'items.read',
+  'scripts.list': 'script.read',
+  'script.get': 'script.read',
+  'script.scenes': 'script.read',
+  'library.list': 'library.read',
+  'library.get': 'library.read',
+  'breakdown.list': 'breakdown.read',
+  'schedule.day': 'schedule.read',
+  'budget.summary': 'budget.read',
 } as const;
 
 export type Endpoint = keyof typeof ENDPOINT_SCOPES;
