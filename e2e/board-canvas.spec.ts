@@ -98,4 +98,27 @@ test.describe('The canvas: things, lines, frames, branches (local Supabase)', ()
       await expect(page.getByRole('option', { name: /What if it rains/ })).toBeVisible();
     } finally { await owner.close(); await browser.close(); }
   });
+  test('a note card takes a line by becoming an idea', async ({ stack }) => {
+    test.setTimeout(120_000);
+    const board = ((await stack.insert('mood_boards', { project_id: projectId, name: 'Notes', template: 'free', created_by: me.id })) as { id: string }).id;
+    const track = (await stack.admin.from('project_items').select('id').eq('project_id', projectId).eq('label', 'Night drive').single()).data!.id as string;
+    await stack.insert('mood_board_items', { board_id: board, project_id: projectId, entity_id: track, x: 55, y: 20, w: 22, z: 1, created_by: me.id });
+    await stack.insert('mood_board_items', { board_id: board, project_id: projectId, note: 'A boat that never leaves', x: 10, y: 20, w: 22, z: 2, created_by: me.id });
+    const browser = await chromium.launch({ executablePath: process.env.MC_LOCAL_CHROMIUM });
+    const page = await (await browser.newContext({ viewport: { width: 1400, height: 1100 } })).newPage();
+    try {
+      await stack.signIn(page, me);
+      await page.goto('/studio?tab=library&section=boards');
+      await chooseProject(page, projectId);
+      await page.goto(`/studio?tab=library&section=boards&board=${board}`);
+      await page.getByRole('button', { name: 'Link two cards' }).click();
+      await page.getByRole('option', { name: /A boat that never leaves/ }).click();
+      // The note is now an idea in the project, and the card stands for it.
+      await expect.poll(async () => (await stack.admin.from('project_items').select('id').eq('project_id', projectId).eq('kind', 'idea')).data?.length ?? 0, { timeout: 15_000 }).toBe(1);
+      await page.getByRole('option', { name: /Track: Night drive/ }).click();
+      await expect.poll(async () => (await stack.admin.from('links').select('id').eq('project_id', projectId)).data?.length ?? 0, { timeout: 15_000 }).toBeGreaterThan(0);
+      expect((await stack.admin.from('mood_board_items').select('id').eq('board_id', board).not('note', 'is', null)).data ?? []).toHaveLength(0);
+      if (process.env.MC_SHOT_DIR) await page.screenshot({ path: `${process.env.MC_SHOT_DIR}/note-linked-desktop.png` });
+    } finally { await browser.close(); }
+  });
 });

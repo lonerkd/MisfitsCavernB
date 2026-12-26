@@ -1,7 +1,6 @@
 'use client';
 
 import { InlineAdd, RecordCard, RecordList, Section } from '../blocks';
-import { GoogleContactPicker } from '@/components/google/GoogleContactPicker';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -355,7 +354,6 @@ function SpendSection({ lines, vendors, rows, onChange, onVendor }: {
         {form.vendor === '__new' && (<>
           <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>New vendor name</span>
             <Input size="sm" value={form.newVendor} maxLength={200} onChange={(e) => setForm({ ...form, newVendor: e.target.value })} /></label>
-          <GoogleContactPicker onPick={(g) => setForm((f) => ({ ...f, newVendor: g.name }))} />
         </>)}
         <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Status</span>
           <Select size="sm" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>

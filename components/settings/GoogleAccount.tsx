@@ -53,7 +53,7 @@ export function GoogleAccount() {
   if (!account) {
     return (
       <div style={{ display: 'grid', gap: 10 }}>
-        <p style={hint}>Use your Google account in the Cavern: pick people from your Contacts, make Meet links, and send mail from your own Gmail. Each one asks Google for its own permission the first time you use it.</p>
+        <p style={hint}>Use your Google account in the Cavern to make Meet links for calls. It asks Google for that permission the first time you use it.</p>
         <div><Button variant="quiet" size="sm" leftIcon={<Link2 aria-hidden />} onClick={() => void connect([])} disabled={busy}>{busy ? 'Opening Google…' : 'Connect Google'}</Button></div>
       </div>
     );
