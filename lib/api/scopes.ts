@@ -9,6 +9,9 @@ export const ENDPOINT_SCOPES = {
   'intake.remove': 'intake.write',
   'intake.unfurl': 'intake.write',
   'intake.state': 'intake.write',
+  // Promotion is a person's deliberate press: no agent may promote, whatever it holds (build pack slice 5, 2.4).
+  'intake.promote': 'intake.write',
+  'provenance.get': 'project.read',
   'events.list': 'events.read',
   me: 'me',
   'projects.list': 'projects.list',
@@ -29,7 +32,11 @@ export const ENDPOINT_SCOPES = {
 
 export type Endpoint = keyof typeof ENDPOINT_SCOPES;
 
+/** Endpoints no agent may call, whatever it holds. */
+export const PERSON_ONLY: ReadonlySet<Endpoint> = new Set<Endpoint>(['intake.promote']);
+
 export function requireScope(principal: Principal | { kind: string }, endpoint: Endpoint): void {
   if (principal.kind === 'person') return;
+  if (PERSON_ONLY.has(endpoint)) throw new ApiError('forbidden', { reason: 'people_only' });
   throw new ApiError('forbidden', { reason: 'missing_scope', scope: ENDPOINT_SCOPES[endpoint] });
 }

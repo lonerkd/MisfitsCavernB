@@ -3,7 +3,6 @@
 // (RLS); a thing whose row the person cannot select now (a hidden file, a paperwork document) is left out (Λ14).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
-import { visibleRows } from '@/lib/changes/visible';
 import { openProject } from '../access';
 import { READ_COLUMNS } from '../columns';
 import { entityTable } from '../entity-tables';
@@ -17,10 +16,44 @@ type Client = SupabaseClient<Database>;
 type Entity = { id: string; kind: string; label: string; updated_at: string };
 const EPOCH = '1970-01-01T00:00:00Z';
 
+/**
+ * The tables whose read policy is narrower than the entities policy already is: a hidden file, a paperwork document, an
+ * ad reference (shapers only). The entities policy itself covers brand rules, margin notes and hidden Library rows, but a
+ * row read here is the same answer, so they are checked too.
+ */
+const NARROW_TABLES = new Set(['media', 'project_documents', 'ad_references', 'brand_rules', 'script_annotations']);
+
+/** Of these entities, the ones whose row the person can select now, with a Library row's own kind (for its tier). */
+export async function readableEntities<E extends { id: string; kind: string }>(client: Client, ents: readonly E[]): Promise<Map<string, { mediaKind: string | null }>> {
+  const want = new Map<string, string[]>();
+  for (const e of ents) {
+    const t = entityTable(e.kind);
+    if (t && NARROW_TABLES.has(t)) want.set(t, [...(want.get(t) ?? []), e.id]);
+  }
+  const seen = new Map<string, string | null>();
+  for (const [table, ids] of want) {
+    for (let i = 0; i < ids.length; i += 200) {
+      const chunk = ids.slice(i, i + 200);
+      const r = table === 'media'
+        ? await client.from('media').select('id, kind').in('id', chunk)
+        : await client.from(table as 'project_documents').select('id').in('id', chunk);
+      if (r.error) throw fromPostgres(r.error);
+      for (const row of (r.data ?? []) as Array<{ id: string; kind?: string }>) seen.set(row.id, row.kind ?? null);
+    }
+  }
+  const out = new Map<string, { mediaKind: string | null }>();
+  for (const e of ents) {
+    const t = entityTable(e.kind);
+    if (t && NARROW_TABLES.has(t)) { if (seen.has(e.id)) out.set(e.id, { mediaKind: seen.get(e.id) ?? null }); }
+    else out.set(e.id, { mediaKind: null });
+  }
+  return out;
+}
+
 /** The entities among these that the person can see the row behind. */
 export async function visibleEntities<E extends { id: string; kind: string }>(client: Client, ents: readonly E[]): Promise<E[]> {
-  const refs = ents.map((e) => ({ e, table: entityTable(e.kind) ?? 'deliverables', row_id: e.id, op: 'read' }));
-  return (await visibleRows(client, refs)).map((r) => r.e);
+  const ok = await readableEntities(client, ents);
+  return ents.filter((e) => ok.has(e.id));
 }
 
 export async function listEntities(client: Client, principal: Principal, rawPid: string, params: URLSearchParams) {

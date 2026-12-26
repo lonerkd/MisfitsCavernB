@@ -122,3 +122,36 @@ export function parseIntakePatch(text: string): IntakePatchBody {
   }
   throw new ApiError('invalid', { reason: 'bad_state', path: 'state' });
 }
+
+/** What a kept item can become in the project (build pack slice 5): an item of the spark kind, a Library link or a Library note. */
+export const PROMOTE_AS = ['spark', 'reference', 'note'] as const;
+export const MAX_PROMOTE_BODY = 4096;
+export const IntakePromoteBody = z.strictObject({
+  as: z.enum(PROMOTE_AS),
+  label: z.string().max(1000).optional(),
+});
+export type IntakePromoteBody = z.infer<typeof IntakePromoteBody>;
+
+/** Parse a promote body: over 4 KB is 413; not JSON, an unknown field, a bad `as` or a label that is empty or over 200 characters after trimming is a 400 naming it. */
+export function parseIntakePromote(text: string): IntakePromoteBody {
+  if (Buffer.byteLength(text, 'utf8') > MAX_PROMOTE_BODY) throw new ApiError('too_large', { reason: 'body', max: MAX_PROMOTE_BODY });
+  let json: unknown;
+  try { json = JSON.parse(text); } catch { throw new ApiError('invalid', { reason: 'not_json' }); }
+  const out = IntakePromoteBody.safeParse(json);
+  if (!out.success) {
+    const issue = out.error.issues[0];
+    if (issue?.code === 'unrecognized_keys') {
+      throw new ApiError('invalid', { reason: 'unknown_field', path: String((issue as { keys: string[] }).keys[0] ?? '') });
+    }
+    const path = issue?.path.map(String).join('.') || 'as';
+    throw new ApiError('invalid', { reason: path === 'label' ? 'bad_label' : 'bad_as', path });
+  }
+  if (out.data.label !== undefined) {
+    const label = out.data.label.replace(/\s+/g, ' ').trim();
+    if (label.length < 1 || [...label].length > 200) throw new ApiError('invalid', { reason: 'bad_label', path: 'label' });
+    return { ...out.data, label };
+  }
+  return out.data;
+}
+
+export const ProvenanceQuery = z.strictObject({ depth: z.string().regex(/^[1-6]$/).optional() });
