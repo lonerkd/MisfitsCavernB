@@ -81,7 +81,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 
 | # | Item | Why here | Spec | Lane | Gate |
 |---|---|---|---|---|---|
-| 1 | **Land the migration PRs** #1690, #1694, #1647, #1672 (one at a time, R-M), then #1407 and #1646 (3.91, owner-reviews-first default) | written and green-able; value already paid for | done | main | U1; one migration open at a time |
+| 1 | **Land the migration PRs** #1690, #1694, #1647, #1672 (one at a time, R-M), then #1646 (3.91, owner-reviews-first default); #1407 merged 2026-12-26 | written and green-able; value already paid for | done | main | U1; one migration open at a time |
 | 2 | **Land the other open code PRs**: #1706 intake endpoints (B), #1659 v1 read surface P8 (main), #1686 unfurl (C), #1704 live-day screens, #1644 Settings on primitives, #1688 character wardrobe, #1693 chart exports, #1696 editor hook 4, #1699 stripboard on a phone, #1700 editor panel errors, #1703 pitch fallback; docs #1685, #1697, #1705, #1707 | written; a merge costs one CI run | done | owners as named; the rest **unowned** | green checks; browser look for visible ones |
 | 3 | **P3 the Changes page**, from the existing patch `patches/2026-12-26-changes-page.patch` | code exists; first consumer of the event log | pack 1-3 §3 | main (after #1659) | browser look |
 | 4 | **Intake P4a → P4b → P5 → P6** (M4′ `intake_sparks_gate`, the Sparks list, promote and provenance routes, the feed wording) | pure logic merged (#1683); the next no-decision slices of 3.88 | pack 4-6 | **B, after #1706** (replaces P9 / P10a / P11 in B's chain, which wait on O5, O6, O8) | M4′ rides solo (R-M) |
