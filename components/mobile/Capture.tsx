@@ -51,7 +51,7 @@ export function OutboxFlusher() {
   const { userId, status } = useSession();
   useEffect(() => {
     if (status !== 'authed' || !userId) return;
-    const go = () => { if (navigator.onLine) void flush(userId); };
+    const go = () => { if (navigator.onLine) void flush(userId, false, true); };
     const front = () => { if (document.visibilityState === 'visible') go(); };
     go();
     window.addEventListener('online', go);
