@@ -1,0 +1,5 @@
+# Session - 2026-12-26: the editor's jumps in a hook (BACKLOG 3.92, hook 5)
+
+`useEditorJumps` (`components/editor/useEditorJumps.ts`) owns the scene and line jumps, the Write and Preview scrolling they use, and the Alt + left / right history (`navHistory`). The page keeps one call and a one-line `walkHistory` wrapper; it went from 1,561 to about 1,500 lines. No behaviour change.
+
+**Verified:** typecheck, lint, the hook's own test (Write caret, Preview stays in Preview, another view opens Write, walking back and the "nowhere to go" case), the 434 editor and app unit tests; a production build with `e2e/editor-goto-percent.spec.ts`, `editor-keyboard-reorder.spec.ts` and the first `editor-safety-net.spec.ts` case passing on the local stack. **Not passing here:** the safety net's "two writers edit the same paragraph across a reconnect" case fails on my local stack (Realtime reconciling after a reconnect; it does not touch jumps, and the co-writing fix is with another lane), so it is unverified for this change.
