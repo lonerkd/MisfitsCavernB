@@ -1,5 +1,7 @@
 # Role suites audit (2026-11-15)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 The owner's question (2026-11-15): *make sure each role's full suite is built and their tools are well made and interconnected.*
 This is the first **code-evidenced** answer to it. The role completeness map (`2026-11-13-role-completeness-map.md`) says plainly that
 its statuses are "assessments from the repo brief, not a fresh screen-by-screen audit"; this audit replaces the guesses it can with

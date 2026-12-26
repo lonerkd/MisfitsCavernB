@@ -1,5 +1,7 @@
 # Every owner ask, one ledger
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](CANON.md) §3 and §5. This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 The owner, 2026-12-05: "we've made many plans so I need to be sure we actually have a proper understanding and cohesive complete execution of all my asks across all these plans and sessions." This is that list: every ask recorded in the backlog, STATE, the plans, the wishlist and the project chats, with its status on `main` and what is left. **A PR that moves an ask updates its row here.** The detail stays where it lives (`backlog-detail.md`, the plans); this file only points.
 
 Statuses: **Done** (built and tested when it shipped) · **Mostly** (built, small named leftovers) · **Open** (large, still to build) · **Owner** (waits on a decision, account or device). Checked 2026-12-05 from the docs, with spot checks of the code; not every feature was re-run.

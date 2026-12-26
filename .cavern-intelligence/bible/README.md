@@ -1,5 +1,7 @@
 # The Cavern — Bible
 
+> Direction, rulings and the build queue: [CANON.md](../CANON.md).
+
 Everything The Cavern is, top to bottom: every page and state, every feature,
 system, rule and connection, with a picture of each screen. Written
 2026-10-06 from the code, the database and the running app (the demo world).

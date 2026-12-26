@@ -41,7 +41,7 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    [`sessions/`](.cavern-intelligence/sessions/README.md) for what the last PRs did (Claude Code
    prints the latest three at start).
 3. [`BACKLOG.md`](.cavern-intelligence/BACKLOG.md) — every open task: the owner's list in full, then one line per upgrade (a generated index). Pick from it, then read the item's full text in [`backlog-detail.md`](.cavern-intelligence/backlog-detail.md); **edit items there**, never in the index, and `npm run sync-intel` regenerates it.
-4. [`INDEX.md`](.cavern-intelligence/INDEX.md) — the map: where everything else is, the playbook
+4. [`INDEX.md`](.cavern-intelligence/INDEX.md) — the map (direction, rulings and the queue are in [`CANON.md`](.cavern-intelligence/CANON.md), read when picking work): where everything else is, the playbook
    included. Nothing else is a required read to start.
 
 ## Non-negotiables
@@ -70,8 +70,8 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
    allowlist in `database-and-security.md` §2.D. A leak to an outsider is P0.
 5. **Migrations are the schema.** `supabase/migrations/` only; never edit a
    merged one; snapshot, types and a persona test in the same PR; applied to
-   production by hand after merge, then the drift check
-   (`database-and-security.md` §3).
+   staging, then production, verified, the drift check run on the branch, then
+   merged (owner, 2026-12-26; `CANON.md` §3 R-M, `database-and-security.md` §3).
 6. **Git: branch first, then main.** A change is tried on a branch, never on
    `main`: work on a branch (agents: `claude/*`), open a PR, and once the checks
    are green, squash-merge it. A `claude/*` branch gets no Vercel preview
@@ -118,7 +118,7 @@ Storage; the production and staging projects are in `tools-and-access.md` §2) �
 
 The owner wants this run semi-automated and affordable: **do not end a turn with a question the repository can answer.** The backlog, `STATE.md`, `wishlist-ranking.md`, the bible and the plans are the context; use them to decide.
 
-1. **Pick the work yourself**, in this order: an open `nightly-review` or `e2e-red` issue; the owner's newest instruction; the launch gates (moderation 3.14, the email sender is owner-side); then `wishlist-ranking.md` order and the buildable slices in `backlog-detail.md`. A backlog entry that the code already contradicts is stale: fix the entry (in the same PR) and move on.
+1. **Pick the work yourself**, in this order: an open `nightly-review` or `e2e-red` issue; the owner's newest instruction; the launch gates (moderation 3.14, the email sender is owner-side); then the queue in [`CANON.md`](.cavern-intelligence/CANON.md) §5 (the one source of truth for direction, rulings and order) and the buildable slices in `backlog-detail.md`. A backlog entry that the code already contradicts is stale: fix the entry (in the same PR) and move on.
 2. **Delegate by size, cheapest that can do it.** **Haiku** for a narrow, fully specified job (one to three files, a sweep, a test file, a fixture, a render): the prompt names the files, the done-when and what to report. **Sonnet** for work that needs judgment (a migration with RLS, a redesign, a cross-cutting change). **You** for the migration apply, the merge, the browser look and any decision. Every agent works in its own worktree, commits locally, never pushes.
 3. **Review every diff yourself**, merge the agents' commits onto one branch, build and run the specs **once**, push **one PR per batch** (rule 9's push discipline), merge it when the required checks are green, apply migrations to production then staging, run the drift check. A migration or a high-risk PR gets an independent reviewer (a fresh agent), not your own say-so.
 4. **Ask only for what is the owner's alone**: an outside service and its cost or keys, a change to auth settings or live data, a product call the owner has not made and the documents do not settle, a real-device check. Everything else: decide, say what you decided in the session note, move on. Report in a few lines (what shipped, what is not verified, what needs the owner).

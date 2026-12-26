@@ -1,5 +1,7 @@
 # The Project OS: one brain that runs every project
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner direction, 2026-12-05: the film graph, the Brief and the phases become **one OS**, "the brain and logic and system for babying the project from start to finish". ScriptOS holds the dense content; the OS turns it into structure, next steps and context for every tool. It must not be film-only or rigidly formatted: fluid projects fit, and a project goes as deep as it needs. The suite supports more than film, **but film must be whole and complete before launch**. Shared copy for the owner: https://claude.ai/artifact/SQsavZ8FTJngVAh14kemWn.
 
 This plan sits on top of, and absorbs the open items of: [film-graph-spec.md](../film-graph-spec.md) (3.18), [project-brief.md](../project-brief.md), [2026-12-04-one-path-brief-and-guide.md](2026-12-04-one-path-brief-and-guide.md) (3.57), the dynamic step config plan, the project brain (`lib/brain`), [2026-11-22-play-and-everything-app.md](2026-11-22-play-and-everything-app.md) (3.54) and [2026-11-22-notification-system.md](2026-11-22-notification-system.md) (3.53). New work on any of those is a slice here.

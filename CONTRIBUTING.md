@@ -1,5 +1,7 @@
 # Contributing to The Cavern
 
+> What the Cavern is, the owner's rulings and what to build next: [the canon](.cavern-intelligence/CANON.md).
+
 Thanks for helping. Keep every feature real, keep the suite consistent, and leave the code
 better than you found it.
 
