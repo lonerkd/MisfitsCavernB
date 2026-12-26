@@ -1,3 +1,5 @@
 # 2026-12-26: the locations spec names the Address field exactly (#1809)
 
 `e2e/locations.spec.ts` used `getByLabel('Address')`, which also matches the place search box (`aria-label="Search a place or address"`), so Playwright's strict mode failed the step. The spec now asks for the label exactly. The app was not at fault: two fields do carry that word, and a person can tell them apart. The other specs in #1809 are being read one at a time (phone-landscape-tool: the Production "Next up" lead now fills the first screen, see the issue).
+
+phone-landscape-tool (same issue) was the app: Production's "Next up" lead listed three brief needs above every tool once the development counts joined `project_state` (#1742), pushing a tool's heading to y 425 on an 852x393 phone (spec limit 290). `ProductionLead` now keeps one line, without its caption, on screens 500px tall or less (`(max-height: 500px)`); taller screens keep the whole lead. The spec's 290 limit is unchanged and passes alone against a production build on the local stack; 390x844 and desktop are not under that query, so they render as before.
