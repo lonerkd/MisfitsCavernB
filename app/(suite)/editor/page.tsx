@@ -20,9 +20,8 @@ import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, t
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
 import { useScriptReading } from '@/components/editor/useScriptReading';
 import { toggleDualCaret } from '@/lib/scriptos/dual';
-import { scenePositions as positionsOfScenes, reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, stepScene, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
-import { lineOffset, type GoToTarget } from '@/lib/scriptos/goto';
-import { NO_HISTORY, remember as rememberJump, stepHistory, type HistoryState } from '@/lib/scriptos/history';
+import { reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
+import { type GoToTarget } from '@/lib/scriptos/goto';
 import { applySelectionAction } from '@/lib/scriptos/selection';
 import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
 import { expandSnippet, expansionAt, triggerSuggestions } from '@/lib/scriptos/snippets';
@@ -96,6 +95,7 @@ const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').th
 const PhoneToolStrip = lazyPanel(loadPhoneToolStrip);
 const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
 import { EditorHeader } from '@/components/editor/EditorHeader';
+import { useSceneNavigation } from '@/components/editor/useSceneNavigation';
 import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
 import { PhoneSyncLine } from '@/components/editor/SyncStatusChip';
@@ -345,7 +345,6 @@ export default function EditorPage() {
   const [showSceneNumbers, setShowSceneNumbers] = useState(true);
 
   const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
-  const [navHistory, setNavHistory] = useState<HistoryState>(NO_HISTORY);
   const [typewriterMode, setTypewriterMode] = useState(false);
   const [nightModePreview, setNightModePreview] = useState(false);
 
@@ -789,71 +788,12 @@ export default function EditorPage() {
   });
 
 
-  // Heading offsets are computed at jump/reorder time, not per keystroke:
-  // uppercasing and searching the whole script on every character typed was
-  // S4's named remainder.
-  const scenePositionsNow = () => positionsOfScenes(scenesList, content);
-  /** A jump from Preview stays in Preview: scroll the page to the line. */
-  const scrollPreviewToLine = (lineIndex: number) => {
-    setCursorLine(lineIndex);
-    requestAnimationFrame(() => {
-      document.querySelector(`[data-preview-line="${lineIndex}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    });
-  };
-
-  /** Where the caret was before a jump, for Alt + ← / →. */
-  const rememberPlace = () => setNavHistory((h) => rememberJump(h, cursorLine));
-
-  /** Scroll Write so a line sits three lines below the top, by the highlight layer's real layout. */
-  const scrollWriteToLine = (lineIndex: number) => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const lh = parseFloat(window.getComputedStyle(ta).lineHeight || '25.6') || 25.6;
-    ta.scrollTop = lineScrollTop(highlightRef.current, lineIndex, lh) ?? Math.max(0, (lineIndex - 3) * lh);
-    if (highlightRef.current) highlightRef.current.scrollTop = ta.scrollTop;
-  };
-
-  const jumpToScene = (sceneIndex: number, remember = true, focus = true) => {
-    if (remember) rememberPlace();
-    if (activeView === 'preview') {
-      const line = parsedScenes[sceneIndex]?.startIndex;
-      if (line != null) scrollPreviewToLine(line);
-      return;
-    }
-    setActiveView('write');
-    setTimeout(() => {
-      const textarea = textareaRef.current;
-      const idx = scenePositionsNow()[sceneIndex];
-      if (!textarea || idx == null || idx < 0) return;
-      // A linked pane's scene selection moves the caret and scrolls, but
-      // never steals the keyboard from the pane the person is working in.
-      if (focus) textarea.focus();
-      textarea.setSelectionRange(idx, idx);
-      const lineIndex = content.substring(0, idx).split('\n').length - 1;
-      setCursorLine(lineIndex);
-      scrollWriteToLine(lineIndex);
-    }, 60);
-  };
-
-
-  /** Put the caret on a line (a page jump lands on the page's first line). */
-  const jumpToLine = (lineIndex: number, remember = true) => {
-    if (remember) rememberPlace();
-    if (activeView === 'preview') { scrollPreviewToLine(lineIndex); return; }
-    setActiveView('write');
-    setTimeout(() => {
-      const textarea = textareaRef.current;
-      if (!textarea) return;
-      const idx = lineOffset(content, lineIndex);
-      textarea.focus();
-      textarea.setSelectionRange(idx, idx);
-      setCursorLine(lineIndex);
-      scrollWriteToLine(lineIndex);
-    }, 60);
-  };
-
-
-
+  const { scenePositionsNow, scrollWriteToLine, jumpToScene, jumpToLine, stepToScene: stepScenes, walkHistory: walkPlaces } = useSceneNavigation({
+    textareaRef, highlightRef, content, scenesList, parsedScenes, currentSceneIdx, cursorLine, setCursorLine, activeView, setActiveView,
+  });
+  // Effect events, so the chord handler below is bound once and still reads the current caret and stacks.
+  const stepToScene = useEffectEvent((direction: -1 | 1) => stepScenes(direction));
+  const walkHistory = useEffectEvent((direction: -1 | 1) => walkPlaces(direction));
 
   /** Each page's first line and the scene it opens in (1-based; 0 before the first heading). */
 
@@ -896,21 +836,6 @@ export default function EditorPage() {
   const sessionWordsWritten = Math.max(0, wordCount - sessionStartWords);
 
   const sceneCharMap = useMemo(() => speakersByScene(lines, scenesList), [lines, scenesList]);
-
-  // Ctrl/⌘ + ↓ / ↑ walks the script scene by scene from wherever the caret is,
-  // stopping at the first and last (never wrapping); Alt + ← / → walks back and
-  // forward through the places the editor jumped from. Effect events, so the
-  // chord handler is bound once and still reads the current caret and stacks.
-  const stepToScene = useEffectEvent((direction: -1 | 1) => {
-    const next = stepScene(currentSceneIdx, scenesList.length, direction);
-    if (next !== null) jumpToScene(next);
-  });
-  const walkHistory = useEffectEvent((direction: -1 | 1) => {
-    const step = stepHistory(navHistory, cursorLine, direction);
-    if (step.place == null) return;
-    setNavHistory(step.state);
-    jumpToLine(step.place, false);
-  });
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
