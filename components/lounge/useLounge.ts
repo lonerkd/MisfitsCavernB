@@ -3,6 +3,7 @@
 import { useViewAs, effectiveOwner } from '@/lib/os/viewAs';
 import { useState, useRef, useEffect, useEffectEvent, useCallback, useMemo } from 'react';
 import { audienceLabel } from '@/lib/lounge/audience';
+import { insertChangesUnread } from '@/lib/lounge/unread';
 import { supabase } from '@/lib/supabase/client';
 import { getProjectTeam } from '@/lib/supabase/crew-management';
 import { getDMThread, sendDirectMessage, toggleReaction, getThreadReplies, getReplyCounts, sendChannelMessage, getChannelMessagesByUuid, subscribeToChannelUuid, editMessage, pinMessage, markLoungeRead, getLoungeUnread, type LoungeHit, type LoungeUnread } from '@/lib/supabase/messages';
@@ -292,6 +293,11 @@ export function useLounge() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, focusId]);
 
+  const shouldReloadUnread = useEffectEvent((row: Parameters<typeof insertChangesUnread>[0]) => insertChangesUnread(row, {
+    me: currentUserId ?? '', openChannelId: dmTarget ? null : activeChannel && activeChannel.type !== 'voice' ? activeChannel.id : null,
+    openPartnerId: dmTarget?.id ?? null, visible: typeof document === 'undefined' || document.visibilityState !== 'hidden',
+  }));
+
   // Unread counts: loaded once signed in, and again whenever a message arrives
   // anywhere this person can read (Realtime applies the same policy).
   useEffect(() => {
@@ -301,7 +307,11 @@ export function useLounge() {
     const reload = () => { getLoungeUnread().then((u) => { if (alive) setUnread(u); }); };
     reload();
     const ch = supabase.channel(`lounge-unread:${currentUserId}`, { config: { private: true } })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => { clearTimeout(timer); timer = setTimeout(reload, 700); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        // Only a message that can change a count reloads it: not my own, not the conversation on screen (marked read as it lands).
+        if (!shouldReloadUnread(payload.new as Parameters<typeof insertChangesUnread>[0])) return;
+        clearTimeout(timer); timer = setTimeout(reload, 700);
+      })
       .subscribe();
     return () => { alive = false; clearTimeout(timer); supabase.removeChannel(ch); };
   }, [currentUserId]);
