@@ -1,0 +1,3 @@
+# Session - 2026-12-25: the editor's completion-menu state is a hook, useScriptSelection (BACKLOG 3.92, hook 3)
+
+`components/editor/useScriptSelection.ts` holds the five pieces of state for the menu that opens at the caret (its position, choices, the lit one, whether it shows, and the range a pick replaces). The handlers that open, step and close it stay in the page. **Kept in the page on purpose:** the caret's line (`cursorLine`): a layout effect depends on its setter, and moving it added a new exhaustive-deps warning (found, put back), as in `2026-12-25-editor-panels-hook.md`. **Verified:** typecheck, lint (the same three warnings as before), the hook's two unit tests, and the editor specs named in the PR against a production build on the local stack.
