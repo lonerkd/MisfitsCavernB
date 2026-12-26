@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { describeFailure, NOT_MIGRATED_MESSAGE } from './api';
+import { describeFailure, NOT_MIGRATED_MESSAGE, withNextStep } from './api';
 
 describe('describeFailure', () => {
   it('says a database update is missing when the table or column is not there', () => {
@@ -12,9 +12,15 @@ describe('describeFailure', () => {
 
   it('keeps the existing messages for everything else', () => {
     expect(describeFailure({ code: '23505', message: 'duplicate key value violates unique constraint' }, 'x')).toBe('That already exists.');
-    expect(describeFailure({ message: 'syntax error at or near' }, 'Could not save')).toBe('Could not save');
+    expect(describeFailure({ message: 'syntax error at or near' }, 'Could not save')).toBe('Could not save. Try again.');
     expect(describeFailure({ message: 'Only the owner can do that' }, 'x')).toBe('Only the owner can do that');
-    expect(describeFailure(null, 'Could not save')).toBe('Could not save');
+    expect(describeFailure(null, 'Could not save')).toBe('Could not save. Try again.');
+  });
+  it('a fallback that stops at "Could not …" gains the next step; one that names a step keeps it (3.89)', () => {
+    expect(withNextStep('Could not load the library')).toBe('Could not load the library. Try again.');
+    expect(withNextStep('Could not save the look.')).toBe('Could not save the look. Try again.');
+    expect(withNextStep('Could not open it. Check your connection.')).toBe('Could not open it. Check your connection.');
+    expect(withNextStep('Could not cast the role. Try again.')).toBe('Could not cast the role. Try again.');
   });
 });
 
