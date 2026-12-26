@@ -362,7 +362,7 @@ export default function SettingsPage() {
             <Input
               type="search"
               aria-label="Search settings"
-              placeholder="Search settings: island, grain, quiet hours…"
+              placeholder="Search settings"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className={styles.grow}

@@ -285,7 +285,6 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 **First batch (area: shell and chrome, one pull request, S2 first).**
 - Nothing open in this batch.
 
-- **S3 · Settings search placeholder is cut.** *Settings · 390 · "island, grain, quiet h" · S3 · shell.*
 
 **Phone sweep, 2026-12-25** (iPhone 15 Pro, 393x852 and 852x393; a long project title, long headings, every Studio tool opened).
 - *Opened island* · 393x852 · the dock row's icons after Library sit off the right edge with nothing showing the row goes on (not checked whether it scrolls) · S3 · island.
