@@ -7,6 +7,9 @@ const spotify = vi.hoisted(() => ({ isAuthenticated: true, currentTrack: null as
 const search = vi.hoisted(() => vi.fn());
 const audio = vi.hoisted(() => ({ addAudioRef: vi.fn(), listAudioRefs: vi.fn(), tagAudioRef: vi.fn() }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
+const prefs = vi.hoisted(() => ({ read_rate: null as number | null }));
+const savePrefs = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/os/uiPrefs', () => ({ useUiPrefs: () => ({ prefs, save: savePrefs }) }));
 vi.mock('@/lib/os/SpotifyContext', () => ({ useSpotify: () => spotify }));
 vi.mock('@/lib/spotify/search', () => ({ searchSpotify: search }));
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
@@ -21,6 +24,19 @@ const base = (over: Partial<SoundPanelProps> = {}): SoundPanelProps => ({
 
 beforeEach(() => { spotify.isAuthenticated = true; spotify.currentTrack = null; spotify.elsewhere = null; search.mockResolvedValue([{ id: 't1', uri: 'spotify:track:t1', name: 'Chase Theme', artists: [{ name: 'Ada' }] }]); audio.addAudioRef.mockResolvedValue(undefined); audio.tagAudioRef.mockResolvedValue(undefined); audio.listAudioRefs.mockResolvedValue([{ id: 'r1' }]); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe('SoundPanel: the table read speed', () => {
+  it('shows the saved speed and saves a change to the account', () => {
+    prefs.read_rate = 1.25; savePrefs.mockResolvedValue({});
+    render(<SoundPanel {...base()} />);
+    const select = screen.getByRole('combobox', { name: 'Table read speed' }) as HTMLSelectElement;
+    expect(select.value).toBe('1.25');
+    expect(screen.getByText('Saved times are scaled to normal speed.')).toBeTruthy();
+    fireEvent.change(select, { target: { value: '0.75' } });
+    expect(savePrefs).toHaveBeenCalledWith({ read_rate: 0.75 });
+    prefs.read_rate = null;
+  });
+});
 
 describe('SoundPanel: the table read', () => {
   it('plays from the top, from this scene, and says which line it is on', () => {

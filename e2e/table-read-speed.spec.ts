@@ -1,0 +1,35 @@
+import { randomUUID } from 'node:crypto';
+import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
+
+// BACKLOG 4.14: the table read's speed is kept in the account (profiles.ui_prefs.read_rate). Opt-in: E2E_LOCAL_STACK=1.
+const PASSWORD = randomUUID();
+const SCRIPT = ['INT. CAVE - NIGHT', '', 'Sam lights a match.', '', 'SAM', 'Who’s there?', ''].join('\n');
+
+test.describe('Table read speed (local Supabase)', () => {
+  test.skip(!stackEnabled, stackSkipReason);
+
+  test('pick a speed in the Sound panel; it is saved to the account and shown again after a reload', async ({ page, stack }) => {
+    test.setTimeout(120_000);
+    const tag = Date.now().toString(36);
+    const user = await stack.createUser({ email: `trs.${tag}@journey.test`, password: PASSWORD, username: `trs${tag}` });
+    const project = (await stack.admin.from('projects').insert({ title: `Speed ${tag}`, creator_id: user.id }).select('id').single()).data!.id;
+    const script = (await stack.admin.from('scripts').insert({ title: 'Speed', content: SCRIPT, project_id: project, created_by: user.id, last_edited_by: user.id }).select('id').single()).data!.id;
+    try {
+      await signInAs(page, { email: `trs.${tag}@journey.test`, password: PASSWORD });
+      await page.goto(`/editor?view=write&script=${script}`);
+      await page.getByRole('tab', { name: 'Sound' }).click();
+      const speed = page.getByRole('combobox', { name: 'Table read speed' });
+      await expect(speed).toHaveValue('1', { timeout: 30_000 });
+      await speed.selectOption('1.5');
+      await expect(page.getByText('Saved times are scaled to normal speed.')).toBeVisible();
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/table-read-speed.png` });
+      await expect.poll(async () => (await stack.admin.from('profiles').select('ui_prefs').eq('id', user.id).single()).data?.ui_prefs?.read_rate).toBe(1.5);
+      await page.reload();
+      await page.getByRole('tab', { name: 'Sound' }).click();
+      await expect(page.getByRole('combobox', { name: 'Table read speed' })).toHaveValue('1.5', { timeout: 30_000 });
+    } finally {
+      await stack.admin.from('scripts').delete().eq('project_id', project);
+      await stack.admin.from('projects').delete().eq('id', project);
+    }
+  });
+});
