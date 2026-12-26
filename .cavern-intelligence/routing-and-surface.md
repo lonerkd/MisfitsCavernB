@@ -1,5 +1,7 @@
 # Routing & Surface Map — The Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Every route in the app, how it's gated, which module owns it, and the key
 libs/components behind it. Auth gating is enforced in `proxy.ts` (real
 `getUser()` JWT validation, **not** cookie presence).

@@ -1,5 +1,7 @@
 # Notifications that know the project (BACKLOG 3.53)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner, 2026-11-22: "a useful and impactful thing we need to design and build around the deep knowledge we can get from these tools and the context we can drive through well designed notifications, timing and user behaviour". Prompted by a talk on notification design (Duolingo's timing, Google Photos' specificity, the habit loop, and how phone AI now summarises and filters notifications). The owner said "dive in", so the design below is my own call and the owner can correct it.
 
 ## Why

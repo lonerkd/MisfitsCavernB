@@ -1,5 +1,7 @@
 # The wishlist, scoped and ranked
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](CANON.md) §4 and §5. This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 Written 2026-10-10 from BACKLOG §4 (the owner's list of 2026-10-07), checked
 against the code that day. Owner direction: **the most impressive, impactful
 parts of the suite first, however tedious.** This ranks all fifteen areas and

@@ -1,5 +1,7 @@
 # Film graph, step 1: days and places → daylight — Implementation Plan
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A shoot day and a location become real linked rows, and the schedule, the locations view and the call sheet show each day's sunrise, sunset and magic hour for where it shoots, with warnings when the plan fights the light.

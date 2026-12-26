@@ -1,5 +1,7 @@
 # One path: the Brief and the Guide as a single workflow (2026-12-04)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner, 2026-12-04: the Brief and the Guide should be unified, and the logic behind the whole development and production workflow and its support needs major improvement.
 
 ## What is wrong (measured on `main`, 2026-12-04)
