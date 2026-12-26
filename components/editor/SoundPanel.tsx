@@ -23,7 +23,7 @@ interface Track { id: string; uri: string; name: string; artist: string }
 
 export interface SoundPanelProps {
   /** The table read (browser voices): the page owns its engine; this panel is its remote control. */
-  tableRead: { supported: boolean; playing: boolean; lineIdx: number | null; totalLines: number; sceneStartLine: number | null; start: (fromLine: number) => void; pause: () => void; resume: () => void; stop: () => void };
+  tableRead: { supported: boolean; playing: boolean; lineIdx: number | null; totalLines: number; sceneStartLine: number | null; start: (fromLine: number, opts?: { loop?: boolean }) => void; looping?: boolean; pause: () => void; resume: () => void; stop: () => void };
   sceneLabel: string | null;
   /** The current scene's action and dialogue (no heading) and its time of day, which give it its mood. */
   sceneBody: string;
@@ -144,6 +144,7 @@ export function SoundPanel(p: SoundPanelProps) {
             onClick={() => (tr.playing ? tr.pause() : reading ? tr.resume() : tr.start(0))}>{tr.playing ? <Pause size={16} /> : <Play size={16} />}</button>
           {reading && <button type="button" aria-label="Stop table read" style={{ ...round, background: 'transparent', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.2)' }} onClick={tr.stop}><Square size={16} /></button>}
           {tr.sceneStartLine != null && <button type="button" style={ghost} disabled={!tr.supported} onClick={() => tr.start(tr.sceneStartLine!)}>From this scene</button>}
+          {tr.sceneStartLine != null && <Button type="button" size="sm" variant="quiet" disabled={!tr.supported} aria-pressed={!!tr.looping} onClick={() => (tr.looping ? tr.stop() : tr.start(tr.sceneStartLine!, { loop: true }))}>{tr.looping ? 'Stop looping' : 'Loop this scene'}</Button>}
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: 'var(--fg-muted)' }}>
           Speed

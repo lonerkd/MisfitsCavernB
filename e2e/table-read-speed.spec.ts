@@ -24,6 +24,11 @@ test.describe('Table read speed (local Supabase)', () => {
       await expect(page.getByText('Saved times are scaled to normal speed.')).toBeVisible();
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/table-read-speed.png` });
       await expect.poll(async () => (await stack.admin.from('profiles').select('ui_prefs').eq('id', user.id).single()).data?.ui_prefs?.read_rate).toBe(1.5);
+      // A scene on loop says so and stops again.
+      await page.getByRole('button', { name: 'Loop this scene' }).click();
+      await expect(page.getByRole('button', { name: 'Stop looping' })).toBeVisible();
+      await page.getByRole('button', { name: 'Stop looping' }).click();
+      await expect(page.getByRole('button', { name: 'Loop this scene' })).toBeVisible();
       // A bookmark on the scene is kept with the script, listed after a reload, and removed again.
       await page.getByRole('button', { name: /Bookmark this scene/ }).click();
       await expect.poll(async () => (await stack.admin.from('script_metadata').select('read_bookmarks').eq('script_id', script).maybeSingle()).data?.read_bookmarks).toEqual([{ line: 0, label: 'Scene 1' }]);
