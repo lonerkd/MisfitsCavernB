@@ -1,5 +1,7 @@
 # The creative core: the Cavern for every kind of creative work (BACKLOG 3.80)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner, 2026-12-19: "the cavern needs to BE the peak, even before we get there, it's the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind". Film is the deepest example, because it "almost encapsulates all (a lot) of creative forms and their intricate structure in a masterful level of narrative storytelling", but it is the richest case, not the frame. Same day: "let's get started building the whole of it asap, we do it all today, big big batches".
 
 This plan supersedes the framing of [2026-11-22-play-and-everything-app.md](2026-11-22-play-and-everything-app.md) (3.54) and builds on [2026-12-05-project-os.md](2026-12-05-project-os.md) (3.63), whose packs, open kinds and rules-as-data are the machinery this needs. Owner decisions in `STATE.md` stand unless the questions below name one.

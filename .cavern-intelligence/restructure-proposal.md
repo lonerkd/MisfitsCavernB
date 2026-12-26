@@ -1,5 +1,7 @@
 # Restructure proposal — folders, logic, branding
 
+> **Canon (2026-12-26):** a record (its phases are done). Structure and direction now live in [CANON.md](CANON.md) §2; where they disagree, the canon wins.
+
 **Status: phases 1–2 done (2026-10-06, the clean-up and the brand); phases 4–5 done (2026-10-10).
 Owner decisions 1–5 made (below); the domain is open. Next: phase 7 (thin pages).**
 Written 2026-10-06 from the bible and its audit (`bible/`). Each phase is one

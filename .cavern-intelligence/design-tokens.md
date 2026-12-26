@@ -1,5 +1,7 @@
 # Design tokens — the Cavern
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 The language is in [design-language.md](design-language.md); this is the token
 reference, and it describes the system as it is. Source of truth:
 `app/globals.css` (`:root` plus one `[data-theme]` block per theme). Tailwind

@@ -1,5 +1,7 @@
 # Reveal evidence: specced, built, proven (2026-12-23, main `6f929915`)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Read from the code, GitHub Actions, Vercel and the production database that day.
 The gate itself: [2026-11-13-reveal-gate.md](2026-11-13-reveal-gate.md). Current
 state of its eight lines: `node scripts/reveal-gate.mjs`.
