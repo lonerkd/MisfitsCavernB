@@ -143,6 +143,7 @@ export const PAGE_CONTEXTS: readonly PageContext[] = [
   { area: 'jobs', label: 'Jobs board', digits: 'Job-card zone (1 apply, 2 open, 9 more), my-job zone (9 close); stage counts', status: 'live' },
   { area: 'crew', label: 'Crew', digits: 'Person-card zone (2 profile, 5 message); stage counts', status: 'live' },
   { area: 'cast', label: 'Cast', digits: 'Tape zone (2 open link, 9 withdraw)', status: 'live' },
+  { area: 'direct', label: 'Live day', digits: 'Read-only page — no zone; the island\'s stage names the day', status: 'mapped' },
   { area: 'cavern', label: 'Cavern', digits: 'Full-screen cavern; no zone — Esc/minimise returns to Sound', status: 'mapped' },
   { area: 'today', label: 'Today', digits: 'Redirects to Home — your-day zones', status: 'live' },
   { area: 'profile', label: 'Profile', digits: 'Script/project/job row zones (2 open, 3 write)', status: 'live' },
