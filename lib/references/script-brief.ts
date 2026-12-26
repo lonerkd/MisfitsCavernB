@@ -8,7 +8,7 @@
 // finds nothing, and the script is the writer's. The UI shows the exact
 // query on each button, so what is sent is what was seen.
 
-import { parseScript } from '../scriptos/parser';
+import { parseScript, type ParseContext } from '../scriptos/parser';
 import { sceneMood } from '../spotify/moods';
 
 export type ReferenceKind = 'music' | 'stills' | 'clips' | 'films' | 'music-videos';
@@ -94,8 +94,8 @@ function queriesFor(mood: string, musicQuery: string, place: string, time: strin
 }
 
 /** Read a script into its reference brief. An empty or sceneless script briefs nothing. */
-export function scriptBrief(text: string): ScriptBrief {
-  const parsed = parseScript(text ?? '');
+export function scriptBrief(text: string, context?: ParseContext): ScriptBrief {
+  const parsed = parseScript(text ?? '', 'screenplay', undefined, context ? { context } : undefined);
   // Every name the script speaks with, so a place like "MAYA'S KITCHEN" is
   // stripped even in a scene where Maya never speaks.
   const allCharacters = [...new Set(parsed.scenes.flatMap((sc) => sc.characters))];

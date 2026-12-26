@@ -8,7 +8,6 @@ const lib = vi.hoisted(() => ({ images: vi.fn(), tapes: vi.fn(), forget: vi.fn()
 const toast = vi.hoisted(() => () => {});
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => async () => true }));
-vi.mock('@/components/google/GoogleContactPicker', () => ({ GoogleContactPicker: () => null }));
 vi.mock('@/lib/supabase/casting', () => ({
   listCandidates: t.list, listCandidatePhotos: lib.photos, forgetSharedReads: lib.forget, detachCandidatePhoto: lib.detach, listCandidateTapes: async () => ({}), listLibraryImages: lib.images, listLibraryTapes: lib.tapes,
   CANDIDATE_STATUSES: ['shortlisted', 'callback', 'passed'],

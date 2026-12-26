@@ -8,6 +8,6 @@
 .none { color: var(--fg-muted); font-size: 13px; }
 .error { color: var(--danger); }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .row { grid-template-columns: minmax(0, 1fr); }
 }

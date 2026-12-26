@@ -37,11 +37,6 @@
       "count": 1
     }
   },
-  "app/(suite)/editor/page.tsx": {
-    "@typescript-eslint/no-explicit-any": {
-      "count": 2
-    }
-  },
   "app/(suite)/jobs/[id]/page.tsx": {
     "@typescript-eslint/no-explicit-any": {
       "count": 1

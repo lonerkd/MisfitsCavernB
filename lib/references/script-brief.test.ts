@@ -77,3 +77,22 @@ describe('placeWords and ensembleWords', () => {
     expect(ensembleWords(5)).toBe('group of people');
   });
 });
+
+describe('scriptBrief with a reading context (3.22)', () => {
+  const TEXT = `INT. KITCHEN - NIGHT
+
+SILENCE
+Footsteps on the stairs.
+
+MAYA
+Who is there?
+`;
+  it('a name the person said is not a character is not read as one in the brief', () => {
+    const without = scriptBrief(TEXT).scenes[0].characters;
+    const withVerdict = scriptBrief(TEXT, { rejectedNames: ['SILENCE'] }).scenes[0].characters;
+    expect(withVerdict).not.toContain('SILENCE');
+    expect(withVerdict).toContain('MAYA');
+    // Without the verdict the brief is what it always was (the context is optional).
+    expect(scriptBrief(TEXT, undefined).scenes[0].characters).toEqual(without);
+  });
+});

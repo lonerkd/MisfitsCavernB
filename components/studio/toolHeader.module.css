@@ -43,7 +43,7 @@
 /* P1, the phone form (Production overhaul): the title, the one stat that matters and the actions; the purpose line,
    the eyebrow, the icon and the stats after the first return on a desk. The purpose is also the tool's description, so
    it stays reachable to a screen reader (clipped, not removed). */
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .head { gap: 6px; padding-bottom: 8px; }
   .icon, .eyebrow { display: none; }
   .purpose { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
