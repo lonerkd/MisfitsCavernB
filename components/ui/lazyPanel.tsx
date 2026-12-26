@@ -38,7 +38,7 @@ export function lazyPanel<C extends (props: never) => React.ReactNode>(load: () 
     const close = (props as { onClose?: () => void }).onClose;
     return (
       <div role="dialog" aria-modal="true" aria-label="Could not load" onKeyDown={(e) => { if (e.key === 'Escape') close?.(); }}
-        style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+        style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'max(16px, var(--mc-safe-top)) max(16px, var(--mc-safe-right)) max(16px, var(--mc-safe-bottom)) max(16px, var(--mc-safe-left))' }}>
         <div style={{ background: 'var(--surface)', borderRadius: 14, padding: 20, maxWidth: 360, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
           {note}
           <Button variant="quiet" size="sm" autoFocus onClick={close}>Close</Button>
