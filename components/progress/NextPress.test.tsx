@@ -65,4 +65,11 @@ describe('NextPress', () => {
     const { container } = render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)} />);
     expect(container.firstChild).toBeNull();
   });
+
+  it('says an untouched area in words, not as a status slug', () => {
+    const s = signals({ logline: true });
+    const { container } = render(<NextPress projectId="p1" signals={s} progress={computeProgress(s)} />);
+    expect(container.textContent).toContain('· not started');
+    expect(container.textContent).not.toContain('not-started');
+  });
 });

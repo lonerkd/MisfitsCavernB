@@ -129,4 +129,10 @@ describe('ProjectCavern — the hub cavern', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Why this?' }));
     expect(screen.getByTestId('brain-why').textContent).toContain('Cast MAYA');
   });
+
+  it('keeps room for the dismiss button beside the card\'s words', () => {
+    const next: Recommendations = { items: [need({ id: 'scenes:cast', domain: 'scenes' })], quiet: false };
+    const { container } = render(<ProjectCavern projectId="p1" rooms={rooms} next={next} blockedScenes={2} accent="#e8431a" onDismiss={() => {}} />);
+    expect([...container.querySelectorAll('a')].some((a) => a.style.paddingRight === '48px')).toBe(true);
+  });
 });
