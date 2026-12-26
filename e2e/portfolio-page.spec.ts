@@ -141,6 +141,10 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     await expect(me.getByPlaceholder(/Cover image link/)).toHaveCount(0);
     // The media link stays a link: the piece itself lives elsewhere.
     await expect(me.getByLabel('Media link for Private Film')).toBeVisible();
+    // The visibility, media type, title and link controls are the shared Select and Input.
+    await expect(me.getByRole('combobox', { name: 'Who can see Private Film' })).toBeVisible();
+    await expect(me.getByRole('combobox', { name: 'Media link type for Private Film' })).toBeVisible();
+    if (process.env.SHOTS) await me.screenshot({ path: `${process.env.SHOTS}/portfolio-manage-${process.env.SHOT_LABEL ?? 'after'}.png`, fullPage: true });
 
     await me.getByRole('button', { name: /Choose a cover for Private Film from your Library$/ }).click();
     const dialog = me.getByRole('dialog');

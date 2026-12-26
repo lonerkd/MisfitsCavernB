@@ -75,9 +75,7 @@
     "button": 1
   },
   "app/(suite)/portfolio/manage/page.tsx": {
-    "button": 1,
-    "input": 2,
-    "select": 4
+    "button": 1
   },
   "app/(suite)/portfolio/page.tsx": {
     "button": 2
@@ -107,9 +105,6 @@
     "textarea": 1
   },
   "components/admin/ConditionEditor.tsx": {
-    "button": 2,
-    "input": 3,
-    "select": 6,
     "textarea": 1
   },
   "components/admin/PathRuleRow.tsx": {
