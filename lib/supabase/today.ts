@@ -293,3 +293,44 @@ export async function getOwnerDirectionFacts(ownedIds: string[]): Promise<{ date
       .map((c) => ({ ...c, crafts: more.get(`${c.project_id}:${c.user_id}`) ?? [] })),
   };
 }
+
+/**
+ * Everything the director's live day reads for one production (BACKLOG 3.51, slice 19): today's call sheet (else the next dated one,
+ * to name), its clock stamps, the project's scenes and shots, and the script supervisor's takes. All through the person's own
+ * access, so a person who may not read a part simply sees that part empty. Throws if any read fails.
+ */
+export async function getLiveDayData(projectId: string, today: string): Promise<{
+  title: string;
+  sheet: import('@/lib/today/live-day').LiveSheet | null;
+  next: { shoot_day: number; shoot_date: string | null } | null;
+  clockRows: Array<{ kind: string; at: string }>;
+  scenes: import('@/lib/today/live-day').LiveScene[];
+  shots: import('@/lib/today/live-day').LiveShot[];
+  takes: import('@/lib/studio/lined-script').ScriptTake[];
+}> {
+  const { pickLiveSheet } = await import('@/lib/today/live-day');
+  const { listRecords } = await import('@/lib/supabase/productionRecords');
+  const [proj, sheets] = await Promise.all([
+    supabase.from('projects').select('title').eq('id', projectId).maybeSingle(),
+    supabase.from('call_sheets').select('id, shoot_day, shoot_date, estimated_wrap').eq('project_id', projectId).not('shoot_date', 'is', null),
+  ]);
+  if (proj.error) throw proj.error;
+  if (sheets.error) throw sheets.error;
+  const picked = pickLiveSheet((sheets.data ?? []) as import('@/lib/today/live-day').LiveSheet[], today);
+  const base = { title: proj.data?.title ?? 'This production', next: picked.next ? { shoot_day: picked.next.shoot_day, shoot_date: picked.next.shoot_date } : null };
+  if (!picked.today) return { ...base, sheet: null, clockRows: [], scenes: [], shots: [], takes: [] };
+  const [log, scenes, shots, takes] = await Promise.all([
+    supabase.from('set_log').select('kind, at').eq('call_sheet_id', picked.today.id).in('kind', ['call', 'rolling', 'lunch', 'back', 'wrap']),
+    supabase.from('scenes').select('id, scene_number, heading, title, est_duration, status, shoot_day').eq('project_id', projectId).eq('omitted', false).is('removed_at', null),
+    supabase.from('shots').select('id, scene_id, shot_number, order_index, status').eq('project_id', projectId),
+    listRecords(projectId, 'scriptNotes'),
+  ]);
+  for (const r of [log, scenes, shots]) if (r.error) throw r.error;
+  return {
+    ...base, sheet: picked.today,
+    clockRows: (log.data ?? []) as Array<{ kind: string; at: string }>,
+    scenes: (scenes.data ?? []) as import('@/lib/today/live-day').LiveScene[],
+    shots: (shots.data ?? []) as import('@/lib/today/live-day').LiveShot[],
+    takes: takes as unknown as import('@/lib/studio/lined-script').ScriptTake[],
+  };
+}
