@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
+import { usePillStage } from '@/lib/os/PillContext';
 import { useRouter } from 'next/navigation';
 
 const sectionTitle: React.CSSProperties = { fontSize: 13, fontWeight: 700, color: 'var(--fg-muted)', margin: '0 0 16px' };
@@ -27,6 +28,10 @@ export default function AdminDashboard() {
     totalScripts: data?.scripts ?? 0,
     totalJobs: data?.jobs ?? 0,
   };
+
+  // The place describes itself to the island: what is waiting on the admin, before any card is hovered.
+  const waiting = queues.data ? (queues.data.openReports ?? 0) + (queues.data.supportWaiting ?? 0) + (queues.data.hubDrafts ?? 0) : null;
+  usePillStage({ module: 'admin', title: 'Admin', accent: '#e8431a', fields: [{ label: 'Waiting', value: waiting == null ? '—' : `${waiting}` }] });
 
   return (
     <>
