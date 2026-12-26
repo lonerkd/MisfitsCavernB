@@ -431,6 +431,9 @@ export default function ProjectHubPage() {
               onSaved={(logoUrl) => { setRealProject(p => p ? { ...p, logoUrl } : p); refreshProject(id); }}
             />
             {me?.id && <AnnouncementBox projectId={id} projectTitle={project.title} userId={me.id} />}
+            <Link href={`/projects/${id}/changes`} style={{ fontSize: 13, color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3, alignSelf: 'flex-start' }}>
+              See what changed in this project
+            </Link>
           </section>
         )}
 

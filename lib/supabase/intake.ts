@@ -30,26 +30,32 @@ export async function listMyIntakeKeys(projectId: string, userId: string): Promi
   return (data ?? []).map((r) => r.key);
 }
 
-const row = (projectId: string, userId: string, e: IntakeKey) => ({
+/** Where a row came from, as the browser's writers name it (the API names its own). */
+export type IntakeSource = 'paste' | 'capture' | 'share' | 'import';
+
+const row = (projectId: string, userId: string, e: IntakeKey, source?: IntakeSource) => ({
   project_id: projectId,
   user_id: userId,
   key: e.key,
   raw: e.raw,
   flags: e.flags,
+  ...(source ? { source } : {}),
 });
 
 /**
  * Keep a batch once. Empty entries are skipped. If another tab stored one of
  * them meanwhile (`23505`), that entry is a repeat, not a failure.
  */
-export async function addIntake(projectId: string, userId: string, raws: readonly string[]): Promise<IntakeResult> {
+export async function addIntake(
+  projectId: string, userId: string, raws: readonly string[], source?: IntakeSource,
+): Promise<IntakeResult> {
   const batch = await dedupeIntake(raws, await listMyIntakeKeys(projectId, userId));
   const tooLong = batch.items.filter((e) => [...e.raw].length > INTAKE_MAX_CHARS);
   const items = batch.items.filter((e) => !tooLong.includes(e));
   const result: IntakeResult = { added: [], repeats: [...batch.repeats], tooLong };
   if (!items.length) return result;
 
-  const all = await supabase.from('intake_items').insert(items.map((e) => row(projectId, userId, e)));
+  const all = await supabase.from('intake_items').insert(items.map((e) => row(projectId, userId, e, source)));
   if (!all.error) {
     result.added = items;
     return result;
@@ -58,7 +64,7 @@ export async function addIntake(projectId: string, userId: string, raws: readonl
 
   // A race: the whole batch was refused. Keep what is new, one by one.
   for (const e of items) {
-    const one = await supabase.from('intake_items').insert(row(projectId, userId, e));
+    const one = await supabase.from('intake_items').insert(row(projectId, userId, e, source));
     if (!one.error) result.added.push(e);
     else if (one.error.code === '23505') result.repeats.push(e);
     else throw one.error;

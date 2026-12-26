@@ -33,7 +33,7 @@ describe('the intake layer', () => {
   it('an insert with only the columns Capture sends still works and reads back with the defaults', async () => {
     const r = await keep(cast.sam, 'a jotted thought');
     expect(r.error).toBeNull();
-    expect(r.data).toMatchObject({ source: 'paste', state: 'kept', meta: {}, promoted_item: null });
+    expect(r.data).toMatchObject({ source: 'capture', state: 'kept', meta: {}, promoted_item: null });
     expect(r.data!.updated_at).toBeTruthy();
   });
 
