@@ -60,7 +60,7 @@ afterAll(async () => {
 describe('every table has a rule', () => {
   it('gives every public table with RLS an agent rule, and only the mapped ones a read rule', async () => {
     const { rows } = await db.query<{ table: string; names: string[] }>(
-      `select c.relname as table, array_remove(array_agg(p.policyname order by p.policyname), null) as names
+      `select c.relname as table, array_remove(array_agg(p.policyname::text order by p.policyname::text), null) as names
          from pg_class c join pg_namespace n on n.oid = c.relnamespace
          left join pg_policies p on p.schemaname = 'public' and p.tablename = c.relname
                                  and p.permissive = 'RESTRICTIVE' and p.policyname like 'agent scope%'
@@ -77,12 +77,14 @@ describe('every table has a rule', () => {
   });
 
   it('applies every rule to signed-in requests only, as a restriction', async () => {
-    const { rows } = await db.query<{ roles: string; qual: string | null }>(
-      `select roles::text, qual from pg_policies where schemaname = 'public' and policyname like 'agent scope%'`);
+    const { rows } = await db.query<{ roles: string; qual: string | null; with_check: string | null }>(
+      `select roles::text, qual, with_check from pg_policies where schemaname = 'public' and policyname like 'agent scope%'`);
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
       expect(r.roles).toBe('{authenticated}');
-      expect(r.qual ?? '').toContain('current_agent()');
+      // An add rule has only a check; every other rule has a using clause (and a change or FOR ALL rule both).
+      expect(r.qual ?? r.with_check ?? '').toContain('current_agent()');
+      if (r.with_check !== null) expect(r.with_check).toContain('current_agent()');
     }
   });
 });
