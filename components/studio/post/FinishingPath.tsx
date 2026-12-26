@@ -182,7 +182,7 @@ export function FinishingPath({ items, people, onNavigate }: {
             <ul className={s.pathBadges} aria-label="Landmarks of the path">
               {badges.map((b) => (
                 <li key={b.id} title={b.hint} className={cx(s.pathBadge, b.earned && s.pathBadgeOn)}>
-                  {b.earned ? '✓ ' : ''}{b.label}<span className="sr-only">{b.earned ? ' — earned' : ` — ${b.hint}`}</span>
+                  {b.earned ? '✓ ' : ''}{b.label}<span className="sr-only">{b.earned ? ', earned' : `: ${b.hint}`}</span>
                 </li>
               ))}
             </ul>
@@ -257,7 +257,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
       return true;
     } catch (e) {
       items.upsertLocal(row);
-      toast(e instanceof Error ? e.message : 'Could not save', 'error');
+      toast(e instanceof Error ? e.message : 'Could not save the step. Try again.', 'error');
       return false;
     }
   };
@@ -265,7 +265,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
     if (!await confirm({ title: `Remove “${step.label}”?`, message: step.optional ? 'Remove it if this film has none. Set up the path again to bring it back. Ctrl/⌘ Z does too.' : 'It leaves the path; “Add missing steps” brings it back. Ctrl/⌘ Z does too.', confirmLabel: 'Remove' })) return;
     items.removeLocal(row.id);
     try { await undoableDelete({ label: `Removed “${step.label}”`, sources: [{ table: 'post_items', column: 'id', value: row.id }], remove: () => studio.deletePostItem(row.id), after: () => { items.upsertLocal(row); announceProgressChange(project.id); }, redoAfter: () => { items.removeLocal(row.id); announceProgressChange(project.id); } }); announceProgressChange(project.id); }
-    catch (e) { items.upsertLocal(row); toast(e instanceof Error ? e.message : 'Could not remove', 'error'); }
+    catch (e) { items.upsertLocal(row); toast(e instanceof Error ? e.message : 'Could not remove the step. Try again.', 'error'); }
   };
   const attachLink = async () => {
     const url = link.trim();

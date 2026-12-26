@@ -48,7 +48,7 @@ export function ChangeImpactPanel({ note, onSent }: { note: Note; onSent: (count
         crafts, senderId: userId, ownerId: project.creator_id,
       }));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not work out who this touches.', 'error');
+      toast(e instanceof Error ? e.message : 'Could not work out who this touches. Try again.', 'error');
     } finally { setBusy(false); }
   };
 

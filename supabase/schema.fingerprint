@@ -19,6 +19,21 @@ column ad_references.project_id uuid not null
 column ad_references.status text default 'draft'::text not null
 column ad_references.title text not null
 column ad_references.updated_at timestamp with time zone default now() not null
+column agent_grants.agent_id uuid not null
+column agent_grants.apply_mode text default 'review'::text not null
+column agent_grants.created_at timestamp with time zone default now() not null
+column agent_grants.project_id uuid not null
+column agent_grants.scope text not null
+column agents.created_at timestamp with time zone default now() not null
+column agents.expires_at timestamp with time zone not null
+column agents.id uuid default gen_random_uuid() not null
+column agents.kind text default 'mcp'::text not null
+column agents.last_used_at timestamp with time zone
+column agents.name text not null
+column agents.owner_id uuid default auth.uid() not null
+column agents.revoked_at timestamp with time zone
+column agents.token_hash text not null
+column agents.token_prefix text not null
 column audit_logs.action text not null
 column audit_logs.created_at timestamp with time zone default now()
 column audit_logs.details jsonb default '{}'::jsonb
@@ -1289,6 +1304,19 @@ constraint ad_references.ad_references_pkey PRIMARY KEY (id)
 constraint ad_references.ad_references_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint ad_references.ad_references_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'approved'::text])))
 constraint ad_references.ad_references_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 160)))
+constraint agent_grants.agent_grants_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
+constraint agent_grants.agent_grants_apply_mode_check CHECK ((apply_mode = ANY (ARRAY['review'::text, 'direct'::text])))
+constraint agent_grants.agent_grants_pkey PRIMARY KEY (agent_id, project_id, scope)
+constraint agent_grants.agent_grants_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint agent_grants.agent_grants_scope_fkey FOREIGN KEY (scope) REFERENCES internal.api_scopes(scope)
+constraint agents.agents_kind_check CHECK ((kind = ANY (ARRAY['mcp'::text, 'api'::text, 'in_app'::text])))
+constraint agents.agents_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
+constraint agents.agents_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint agents.agents_pkey PRIMARY KEY (id)
+constraint agents.agents_token_hash_check CHECK ((token_hash ~ '^[0-9a-f]{64}$'::text))
+constraint agents.agents_token_hash_key UNIQUE (token_hash)
+constraint agents.agents_token_prefix_check CHECK ((token_prefix ~ '^cav_[a-z0-9]{8}$'::text))
+constraint agents.agents_ttl CHECK (((expires_at > created_at) AND (expires_at <= (created_at + '90 days'::interval))))
 constraint audit_logs.audit_logs_pkey PRIMARY KEY (id)
 constraint audit_logs.audit_logs_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE SET NULL
 constraint brain_decisions.brain_decisions_decision_check CHECK ((decision = ANY (ARRAY['dismissed'::text, 'approved'::text, 'deferred'::text])))
@@ -1863,7 +1891,7 @@ constraint project_audio_references.project_audio_references_added_by_fkey FOREI
 constraint project_audio_references.project_audio_references_for_scene_fkey FOREIGN KEY (for_scene) REFERENCES scenes(id) ON DELETE SET NULL
 constraint project_audio_references.project_audio_references_pkey PRIMARY KEY (id)
 constraint project_audio_references.project_audio_references_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-constraint project_audio_references.project_audio_references_reference_type_check CHECK ((reference_type = ANY (ARRAY['spotify'::text, 'youtube'::text, 'custom_upload'::text])))
+constraint project_audio_references.project_audio_references_reference_type_check CHECK ((reference_type = ANY (ARRAY['spotify'::text, 'youtube'::text, 'custom_upload'::text, 'catalogue'::text])))
 constraint project_audio_references.project_audio_references_role_check CHECK (((role IS NULL) OR (role = ANY (ARRAY['theme'::text, 'source'::text, 'temp'::text, 'needle_drop'::text, 'ambience'::text]))))
 constraint project_audio_references.project_audio_references_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE SET NULL
 constraint project_audio_references.project_audio_references_tags_check CHECK ((cardinality(tags) <= 12))
@@ -2191,6 +2219,11 @@ function internal.ad_deliverables_for_project() body=c21d025116261be307f42342360
 function internal.ad_entity_sync() body=791b47b93fc94fb76a724933a0441664
 function internal.ad_reference_guard() body=9aa5085a86d5c218a0ced89f78749cd4
 function internal.ad_touch_updated_at() body=120910df096ee3401de6a8d5b6799429
+function internal.agent_default_policy() body=e758a7e39c3a60961ad544368369d248
+function internal.agent_has_any(sc text) body=004795c29b07255d9c852742f9dc3358
+function internal.agent_may(pid uuid, sc text) body=34df96411745b5d16424d364b3386fc0
+function internal.agent_policy(pid uuid) body=5662ac870005bb69433228bd17843587
+function internal.agent_scope_holds(pid uuid, sc text) body=2cb4edb568348c5c1f8d47ede562e792
 function internal.applied_to(p_job uuid) body=b4ca926169d1b362a9b523b649931545
 function internal.approval_pending(p_project uuid) body=e710b529b87414a1e3c455cc490486ee
 function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) body=af5b4a858367366a701455fcd0d40cc8
@@ -2367,6 +2400,12 @@ function public.admin_reported_item(p_report uuid) body=667e47fe8542884fb3b6094e
 function public.admin_reported_message(p_report uuid) body=0a1074376d43971880f63e936fa00ece
 function public.admin_set_suspended(p_user uuid, p_suspended boolean) body=1dbb8a2d128f4476f0fb85ab5aecd23f
 function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) body=3a306a1b6ee8fc13cd2348be1aa96b02
+function public.agent_can(p_project uuid, p_scope text) body=698895b27b472c5ba26f32994f1bf528
+function public.agent_grant(p_agent uuid, p_project uuid, p_scope text, p_apply_mode text) body=2edbc9c4d6555a0e8af645154e668115
+function public.agent_register(p_name text, p_kind text, p_prefix text, p_hash text, p_days integer) body=9ad62b02f992c2ff0fc2226c7d662296
+function public.agent_revoke(p_agent uuid) body=d15b5962c0848bfa51688f387d2e9ecc
+function public.agent_session(p_hash text) body=fd398a2ad4ba56eff97a741422b17d13
+function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) body=cfe8e4d8db9b6a5a06c50c02a379f960
 function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) body=9bd3c95d40dd04d8c1ec3bef477a95bd
 function public.append_to_script(p_script uuid, p_text text) body=2f0ee0349c99fd212a171f033d4ff8a1
 function public.breakdown_memory(p_exclude uuid) body=3f2e938cdd904bf1162b4ecd719fb4c3
@@ -2455,6 +2494,15 @@ grant column ad_references.kind authenticated INSERT,UPDATE
 grant column ad_references.project_id authenticated INSERT
 grant column ad_references.status authenticated UPDATE
 grant column ad_references.title authenticated INSERT,UPDATE
+grant column agents.created_at authenticated SELECT
+grant column agents.expires_at authenticated SELECT
+grant column agents.id authenticated SELECT
+grant column agents.kind authenticated SELECT
+grant column agents.last_used_at authenticated SELECT
+grant column agents.name authenticated SELECT
+grant column agents.owner_id authenticated SELECT
+grant column agents.revoked_at authenticated SELECT
+grant column agents.token_prefix authenticated SELECT
 grant column brand_rules.kind authenticated INSERT,UPDATE
 grant column brand_rules.project_id authenticated INSERT
 grant column brand_rules.severity authenticated INSERT,UPDATE
@@ -2534,6 +2582,11 @@ grant function internal.ad_deliverables_for_project() postgres
 grant function internal.ad_entity_sync() postgres
 grant function internal.ad_reference_guard() postgres
 grant function internal.ad_touch_updated_at() postgres
+grant function internal.agent_default_policy() postgres
+grant function internal.agent_has_any(sc text) authenticated,postgres
+grant function internal.agent_may(pid uuid, sc text) authenticated,postgres
+grant function internal.agent_policy(pid uuid) postgres
+grant function internal.agent_scope_holds(pid uuid, sc text) postgres
 grant function internal.applied_to(p_job uuid) anon,authenticated,postgres
 grant function internal.approval_pending(p_project uuid) postgres
 grant function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) postgres
@@ -2710,6 +2763,12 @@ grant function public.admin_reported_item(p_report uuid) authenticated,postgres,
 grant function public.admin_reported_message(p_report uuid) authenticated,postgres,service_role
 grant function public.admin_set_suspended(p_user uuid, p_suspended boolean) authenticated,postgres,service_role
 grant function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) authenticated,postgres,service_role
+grant function public.agent_can(p_project uuid, p_scope text) authenticated,postgres,service_role
+grant function public.agent_grant(p_agent uuid, p_project uuid, p_scope text, p_apply_mode text) authenticated,postgres,service_role
+grant function public.agent_register(p_name text, p_kind text, p_prefix text, p_hash text, p_days integer) authenticated,postgres,service_role
+grant function public.agent_revoke(p_agent uuid) authenticated,postgres,service_role
+grant function public.agent_session(p_hash text) postgres,service_role
+grant function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) authenticated,postgres,service_role
 grant function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) authenticated,postgres,service_role
 grant function public.append_to_script(p_script uuid, p_text text) authenticated,postgres,service_role
 grant function public.breakdown_memory(p_exclude uuid) authenticated,postgres,service_role
@@ -2796,6 +2855,7 @@ grant function public.void_signing(p_id uuid) authenticated,postgres,service_rol
 grant table activity_feed anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table activity_feed authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table ad_references authenticated DELETE,SELECT
+grant table agent_grants authenticated SELECT
 grant table audit_logs anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table audit_logs authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table brain_decisions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3016,6 +3076,9 @@ index CREATE INDEX activity_feed_project_idx ON public.activity_feed USING btree
 index CREATE INDEX ad_references_approved_by_idx ON public.ad_references USING btree (approved_by)
 index CREATE INDEX ad_references_created_by_idx ON public.ad_references USING btree (created_by)
 index CREATE INDEX ad_references_project_idx ON public.ad_references USING btree (project_id, status, kind)
+index CREATE INDEX agent_grants_project_idx ON public.agent_grants USING btree (project_id)
+index CREATE INDEX agent_grants_scope_idx ON public.agent_grants USING btree (scope)
+index CREATE INDEX agents_owner_idx ON public.agents USING btree (owner_id)
 index CREATE INDEX brain_decisions_user_idx ON public.brain_decisions USING btree (user_id, project_id)
 index CREATE INDEX brand_rules_created_by_idx ON public.brand_rules USING btree (created_by)
 index CREATE INDEX brand_rules_project_idx ON public.brand_rules USING btree (project_id, kind)
@@ -3280,6 +3343,7 @@ index CREATE INDEX project_documents_person_idx ON public.project_documents USIN
 index CREATE INDEX project_documents_project_idx ON public.project_documents USING btree (project_id)
 index CREATE INDEX project_documents_vendor_fkey_idx ON public.project_documents USING btree (vendor_id, project_id)
 index CREATE INDEX project_events_actor_idx ON public.project_events USING btree (actor_user)
+index CREATE INDEX project_events_agent_idx ON public.project_events USING btree (actor_agent) WHERE (actor_agent IS NOT NULL)
 index CREATE INDEX project_events_at_idx ON public.project_events USING btree (at)
 index CREATE INDEX project_events_feed_idx ON public.project_events USING btree (project_id, txid, id)
 index CREATE INDEX project_events_project_idx ON public.project_events USING btree (project_id, id DESC)
@@ -3367,6 +3431,9 @@ index CREATE INDEX vendors_created_by_fkey_idx ON public.vendors USING btree (cr
 index CREATE UNIQUE INDEX activity_feed_pkey ON public.activity_feed USING btree (id)
 index CREATE UNIQUE INDEX ad_references_id_project_id_key ON public.ad_references USING btree (id, project_id)
 index CREATE UNIQUE INDEX ad_references_pkey ON public.ad_references USING btree (id)
+index CREATE UNIQUE INDEX agent_grants_pkey ON public.agent_grants USING btree (agent_id, project_id, scope)
+index CREATE UNIQUE INDEX agents_pkey ON public.agents USING btree (id)
+index CREATE UNIQUE INDEX agents_token_hash_key ON public.agents USING btree (token_hash)
 index CREATE UNIQUE INDEX audit_logs_pkey ON public.audit_logs USING btree (id)
 index CREATE UNIQUE INDEX brain_decisions_pkey ON public.brain_decisions USING btree (project_id, need_id, user_id)
 index CREATE UNIQUE INDEX brand_rules_id_project_id_key ON public.brand_rules USING btree (id, project_id)
@@ -3592,6 +3659,8 @@ policy public.ad_references "ad references delete" PERMISSIVE DELETE to authenti
 policy public.ad_references "ad references insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))))
 policy public.ad_references "ad references read" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
 policy public.ad_references "ad references update" PERMISSIVE UPDATE to authenticated using (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid))))) check (EXISTS ( SELECT 1 FROM projects p WHERE ((p.id = ad_references.project_id) AND (p.creator_id = ( SELECT auth.uid() AS uid)))))
+policy public.agent_grants "agent grants read" PERMISSIVE SELECT to authenticated using (internal.is_project_creator(project_id) OR (EXISTS ( SELECT 1 FROM agents a WHERE ((a.id = agent_grants.agent_id) AND (a.owner_id = ( SELECT auth.uid() AS uid)))))) check -
+policy public.agents "agents read" PERMISSIVE SELECT to authenticated using (owner_id = ( SELECT auth.uid() AS uid)) check -
 policy public.audit_logs "audit_logs admins read" PERMISSIVE SELECT to authenticated using internal.caller_is_admin() check -
 policy public.audit_logs "audit_logs insert own" PERMISSIVE INSERT to authenticated using - check (user_id = ( SELECT auth.uid() AS uid))
 policy public.brain_decisions "brain decisions add" PERMISSIVE INSERT to authenticated using - check ((user_id = ( SELECT auth.uid() AS uid)) AND internal.can_access_project(project_id))
@@ -4052,6 +4121,8 @@ realtime public.timesheets
 realtime public.transcript_lines
 rls activity_feed enabled=true forced=false
 rls ad_references enabled=true forced=false
+rls agent_grants enabled=true forced=false
+rls agents enabled=true forced=false
 rls audit_logs enabled=true forced=false
 rls brain_decisions enabled=true forced=false
 rls brand_rules enabled=true forced=false
