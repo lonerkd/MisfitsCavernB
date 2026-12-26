@@ -35,6 +35,11 @@ const SURFACES: { name: string; path: (project: string) => string }[] = [
   { name: 'Studio: schedule', path: (p) => `/studio?project=${p}&tab=production&view=schedule` },
   { name: 'Studio: call sheets', path: (p) => `/studio?project=${p}&tab=production&view=callsheets` },
   { name: 'Call', path: () => '/call' },
+  // Added 2026-12-26 (3.41): casting, the script supervisor and the director's live day.
+  { name: 'Studio: cast', path: (p) => `/studio?project=${p}&tab=production&view=cast` },
+  { name: 'Studio: script supervisor', path: (p) => `/studio?project=${p}&tab=production&view=scriptsup` },
+  { name: 'Live day', path: (p) => `/direct/${p}` },
+  { name: 'My tapes', path: () => '/cast' },
   { name: 'Crew', path: () => '/crew' },
   { name: 'Jobs', path: () => '/jobs' },
   { name: 'Profile', path: () => '/profile' },
