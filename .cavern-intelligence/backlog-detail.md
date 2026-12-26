@@ -450,8 +450,7 @@ held back in a doubtful scene like the capitalised ones; a category the project 
 `e2e/breakdown-noticed.spec.ts`. Left: the word list is English only and hand-made (grow it from what crews accept, or
 from `breakdown_memory`), and wardrobe in lower case is not read (too common to be useful without a model).
 **To add**:
-(a **one-liner built 2026-11-29**: stripboard, Print / PDF and CSV; left: look at
-it in a browser, phone width included);
+(a **one-liner built 2026-11-29**: stripboard, Print / PDF and CSV; looked at 2026-12-26 at 390 px: the one-liner buttons are all on screen and the page does not scroll sideways, `e2e/stripboard-reports-phone.spec.ts`; the Print / PDF and CSV output itself was not opened);
 (**element and location reports built 2026-11-30**: Studio › Production › Breakdown, Print / PDF and CSV;
 the element report follows the status filter and search, so props alone is a CSV filter or a search; look in a browser); export to Movie
 Magic Scheduling and Gorilla.
