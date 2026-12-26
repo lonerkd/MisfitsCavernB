@@ -159,6 +159,7 @@ export default function EditorPage() {
 
   const playAudioRef = useCallback((ref: any) => {
     if (ref.reference_type === 'spotify') playUri(ref.uri);
+    else if (ref.reference_type === 'catalogue') window.open(ref.uri, '_blank', 'noopener,noreferrer');
     else if (ref.reference_type === 'custom_upload') {
       const url = audioRefUrl(ref.uri);
       new Audio(url).play();

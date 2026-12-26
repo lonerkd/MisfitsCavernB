@@ -1863,7 +1863,7 @@ constraint project_audio_references.project_audio_references_added_by_fkey FOREI
 constraint project_audio_references.project_audio_references_for_scene_fkey FOREIGN KEY (for_scene) REFERENCES scenes(id) ON DELETE SET NULL
 constraint project_audio_references.project_audio_references_pkey PRIMARY KEY (id)
 constraint project_audio_references.project_audio_references_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
-constraint project_audio_references.project_audio_references_reference_type_check CHECK ((reference_type = ANY (ARRAY['spotify'::text, 'youtube'::text, 'custom_upload'::text])))
+constraint project_audio_references.project_audio_references_reference_type_check CHECK ((reference_type = ANY (ARRAY['spotify'::text, 'youtube'::text, 'custom_upload'::text, 'catalogue'::text])))
 constraint project_audio_references.project_audio_references_role_check CHECK (((role IS NULL) OR (role = ANY (ARRAY['theme'::text, 'source'::text, 'temp'::text, 'needle_drop'::text, 'ambience'::text]))))
 constraint project_audio_references.project_audio_references_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE SET NULL
 constraint project_audio_references.project_audio_references_tags_check CHECK ((cardinality(tags) <= 12))
