@@ -5,7 +5,7 @@ import { RotateCcw, UserX } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { studio, type ReadingCorrection } from '@/lib/studio';
 
-const messageOf = (e: unknown): string => (e as { message?: string } | null)?.message || 'Could not save that';
+const messageOf = (e: unknown): string => (e as { message?: string } | null)?.message || 'Could not save that. Try again.';
 
 /**
  * Tell the reader a name is not a character (it is action, a sound, a title…).
