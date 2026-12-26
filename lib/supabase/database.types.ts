@@ -7459,6 +7459,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      api_take: {
+        Args: {
+          p_bytes: number;
+          p_calls: number;
+          p_project: string;
+          p_writes: number;
+        };
+        Returns: Json;
+      };
       append_to_script: {
         Args: { p_script: string; p_text: string };
         Returns: number;
