@@ -52,7 +52,7 @@ export interface ProjectSettings {
   /** Crew communication log. */
   comms?: Array<{ id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending'; person_id?: string | null; vendor_id?: string | null }>;
   /** Equipment / gear inventory. */
-  gear?: Array<{ id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned'; person_id?: string | null; vendor_id?: string | null }>;
+  gear?: Array<{ id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned'; person_id?: string | null; vendor_id?: string | null; cost?: number | null }>;
   /** Daily wrap reports. */
   wraps?: Array<{ id: string; shoot_day_id?: string | null; date: string; dayNumber: number; shotsGot: number; pages: string; incidents: string; notes: string }>;
   /** Rehearsal schedule. */
