@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { callFor, changesBetween, issuedCallFor, issueState, issueTally, sameSnapshot, snapshotOf, toSnapshot } from './call-sheet';
+import { callFor, castSeedTargets, changesBetween, issuedCallFor, issueState, issueTally, sameSnapshot, snapshotOf, toSnapshot } from './call-sheet';
 
 const sheet = {
   shoot_date: '2026-11-03', general_call: '06:00:00', shooting_call: null, estimated_wrap: null,
@@ -86,5 +86,16 @@ describe('issueTally', () => {
     expect(issueTally([{ status: 'draft' }, { status: 'issued', version: 1 }, { status: 'issued', version: 2 }, { status: 'changed', version: 1, changes: ['call'] }]))
       .toEqual({ issued: 2, draft: 1, changed: 1 });
     expect(issueTally([])).toEqual({ issued: 0, draft: 0, changed: 0 });
+  });
+});
+
+describe('castSeedTargets', () => {
+  const cast = [{ id: 'a', name: 'ANNA' }, { id: 'b', name: 'BO' }];
+  it('starts every speaking cast member without a call on the general call', () => {
+    expect(castSeedTargets(cast, '07:00', (id) => id === 'b')).toEqual([{ character_id: 'a', character_name: 'ANNA' }]);
+  });
+  it('seeds nobody without a general call', () => {
+    expect(castSeedTargets(cast, null, () => false)).toEqual([]);
+    expect(castSeedTargets(cast, '', () => false)).toEqual([]);
   });
 });

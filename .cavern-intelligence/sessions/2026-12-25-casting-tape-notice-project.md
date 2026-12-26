@@ -1,0 +1,5 @@
+# 2026-12-25: the casting-tape notice names its project (3.53; migration waits for Peter)
+
+`submit_casting_tape` told the link's maker and the owner about a new tape with the link `/studio`, which names no project, so "Mute this project" could not reach it. Migration `20261225110000_casting_tape_notice_names_project.sql` replaces the function (its body from `20261215130000`, one string changed) so the link is `/studio?tab=production&view=cast&project=<id>`; the existing `notifications_project` trigger then fills `project_id`. The audition-day notice is not changed on purpose: it goes to a performer who is not on the project, and a link to a project they cannot open would be a dead end.
+
+**Verified (local stack, applied by hand, not to staging or production):** `casting-tape-requests.test.ts` now asserts the notice's link and `project_id` (Sam, the owner); with `notification-project.test.ts` 27 passed. `supabase/schema.fingerprint` changes by that one function body hash. **Not applied anywhere else; Peter approves the apply to production then staging, then the drift check.**
