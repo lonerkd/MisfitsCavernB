@@ -227,4 +227,9 @@ describe('the characters as fireflies', () => {
     });
     expect([flies[2].seed, flies[2].at]).toEqual([flies[0].seed, flies[0].at]);
   });
+
+  it('leaves out a name the project has said is not a character', () => {
+    const journey = journeyFromScenes(scenes, script, { rejectedNames: ['JOE'] })!;
+    expect(journey.sections.map((s) => s.cast)).toEqual([['MARA'], ['MARA']]);
+  });
 });
