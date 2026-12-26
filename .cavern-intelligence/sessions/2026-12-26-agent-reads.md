@@ -4,7 +4,7 @@ Build pack 10-13 M10′, the migration half of slice 10. #1714 already made `int
 unknown value), `public.agent_can` and the event log without a foreign key to agents (Π2, Π3, Π5), so this file holds
 only the two reads the screens and the session module need.
 
-- `20261227040000_agent_reads.sql`: `public.agent_whoami()` (the calling agent's own name, kind, expiry and grants on
+- `20261227050000_agent_reads.sql`: `public.agent_whoami()` (the calling agent's own name, kind, expiry and grants on
   projects that have not switched agents off; null for a person, a revoked or an expired agent) and
   `public.project_agents(project)` (every agent granted onto a project, for its creator, from a person's request only;
   never a token column). Both definer, both on the §2.D allowlist, both refused to signed-out callers. No table changes,

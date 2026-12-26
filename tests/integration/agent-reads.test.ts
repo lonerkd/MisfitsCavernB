@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCast, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
 
-// Agent reads (BACKLOG 3.88 slice 10 P10a; migration 20261227040000_agent_reads). An agent's request is played the way
+// Agent reads (BACKLOG 3.88 slice 10 P10a; migration 20261227050000_agent_reads). An agent's request is played the way
 // PostgREST plays it: role authenticated with the owner's id and a cav_agent claim, in a rolled-back transaction.
 let cast: Cast;
 let projectId: string;
