@@ -1,5 +1,7 @@
 # The layered agent sandbox: a design (BACKLOG 3.88)
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](../CANON.md) §1.17, §5 and §7 (contradiction C11: build detail is in the build packs). This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 **Status: a design, nothing built, no code, no migration.** Every "today" line below was read from the repository on 2026-12-24 (`main`); every "target" line is a proposal for the owner. Owner of this slice: the lane that wrote it (2026-12-24).
 
 **Boundaries (dedupe).** This is the *platform under the agents*: one canonical fact store, one API, scoped agent access, a sandbox sync protocol, an event log, inference routing. It does **not** design (a) per-project overrides of the Cavern Intelligence docs (rules, state, backlog files) and (b) the Studio's Docker-outside-of-Docker (DOOD) runner. Neither is written in the repository yet (a search of `.cavern-intelligence` on 2026-12-24 found no plan for either); if they land, this document points at them and does not restate them. Related and kept: the shared core (3.79, records linking to real things), the brain (3.21, `lib/brain`), the creative core (3.80), intake (3.87).

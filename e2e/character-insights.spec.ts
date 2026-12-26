@@ -157,4 +157,33 @@ test.describe('Character insights (local Supabase)', () => {
     await expect(page.getByTestId('character-insights')).toHaveCount(0);
     await expect(page.getByText('DOCK WORKER')).toHaveCount(0);
   });
+
+  test('a card lists the wardrobe the breakdown tags on its scenes', async ({ page, stack }) => {
+    test.setTimeout(150_000);
+    const sam = await stack.createUser({ label: 'wardrobe' });
+    const project = await stack.createProject(sam, { title: `Wardrobe ${stack.tag}`, status: 'pre-production' });
+    await stack.insert('scripts', { title: 'Ferry', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
+    await signInAs(page, sam);
+    await page.setViewportSize({ width: 1400, height: 1000 });
+    await page.goto('/studio?tab=story&section=characters');
+    await chooseProject(page, project.id);
+    await expect(page.getByTestId('character-insights')).toBeVisible({ timeout: 30_000 });
+    // The first scene has MAYA in it; tag a coat there, in the wardrobe category.
+    let sceneId = '';
+    await expect.poll(async () => {
+      const { data } = await stack.admin.from('scenes').select('id').eq('project_id', project.id).order('ordinal').limit(1);
+      sceneId = data?.[0]?.id ?? '';
+      return sceneId;
+    }, { timeout: 30_000 }).not.toBe('');
+    const { data: cats } = await stack.admin.from('breakdown_categories').select('id, key').eq('project_id', project.id);
+    const wardrobe = cats!.find((c) => c.key === 'wardrobe')!.id;
+    const coat = (await stack.admin.from('breakdown_elements').insert({ project_id: project.id, category_id: wardrobe, name: 'Trench coat', status: 'needed' }).select('id').single()).data!.id;
+    const tagged = await stack.admin.from('scene_elements').insert({ project_id: project.id, scene_id: sceneId, element_id: coat });
+    expect(tagged.error).toBeNull();
+    // The script's characters become rows when its scenes sync, so open the page again to read them.
+    await page.goto('/studio?tab=story&section=characters');
+    await chooseProject(page, project.id);
+    await expect(page.getByTestId('card-wardrobe').first()).toContainText('Trench coat', { timeout: 30_000 });
+    await page.screenshot({ path: '/tmp/pw-out/card-wardrobe.png' });
+  });
 });

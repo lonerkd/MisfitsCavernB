@@ -1,5 +1,7 @@
 # The Cavern — Playbook
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 **How to consume this system fast and leave it smarter than you found it.**
 Rules live in [`RULES.md`](RULES.md) (what must be true); this file is about
 speed and compounding (how to get there with the least reading, and how to

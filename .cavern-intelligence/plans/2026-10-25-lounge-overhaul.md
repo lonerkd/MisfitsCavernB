@@ -1,5 +1,7 @@
 # The Lounge overhaul — plan (2026-10-25)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner direction (2026-10-25): the Lounge is the core for converted users. A
 full redesign, plus a **platform-wide hub** where Misfits Cavern educates,
 communicates and updates the people who use the suite, and handles
