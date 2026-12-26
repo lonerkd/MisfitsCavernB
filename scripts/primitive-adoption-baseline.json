@@ -359,10 +359,8 @@
     "button": 2
   },
   "components/mobile/Capture.tsx": {
-    "button": 14,
-    "input": 5,
-    "select": 1,
-    "textarea": 1
+    "button": 9,
+    "input": 3
   },
   "components/mobile/Continue.tsx": {
     "button": 1
