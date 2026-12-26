@@ -295,8 +295,8 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 3. ~~Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check)~~: done 2026-12-26 (`studio-copy.test.ts`); the pitch board's load error gained a Try again.
 4. ~~Shell, settings, projects and world (account sync, keymap, announcements, World editor)~~: done 2026-12-26 (`components/shell/shell-and-admin-copy.test.ts`); Settings and account sync had nothing left after #1644.
 5. ~~Admin pages~~: done 2026-12-26 for bare "Could not …" fallbacks and prose em dashes (same test). Admin toasts of the form `Could not X: <reason>` keep their reason and were left; the analytics and errors pages' load errors have no Try again button, so they say to reload.
-7. Money leftover, seen 2026-12-25 at 390: budget-line placeholders are clipped ("Daily rate", "Percent", "Cap per line"). Layout, not copy.
-6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash (seeded by `20260928020000_project_brief.sql`, so it needs a migration), and at 390 with a long project title the page was 440px wide (cause not checked).
+7. ~~Money leftover (budget-line placeholders clipped at 390)~~: done 2026-12-26 (`e2e/budget-fringes.spec.ts` measures them on a phone).
+6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash, as do the Audience and "Anything special on set?" hints: all three are rows of `public.brief_questions` seeded by `20260928020000_project_brief.sql`, so they need a migration (handed to the migration lane, 2026-12-26). ~~At 390 with a long project title the page was 440px wide~~: does not reproduce on `main` (2026-12-26, with a 120-character title and scenes on the stripboard); `e2e/schedule-phone-width.spec.ts` now guards it.
 
 **Not built yet (all free prep, no CI workflow, RULES 9):**
 - **The primitive state matrix page** (a dev-only route or a story under `components/ui`) for rule "Primitive state matrix".

@@ -87,4 +87,30 @@ test.describe('Budget fringes and per diems (local Supabase)', () => {
       expect(Number(grand?.[5])).toBe(1550);
     } finally { await ctx.close(); await browser.close(); }
   });
+  test('on a phone the per diem and fringe fields show their whole placeholder (3.89)', async ({ stack }) => {
+    test.setTimeout(120_000);
+    const browser = await chromium.launch({ executablePath: process.env.MC_LOCAL_CHROMIUM });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    try {
+      await stack.signIn(page, me);
+      await page.goto(`/studio?project=${projectId}&tab=production&view=money`);
+      await page.getByLabel('Category').waitFor({ timeout: 30_000 });
+      for (const label of ['Daily rate', 'Fringe percent', 'Cap per line']) {
+        const field = page.getByLabel(label, { exact: true });
+        await field.scrollIntoViewIfNeeded();
+        const fit = await field.evaluate((el) => {
+          const input = el as HTMLInputElement;
+          const cs = getComputedStyle(input);
+          const ctx2 = document.createElement('canvas').getContext('2d')!;
+          ctx2.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          // A number field keeps room at its end for the spin buttons: about one line-height.
+          const room = input.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.fontSize);
+          return { text: ctx2.measureText(input.placeholder).width, room, right: input.getBoundingClientRect().right };
+        });
+        expect(fit.text, label).toBeLessThanOrEqual(fit.room);
+        expect(fit.right, label).toBeLessThanOrEqual(390);
+      }
+    } finally { await ctx.close(); await browser.close(); }
+  });
 });

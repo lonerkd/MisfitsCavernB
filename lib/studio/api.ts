@@ -186,6 +186,15 @@ const NEEDED_PERMISSION: Record<string, string> = {
   casting_audition_slots: 'Decide casting',
 };
 
+/**
+ * A fallback that stops at "Could not …" gains the next step, so a person is never left with only what went wrong
+ * (3.89, design-language.md copy rule 5). One already naming a step (try again, ask, check) is kept as it is.
+ */
+export function withNextStep(fallback: string): string {
+  if (/\b(try again|ask |check )/i.test(fallback)) return fallback;
+  return `${fallback.replace(/[.\s]+$/, '')}. Try again.`;
+}
+
 /** The words to show for a failed call. */
 export function describeFailure(error: { message: string; code?: string } | null, fallback: string): string {
   const code = error?.code;
@@ -194,7 +203,7 @@ export function describeFailure(error: { message: string; code?: string } | null
   const internal = /violates|constraint|relation "|syntax|column "/i.test(raw);
   const refused = code === '42501' ? /row-level security policy for table "(\w+)"/.exec(raw)?.[1] : undefined;
   if (refused && Object.prototype.hasOwnProperty.call(NEEDED_PERMISSION, refused)) return `You don’t have permission to do that. It needs “${NEEDED_PERMISSION[refused]}”: ask the project’s owner.`;
-  return (code && FRIENDLY[code]) || (code === '42501' && internal ? 'You don’t have permission to do that.' : null) || (internal ? fallback : raw) || fallback;
+  return (code && FRIENDLY[code]) || (code === '42501' && internal ? 'You don’t have permission to do that.' : null) || (internal ? withNextStep(fallback) : raw) || withNextStep(fallback);
 }
 
 function fail(error: { message: string; code?: string } | null, fallback: string): never {
