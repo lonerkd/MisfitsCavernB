@@ -1,7 +1,6 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
-import { GoogleContactPicker } from '@/components/google/GoogleContactPicker';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -215,7 +214,6 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
       {canEdit && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Candidate name" aria-label="Candidate name" style={{ ...field, flex: '1 1 140px' }} />
-          <GoogleContactPicker onPick={(g) => { setName(g.name); if (g.email) setNote((n) => n || g.email!); }} />
           <input value={reel} onChange={(e) => setReel(e.target.value)} placeholder="Reel link" aria-label="Reel link" style={{ ...field, flex: '1 1 140px' }} />
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" aria-label="Candidate note" style={{ ...field, flex: '2 1 180px' }} />
           <Button type="button" onClick={() => void add()} disabled={busy || !name.trim()} variant="primary" size="sm">Shortlist</Button>

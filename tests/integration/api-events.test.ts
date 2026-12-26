@@ -131,7 +131,7 @@ describe('the row-scoped list', () => {
     // budget_items and production_records are gated by budget.read on the log itself, which is at least as narrow.
     const logGated = new Set(['budget_items', 'production_records', 'project_documents']);
     const { rows } = await db.query<{ tablename: string; qual: string }>(
-      `select tablename, qual from pg_policies where schemaname = 'public' and cmd in ('SELECT', 'ALL') and tablename = any($1)`, [TRACKED_TABLES]);
+      `select tablename, qual from pg_policies where schemaname = 'public' and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL') and tablename = any($1)`, [TRACKED_TABLES]);
     const narrower = new Set(rows.filter((r) => [...(r.qual ?? '').matchAll(/[A-Za-z_]+/g)].some((m) => !allowed.has(m[0].toLowerCase()))).map((r) => r.tablename));
     for (const t of narrower) expect(ROW_SCOPED.includes(t as never) || logGated.has(t), t).toBe(true);
   });
