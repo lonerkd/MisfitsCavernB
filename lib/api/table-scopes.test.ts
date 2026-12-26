@@ -46,6 +46,7 @@ describe('the agent scope map', () => {
       const c = columns.get(t) ?? [];
       if (s.key === 'project_id') return !c.includes('project_id');
       if (s.key === 'id') return t !== 'projects';
+      if (s.key === 'self') return !t.startsWith('sandbox'); // only the sandbox tables, whose read policy narrows an agent
       if (s.key === 'script') return c.includes('project_id') || !c.includes('script_id');
       return c.includes('project_id'); // 'any': a table with a project column must use it
     });
