@@ -1737,7 +1737,7 @@ constraint notifications.notifications_created_by_fkey FOREIGN KEY (created_by) 
 constraint notifications.notifications_link_internal CHECK (((link IS NULL) OR (link ~ '^/[^/\\]'::text)))
 constraint notifications.notifications_pkey PRIMARY KEY (id)
 constraint notifications.notifications_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
-constraint notifications.notifications_push_skipped_check CHECK (((push_skipped IS NULL) OR (push_skipped = ANY (ARRAY['switched-off'::text, 'quiet-hours'::text, 'no-devices'::text, 'failed'::text, 'capped'::text, 'gap'::text]))))
+constraint notifications.notifications_push_skipped_check CHECK (((push_skipped IS NULL) OR (push_skipped = ANY (ARRAY['switched-off'::text, 'quiet-hours'::text, 'digest'::text, 'no-devices'::text, 'failed'::text, 'capped'::text, 'gap'::text]))))
 constraint notifications.notifications_title_len CHECK (((char_length(title) >= 1) AND (char_length(title) <= 200)))
 constraint notifications.notifications_type_len CHECK ((char_length(type) <= 40))
 constraint notifications.notifications_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
@@ -2296,7 +2296,7 @@ function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
 function internal.prune_project_events() body=c8e1c3f5ec16b1e35de1a7e35c491bda
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
-function internal.push_release_held() body=e9200183d5e3b63e99e8cf06468a6752
+function internal.push_release_held() body=0f3373e099c0d41a3c6eda8bcf750197
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
