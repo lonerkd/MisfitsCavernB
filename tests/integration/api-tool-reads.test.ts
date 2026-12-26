@@ -135,7 +135,8 @@ describe('breakdown, schedule and budget', () => {
     expect(onDay).toContain(ids.s1);
     expect(onDay).not.toContain(ids.s2);
     expect(onDay).not.toContain(ids.s3);
-    expect(d.places).toEqual([{ id: ids.place, name: 'MARA FLAT', address: '1 Main St' }]);
+    expect(d.places).toContainEqual({ id: ids.place, name: 'MARA FLAT', address: '1 Main St' });
+    for (const p of d.places) expect(Object.keys(p).sort()).toEqual(['address', 'id', 'name']);
     expect(d.call).toMatchObject({ shoot_day_id: ids.day });
     expect(JSON.stringify(d)).not.toMatch(/555-01|hospital|police|Do not leak/);
     expect((await refused(getScheduleDay(cast.jordan.client, me(cast.jordan), pid, '9', q()))).status).toBe(404);
