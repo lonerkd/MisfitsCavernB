@@ -316,9 +316,6 @@
     "button": 3,
     "input": 1
   },
-  "components/guides/NextCard.tsx": {
-    "button": 1
-  },
   "components/home/HouseMusic.tsx": {
     "button": 1
   },
@@ -327,9 +324,6 @@
   },
   "components/island/IslandActivity.tsx": {
     "button": 2
-  },
-  "components/jobs/EmptyAction.tsx": {
-    "button": 1
   },
   "components/jobs/JobCards.tsx": {
     "button": 2
@@ -384,12 +378,6 @@
   "components/portfolio/LaurelsEditor.tsx": {
     "button": 1,
     "input": 2
-  },
-  "components/portfolio/PagePublishSetting.tsx": {
-    "button": 1
-  },
-  "components/portfolio/PrintOneSheetButton.tsx": {
-    "button": 1
   },
   "components/progress/LockedTool.tsx": {
     "button": 2
