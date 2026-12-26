@@ -29,7 +29,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Real PDFs for the script reader (was 3.20, closed 2026-12-26: no classifier gap is pinned, B9 is built, the rest is yours).** The PDF reader is tested on synthetic pages only. Send a few script PDFs (text PDFs and a scan) so it can be measured on real item splitting, rotation and two-column dual dialogue; a scan is reported as "no text" and is not OCR'd.
 - **Rotate the CourtListener token:** the value in `.perch/mcp.json` is still in public git history (Perch's own token; RULES 6 forbids rewriting history). Confirm it was reported for rotation. (Moved from 3.55, 2026-12-25.)
 - **Drop `internal.cast_list_backup`** (made by hand when `scenes.cast_list` was dropped, `20261117200000`; due about 2026-12-17). Check it exists, then `drop table`; no migration file carries it. (From the 2026-11-28 audit.)
-- **Services:** the places, SMS and Resend accounts the audit listed; the reveal gate's other lines are already above.
+- **Services:** the places (open data, a Geoapify key above) and Resend accounts the audit listed (SMS is off for now, `CANON.md` §3); the reveal gate's other lines are already above.
 
 - **Decisions of 2026-11-29 and 11-30:** `CANON.md` §3. Left (3.18): deleting a sent sheet frees its number; readers move to `shoot_day_id`.
 

@@ -22,7 +22,6 @@ import { useToast } from '@/components/ui/Toast';
 import { Select } from '@/components/ui/Select';
 import { IconButton } from '@/components/ui/IconButton';
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 
 export type QuestionPatch = { label: string; hint: string; phase: string; options: unknown[]; ask_when: Record<string, unknown>; kind?: BriefQuestion['kind']; unit?: string | null; min_value?: number | null; max_value?: number | null };
@@ -129,10 +128,10 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
         <form aria-label={`Edit ${q.label}`} onSubmit={(e) => { e.preventDefault(); void save(); }} style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '12px 0 4px' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <label style={labelStyle}>Question
-              <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} style={{ ...field, minWidth: 280 }} />
+              <Input size="sm" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={120} style={{ minWidth: 280 }} />
             </label>
             <label style={labelStyle}>Hint (optional)
-              <input value={hint} onChange={(e) => setHint(e.target.value)} maxLength={300} style={{ ...field, minWidth: 260 }} />
+              <Input size="sm" value={hint} onChange={(e) => setHint(e.target.value)} maxLength={300} style={{ minWidth: 260 }} />
             </label>
             <label style={labelStyle}>Phase
               <Select value={phase} onChange={(e) => setPhase(e.target.value)} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
@@ -164,13 +163,13 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
           <fieldset style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 10, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <legend style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Ask only when (leave empty to ask every project)</legend>
             <label style={labelStyle}>Only for formats
-              <input value={when.formats} onChange={(e) => setWhen({ ...when, formats: e.target.value })} placeholder="Feature film, Short" style={{ ...field, minWidth: 200 }} />
+              <Input size="sm" value={when.formats} onChange={(e) => setWhen({ ...when, formats: e.target.value })} placeholder="Feature film, Short" style={{ minWidth: 200 }} />
             </label>
             <label style={labelStyle}>Never for formats
-              <input value={when.notFormats} onChange={(e) => setWhen({ ...when, notFormats: e.target.value })} placeholder="Podcast" style={{ ...field, minWidth: 200 }} />
+              <Input size="sm" value={when.notFormats} onChange={(e) => setWhen({ ...when, notFormats: e.target.value })} placeholder="Podcast" style={{ minWidth: 200 }} />
             </label>
             <label style={labelStyle}>After an earlier answer, one line each: question_key: option, option
-              <textarea value={when.answer} onChange={(e) => setWhen({ ...when, answer: e.target.value })} rows={2} placeholder="goal: festivals" style={{ ...field, minWidth: 260, resize: 'vertical' }} />
+              <Textarea value={when.answer} onChange={(e) => setWhen({ ...when, answer: e.target.value })} rows={2} placeholder="goal: festivals" style={{ minWidth: 260 }} />
             </label>
             <label style={labelStyle}>Only for crafts (the owner sees every question)
               <Input value={when.roles} onChange={(e) => setWhen({ ...when, roles: e.target.value })} placeholder="Director, Editor" style={{ minWidth: 200 }} />
@@ -189,25 +188,25 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
               <fieldset key={o.id} style={{ border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 10, display: 'flex', flexWrap: 'wrap', gap: 10 }}>
                 <legend style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{o.label}</legend>
                 <label style={labelStyle}>Option label
-                  <input value={optLabels[o.id] ?? o.label} onChange={(e) => setOptLabels((l) => ({ ...l, [o.id]: e.target.value }))} maxLength={80} style={{ ...field, minWidth: 200 }} />
+                  <Input size="sm" value={optLabels[o.id] ?? o.label} onChange={(e) => setOptLabels((l) => ({ ...l, [o.id]: e.target.value }))} maxLength={80} style={{ minWidth: 200 }} />
                 </label>
                 <label style={labelStyle}>Roles it calls for
-                  <input value={d.crafts} onChange={(e) => setRule(o.id, { crafts: e.target.value })} placeholder="Gaffer, Electrician" style={{ ...field, minWidth: 200 }} />
+                  <Input size="sm" value={d.crafts} onChange={(e) => setRule(o.id, { crafts: e.target.value })} placeholder="Gaffer, Electrician" style={{ minWidth: 200 }} />
                 </label>
                 <label style={labelStyle}>Breakdown categories
-                  <input value={d.breakdown} onChange={(e) => setRule(o.id, { breakdown: e.target.value })} placeholder="props, vehicles" style={{ ...field, minWidth: 160 }} />
+                  <Input size="sm" value={d.breakdown} onChange={(e) => setRule(o.id, { breakdown: e.target.value })} placeholder="props, vehicles" style={{ minWidth: 160 }} />
                 </label>
                 <label style={labelStyle}>Lounge channels
-                  <input value={d.channels} onChange={(e) => setRule(o.id, { channels: e.target.value })} placeholder="dailies" style={{ ...field, minWidth: 140 }} />
+                  <Input size="sm" value={d.channels} onChange={(e) => setRule(o.id, { channels: e.target.value })} placeholder="dailies" style={{ minWidth: 140 }} />
                 </label>
                 <label style={labelStyle}>Pages per day
-                  <input value={d.pagesPerDay} onChange={(e) => setRule(o.id, { pagesPerDay: e.target.value })} inputMode="decimal" style={{ ...field, width: 90 }} />
+                  <Input size="sm" value={d.pagesPerDay} onChange={(e) => setRule(o.id, { pagesPerDay: e.target.value })} inputMode="decimal" style={{ width: 90 }} />
                 </label>
                 <label style={labelStyle}>Found in a script by these words
-                  <input value={d.words} onChange={(e) => setRule(o.id, { words: e.target.value })} placeholder="fight, punch" style={{ ...field, minWidth: 220 }} />
+                  <Input size="sm" value={d.words} onChange={(e) => setRule(o.id, { words: e.target.value })} placeholder="fight, punch" style={{ minWidth: 220 }} />
                 </label>
                 <label style={labelStyle}>A character younger than
-                  <input value={d.agesUnder} onChange={(e) => setRule(o.id, { agesUnder: e.target.value })} inputMode="numeric" style={{ ...field, width: 90 }} />
+                  <Input size="sm" value={d.agesUnder} onChange={(e) => setRule(o.id, { agesUnder: e.target.value })} inputMode="numeric" style={{ width: 90 }} />
                 </label>
                 <span style={{ ...labelStyle, flexDirection: 'row', alignItems: 'center' }}>
                   <DiscSwitch compact hideState label="Night exteriors" text="Night exteriors" on={d.nightExteriors} onChange={(next) => setRule(o.id, { nightExteriors: next })} />
@@ -224,7 +223,7 @@ export function BriefQuestionRow({ q, all, vocab, first, last, moving, onMove, o
               {added.map((a) => (
                 <div key={a.tid} style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
                   <label style={labelStyle}>New option
-                    <input value={a.label} onChange={(e) => setAdded((list) => list.map((x) => (x.tid === a.tid ? { ...x, label: e.target.value } : x)))} maxLength={80} style={{ ...field, minWidth: 200 }} />
+                    <Input size="sm" value={a.label} onChange={(e) => setAdded((list) => list.map((x) => (x.tid === a.tid ? { ...x, label: e.target.value } : x)))} maxLength={80} style={{ minWidth: 200 }} />
                   </label>
                   <IconButton label="Discard new option" onClick={() => setAdded((list) => list.filter((x) => x.tid !== a.tid))} size="sm" tone="outline"><X size={14} aria-hidden /></IconButton>
                 </div>
