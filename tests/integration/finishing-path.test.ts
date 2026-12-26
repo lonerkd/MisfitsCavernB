@@ -92,6 +92,16 @@ describe('a step is done only when the work is real', () => {
 
   it('a deliverable is done only with its file, after the step it follows', async () => {
     expect((await items(cast.sam.client).update({ status: 'done' }).eq('id', ids['picture-master'])).error?.details).toBe('asset');
+    // A library file that is not a video cannot be the picture master; a link (its type is unknown) and a video can.
+    const stillId = crypto.randomUUID();
+    const filmId = crypto.randomUUID();
+    const still = await cast.sam.client.from('media').insert({ id: stillId, project_id: projectId, kind: 'image', title: 'Poster', storage_path: `${projectId}/${stillId}/poster.png`, mime_type: 'image/png', created_by: cast.sam.id }).select('id').single();
+    expect(still.error).toBeNull();
+    expect((await items(cast.sam.client).update({ asset_media_id: still.data!.id, status: 'done' }).eq('id', ids['picture-master'])).error?.details).toBe('asset-kind');
+    const film = await cast.sam.client.from('media').insert({ id: filmId, project_id: projectId, kind: 'video', title: 'Master', storage_path: `${projectId}/${filmId}/master.mov`, mime_type: 'video/quicktime', created_by: cast.sam.id }).select('id').single();
+    expect(film.error).toBeNull();
+    expect((await items(cast.sam.client).update({ asset_media_id: film.data!.id, status: 'done' }).eq('id', ids['picture-master'])).error).toBeNull();
+    expect((await items(cast.sam.client).update({ status: 'review' }).eq('id', ids['picture-master'])).error).toBeNull();
     expect((await items(cast.sam.client).update({ asset_url: 'https://example.com/prores.mov', status: 'done' }).eq('id', ids['picture-master'])).error).toBeNull();
     const p = await progress();
     expect([p.deliverables, p.deliverables_done]).toEqual([1, 1]);
