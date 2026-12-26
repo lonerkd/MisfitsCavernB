@@ -40,6 +40,19 @@ export class BroadcastGate {
     return false;
   }
 
+  /**
+   * A send that went out but was refused (the channel answered "error" or "timed out", or threw). Nothing
+   * held it, yet the room never got it, so it owes the same full-state resync a held send does.
+   */
+  noteDropped(): void {
+    this.resyncOwed = true;
+  }
+
+  /** Whether a resync is owed right now (a held or refused send is waiting for one). */
+  get owesResync(): boolean {
+    return this.resyncOwed;
+  }
+
   /** The channel's subscription changed. True when this made the gate healthy. */
   setSubscribed(subscribed: boolean): boolean {
     const was = this.healthy;
