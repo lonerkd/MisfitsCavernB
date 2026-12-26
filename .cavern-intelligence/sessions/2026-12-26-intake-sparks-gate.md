@@ -9,6 +9,13 @@ rewriting a row.
   anyone, the service role included. No definer, no trigger, no index, not in the event log. Drops and deletes nothing.
 - The read rule is `lib/intake/visible.ts` `isSpark` (built earlier, #1683); the list's `view=sparks` (P4b) uses it in the
   query.
+- Capture and the Library's link paste both keep their bookkeeping row through `keepOnce`, which now names `capture`
+  (`addIntake` takes an optional source). Both record something already in the Library, so both stay out of Sparks; the
+  Library paste is not labelled `paste`, because a `paste` row after the gate is a spark and would show a link that is
+  already in the Library as one nobody used.
+- **The owner's relabel (build pack flag O1), decided 2026-12-26:** Peter said yes to relabelling the old rows. On
+  2026-12-26 production and staging hold no intake rows at all, so a relabel migration would change nothing and is not
+  written; the gate and the explicit label cover every row from here on.
 - `tests/integration/intake-sparks-gate.test.ts`: the default reads `capture`, a named source stays, Capture's exact
   columns still insert, one gate row, signed-in yes and signed-out no, nobody writes it, and the file rewrites no row.
 
