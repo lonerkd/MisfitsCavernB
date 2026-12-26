@@ -10,6 +10,8 @@ vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 const prefs = vi.hoisted(() => ({ read_rate: null as number | null }));
 const savePrefs = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/os/uiPrefs', () => ({ useUiPrefs: () => ({ prefs, save: savePrefs }) }));
+const marks = vi.hoisted(() => ({ list: [] as Array<{ line: number; label: string }>, add: vi.fn(), remove: vi.fn() }));
+vi.mock('@/lib/scriptos/read-bookmarks', async (orig) => ({ ...(await orig<typeof import('@/lib/scriptos/read-bookmarks')>()), loadBookmarks: async () => marks.list, addBookmark: marks.add, removeBookmark: marks.remove }));
 vi.mock('@/lib/os/SpotifyContext', () => ({ useSpotify: () => spotify }));
 vi.mock('@/lib/spotify/search', () => ({ searchSpotify: search }));
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
@@ -24,6 +26,27 @@ const base = (over: Partial<SoundPanelProps> = {}): SoundPanelProps => ({
 
 beforeEach(() => { spotify.isAuthenticated = true; spotify.currentTrack = null; spotify.elsewhere = null; search.mockResolvedValue([{ id: 't1', uri: 'spotify:track:t1', name: 'Chase Theme', artists: [{ name: 'Ada' }] }]); audio.addAudioRef.mockResolvedValue(undefined); audio.tagAudioRef.mockResolvedValue(undefined); audio.listAudioRefs.mockResolvedValue([{ id: 'r1' }]); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+describe('SoundPanel: table read bookmarks', () => {
+  const SID = '11111111-2222-3333-4444-555555555555';
+  it('lists the script’s bookmarks, reads from one, marks the scene and removes one', async () => {
+    marks.list = [{ line: 12, label: 'Scene 2' }];
+    marks.add.mockResolvedValue([{ line: 12, label: 'Scene 2' }, { line: 30, label: 'Scene 5' }]);
+    marks.remove.mockResolvedValue([]);
+    const p = base({ scriptId: SID, sceneLabel: 'Scene 5', tableRead: { ...base().tableRead, sceneStartLine: 30 } });
+    render(<SoundPanel {...p} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Read from Scene 2' }));
+    expect(p.tableRead.start).toHaveBeenCalledWith(12);
+    fireEvent.click(screen.getByRole('button', { name: /Bookmark this scene/ }));
+    expect(marks.add).toHaveBeenCalledWith(SID, { line: 30, label: 'Scene 5' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove the bookmark Scene 2' }));
+    expect(marks.remove).toHaveBeenCalledWith(SID, 12);
+  });
+  it('offers none for a script that is not stored', () => {
+    render(<SoundPanel {...base({ scriptId: null })} />);
+    expect(screen.queryByRole('button', { name: /Bookmark this scene/ })).toBeNull();
+  });
+});
 
 describe('SoundPanel: the table read speed', () => {
   it('shows the saved speed and saves a change to the account', () => {
