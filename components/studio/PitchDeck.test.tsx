@@ -80,3 +80,13 @@ describe('ProjectPitchDeck reads the script with the project\'s verdicts', () =>
     expect(screen.queryByText(/NURSE/)).toBeNull();
   });
 });
+
+describe('ProjectPitchDeck with a picture that will not load', () => {
+  it('drops the picture instead of showing a broken-image mark', () => {
+    const concept = { id: 'm1', image_url: 'https://example.invalid/gone.jpg', title: null } as never;
+    const { container } = render(<ProjectPitchDeck project={project} concepts={[concept]} beats={[]} scriptId={null} />);
+    const img = container.querySelector('img') as HTMLImageElement;
+    fireEvent.error(img);
+    expect(img.style.display).toBe('none');
+  });
+});
