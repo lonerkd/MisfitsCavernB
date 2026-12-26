@@ -36,6 +36,9 @@ async function audit(page: Page, route: string): Promise<Finding[]> {
   });
   for (const m of mouseOnly) add('mouse-only', m);
 
+  // A frame is another document: a third-party embed (Spotify, YouTube) keeps Tab inside it, and a Split pane is a page audited on its own route. Take them out so the page around them is what gets walked.
+  await page.evaluate(() => document.querySelectorAll('iframe').forEach((fr) => fr.remove()));
+
   // Tab through; note each stop's focus indicator, and whether focus gets stuck.
   await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur?.(); window.scrollTo(0, 0); });
   const stops = new Map<string, number>();
@@ -45,6 +48,7 @@ async function audit(page: Page, route: string): Promise<Finding[]> {
   let stuck = 0;
   let same = 0;
   for (let i = 0; i < MAX_TABS; i++) {
+    await page.evaluate(() => document.querySelectorAll('iframe').forEach((fr) => fr.remove())); // one that loaded late
     await page.keyboard.press('Tab');
     await page.waitForTimeout(120); // a ring that eases in, or the input mode that flips on the keypress, is not a missing ring
     const info = await page.evaluate(() => {
@@ -82,6 +86,7 @@ async function audit(page: Page, route: string): Promise<Finding[]> {
 
   // Everything focusable that the tabbing never reached (limited to the first loop).
   const reached = new Set(stops.keys());
+  if (process.env.AUDIT_DEBUG) console.log(route, [...stops.keys()].join(" > "));
   const total = await page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled])'))
     .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.tabIndex >= 0; }).length);
   if (reached.size < Math.min(total, MAX_TABS) * 0.6) add('unreached', `${total} focusable controls on the page, tabbing reached ${reached.size}`);
@@ -90,7 +95,7 @@ async function audit(page: Page, route: string): Promise<Finding[]> {
 
 test.describe('Keyboard-only audit (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
-  test.setTimeout(600_000);
+  test.setTimeout(1_800_000);
 
   test('report', async ({ browser, stack }) => {
     const admin = stack.admin;
@@ -112,10 +117,14 @@ test.describe('Keyboard-only audit (local Supabase)', () => {
     const routes = [
       '/welcome', '/projects', `/projects/${p!.id}`,
       ...['overview', 'library', 'story', 'scenes', 'production', 'post', 'promos', 'pitch', 'share'].map((t) => `/studio?tab=${t}`),
-      '/studio?tab=production&view=schedule', '/studio?tab=production&view=breakdown', '/studio?tab=production&view=onset',
+      '/studio?tab=production&view=schedule', '/studio?tab=production&view=breakdown', '/studio?tab=production&view=onset', '/studio?tab=production&view=cast', '/studio?tab=production&view=crew', '/studio?tab=production&view=paperwork',
       '/editor', '/lounge', '/studio?tab=library&section=sound', '/jobs', `/jobs/${job!.id}`, '/crew', '/portfolio', '/profile', '/settings', '/admin',
+      '/today', '/community', '/hub', '/hub/help', '/cast', '/split', '/cavern', '/portfolio/manage', '/portfolios', '/terms', '/privacy', `/projects/${p!.id}/changes`,
+      ...['analytics', 'audit-logs', 'brief-questions', 'budget-templates', 'channel-presets', 'crafts', 'departments', 'errors', 'formats', 'health', 'hub', 'path', 'reports', 'support', 'users'].map((a) => `/admin/${a}`),
     ];
-    for (const r of routes) findings.push(...await audit(page, r));
+    // AUDIT_ONLY=/split,/portfolios audits just those routes (a re-run of what was found).
+    const only = process.env.AUDIT_ONLY?.split(",").filter(Boolean);
+    for (const r of routes.filter((x) => !only || only.some((o) => x.startsWith(o)))) findings.push(...await audit(page, r));
 
     writeFileSync('e2e/keyboard-audit.json', JSON.stringify(findings, null, 1));
     const byKind = new Map<string, number>();

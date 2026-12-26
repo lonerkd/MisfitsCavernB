@@ -10,10 +10,8 @@ import React, { useCallback, useDeferredValue, useEffect, useEffectEvent, useLay
 import { Minimize } from 'lucide-react';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
-import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
-import { renameLocationRecord, placeNames, roomsNote } from '@/lib/film/rename-location';
-import { renameCharacterRow } from '@/lib/film/rename-character';
-import { renameCharacterInOtherScripts, renamePlaceInOtherScripts, type OtherScriptsRename } from '@/lib/film/rename-in-other-scripts';
+import { placeNames } from '@/lib/film/rename-location';
+import { useScriptRenames } from '@/components/editor/useScriptRenames';
 import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
@@ -35,8 +33,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useScriptSync } from '@/lib/scriptos/sync';
 import { useProject } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
-import { useSpotify } from '@/lib/os/SpotifyContext';
-import { audioRefUrl, listAudioRefs } from '@/lib/supabase/audio';
+import { useWritingRoomAudio } from '@/components/editor/useWritingRoomAudio';
 import { useOSGate } from '@/lib/os';
 import { postToSplit, useSplitMessages } from '@/lib/split/pane';
 import { timeCharacters, timeScript, lineAtPage } from '@/lib/scriptos/timing';
@@ -146,25 +143,9 @@ export default function EditorPage() {
   const { user: sessionUser } = useOSGate();
   const { activeProject, projects, loading: projectsLoading } = useProject();
   const switchProject = useSwitchProject();
-  const { playUri } = useSpotify();
 
-  const [projectAudioRefs, setProjectAudioRefs] = useState<any[]>([]);
-
-  useEffect(() => {
-    if (activeProject?.id) {
-      // The writing-room soundtrack is a nicety: without it the editor works the same.
-      listAudioRefs(activeProject.id).then(setProjectAudioRefs, () => setProjectAudioRefs([]));
-    }
-  }, [activeProject?.id]);
-
-  const playAudioRef = useCallback((ref: any) => {
-    if (ref.reference_type === 'spotify') playUri(ref.uri);
-    else if (ref.reference_type === 'catalogue') window.open(ref.uri, '_blank', 'noopener,noreferrer');
-    else if (ref.reference_type === 'custom_upload') {
-      const url = audioRefUrl(ref.uri);
-      new Audio(url).play();
-    }
-  }, [playUri]);
+  // The project's sound references for the writing room (components/editor/useWritingRoomAudio).
+  const { refs: projectAudioRefs, setRefs: setProjectAudioRefs, play: playAudioRef } = useWritingRoomAudio(activeProject?.id);
 
   const { toast } = useToast();
   // Latest toast for the run-once init effect, without re-running it.
@@ -487,62 +468,8 @@ export default function EditorPage() {
     }, 0);
   };
 
-  // What a rename says about the project's other scripts.
-  const alsoIn = (others: OtherScriptsRename | null) => (others?.renamed ? `, and ${others.renamed} other ${others.renamed === 1 ? 'script' : 'scripts'}` : '');
-  const reportUnchanged = (others: OtherScriptsRename | null, from: string) => {
-    if (!others || others.failed?.length === 0) return;
-    toast(`${others.failed ? others.failed.map((t) => `“${t}”`).join(', ') : 'The other scripts'} could not be changed. Rename ${from} there too, or the old name comes back.`, 'error');
-  };
-
-  // Rename a character: the graph row first (castings and calls follow by id), then every cue in the text as one edit through the shared
-  // text, so a co-writer's typing merges with it and the next scene sync keeps the new name.
-  const renameCharacter = async (from: string, to: string): Promise<string | null> => {
-    const invalid = validCharacterName(to);
-    if (invalid) return invalid;
-    const next = to.trim().replace(/\s+/g, ' ').toUpperCase();
-    if (next === from.trim().toUpperCase()) return null;
-    if (charStats.some((c) => c.name.toUpperCase() === next)) return `${next} is already a character in this script. Merging two characters is not supported: choose another name.`;
-    // Work out the text edit first: if it finds nothing to rename, the graph is left alone too.
-    const out = renameCharacterInText(content, lines, from, next);
-    if (out.changed === 0) return `No cue for ${from} was found to rename.`;
-    if (currentScript?.project_id) {
-      const problem = await renameCharacterRow(currentScript.project_id, from, next);
-      if (problem) return problem;
-    }
-    setContent(out.text);
-    // The project's other scripts hold the name in their words too; one left behind brings the old character back.
-    const others = currentScript?.project_id ? await renameCharacterInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
-    const cues = `${out.changed} ${out.changed === 1 ? 'cue' : 'cues'}`;
-    toast(`${from} is now ${next} (${cues}${alsoIn(others)})`, 'success');
-    reportUnchanged(others, from);
-    return null;
-  };
-
-  // The same for a place: the location record first (scenes, the stripboard and the call sheet follow), then every heading naming it.
-  const renamePlace = async (from: string, to: string): Promise<string | null> => {
-    const invalid = validPlaceName(to);
-    if (invalid) return invalid;
-    const next = to.trim().replace(/\s+/g, ' ').toUpperCase();
-    if (next === from.trim().toUpperCase()) return null;
-    const out = renamePlaceInText(content, lines, from, next);
-    if (out.changed === 0) return `No scene heading for ${from} was found to rename.`;
-    let chose: { existing: string; leftBehind: string | null } | null = null;
-    let rooms: string[] = [];
-    if (currentScript?.project_id) {
-      const res = await renameLocationRecord(currentScript.project_id, from, next);
-      if ('problem' in res) return res.problem;
-      if (res.change.action === 'choose') chose = res.change;
-      rooms = res.rooms;
-    }
-    setContent(out.text);
-    const others = currentScript?.project_id ? await renamePlaceInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
-    const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}${alsoIn(others)}`;
-    toast(chose
-      ? `${from} is now ${chose.existing} (${n}).${chose.leftBehind ? ` The record “${chose.leftBehind}” is still in Locations: merge or delete it there.` : ''}${roomsNote(rooms)}`
-      : `${from} is now ${next} (${n})${roomsNote(rooms)}`, 'success');
-    reportUnchanged(others, from);
-    return null;
-  };
+  // Renaming a character or a place: the graph, the text and the project's other scripts (components/editor/useScriptRenames).
+  const { renameCharacter, renamePlace } = useScriptRenames({ content, lines, charStats, currentScript, setContent, toast });
 
   const insertElement = (type: string) => {
     const editor = textareaRef.current;
@@ -1260,7 +1187,7 @@ export default function EditorPage() {
             timeOfDay={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.timeOfDay ?? '' : ''}
             projectId={activeProject?.id ?? null} userId={sessionUser?.id ?? null}
             sceneId={currentSceneIdx >= 0 ? sceneIndex.rows[currentSceneIdx]?.id ?? null : null}
-            refs={projectAudioRefs} onRefsChanged={setProjectAudioRefs} playRef={playAudioRef} canTag={canTagMusic}
+            refs={projectAudioRefs} onRefsChanged={setProjectAudioRefs} playRef={playAudioRef} canTag={canTagMusic} scriptId={currentScript?.id ?? null}
           />
         }
         sceneMusic={

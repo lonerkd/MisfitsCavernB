@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { after, NextResponse, type NextRequest } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
-import { routeSession } from '@/lib/supabase/route-session';
 import { ApiError, asApiError } from './errors';
 import { MAX_BODY_BYTES } from './limits';
 import { recordBytes } from './meter';
-import { principalFrom, type Principal } from './principal';
+import { agentGate, finishOf, resolveCaller } from './caller';
+import type { Principal } from './principal';
 
 type Client = SupabaseClient<Database>;
 const NO_STORE = 'private, no-store';
@@ -32,22 +32,24 @@ export async function apiRequest(
   fn: (client: Client, principal: Principal) => Promise<{ status?: number; body?: unknown }>,
 ): Promise<NextResponse> {
   const requestId = randomUUID();
-  const session = await routeSession(req);
+  let finish: <T extends NextResponse>(res: T) => T = (r) => r;
   try {
-    const principal = principalFrom(req.headers, session.userId);
-    if (!session.client) throw new Error('Supabase is not configured');
-    const client = session.client;
+    const caller = await resolveCaller(req, requestId);
+    finish = caller.finish;
+    const { client, principal } = caller;
+    await agentGate(client, principal, name, projectId);
     const out = await fn(client, principal);
     const headers = { 'X-Request-Id': requestId, 'Cache-Control': NO_STORE };
-    if (out.body === undefined) return session.finish(new NextResponse(null, { status: out.status ?? 204, headers }));
+    if (out.body === undefined) return finish(new NextResponse(null, { status: out.status ?? 204, headers }));
     const text = JSON.stringify(out.body);
     after(() => recordBytes(client, projectId, Buffer.byteLength(text, 'utf8')));
-    return session.finish(new NextResponse(text, { status: out.status ?? 200, headers: { ...headers, 'Content-Type': 'application/json' } }));
+    return finish(new NextResponse(text, { status: out.status ?? 200, headers: { ...headers, 'Content-Type': 'application/json' } }));
   } catch (e) {
+    finish = finishOf(e) ?? finish;
     const err = asApiError(e);
     if (err.code === 'internal') console.error('api', name, requestId, e);
     const headers: Record<string, string> = { 'X-Request-Id': requestId, 'Cache-Control': NO_STORE };
     if (err.retryAfter != null) headers['Retry-After'] = String(err.retryAfter);
-    return session.finish(NextResponse.json(err.body(), { status: err.status, headers }));
+    return finish(NextResponse.json(err.body(), { status: err.status, headers }));
   }
 }

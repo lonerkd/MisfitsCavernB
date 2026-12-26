@@ -7,6 +7,15 @@ whether that meant Google Workspace on the company domain or Google inside the s
 Domain mail stays where it is. Earlier decisions this builds on: "places come from Google" (2026-11-29), email through
 Resend for the suite's own mail (that stays: Gmail here is a person sending as themselves).
 
+## Decision, 2026-12-26: Meet only
+
+The owner asked what Contacts and Gmail add and chose **Meet only**. Contacts saved a little typing and Gmail sent a call
+sheet from a person's own address; both need Google's app verification before anyone but the owner can use them. The
+suite's own mail (sign-up, notices, marketing) goes from misfitscavern.com through Resend, as decided earlier. The contact
+picker, the Gmail send and their routes and libraries were removed; the `google_accounts` migration keeps its comments
+as merged. Google's web search API (for references) is closed to new customers and ends on 2027-01-01, so it is not an
+option. The text below is the plan as it stood.
+
 ## The shape
 
 - **Maps / Places is the site's, not the person's.** A server key (`GOOGLE_MAPS_API_KEY`) behind a route of ours; nobody

@@ -16,7 +16,9 @@ import { supabase } from '@/lib/supabase/client';
 import { listScriptsBy } from '@/lib/supabase/scripts';
 import { listMediaBy } from '@/lib/supabase/media';
 import { awaitOSUser } from '@/lib/os';
-import { HIT_KINDS, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
+import { useFormats } from '@/lib/formats/formats';
+import { shapeForProject } from '@/lib/os/studio-sections';
+import { HIT_KINDS, boostByPack, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
 import { rememberedBoard } from '@/components/studio/media/libraryMemory';
 import { findHref, paletteModesFor, type FindMode } from '@/lib/references/for-pack';
 import { boardCardFor, boardChoices, lastDropBoard, rememberDropBoard, type BoardCardRef, type BoardChoice } from '@/lib/search/to-board';
@@ -93,7 +95,11 @@ export default function CommandPalette() {
   // Results carry the query they answer: "searching" is any query without them yet.
   const [found, setFound] = useState<{ query: string; hits: SearchHit[] } | null>(null);
   const live = open && searchable(query);
-  const hits = live && found ? found.hits : NO_HITS;
+  // The by-kind boost: the open project's results from a layer its pack does not use follow the ones it does.
+  const { formats } = useFormats();
+  const layers = useMemo(() => shapeForProject(formats, activeProject?.project_type, activeProject?.settings?.packs).layers, [formats, activeProject?.project_type, activeProject?.settings?.packs]);
+  const found0 = live && found ? found.hits : NO_HITS;
+  const hits = useMemo(() => boostByPack(found0, activeId, layers), [found0, activeId, layers]);
   const searching = live && found?.query !== query;
 
   useEffect(() => {

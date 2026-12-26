@@ -119,7 +119,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
   // Find-music searches the scene's brief (mood, place, time, people), not the mood alone.
   const briefQueries = useMemo(() => {
     const map = new Map<number, string>();
-    if (ready?.content) for (const sc of scriptBrief(ready.content).scenes) map.set(sc.number, sc.queries.music);
+    if (ready?.content) for (const sc of scriptBrief(ready.content, ready.context).scenes) map.set(sc.number, sc.queries.music);
     return map;
   }, [ready]);
   const findMusic = (query: string, sceneId: string) => {

@@ -28,7 +28,7 @@ export function ToolGuidance({ view, tab, section }: { view?: string; tab?: 'sto
   const guidance = useGuidance(project.id, project.settings?.guidanceOff === true);
   // The structure answer the guide's step list depends on, read from the brief like the Path does (the hub passes the same answer).
   const format = signals?.project_type ?? null;
-  const phase = progressCtx?.progress?.current.id ?? null;
+  const phase = progressCtx?.progress?.phased === false ? null : progressCtx?.progress?.current.id ?? null; // a Notes project has no phases to hint at
   const brief = useProjectBrief(phase ? project.id : null, format, phase);
   const structure = structureAnswer(brief.answers);
   const { loaded, progress, progressLoaded, update, profile, view: guide } = useGuideView(project.id, signals, {
