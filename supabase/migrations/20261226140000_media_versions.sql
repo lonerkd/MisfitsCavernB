@@ -2,13 +2,13 @@
 -- version; the owner and leads approve or withdraw it; it changes nothing about who can see the media).
 --
 -- A version is a numbered, labelled revision of a media item (a link to where that revision lives). At most one version
--- of an item is approved at a time. Everyone who can see the item sees its versions and which one is approved; only
+-- of an item is approved at a time (version_no defaults to 0 and the trigger always replaces it). Everyone who can see the item sees its versions and which one is approved; only
 -- people who shape the project add or remove versions, and only the owner and leads approve or withdraw. Nothing here is SECURITY DEFINER.
 
 CREATE TABLE public.media_versions (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   media_id uuid NOT NULL REFERENCES public.media(id) ON DELETE CASCADE,
-  version_no integer NOT NULL,
+  version_no integer NOT NULL DEFAULT 0,
   label text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 200),
   external_url text CHECK (external_url IS NULL OR external_url ~ '^https?://'),
   created_by uuid REFERENCES auth.users(id) ON DELETE SET NULL DEFAULT auth.uid(),

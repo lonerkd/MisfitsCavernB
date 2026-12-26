@@ -559,7 +559,7 @@ column media_versions.external_url text
 column media_versions.id uuid default gen_random_uuid() not null
 column media_versions.label text not null
 column media_versions.media_id uuid not null
-column media_versions.version_no integer not null
+column media_versions.version_no integer default 0 not null
 column messages.channel_id text
 column messages.channel_uuid uuid
 column messages.content text not null
