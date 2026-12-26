@@ -183,7 +183,7 @@
     "button": 1
   },
   "components/community/YourDay.tsx": {
-    "button": 15
+    "button": 7
   },
   "components/crafts/CraftPicker.tsx": {
     "button": 3,
@@ -588,10 +588,8 @@
     "button": 1
   },
   "components/studio/tabs/PostTab.tsx": {
-    "button": 14,
-    "input": 5,
-    "select": 4,
-    "textarea": 1
+    "button": 10,
+    "input": 1
   },
   "components/studio/tabs/ProductionTab.tsx": {
     "button": 2,
@@ -600,11 +598,6 @@
   "components/studio/tabs/PromosTab.tsx": {
     "button": 4,
     "input": 5
-  },
-  "components/studio/tabs/ReviewPanel.tsx": {
-    "button": 9,
-    "input": 3,
-    "select": 2
   },
   "components/studio/tabs/ScenesTab.tsx": {
     "button": 6,

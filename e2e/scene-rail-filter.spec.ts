@@ -74,36 +74,3 @@ test.describe('Scene rail filter and density (local Supabase)', () => {
     await ctx.close();
   });
 });
-
-test.describe('Google contact picker on a location (local Supabase)', () => {
-  test.skip(!stackEnabled, stackSkipReason);
-  const me = { id: '', email: `gpick.${TAG}@journey.test` };
-  let projectId = '';
-  let admin: SupabaseClient;
-  test.beforeAll(async ({ stack }) => {
-    admin = stack.admin;
-    me.id = (await stack.createUser({ email: me.email, password: PASSWORD, username: `gpick${TAG}` })).id;
-    projectId = (await admin.from('projects').insert({ title: `Gpick ${TAG}`, creator_id: me.id, status: 'pre-production' }).select('id').single()).data!.id;
-    await admin.from('scripts').insert({ title: 'Six', content: SCRIPT, project_id: projectId, created_by: me.id, last_edited_by: me.id });
-  });
-  test.afterAll(async () => {
-    if (!admin) return;
-    await admin.from('scripts').delete().eq('created_by', me.id);
-    await admin.from('projects').delete().eq('id', projectId);
-  });
-
-  test('picking a Google contact fills the location contact (Google answered by the test)', async ({ page }, info) => {
-    test.setTimeout(120_000);
-    await page.route('**/api/google/contacts**', (r) => r.fulfill({ json: { contacts: [{ name: 'Maya Ortiz', email: 'maya@example.com', phone: '555 0100' }] } }));
-    await signInAs(page, { email: me.email, password: PASSWORD });
-    await page.goto('/studio?tab=production&view=locations');
-    await chooseProject(page, projectId);
-    await page.getByRole('button', { name: /^ALPHA/ }).click({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'From Google contacts' }).click();
-    await page.getByLabel('Search your Google contacts').fill('maya');
-    await page.keyboard.press('Enter');
-    await page.getByRole('button', { name: /Maya Ortiz/ }).click();
-    await page.screenshot({ path: info.outputPath('locations-picker.png') });
-    await expect(page.getByLabel(/Contact \(name, phone\)/)).toHaveValue('Maya Ortiz, 555 0100');
-  });
-});

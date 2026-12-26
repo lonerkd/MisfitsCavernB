@@ -621,6 +621,7 @@ column mood_board_items.y real default 5 not null
 column mood_board_items.z integer default 0 not null
 column mood_board_pins.created_at timestamp with time zone default now() not null
 column mood_board_pins.created_by uuid default auth.uid()
+column mood_board_pins.crew_only boolean default false not null
 column mood_board_pins.id uuid default gen_random_uuid() not null
 column mood_board_pins.item_id uuid not null
 column mood_board_pins.project_id uuid not null
@@ -632,6 +633,7 @@ column mood_board_shares.board_id uuid not null
 column mood_board_shares.created_at timestamp with time zone default now() not null
 column mood_board_shares.created_by uuid default auth.uid()
 column mood_board_shares.expires_at timestamp with time zone
+column mood_board_shares.expiry_days integer
 column mood_board_shares.project_id uuid not null
 column mood_board_shares.token text default (replace((gen_random_uuid())::text, '-'::text, ''::text) || replace((gen_random_uuid())::text, '-'::text, ''::text)) not null
 column mood_boards.access text default 'open'::text not null
@@ -2318,6 +2320,7 @@ function internal.messages_delete_guard() body=0daf185c8fe7170640c124fd694841d1
 function internal.messages_insert_guard() body=a199ce816b7e724611389a9fd7731c13
 function internal.moderation_write_guard() body=26df82ce85c49e34f0e42174464af10d
 function internal.mood_board_pins_keep_author() body=98d60fe389301b9520ac31888ba89a43
+function internal.mood_board_shares_set_expiry() body=8826cd66e3089b4bb79aaafbe561ef75
 function internal.mood_boards_touch() body=494194b90977a002843336ed8dec9f7f
 function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
 function internal.notes_notify() body=769b18be18b40f50d6fcb3e1e8c704e1
@@ -2412,6 +2415,7 @@ function public.agent_register(p_name text, p_kind text, p_prefix text, p_hash t
 function public.agent_revoke(p_agent uuid) body=d15b5962c0848bfa51688f387d2e9ecc
 function public.agent_session(p_hash text) body=fd398a2ad4ba56eff97a741422b17d13
 function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) body=cfe8e4d8db9b6a5a06c50c02a379f960
+function public.agent_whoami() body=c4db3b96352fa2f323e85ca6d3c9ce46
 function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) body=9bd3c95d40dd04d8c1ec3bef477a95bd
 function public.append_to_script(p_script uuid, p_text text) body=2f0ee0349c99fd212a171f033d4ff8a1
 function public.breakdown_memory(p_exclude uuid) body=3f2e938cdd904bf1162b4ecd719fb4c3
@@ -2436,7 +2440,7 @@ function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff
 function public.get_recent_work(p_limit integer) body=8486a97864943299dde00ad50fff3ab0
 function public.get_review(p_token text) body=dd8dfd305f3af7203b25c41f8e6b1c59
 function public.get_review_link_id(p_token text) body=22d1e8284e567775ca1cc1457ccc6a48
-function public.get_shared_board(p_token text) body=39c230865b68142e6ceaf132cc802204
+function public.get_shared_board(p_token text) body=119770356bb972c73e88ac8e43164a92
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
 function public.get_shared_lookbook(p_token text) body=70cbd83cf183ba01be133a36135dacfc
 function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
@@ -2462,6 +2466,7 @@ function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
 function public.patch_project_settings(p_project_id uuid, p_patch jsonb) body=8e1b308fa68bea295ecb87c1e84bd5af
 function public.pin_message(p_message uuid, p_pinned boolean) body=0974e10cb9ce305b2f54df009fec1341
 function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) body=764999b26bb14912e93e34229a1854e7
+function public.project_agents(p_project uuid) body=b40db75ed0209a5e99d1a705c2f0135c
 function public.project_availability(p_project uuid, p_from date, p_to date) body=34fc5b8eb18eca5b8a479c54a05f7290
 function public.project_changes(p_project uuid, p_before bigint, p_limit integer) body=c0ff4695321892c5d51c80101e806546
 function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
@@ -2539,6 +2544,7 @@ grant column media_versions.external_url authenticated INSERT
 grant column media_versions.label authenticated INSERT
 grant column media_versions.media_id authenticated INSERT
 grant column mood_board_shares.expires_at authenticated UPDATE
+grant column mood_board_shares.expiry_days authenticated UPDATE
 grant column profiles.avatar_url anon SELECT
 grant column profiles.avatar_url authenticated SELECT
 grant column profiles.bio anon SELECT
@@ -2681,6 +2687,7 @@ grant function internal.messages_delete_guard() postgres
 grant function internal.messages_insert_guard() postgres
 grant function internal.moderation_write_guard() postgres,service_role
 grant function internal.mood_board_pins_keep_author() postgres
+grant function internal.mood_board_shares_set_expiry() <default>
 grant function internal.mood_boards_touch() postgres
 grant function internal.notes_guard() postgres
 grant function internal.notes_notify() postgres
@@ -2775,6 +2782,7 @@ grant function public.agent_register(p_name text, p_kind text, p_prefix text, p_
 grant function public.agent_revoke(p_agent uuid) authenticated,postgres,service_role
 grant function public.agent_session(p_hash text) postgres,service_role
 grant function public.agent_ungrant(p_agent uuid, p_project uuid, p_scope text) authenticated,postgres,service_role
+grant function public.agent_whoami() authenticated,postgres,service_role
 grant function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) authenticated,postgres,service_role
 grant function public.append_to_script(p_script uuid, p_text text) authenticated,postgres,service_role
 grant function public.breakdown_memory(p_exclude uuid) authenticated,postgres,service_role
@@ -2825,6 +2833,7 @@ grant function public.my_record_kinds(pid uuid) authenticated,postgres,service_r
 grant function public.patch_project_settings(p_project_id uuid, p_patch jsonb) authenticated,postgres,service_role
 grant function public.pin_message(p_message uuid, p_pinned boolean) authenticated,postgres,service_role
 grant function public.post_step_blockers(p_project uuid, p_key text, p_kind text, p_has_asset boolean) authenticated,postgres,service_role
+grant function public.project_agents(p_project uuid) authenticated,postgres,service_role
 grant function public.project_availability(p_project uuid, p_from date, p_to date) authenticated,postgres,service_role
 grant function public.project_changes(p_project uuid, p_before bigint, p_limit integer) authenticated,postgres,service_role
 grant function public.project_context(p_project uuid) authenticated,postgres,service_role
@@ -4642,6 +4651,7 @@ trigger CREATE TRIGGER mood_board_groups_touch BEFORE UPDATE ON public.mood_boar
 trigger CREATE TRIGGER mood_board_items_touch BEFORE UPDATE ON public.mood_board_items FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER mood_board_pins_keep_author BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_board_pins_keep_author()
 trigger CREATE TRIGGER mood_board_pins_touch BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
+trigger CREATE TRIGGER mood_board_shares_set_expiry BEFORE INSERT OR UPDATE ON public.mood_board_shares FOR EACH ROW EXECUTE FUNCTION internal.mood_board_shares_set_expiry()
 trigger CREATE TRIGGER mood_boards_touch BEFORE UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER notes_guard BEFORE INSERT OR UPDATE ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.notes_guard()
 trigger CREATE TRIGGER notes_notify AFTER INSERT ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.notes_notify()

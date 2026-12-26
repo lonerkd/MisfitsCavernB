@@ -3653,6 +3653,7 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string | null;
+          crew_only: boolean;
           id: string;
           item_id: string;
           project_id: string;
@@ -3665,6 +3666,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by?: string | null;
+          crew_only?: boolean;
           id?: string;
           item_id: string;
           project_id: string;
@@ -3676,6 +3678,7 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string | null;
+          crew_only?: boolean;
           id?: string;
           item_id?: string;
           project_id?: string;
@@ -3707,6 +3710,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           expires_at: string | null;
+          expiry_days: number | null;
           project_id: string;
           token: string;
         };
@@ -3716,6 +3720,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at?: string | null;
+          expiry_days?: number | null;
           project_id: string;
           token?: string;
         };
@@ -3724,6 +3729,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           expires_at?: string | null;
+          expiry_days?: number | null;
           project_id?: string;
           token?: string;
         };
@@ -7668,6 +7674,7 @@ export type Database = {
         Args: { p_agent: string; p_project: string; p_scope: string };
         Returns: undefined;
       };
+      agent_whoami: { Args: Record<PropertyKey, never>; Returns: Json };
       api_take: {
         Args: {
           p_bytes: number;
@@ -8017,6 +8024,19 @@ export type Database = {
           p_project: string;
         };
         Returns: string[];
+      };
+      project_agents: {
+        Args: { p_project: string };
+        Returns: {
+          agent_id: string;
+          agent_name: string;
+          apply_modes: string[];
+          last_used_at: string;
+          live: boolean;
+          owner_id: string;
+          owner_username: string;
+          scopes: string[];
+        }[];
       };
       project_availability: {
         Args: { p_from?: string; p_project: string; p_to?: string };
