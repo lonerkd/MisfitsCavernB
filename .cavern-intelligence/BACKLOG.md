@@ -99,7 +99,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.52** Phase requirements, by role and for the project — M/L (owner, 2026-11-21: "what each role and the project need to actually and accurately advance, with real assets")
 - **3.43** The Cavern experience — an explorable cave that listens — M/L (owner, 2026-11-08)
 - **3.41** The phone experience (iPhone 15 Pro, both orientations) — L (owner, 2026-11-07)
-- **3.35** Paper as the default: what the walk did not cover — S (owner, 2026-11-03)
 - **3.37** One shared e2e helper, and no test accounts in production's numbers — S/M (owner, 2026-11-03)
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
