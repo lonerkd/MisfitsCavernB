@@ -11,6 +11,8 @@ import { StageHint } from '@/components/progress/StageHint';
 import { useRecordFind } from './toolFind';
 import { useScriptCharacters, type ScriptCharacter } from './production/useScriptCharacters';
 import { weightsByName } from '@/lib/characters/weight';
+import { wardrobeOf } from '@/lib/characters/wardrobe';
+import { useBreakdown } from '@/lib/breakdown';
 import { MediaThumbVisual } from './media/MediaThumb';
 import { MediaPicker } from './media/MediaPicker';
 import { MediaDetail } from './media/MediaDetail';
@@ -26,11 +28,21 @@ import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const CharacterInsights = lazyPanel(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { loading: () => <LoadingText label="Loading what the script says" className={s.hint} /> });
 
+/** What the breakdown says this character wears, with the scenes it is tagged on. Read-only: tag it in the breakdown. */
+function Wardrobe({ items }: { items: { id: string; name: string; scenes: string[] }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div data-testid="card-wardrobe" className={s.mono} style={{ marginTop: 6, fontSize: 11, color: 'var(--fg-muted)', lineHeight: 1.7 }}>
+      <span className={s.dim}>Wardrobe:</span> {items.map((w) => `${w.name} (sc. ${w.scenes.join(', ')})`).join(' · ')}
+    </div>
+  );
+}
+
 type Draft = { full_name: string; age: string; arc: string; description: string };
 
 /** Character bible for the selected script, with a look-board per character. */
 export function CharacterBible() {
-  const { project, userId, scriptId, scriptFormat, media, mediaById, isOwner, scenes, sceneLines } = useStudio();
+  const { project, userId, scriptId, scriptFormat, media, mediaById, isOwner, scenes, sceneLines, castOf } = useStudio();
   // Cards, arcs and relationships take can_shape_project in the database: others read them without controls that would be refused.
   const canShape = useCanShape(project.id, isOwner);
   const { toast } = useToast();
@@ -44,6 +56,7 @@ export function CharacterBible() {
     () => weightsByName(scenes.rows.map((row) => ({ sceneNumber: row.scene_number, lines: sceneLines.get(row.id) ?? [] }))),
     [scenes.rows, sceneLines],
   );
+  const breakdown = useBreakdown(project.id);
   const looks = useCharacterMedia(project.id);
   const depth = useCharacterDepth(project.id);
   const checks = useMemo(() => checkCharacters(reading.lines, reading.scenes, { rejectedNames: reading.rejectedNames }), [reading]);
@@ -148,6 +161,7 @@ export function CharacterBible() {
                   {!c.row?.full_name && !c.row?.age && !c.row?.arc && !c.row?.description && <div className={s.dim}>No bio yet.</div>}
                 </div>
               )}
+              <Wardrobe items={wardrobeOf(scenes.rows.filter((row) => castOf(row).includes(c.name.toUpperCase())).map((row) => row.id), scenes.rows, breakdown.categories.rows, breakdown.elements.rows, breakdown.tags.rows)} />
               {warningsFor(checks, c.name).length > 0 && <div data-testid="card-warnings" style={{ marginTop: 6, fontSize: 11, color: 'var(--warn)' }}>{warningsFor(checks, c.name).map((w) => <div key={w.id}>{w.message}</div>)}</div>}
               <div className={s.refs} style={{ marginTop: 10 }}>
                 {charLooks.map((m) => (

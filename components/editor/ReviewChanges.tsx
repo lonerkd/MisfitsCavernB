@@ -10,11 +10,12 @@ import { DUR } from '@/lib/ui/motion';
 // them back. It reuses the branch merge (`lib/scriptos/merge.ts`) with the draft as its own ancestor: every difference is
 // then a change only the other side made, and none can clash.
 
+import { createPortal } from 'react-dom';
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
-import { mergeScripts, resolveMerge, takenFromTheirs, type MergeChoice } from '@/lib/scriptos/merge';
+import { mergeScripts, movedBlocks, resolveMerge, takenFromTheirs, type MergeChoice, type MergeChunk } from '@/lib/scriptos/merge';
 import { ChunkCard, CHUNK_BTN } from './MergeChunks';
 
 const BIG: React.CSSProperties = { fontSize: 12, background: 'color-mix(in srgb, var(--fg) 6%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', minHeight: 32 };
@@ -24,8 +25,17 @@ type Toast = (msg: string, kind?: 'success' | 'error' | 'info') => void;
 /** Every change `other` would make to `draft`, each left out until chosen. */
 export function reviewOf(draft: string, other: string) {
   const result = mergeScripts(draft, draft, other);
-  const offered = result.chunks.map((c, i) => [c, i] as const).filter(([c]) => c.kind === 'theirs');
-  return { result, offered };
+  // A block the other side moved is cut in one chunk and added in another: one card, taken or left together.
+  const moves = movedBlocks(result.chunks);
+  const added = new Set(moves.values());
+  const offered = result.chunks.map((c, i) => [c, i] as const).filter(([c, i]) => c.kind === 'theirs' && !added.has(i)).map(([c, i]): readonly [MergeChunk, number] => {
+    const to = moves.get(i);
+    if (to === undefined || c.kind !== 'theirs') return [c, i];
+    const dest = result.chunks[to];
+    const first = c.base.find((l) => l.trim())?.trim() ?? '';
+    return [{ ...c, lines: dest.kind === 'theirs' ? dest.lines : [], scene: `Moved: ${first}` }, i];
+  });
+  return { result, offered, moves };
 }
 
 export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, toast }: {
@@ -43,13 +53,16 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
   // The draft as it was when the review opened: the cards are cut from it, so typing behind the dialog cannot move them.
   // Both sides are read once, when the review opens.
   const [draftAtOpen] = useState(draft);
-  const [{ result, offered }] = useState(() => reviewOf(draft, otherText));
-  const [choices, setChoices] = useState<Map<number, MergeChoice>>(() => new Map(offered.map(([, i]) => [i, 'ours' as MergeChoice])));
+  const [{ result, offered, moves }] = useState(() => reviewOf(draft, otherText));
+  const [choices, setChoices] = useState<Map<number, MergeChoice>>(() => new Map([...offered.map(([, i]) => i), ...moves.values()].map((i) => [i, 'ours' as MergeChoice])));
   useEffect(() => { dialogRef.current?.focus(); }, []);
 
-  const taken = takenFromTheirs(result.chunks, choices);
-  const pick = (idx: number, c: MergeChoice) => setChoices((m) => new Map(m).set(idx, c));
-  const pickAll = (c: MergeChoice) => setChoices(new Map(offered.map(([, i]) => [i, c])));
+  // A move is two chunks (the cut and the new place) with one choice: the partner follows, and it counts once.
+  const withPartners = (entries: [number, MergeChoice][]) => entries.flatMap(([i, c]) => (moves.has(i) ? [[i, c], [moves.get(i)!, c]] : [[i, c]]) as [number, MergeChoice][]);
+  const movesTaken = [...moves.keys()].filter((i) => choices.get(i) === 'theirs').length;
+  const taken = takenFromTheirs(result.chunks, choices) - movesTaken;
+  const pick = (idx: number, c: MergeChoice) => setChoices((m) => new Map([...m, ...withPartners([[idx, c]])]));
+  const pickAll = (c: MergeChoice) => setChoices(new Map(withPartners(offered.map(([, i]) => [i, c] as [number, MergeChoice]))));
   const apply = () => {
     if (!taken) return;
     if (draft !== draftAtOpen) {
@@ -63,7 +76,7 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
   };
 
   const heading = `Review “${otherTitle}” into the draft`;
-  return (
+  return createPortal(
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 'var(--mc-safe-top) 0 0' : 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))' }}>
       <motion.div
         ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={heading}
@@ -106,5 +119,5 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
         </div>
       </motion.div>
     </div>
-  );
+  , document.body);
 }
