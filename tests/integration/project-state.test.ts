@@ -28,10 +28,22 @@ describe('project_state', () => {
     const r = await state('sam');
     expect(r.error).toBeNull();
     const s = r.data as Record<string, any>;
-    expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'graph', 'rules', 'signals']);
+    expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'development', 'graph', 'rules', 'signals']);
     const days = (await cast.sam.client.from('shoot_days').select('id', { count: 'exact', head: true }).eq('project_id', projectId)).count;
     expect(s.graph).toEqual({ scenes: 1, characters: 1, locations: 0, shoot_days: days, shots: 0, elements: 0, items: 0 }); // a removed scene is not counted
     expect(Object.keys(s.answers)).toHaveLength(1);
+  });
+
+  it('carries the development counts, the same numbers the separate reads gave, and crew see them too', async () => {
+    const empty = { boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, campaigns_live: 0, campaigns_dated: 0 };
+    expect(((await state('sam')).data as Record<string, any>).development).toEqual(empty);
+    const w = await cast.sam.client.from('worlds').insert({ project_id: projectId, locations: [{ name: 'A' }, { name: 'B' }], lore: [{ t: 'x' }] });
+    expect(w.error).toBeNull();
+    const c = await cast.sam.client.from('campaigns').insert({ project_id: projectId, title: 'Teaser', platform: 'web', status: 'live', start_date: '2027-01-01' });
+    expect(c.error).toBeNull();
+    const want = { ...empty, world_entries: 3, campaigns_live: 1, campaigns_dated: 1 };
+    expect(((await state('sam')).data as Record<string, any>).development).toEqual(want);
+    expect(((await state('jordan')).data as Record<string, any>).development).toEqual(want);
   });
 
   it('counts the project\'s open-kind items, and crew see the same count', async () => {

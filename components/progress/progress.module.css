@@ -314,7 +314,7 @@ a.nextPress:hover { border-color: var(--pa-line, var(--line)); }
 .nextPressTrackName { letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-dim); }
 .nextPressTrack[data-state='ready'] .nextPressTrackName { color: var(--fg); }
 .nextPressTrackEvidence { line-height: 1.5; overflow-wrap: anywhere; }
-@media (max-width: 560px) {
+@media (max-width: 760px) {
   .nextPressTracks { grid-template-columns: 1fr 1fr; }
   .nextPressOpen { margin-left: 0; }
 }
