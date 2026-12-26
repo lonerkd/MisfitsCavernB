@@ -2341,6 +2341,7 @@ function public.admin_reported_item(p_report uuid) body=667e47fe8542884fb3b6094e
 function public.admin_reported_message(p_report uuid) body=0a1074376d43971880f63e936fa00ece
 function public.admin_set_suspended(p_user uuid, p_suspended boolean) body=1dbb8a2d128f4476f0fb85ab5aecd23f
 function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) body=3a306a1b6ee8fc13cd2348be1aa96b02
+function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) body=4f93e0b6b84a0de0e61dca81c26b0725
 function public.append_to_script(p_script uuid, p_text text) body=2f0ee0349c99fd212a171f033d4ff8a1
 function public.breakdown_memory(p_exclude uuid) body=3f2e938cdd904bf1162b4ecd719fb4c3
 function public.calendar_feed(p_token uuid) body=d7334df59e5407fb84587540767fcabd
@@ -2676,6 +2677,7 @@ grant function public.admin_reported_item(p_report uuid) authenticated,postgres,
 grant function public.admin_reported_message(p_report uuid) authenticated,postgres,service_role
 grant function public.admin_set_suspended(p_user uuid, p_suspended boolean) authenticated,postgres,service_role
 grant function public.advance_phase(p_project uuid, p_to text, p_default text, p_exceptions jsonb) authenticated,postgres,service_role
+grant function public.api_take(p_project uuid, p_calls integer, p_bytes bigint, p_writes integer) authenticated,postgres,service_role
 grant function public.append_to_script(p_script uuid, p_text text) authenticated,postgres,service_role
 grant function public.breakdown_memory(p_exclude uuid) authenticated,postgres,service_role
 grant function public.calendar_feed(p_token uuid) anon,authenticated,postgres,service_role

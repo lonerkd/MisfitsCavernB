@@ -228,6 +228,9 @@ Callable by **signed-in users**:
 | `respond_to_crew_invite(project, response)` | the caller must have a `pending` row on that project (enforces `user_id = auth.uid()` and `status = 'pending'` before updating); `response` is `confirmed` or `declined`; the owner is notified and an audit log entry is written; any other caller gets "no pending invitation found" (`20261114161316`) |
 | `respond_to_application(app, status, close)` | the job's poster |
 | `has_discord_webhook(channel)` | `can_manage_channel` — false for anyone else (gated in `20261004010000`; before, it answered any signed-in user) |
+| `api_take(project, calls, bytes, writes)` | the caller only: it names who is asking from `auth.uid()` (or the agent claim), so it can spend nobody else's allowance (`20261226140000`) |
+
+`20261226140000` (the API meter, BACKLOG 3.88 slice 2b) adds one callable definer function, `public.api_take(project, calls, bytes, writes)`, signed-in only: it names the caller from `auth.uid()` (or the agent claim, once agents exist), never from an argument, so it spends only the caller's own allowance, and it is the only reader and writer of `internal.api_meter` and `internal.api_limits` (no role has grants on either). It answers `{allowed, reason, retry_after}`; arguments out of range raise `22023`.
 
 `20261226130000` (the intake layer, BACKLOG 3.88 slice 2a) adds the definer **trigger** function `internal.intake_daily_cap()` (not callable): before each new `intake_items` row it counts the person's items of the last 24 hours across projects and refuses the 501st with `P0001` `intake_daily_cap`.
 
