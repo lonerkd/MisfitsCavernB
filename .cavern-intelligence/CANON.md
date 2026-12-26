@@ -35,14 +35,14 @@
 - **Where each fact lives.** [`INDEX.md`](INDEX.md) is the map. The bible (`bible/`) says what each part is; the deep docs say how it works; `sessions/` holds one note per PR; `archive/` is history.
 - **Security floor.** RLS on every table from birth through the `internal` helpers; one SELECT policy per table; every Realtime channel private with a topic rule; definer functions on the allowlist (`database-and-security.md` §2).
 - **Migrations.** `supabase/migrations/` only; a migration rides solo; the order is in §3 R-M.
-- **The agent series' build detail** lives in the owner's project folder, not the repository: `specs/2026-12-25-agent-sandbox-intake-api.md` (thread-1, slices S1–S17) and `specs/2026-12-25-build-pack-slices-{1-3,4-6,7-9,10-13,14-17,18-21}.md` (Peter's slice numbers, PR ids P1…P21c). They are build detail under this file; their open decisions are in §7. Whether they move into the repository is contradiction U2 (§8).
+- **The agent series' build detail** lives in the owner's project folder, not the repository: `specs/2026-12-25-agent-sandbox-intake-api.md` (thread-1, slices S1–S17) and `specs/2026-12-25-build-pack-slices-{1-3,4-6,7-9,10-13,14-17,18-21}.md` (Peter's slice numbers, PR ids P1…P21c). They are build detail under this file; their open decisions are in §7. They stay out of the repository (Peter, 2026-12-26; §8 U2).
 
 ## 3. Locked rulings (the owner's own words or decisions; do not reopen)
 
 Dated, newest first within each group. Where a plan says otherwise, the ruling stands.
 
 **Working rules**
-- **R-M Migrations (2026-12-26):** staging, then production, verify, drift check, then merge. Run `production-drift.yml` on the PR's branch (`gh workflow run production-drift.yml --ref <branch>`) before merging, and on `main` after. Apply the file exactly as written. One migration PR open across all lanes. *Who may apply without a fresh yes is U1 (§8).*
+- **R-M Migrations (2026-12-26):** staging, then production, verify, drift check, then merge. Run `production-drift.yml` on the PR's branch (`gh workflow run production-drift.yml --ref <branch>`) before merging, and on `main` after. Apply the file exactly as written. One migration PR open across all lanes. A migration that drops or deletes nothing needs no per-file yes; anything that drops or deletes waits for Peter (2026-12-26, §8 U1).
 - **Destructive is Peter's (2026-12-26, RULES 7):** a drop, a delete of live data, rotating keys, auth settings.
 - **Merge on green (2026-10-27, 2026-12-26):** an agent merges its own PR once `conventional`, `checks`, `database` and `gate` are green; a high-risk or Large PR gets the RULES 11 review first.
 - **Clean PR titles (2026-12-26):** conventional titles only; approval state goes in the body or labels, never the title.
@@ -56,7 +56,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 **Product rulings**
 - **Media approval (2026-12-26, 3.91):** the owner reviews first; no auto-approve.
 - **Call sheets (2026-12-26, 3.51):** cast start on the general call; a person's earlier call overrides it (seeding on the general call built, #1665).
-- **Agents (2026-12-25, 3.88):** agents suggest; a person imports a suggestion with a click into a branch layer (script edits = pack 14-17 Branch 15-A); facts evolve (see U3); "came from / went to" provenance yes; the words on screen are Claude's to choose (no existing label renamed); agents never publish outside the suite.
+- **Agents (2026-12-25, 3.88):** agents suggest; a person imports a suggestion with a click into a branch layer (script edits = pack 14-17 Branch 15-A); facts evolve, weighted per kind of thing (§8 U3); "came from / went to" provenance yes; the words on screen are Claude's to choose (no existing label renamed); agents never publish outside the suite.
 - **The creative core (2026-12-19):** §1.2; the eight picks in [the plan](plans/2026-12-19-creative-core.md) were agreed as suggested.
 - **Places (2026-12-19):** open data (OpenStreetMap search through Geoapify, Wikimedia / Mapillary / Wikidata enrichment, a crew scout layer); the owner will not link Google billing. *This replaces "places come from Google" (2026-11-29).*
 - **The shared core first (2026-12-16/17, 3.79):** every record links to the real things it names before an AI layer sits on top.
@@ -96,7 +96,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 | 13 | **3.53 notifications, the rest** | slices 1–2 and the digest (#1661) built | backlog 3.53 | unowned | — |
 | 14 | **Wishlist slices in the 2026-11-22 order**: Characters (4.8), Mood boards (4.5), World building (4.11), Casting (4.15) leftovers | each has a first slice built | backlog 4.x | unowned | owner choices named in 4.9–4.11 stay parked |
 | 15 | **3.18, 3.20, 3.21, 3.22, 3.33, 3.41, 3.42–3.45, 3.69, 3.70, 3.75, 3.76, 3.81, 3.82** | real but smaller per token now; spec-first where the backlog text has no "done when" | backlog | unowned | — |
-| P | **Parked on owner calls:** 3.88 P7 (O4/D11), P9 (O5, O6), P10 (O8 key, O9 flag), P11–P14 (after P9/P10), P15 (Branch 15-A is decided; waits on P13), P16 (U3), P17; 3.91's audience; 3.14, 3.15, 3.27, 4.2–4.4 | | | none | §7 |
+| P | **Parked on owner calls:** 3.88 P7 (O4/D11), P9 (O5, O6), P10 (O8 key, O9 flag), P11–P14 (after P9/P10), P15 (Branch 15-A is decided; waits on P13), P16 (waits on the per-kind weighting design, §8 U3), P17; 3.91's audience; 3.14, 3.15, 3.27, 4.2–4.4 | | | none | §7 |
 
 **Meter budgets.** Duet: $144 of $500 used this week at 04:42Z (the coordinator's reading); the hard stop is $400, so about $256 was left; credits stay OFF. From 01:25Z to 04:42Z the meter rose $55 while about 35 PRs merged, so plan on roughly **$1–2 for an S PR, $3–6 for an M**, and split anything larger into chained PRs. Stop starting new items at $380 and let open ones land. The main plan was capped at 100% until 02:00 Edmonton time (its 5-hour window), and its weekly limit resets on Jan 1. A second free account has its own limits: give it only S work. **Scheduled tasks are paused in Peter's Settings**, so no morning brief, check-in or routine runs until he resumes them; GitHub's own scheduled workflows (nightly review, `e2e-scheduled`, drift) still run.
 
@@ -109,7 +109,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 3. Migrations follow R-M, one at a time across lanes.
 4. After each merge the lane updates `backlog-detail.md` (what is left), adds a session note, and edits this file's §5 row only when an item finishes, moves or splits.
 
-**Peter's touchpoints, and only these:** a destructive step; an owner call in §7 or BACKLOG §1; U1 to U3 below; a real-device check; an outside service, its cost or its keys. **To audit:** the merged PR list, `sessions/` (one note per PR), and `node scripts/reveal-gate.mjs`.
+**Peter's touchpoints, and only these:** a destructive step; an owner call in §7 or BACKLOG §1; a migration that drops or deletes; the slice 16 weighting design (§8 U3); a real-device check; an outside service, its cost or its keys. **To audit:** the merged PR list, `sessions/` (one note per PR), and `node scripts/reveal-gate.mjs`.
 
 ## 7. Open owner calls (decisions, not contradictions)
 
@@ -133,15 +133,17 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 | C9 | `/community` as its own page | One home, `/` (2026-11-18) |
 | C10 | Role completeness map statuses (assessments) | The role suites audit is code-evidenced and replaces them (2026-11-15) |
 | C11 | The agent sandbox plan (2026-12-24) and the thread-1 spec slice numbers vs Peter's slice numbers | Peter's numbering with pack PR ids (P1…P21c); the packs map both (pack 1-3 §0.1) |
-| C12 | The packs' "O2: no lane starts until the owner says go; the Dec 20 stop" | The stop was lifted 2026-12-25; what is left of O2 is U1 |
+| C12 | The packs' "O2: no lane starts until the owner says go; the Dec 20 stop" | The stop was lifted 2026-12-25; its per-file yes is gone for migrations that drop or delete nothing (U1) |
 | C13 | Email "needs the domain first" | The domain is live (2026-12-12); left: the Resend key in Vercel (owner) |
 | C14 | Competitor parity's "server-side SMS" as a gap | No SMS for now (2026-11-29) |
 
-**Unresolved — for Peter only:**
+**Settled by Peter, 2026-12-26** (his words, answering U1 to U3):
 
-- **U1 Who applies a production migration.** STATE's standing permission (2026-11-08) says Claude applies its own migrations without asking each time; the agent packs and the 2026-12-25 notes say each production apply waits for your yes on that file; your 2026-12-26 messages say "migration go … staging then production, verify, drift, merge" for a named list, and list it as a default. *Suggested:* a non-destructive migration follows R-M on green with no per-file yes; anything that drops or deletes waits for you.
-- **U2 Where the agent build packs live.** This file is in a public repository and cites build packs that sit only in your project folder (pack decision D15). *Suggested:* keep them out of the repository (they describe the security design in detail); a lane copies the slice text it needs into its PR's session note.
-- **U3 What "facts evolve" means.** Pack 14-17 has two branches: 16-T, a `facts` table where agents propose and people accept (the packs' default), and 16-C, no table, where a fact is a staged change and the event log is its history. *Suggested:* 16-T with a version per change, which keeps both readings.
+- **U1 → ruling R-M+:** a migration that drops or deletes nothing follows R-M on green with no per-file yes ("it definitely shouldn't need my explicit yes, especially for things that aren't changing much"); anything that drops or deletes waits for him.
+- **U2 → ruling:** the agent build packs stay out of the repository; a lane copies the slice text it needs into its PR's session note.
+- **U3 → direction, design open:** a fact's weight depends on the execution, the project and the kind of thing. A reference and a scene in the script carry different value as facts, and what weighs each toward authenticity is weighed differently, more like values than a yes or no. So slice 16 is not built as one uniform facts table or a single accept/reject rule: its spec-first step is a per-kind weighting design (which kinds of thing hold facts, what signals count toward authenticity for each, how the weight shows), brought to Peter before any migration. Pack 14-17's branches 16-T and 16-C are inputs to that design, not choices.
+
+**Unresolved — for Peter only:** none at the moment.
 
 ## 9. The register: every plan, spec and concept document, and what became of it
 
@@ -165,6 +167,6 @@ Each file below now opens with a pointer to this one. "Record" = kept as the des
 | `plans/2026-12-19-creative-core.md`, `2026-11-22-competitor-parity.md`, `2026-11-22-notification-system.md`, `2026-11-13-role-model.md`, `2026-11-15-role-suites-audit.md`, `2026-11-08-portfolio-upgrade.md`, `2026-10-25-lounge-overhaul.md` | design records; direction here | §1, §4 |
 | `plans/2026-12-24-agent-sandbox-layers.md`, `2026-12-25-provenance.md` | superseded in detail by the packs (C11); direction here | §1.17, §5, §7 |
 | `adr/` | decisions of record; ADRs stand | — |
-| Project folder `specs/*.md` (thread-1 spec, seven build packs) | build detail under this file (U2) | §2, §5, §7 |
+| Project folder `specs/*.md` (thread-1 spec, seven build packs) | build detail under this file; stays out of the repository (U2) | §2, §5, §7 |
 
 **Not touched on purpose:** `archive/` (never rewritten), the generated files (`BACKLOG.md` is regenerated; `parser-reference.md`, `island-coverage.md`, `bible/inventory.md`), and `sessions/` (one note per PR; `sessions/README.md` points here).
