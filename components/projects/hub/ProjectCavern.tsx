@@ -39,6 +39,8 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
       style={{
         display: 'flex', flexDirection: 'column', gap: 6, minHeight: 96, flex: 1,
         padding: '12px 16px', borderRadius: 14, textDecoration: 'none', color: 'inherit',
+        // Room for the dismiss button, so it never sits on the card's words (44px on a touch screen).
+        ...(blocked && room.top && onDismiss ? { paddingRight: 48 } : null),
         border: room.state === 'unlit'
           ? '1px dashed var(--border)'
           : `1px solid color-mix(in srgb, ${tint} 45%, transparent)`,
@@ -79,7 +81,7 @@ function RoomChamber({ room, projectId, onDismiss }: { room: CavernRoom; project
         title="Dismiss — the brain stops surfacing this for you"
         onClick={() => onDismiss(room.top!)}
         style={{
-          position: 'absolute', right: 8, bottom: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+          position: 'absolute', right: 4, bottom: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
           width: 26, height: 26, borderRadius: 9999, padding: 0, cursor: 'pointer',
           background: 'var(--bg-2)', border: '1px solid var(--border)', color: 'var(--fg-dim)',
         }}
