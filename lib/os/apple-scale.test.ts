@@ -62,7 +62,7 @@ describe('apple scale census (shrink-only)', () => {
     // rungs (lib/os/usePhone.ts PHONE_QUERY); the rest are component-local.
     // A new rung needs a reason in the session note, then this list grows.
     expect(Object.keys(c.breakpoints).sort()).toEqual(
-      ['1000', '1100', '460', '500', '520', '560', '600', '640', '641', '700', '760', '768', '769', '820', '860', '900', '960'],
+      ['1000', '1100', '460', '500', '520', '560', '600', '640', '641', '760', '768', '769', '820', '860', '900', '960'],
     );
   });
 });

@@ -21,7 +21,7 @@
 .count { font-family: var(--mono); font-size: 11px; color: var(--fg-muted); }
 
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 24px; margin-top: 18px; }
-@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
 
 .sectionTitle { font-family: var(--mono); font-size: 11px; letter-spacing: var(--caps-track); text-transform: var(--caps); color: var(--fg-muted); margin: 0 0 10px; font-weight: 400; }
 
