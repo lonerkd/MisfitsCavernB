@@ -47,3 +47,14 @@ export function pasteIsForThePage(target: EventTarget | null): boolean {
   if (el.isContentEditable) return false;
   return !el.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"]');
 }
+
+/**
+ * Plain text pasted for the spark field (BACKLOG 3.88, slice 4): the clipboard's text, trimmed, or null when it is empty or the paste
+ * brings files (those are the Library's). `readPaste` is unchanged.
+ */
+export function readPastedText(data: ClipboardLike | null | undefined): string | null {
+  if (!data) return null;
+  if (Array.from(data.files ?? []).some((f) => f && f.size > 0)) return null;
+  const text = (data.getData('text/plain') ?? '').trim();
+  return text || null;
+}
