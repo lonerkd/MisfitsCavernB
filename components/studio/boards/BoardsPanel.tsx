@@ -17,6 +17,8 @@ import { saveVersion } from '@/lib/review/versions';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 import { StageHint } from '@/components/progress/StageHint';
 import { useToast } from '@/components/ui/Toast';
 import { PrintSuiteDialog } from '@/components/ui/PrintSuiteDialog';
@@ -567,12 +569,12 @@ export function BoardsPanel() {
       if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !t.isContentEditable && searchRef.current) { e.preventDefault(); searchRef.current.focus(); }
     }}>
       <div className={b.bar}>
-        <input className={`${s.input} ${b.grow}`} aria-label="New board name" placeholder="New board, e.g. Maya: look" value={newName} maxLength={120}
+        <Input size="sm" className={b.grow} aria-label="New board name" placeholder="New board, e.g. Maya: look" value={newName} maxLength={120}
           onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void createBoard(); }} />
-        <select className={s.select} aria-label="Board type" value={newTemplate} onChange={(e) => setNewTemplate(e.target.value as BoardTemplate)}>
+        <Select size="sm" aria-label="Board type" value={newTemplate} onChange={(e) => setNewTemplate(e.target.value as BoardTemplate)}>
           {BOARD_TEMPLATES.map((t) => <option key={t} value={t}>{TEMPLATE_INFO[t].label}</option>)}
-        </select>
-        <button type="button" className={s.btnPrimary} onClick={() => void createBoard()} disabled={!newName.trim()}>Create board</button>
+        </Select>
+        <Button variant="primary" size="sm" onClick={() => void createBoard()} disabled={!newName.trim()}>Create board</Button>
       </div>
       {newTemplate !== 'free' && <p className={b.hint}>{TEMPLATE_INFO[newTemplate].blurb} It starts with {TEMPLATE_INFO[newTemplate].notes.length} note cards to fill in.</p>}
 
@@ -616,37 +618,37 @@ export function BoardsPanel() {
             <>
               <div className={b.bar}>
                 {!canEdit ? null : renaming === active.id
-                  ? <input className={`${s.input} ${b.grow}`} aria-label="Board name" autoFocus defaultValue={active.name} maxLength={120} onBlur={(e) => void rename(active, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null); }} />
-                  : <button type="button" className={s.btn} onClick={() => setRenaming(active.id)}>Rename</button>}
-                {canEdit && <button type="button" className={s.btn} onClick={() => setPicking(true)}><ImagePlus size={12} /> Add from library</button>}
-                {canEdit && <button type="button" className={s.btn} aria-expanded={noting} onClick={() => setNoting((v) => !v)}><StickyNote size={12} /> Add note</button>}
+                  ? <Input size="sm" className={b.grow} aria-label="Board name" autoFocus defaultValue={active.name} maxLength={120} onBlur={(e) => void rename(active, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setRenaming(null); }} />
+                  : <Button variant="quiet" size="sm" onClick={() => setRenaming(active.id)}>Rename</Button>}
+                {canEdit && <Button variant="quiet" size="sm" onClick={() => setPicking(true)}><ImagePlus size={12} /> Add from library</Button>}
+                {canEdit && <Button variant="quiet" size="sm" aria-expanded={noting} onClick={() => setNoting((v) => !v)}><StickyNote size={12} /> Add note</Button>}
                 {canEdit && <Button variant="quiet" size="sm" leftIcon={<Boxes aria-hidden />} aria-expanded={placing === 'things'} onClick={() => { setPlacing((v) => (v === 'things' ? null : 'things')); setPlaceQuery(''); }}>Add from project</Button>}
                 {canEdit && <Button variant="quiet" size="sm" leftIcon={<Users aria-hidden />} aria-expanded={placing === 'people'} onClick={() => setPlacing((v) => (v === 'people' ? null : 'people'))}>Add a person</Button>}
                 {canEdit && boardItems.length > 1 && <Button variant="quiet" size="sm" leftIcon={<Spline aria-hidden />} aria-pressed={linkMode} onClick={() => { setLinkMode((v) => !v); setLinkFrom(null); setPinMode(false); }}>{linkMode ? (linkFrom ? 'Now click the second card' : 'Click two cards to link them') : 'Link two cards'}</Button>}
                 {canEdit && <Button variant="quiet" size="sm" leftIcon={<Frame aria-hidden />} onClick={() => void addFrame()}>{selected ? 'Frame this card' : 'Add a frame'}</Button>}
-                {canEdit && boardItems.length > 0 && <button type="button" className={s.btn} aria-pressed={pinMode} onClick={() => { setPinMode((v) => !v); setDraftPin(null); setLinkMode(false); setLinkFrom(null); }}><MapPin size={12} /> {pinMode ? 'Click a card to pin' : 'Pin a note'}</button>}
+                {canEdit && boardItems.length > 0 && <Button variant="quiet" size="sm" aria-pressed={pinMode} onClick={() => { setPinMode((v) => !v); setDraftPin(null); setLinkMode(false); setLinkFrom(null); }}><MapPin size={12} /> {pinMode ? 'Click a card to pin' : 'Pin a note'}</Button>}
                 {canEdit && pinMode && <span className={s.hint}>Pins are shown on the board’s shared link, if it has one, unless marked crew only.</span>}
                 {canShape && (
-                  <select className={s.select} aria-label="Who can edit this board" value={active.access} onChange={(e) => void changeAccess(e.target.value)}>
+                  <Select size="sm" aria-label="Who can edit this board" value={active.access} onChange={(e) => void changeAccess(e.target.value)}>
                     {BOARD_ACCESS.map((a) => <option key={a} value={a}>{BOARD_ACCESS_INFO[a].label}</option>)}
-                  </select>
+                  </Select>
                 )}
-                <button type="button" className={s.btn} onClick={() => setPresenting(true)} disabled={!slides.length}><Presentation size={12} /> Slideshow</button>
-                <button type="button" className={s.btn} onClick={() => setPrintOpen(true)} disabled={!boardItems.length} aria-label="Print suite: the mood board"><Printer size={12} aria-hidden /> Print suite</button>
+                <Button variant="quiet" size="sm" onClick={() => setPresenting(true)} disabled={!slides.length}><Presentation size={12} /> Slideshow</Button>
+                <Button variant="quiet" size="sm" onClick={() => setPrintOpen(true)} disabled={!boardItems.length} aria-label="Print suite: the mood board"><Printer size={12} aria-hidden /> Print suite</Button>
                 <Button variant="quiet" size="sm" onClick={() => void saveBoardVersion(active)} isLoading={savingVersion}>Save a version</Button>
                 {printOpen && <PrintSuiteDialog label="the mood board" onPrint={print} onClose={() => setPrintOpen(false)} />}
-                {canShape && <button type="button" className={s.btn} aria-expanded={shareOpen} onClick={() => setShareOpen((v) => !v)}><Link2 size={12} /> Share link</button>}
-                {canEdit && <button type="button" className={s.btnDanger} onClick={() => void removeBoard(active)}><Trash2 size={12} /> Delete board</button>}
+                {canShape && <Button variant="quiet" size="sm" aria-expanded={shareOpen} onClick={() => setShareOpen((v) => !v)}><Link2 size={12} /> Share link</Button>}
+                {canEdit && <Button variant="danger" size="sm" onClick={() => void removeBoard(active)}><Trash2 size={12} /> Delete board</Button>}
               </div>
               {!canEdit && <p className={b.hint} role="status">{BOARD_ACCESS_INFO[active.access as keyof typeof BOARD_ACCESS_INFO]?.blurb ?? 'View only.'} You can look, search and present it.</p>}
               {draftPin && (
                 <div className={b.bar} role="group" aria-label="New pin">
-                  <input className={`${s.input} ${b.grow}`} aria-label="Pin text" autoFocus maxLength={500} placeholder="What should they notice here?" value={draftPin.text}
+                  <Input size="sm" className={b.grow} aria-label="Pin text" autoFocus maxLength={500} placeholder="What should they notice here?" value={draftPin.text}
                     onChange={(e) => setDraftPin({ ...draftPin, text: e.target.value })}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void savePin(); } else if (e.key === 'Escape') { e.stopPropagation(); setDraftPin(null); } }} />
                   <DiscSwitch compact label="Crew only" on={!!draftPin.crewOnly} onChange={() => setDraftPin({ ...draftPin, crewOnly: !draftPin.crewOnly })} />
-                  <button type="button" className={s.btnPrimary} onClick={() => void savePin()} disabled={!draftPin.text.trim()}>Pin</button>
-                  <button type="button" className={s.btn} onClick={() => setDraftPin(null)}>Cancel</button>
+                  <Button variant="primary" size="sm" onClick={() => void savePin()} disabled={!draftPin.text.trim()}>Pin</Button>
+                  <Button variant="quiet" size="sm" onClick={() => setDraftPin(null)}>Cancel</Button>
                 </div>
               )}
               {canShape && shareOpen && (
@@ -655,10 +657,10 @@ export function BoardsPanel() {
                   {currentShare === undefined ? <p className={b.hint}>Looking…</p> : currentShare ? (
                     <>
                       <div className={b.bar}>
-                        <input className={`${s.input} ${b.grow}`} aria-label="Board link" readOnly value={boardShareUrl(typeof window === 'undefined' ? '' : window.location.origin, currentShare.token)} onFocus={(e) => e.currentTarget.select()} />
-                        <button type="button" className={s.btnPrimary} onClick={() => void copyLink(currentShare.token)}>Copy link</button>
-                        <button type="button" className={s.btn} onClick={() => void replaceLink()}>New link</button>
-                        <button type="button" className={s.btnDanger} onClick={() => void stopSharing()}>Stop sharing</button>
+                        <Input size="sm" className={b.grow} aria-label="Board link" readOnly value={boardShareUrl(typeof window === 'undefined' ? '' : window.location.origin, currentShare.token)} onFocus={(e) => e.currentTarget.select()} />
+                        <Button variant="primary" size="sm" onClick={() => void copyLink(currentShare.token)}>Copy link</Button>
+                        <Button variant="quiet" size="sm" onClick={() => void replaceLink()}>New link</Button>
+                        <Button variant="danger" size="sm" onClick={() => void stopSharing()}>Stop sharing</Button>
                       </div>
                       <div className={b.bar}>
                         <p className={b.hint} role="status">
@@ -666,27 +668,27 @@ export function BoardsPanel() {
                           {shareExpiryState(currentShare.expires_at, new Date()) === 'live' && `This link stops working on ${new Date(currentShare.expires_at as string).toLocaleString()}.`}
                           {shareExpiryState(currentShare.expires_at, new Date()) === 'expired' && 'This link has expired: anyone who opens it sees nothing. Set a new expiry, or make a new link.'}
                         </p>
-                        <select className={s.select} aria-label="Change when the link expires" value="" onChange={(e) => void changeExpiry(e.target.value)}>
+                        <Select size="sm" aria-label="Change when the link expires" value="" onChange={(e) => void changeExpiry(e.target.value)}>
                           <option value="">Change expiry…</option>
                           <option value="never">Never expires</option>
                           {SHARE_EXPIRY_CHOICES.filter((c) => c.days != null).map((c) => <option key={c.days} value={String(c.days)}>{c.label.replace('Expires', 'Expire')} from now</option>)}
-                        </select>
+                        </Select>
                       </div>
                     </>
                   ) : (
                     <div className={b.bar}>
-                      <select className={s.select} aria-label="When the new link expires" value={expiryDays == null ? '' : String(expiryDays)} onChange={(e) => setExpiryDays(e.target.value ? Number(e.target.value) : null)}>
+                      <Select size="sm" aria-label="When the new link expires" value={expiryDays == null ? '' : String(expiryDays)} onChange={(e) => setExpiryDays(e.target.value ? Number(e.target.value) : null)}>
                         {SHARE_EXPIRY_CHOICES.map((c) => <option key={String(c.days)} value={c.days == null ? '' : String(c.days)}>{c.label}</option>)}
-                      </select>
-                      <button type="button" className={s.btnPrimary} onClick={() => void makeLink()}>Make a link</button>
+                      </Select>
+                      <Button variant="primary" size="sm" onClick={() => void makeLink()}>Make a link</Button>
                     </div>
                   )}
                 </div>
               )}
               {noting && (
                 <div className={b.bar}>
-                  <textarea className={`${s.textarea} ${b.grow}`} aria-label="Note text" rows={2} maxLength={1000} value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="A line, a colour, a feeling..." />
-                  <button type="button" className={s.btnPrimary} onClick={() => void addNote()} disabled={!noteText.trim()}>Add</button>
+                  <Textarea className={b.grow} aria-label="Note text" rows={2} maxLength={1000} value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="A line, a colour, a feeling..." />
+                  <Button variant="primary" size="sm" onClick={() => void addNote()} disabled={!noteText.trim()}>Add</Button>
                 </div>
               )}
 
@@ -763,7 +765,7 @@ export function BoardsPanel() {
                       onDoubleClick={() => { if (i.note) setEditing({ id: i.id, text: i.note }); else if (i.entity_id) openCard(i.entity_id); }}>
                       {i.note ? (
                         editing?.id === i.id
-                          ? <textarea className={s.textarea} aria-label="Edit note" autoFocus rows={3} maxLength={1000} value={editing.text}
+                          ? <Textarea aria-label="Edit note" autoFocus rows={3} maxLength={1000} value={editing.text}
                               onChange={(e) => setEditing({ id: i.id, text: e.target.value })} onPointerDown={(e) => e.stopPropagation()}
                               onBlur={() => { const t = editing.text; setEditing(null); if (t.trim() && t !== i.note) void save(i, { note: t }, 'Edited a note'); }}
                               onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') setEditing(null); }} />
@@ -803,16 +805,16 @@ export function BoardsPanel() {
                       <span className={b.pinNum}>{p.n}</span>
                       {pinEdit?.id === p.id ? (
                         <>
-                          <input className={`${s.input} ${b.grow}`} aria-label={`Edit pin ${p.n}`} autoFocus maxLength={500} value={pinEdit.text}
+                          <Input size="sm" className={b.grow} aria-label={`Edit pin ${p.n}`} autoFocus maxLength={500} value={pinEdit.text}
                             onChange={(e) => setPinEdit({ id: p.id, text: e.target.value })}
                             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void savePinEdit(); } else if (e.key === 'Escape') setPinEdit(null); }} />
-                          <button type="button" className={s.btnPrimary} onClick={() => void savePinEdit()} disabled={!pinEdit.text.trim()}>Save</button>
+                          <Button variant="primary" size="sm" onClick={() => void savePinEdit()} disabled={!pinEdit.text.trim()}>Save</Button>
                         </>
                       ) : (
                         <>
                           <span className={b.grow}>{p.text}</span>
-                          {canEdit && <button type="button" className={s.btn} onClick={() => setPinEdit({ id: p.id, text: p.text })}>Edit</button>}
-                          {canEdit && <button type="button" className={s.btnDanger} aria-label={`Remove pin ${p.n}`} onClick={() => void removePin(p.id)}><Trash2 size={12} /></button>}
+                          {canEdit && <Button variant="quiet" size="sm" onClick={() => setPinEdit({ id: p.id, text: p.text })}>Edit</Button>}
+                          {canEdit && <Button variant="danger" size="sm" aria-label={`Remove pin ${p.n}`} onClick={() => void removePin(p.id)}><Trash2 size={12} /></Button>}
                         </>
                       )}
                     </li>
@@ -822,13 +824,13 @@ export function BoardsPanel() {
               {selected && canEdit && (
                 <div className={b.tools} role="toolbar" aria-label="Selected card">
                   {(Object.keys(SIZES) as Array<keyof typeof SIZES>).map((k) => (
-                    <button key={k} type="button" className={s.btn} aria-pressed={selected.w === SIZES[k]} onClick={() => void save(selected, { w: SIZES[k], ...clampPoint(selected.x, selected.y, SIZES[k]) }, 'Resized a card')}>{k[0].toUpperCase() + k.slice(1)}</button>
+                    <Button key={k} variant="quiet" size="sm" aria-pressed={selected.w === SIZES[k]} onClick={() => void save(selected, { w: SIZES[k], ...clampPoint(selected.x, selected.y, SIZES[k]) }, 'Resized a card')}>{k[0].toUpperCase() + k.slice(1)}</Button>
                   ))}
-                  <button type="button" className={s.btn} onClick={() => void toFront(selected)}><ArrowUpToLine size={12} /> Bring to front</button>
+                  <Button variant="quiet" size="sm" onClick={() => void toFront(selected)}><ArrowUpToLine size={12} /> Bring to front</Button>
                   {selected.entity_id && <Button variant="quiet" size="sm" onClick={() => openCard(selected.entity_id as string)}>Open card</Button>}
                   {nodeOf(selected) && <Button variant="quiet" size="sm" leftIcon={<GitBranch aria-hidden />} onClick={() => void branchFrom(selected)}>Branch from here</Button>}
-                  {selected.note && <button type="button" className={s.btn} onClick={() => setEditing({ id: selected.id, text: selected.note ?? '' })}>Edit note</button>}
-                  <button type="button" className={s.btnDanger} onClick={() => void removeItem(selected)}><Trash2 size={12} /> Remove</button>
+                  {selected.note && <Button variant="quiet" size="sm" onClick={() => setEditing({ id: selected.id, text: selected.note ?? '' })}>Edit note</Button>}
+                  <Button variant="danger" size="sm" onClick={() => void removeItem(selected)}><Trash2 size={12} /> Remove</Button>
                 </div>
               )}
               {selected && (() => {
