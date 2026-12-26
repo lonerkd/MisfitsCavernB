@@ -1190,7 +1190,9 @@ html[data-input='touch'] .skip-link:focus, html[data-input='mouse'] .skip-link:f
 /* A phone that is typing gives the whole screen to the page: the floating island steps aside (lib/os/usePhone.ts), all but
    its dot, which rides just above the keyboard so a swipe on it can step to the next field (lib/island/fieldStep.ts). */
 html[data-typing='true'] [data-taskbar]:not([data-island='dot']) { display: none !important; }
-html[data-typing='true'] [data-taskbar][data-island='dot'] { bottom: calc(var(--kb, 0px) + 8px) !important; }
+/* The dot sits at the right edge, not the middle: a full-width button at the foot of the page has its centre clear, so the first
+   tap on it reaches the button and never opens Capture (e2e/phone-first-tap.spec.ts). */
+html[data-typing='true'] [data-taskbar][data-island='dot'] { bottom: calc(var(--kb, 0px) + 8px) !important; justify-content: flex-end !important; }
 html[data-typing='true'] [data-taskbar][data-island='dot'] .mc-taskbar { touch-action: none; }
 html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 
