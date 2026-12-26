@@ -67,6 +67,13 @@ export function accountFor(line: { category: string; description?: string | null
   return BY_KEY.get(norm(line.description)) ?? BY_KEY.get(norm(line.category)) ?? null;
 }
 
+/** The account every line is filed under (null = none, never a guess), by the precedence above. The one resolver the screen, print and exports share. */
+export function accountsByLine(lines: readonly Pick<AccountedLine, 'id' | 'category' | 'description'>[], overrides?: AccountOverrides | null): Map<string, AccountDef | null> {
+  const out = new Map<string, AccountDef | null>();
+  for (const l of lines) out.set(l.id, (overrides ? BY_NUMBER.get(overrides[l.id] as number) : undefined) ?? accountFor(l));
+  return out;
+}
+
 export interface Sums { planned: number; committed: number; paid: number; left: number }
 export interface AccountedLine extends Sums { id: string; category: string; description?: string | null }
 export interface AccountGroup<L> { account: AccountDef; lines: L[]; subtotal: Sums }
@@ -109,4 +116,10 @@ export function groupByAccount<L extends AccountedLine>(lines: readonly L[], ove
     overridden,
     warnings: unmapped.map((l) => `“${l.category}” is not on the chart of accounts, so it has no account number.`),
   };
+}
+
+/** The one sentence an export or a print gives for lines with no account; null when there are none. */
+export function noAccountWarning(names: readonly string[]): string | null {
+  if (!names.length) return null;
+  return `${names.length} ${names.length === 1 ? 'line has' : 'lines have'} no account: ${names.join(', ')}.`;
 }
