@@ -7,6 +7,7 @@ export const ENDPOINT_SCOPES = {
   'intake.add': 'intake.write',
   'intake.list': 'intake.read',
   'intake.remove': 'intake.write',
+  'intake.unfurl': 'intake.write',
   'events.list': 'events.read',
 } as const;
 
