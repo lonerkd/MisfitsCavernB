@@ -56,9 +56,10 @@ beforeAll(async () => {
   uploaded.push(path);
   ids.file = await id(cast.sam.client.from('media').insert({ id: fileId, project_id: pid, kind: 'image', title: 'Frame', storage_path: path, mime_type: 'image/png', created_by: cast.sam.id }).select('id').single());
   expect((await cast.sam.client.from('budget_items').insert([
-    { project_id: pid, category: 'Camera', amount: 1000, fringe_amount: 100, actual_cost: 900 },
-    { project_id: pid, category: 'Camera', amount: 200, currency: 'USD' },
-    { project_id: pid, category: 'Writer', amount: 5000, above_the_line: true },
+    // A multi-row insert sends the union of keys, so every row names every column (a missing one would be null).
+    { project_id: pid, category: 'Camera', amount: 1000, actual_cost: 900, currency: 'CAD', above_the_line: false },
+    { project_id: pid, category: 'Camera', amount: 200, actual_cost: 0, currency: 'USD', above_the_line: false },
+    { project_id: pid, category: 'Writer', amount: 5000, actual_cost: 0, currency: 'CAD', above_the_line: true },
   ])).error).toBeNull();
 });
 afterAll(async () => {
