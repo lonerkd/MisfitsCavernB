@@ -36,6 +36,7 @@ import t from './yourDay.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 import { PillZone } from '@/components/island/PillZone';
+import { Button } from '@/components/ui/Button';
 
 type Sheet = TodaySheet;
 type Task = TodayTask;
@@ -276,8 +277,8 @@ export function YourDay() {
                 </div>
                 <RoleSentence craft={inv.craft} tier={inv.role} label={`What you would be able to do on ${inv.title}`} />
                 <div className={t.actions}>
-                  <button type="button" className={`${t.btn} ${t.primary}`} disabled={answering === inv.project_id} onClick={() => void answer(inv, true)}>Accept</button>
-                  <button type="button" className={t.btn} disabled={answering === inv.project_id} onClick={() => void answer(inv, false)}>Decline</button>
+                  <Button type="button" variant="primary" size="sm" disabled={answering === inv.project_id} onClick={() => void answer(inv, true)}>Accept</Button>
+                  <Button type="button" variant="quiet" size="sm" disabled={answering === inv.project_id} onClick={() => void answer(inv, false)}>Decline</Button>
                 </div>
               </div>
             </article>
@@ -303,7 +304,7 @@ export function YourDay() {
                 {r.tools.length > 0 && (
                   <div className={t.actions}>
                     {r.tools.map((tool) => (
-                      <button key={tool.view} type="button" className={t.btn} onClick={() => void goTo(r.project_id, `/studio?tab=production&view=${tool.view}`)}>{tool.label}</button>
+                      <Button key={tool.view} type="button" variant="quiet" size="sm" onClick={() => void goTo(r.project_id, `/studio?tab=production&view=${tool.view}`)}>{tool.label}</Button>
                     ))}
                   </div>
                 )}
@@ -339,8 +340,9 @@ export function YourDay() {
                   ))}
                 </ol>
                 <div className={t.actions}>
-                  <button type="button" className={t.btn} onClick={() => void goTo(project_id, '/studio?tab=production&view=shots')}>Shot list</button>
-                  <button type="button" className={t.btn} onClick={() => void goTo(project_id, '/studio?tab=production&view=schedule')}>Schedule</button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=shots')}>Shot list</Button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=schedule')}>Schedule</Button>
+                  {g.date === today && <Button href={`/direct/${project_id}`} variant="quiet" size="sm">Live day</Button>}
                 </div>
               </div>
             </article>
@@ -367,7 +369,7 @@ export function YourDay() {
                   ))}
                 </ol>
                 <div className={t.actions}>
-                  <button type="button" className={t.btn} onClick={() => void goTo(project_id, '/studio?tab=production&view=continuity')}>Continuity</button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=continuity')}>Continuity</Button>
                 </div>
               </div>
             </article>
@@ -407,9 +409,9 @@ export function YourDay() {
                   {d.location_address && (
                     <a className={t.btn} href={mapsHref(d.location_address)} target="_blank" rel="noopener noreferrer"><MapPin size={15} aria-hidden /> {d.location_address.length > 26 ? 'Directions' : d.location_address}</a>
                   )}
-                  {isToday && <button type="button" className={`${t.btn} ${t.primary}`} onClick={() => void goTo(d.project_id, '/studio?tab=production&view=onset')}>Open On Set</button>}
+                  {isToday && <Button type="button" variant="primary" size="sm" onClick={() => void goTo(d.project_id, '/studio?tab=production&view=onset')}>Open On Set</Button>}
                   {p?.creator_id === user.id
-                    ? <button type="button" className={t.btn} onClick={() => void goTo(d.project_id, schedule)}>Call sheet</button>
+                    ? <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(d.project_id, schedule)}>Call sheet</Button>
                     : <Link className={t.btn} href={`/call/${d.id}`}>{mine ? 'My call' : 'Call sheet'}</Link>}
                 </div>
               </div>

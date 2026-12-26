@@ -241,12 +241,13 @@ export async function getDirectorDay(projectId: string, today: string): Promise<
 
 /** The wardrobe and make-up person's input: the next shoot day, and the story's scenes, characters and looks (all through RLS). */
 export async function getLookDay(projectId: string, today: string): Promise<import('@/lib/today/looks').LookDayInput | null> {
-  const days = await supabase.from('shoot_days').select('day_number, shoot_date').eq('project_id', projectId).gte('shoot_date', today).order('shoot_date').limit(1);
+  const days = await supabase.from('shoot_days').select('id, day_number, shoot_date').eq('project_id', projectId).gte('shoot_date', today).order('shoot_date').limit(1);
   if (days.error) throw days.error;
-  const day = (days.data ?? [])[0] as { day_number: number; shoot_date: string | null } | undefined;
-  if (!day) return null;
+  const found = (days.data ?? [])[0] as { id: string; day_number: number; shoot_date: string | null } | undefined;
+  if (!found) return null;
+  const day = { day_number: found.day_number, shoot_date: found.shoot_date };
   const [scenes, characters, links, states] = await Promise.all([
-    supabase.from('scenes').select('id, scene_number, title, story_day, shoot_day').eq('project_id', projectId).eq('omitted', false).is('removed_at', null),
+    supabase.from('scenes').select('id, scene_number, title, story_day, shoot_day_id').eq('project_id', projectId).eq('omitted', false).is('removed_at', null),
     supabase.from('characters').select('id, name').eq('project_id', projectId),
     supabase.from('scene_characters').select('scene_id, character_id').eq('project_id', projectId),
     supabase.from('scene_states').select('scene_id, character_id, look').eq('project_id', projectId),
@@ -254,7 +255,9 @@ export async function getLookDay(projectId: string, today: string): Promise<impo
   for (const r of [scenes, characters, links, states]) if (r.error) throw r.error;
   return {
     today, day,
-    scenes: (scenes.data ?? []) as import('@/lib/today/looks').LookScene[],
+    // A scene is on the day by its link; one linked elsewhere gets 0 (never matches), an unlinked one stays null (the unsplit fallback).
+    scenes: ((scenes.data ?? []) as Array<{ id: string; scene_number: number; title: string; story_day: number | null; shoot_day_id: string | null }>)
+      .map(({ shoot_day_id, ...s }) => ({ ...s, shoot_day: shoot_day_id == null ? null : shoot_day_id === found.id ? found.day_number : 0 })),
     characters: (characters.data ?? []) as Array<{ id: string; name: string }>,
     sceneCharacters: (links.data ?? []) as Array<{ scene_id: string; character_id: string }>,
     states: (states.data ?? []) as Array<{ scene_id: string; character_id: string; look: string }>,
@@ -291,5 +294,46 @@ export async function getOwnerDirectionFacts(ownedIds: string[]): Promise<{ date
     dated: new Set(((sheets.data ?? []) as Array<{ project_id: string }>).map((s) => s.project_id)),
     crew: ((crew.data ?? []) as Array<{ project_id: string; user_id: string; status: string | null; craft: string | null }>)
       .map((c) => ({ ...c, crafts: more.get(`${c.project_id}:${c.user_id}`) ?? [] })),
+  };
+}
+
+/**
+ * Everything the director's live day reads for one production (BACKLOG 3.51, slice 19): today's call sheet (else the next dated one,
+ * to name), its clock stamps, the project's scenes and shots, and the script supervisor's takes. All through the person's own
+ * access, so a person who may not read a part simply sees that part empty. Throws if any read fails.
+ */
+export async function getLiveDayData(projectId: string, today: string): Promise<{
+  title: string;
+  sheet: import('@/lib/today/live-day').LiveSheet | null;
+  next: { shoot_day: number; shoot_date: string | null } | null;
+  clockRows: Array<{ kind: string; at: string }>;
+  scenes: import('@/lib/today/live-day').LiveScene[];
+  shots: import('@/lib/today/live-day').LiveShot[];
+  takes: import('@/lib/studio/lined-script').ScriptTake[];
+}> {
+  const { pickLiveSheet } = await import('@/lib/today/live-day');
+  const { listRecords } = await import('@/lib/supabase/productionRecords');
+  const [proj, sheets] = await Promise.all([
+    supabase.from('projects').select('title').eq('id', projectId).maybeSingle(),
+    supabase.from('call_sheets').select('id, shoot_day, shoot_date, estimated_wrap').eq('project_id', projectId).not('shoot_date', 'is', null),
+  ]);
+  if (proj.error) throw proj.error;
+  if (sheets.error) throw sheets.error;
+  const picked = pickLiveSheet((sheets.data ?? []) as import('@/lib/today/live-day').LiveSheet[], today);
+  const base = { title: proj.data?.title ?? 'This production', next: picked.next ? { shoot_day: picked.next.shoot_day, shoot_date: picked.next.shoot_date } : null };
+  if (!picked.today) return { ...base, sheet: null, clockRows: [], scenes: [], shots: [], takes: [] };
+  const [log, scenes, shots, takes] = await Promise.all([
+    supabase.from('set_log').select('kind, at').eq('call_sheet_id', picked.today.id).in('kind', ['call', 'rolling', 'lunch', 'back', 'wrap']),
+    supabase.from('scenes').select('id, scene_number, heading, title, est_duration, status, shoot_day').eq('project_id', projectId).eq('omitted', false).is('removed_at', null),
+    supabase.from('shots').select('id, scene_id, shot_number, order_index, status').eq('project_id', projectId),
+    listRecords(projectId, 'scriptNotes'),
+  ]);
+  for (const r of [log, scenes, shots]) if (r.error) throw r.error;
+  return {
+    ...base, sheet: picked.today,
+    clockRows: (log.data ?? []) as Array<{ kind: string; at: string }>,
+    scenes: (scenes.data ?? []) as import('@/lib/today/live-day').LiveScene[],
+    shots: (shots.data ?? []) as import('@/lib/today/live-day').LiveShot[],
+    takes: takes as unknown as import('@/lib/studio/lined-script').ScriptTake[],
   };
 }

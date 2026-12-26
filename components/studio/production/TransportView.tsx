@@ -10,6 +10,8 @@ import { cx } from '../ui';
 import { ToolHeader } from '../ToolHeader';
 import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
+import { PrintButton } from '@/components/ui/PrintButton';
+import { transportDoc } from '@/lib/studio/transport-print';
 
 export function TransportView() {
   const { project, scenes, scriptId } = useStudio();
@@ -44,7 +46,15 @@ export function TransportView() {
 
     return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
-      <ToolHeader icon={<Car size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.transport} title="Transport & travel" purpose="Vehicles, drivers and call times for the shoot." summary={<>{datedDays.length} dated day{datedDays.length === 1 ? '' : 's'}</>} />
+      <ToolHeader icon={<Car size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.transport} title="Transport & travel" purpose="Vehicles, drivers and call times for the shoot." summary={<>{datedDays.length} dated day{datedDays.length === 1 ? '' : 's'}</>}
+        actions={<PrintButton label="the transport sheet" build={() => transportDoc({
+          project: project.title, accent: project.accent_color, logo: project.logo_url,
+          generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+          days: datedDays.map((d) => {
+            const names = Array.from(new Set((scenesByDay.get(d.day_number) ?? []).map((sc) => sc.location).filter(Boolean))) as string[];
+            return { day: d.day_number, date: d.shoot_date, stops: names.map((name) => ({ name, address: locByName.get(name)?.address ?? null, contact: locByName.get(name)?.contact ?? null })) };
+          }),
+        })} />} />
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {datedDays.map((day) => {
