@@ -1,5 +1,7 @@
 # Dropping the film graph's old text columns: the plan (2026-11-17, for the owner's decision)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 > **Status (2026-11-28): `scenes.cast_list` is dropped** (migration `20261117200000_drop_scenes_cast_list.sql`; the code no longer
 > reads or writes it; the linking moved into `sync_script_scenes`). The other four columns stay, as the verdicts below say. **Left, an
 > owner step:** drop the backup table `internal.cast_list_backup` about 2026-12-17 (destructive: RULES 7). The text below is the plan as written.

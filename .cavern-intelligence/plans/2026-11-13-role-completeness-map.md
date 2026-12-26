@@ -1,5 +1,7 @@
 # Role completeness map for the Reveal Gate (owner, 2026-11-12)
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](../CANON.md) §1.9 (contradiction C10; its practitioner protocol still stands). This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 Companion to [2026-11-13-reveal-gate.md](2026-11-13-reveal-gate.md). Statuses are assessments from the repo brief, not a fresh screen-by-screen audit; anything not evidenced is **Unverified**. A status moves only with named evidence (a merged change, a production test, a recorded practitioner run).
 
 **Thesis.** The Cavern is not revealed until every declared creative role can enter, finish its canonical job inside the suite at the standard of its specialist competitors, hand work to the next role without broken context, and stay connected to people and project afterwards. No early public launch of a partial suite; private testing is how completeness is proven. A role that does not pass is removed from the launch claim, never left half-present.

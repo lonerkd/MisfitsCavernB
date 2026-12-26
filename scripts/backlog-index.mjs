@@ -13,7 +13,7 @@ const INDEX = new URL('BACKLOG.md', dir);
 
 const HEADER = `# The Cavern — Backlog (index)
 
-**Generated** from [\`backlog-detail.md\`](backlog-detail.md) by \`scripts/backlog-index.mjs\` (run by \`npm run sync-intel\`; CI fails if it is stale). Never edit this file: change an item in \`backlog-detail.md\`, then run \`npm run sync-intel\`. This index is what every session loads, so it is one line per item; **when you pick an item, read its full text in \`backlog-detail.md\` first** (search for its number).
+**Generated** from [\`backlog-detail.md\`](backlog-detail.md) by \`scripts/backlog-index.mjs\` (run by \`npm run sync-intel\`; CI fails if it is stale). Never edit this file: change an item in \`backlog-detail.md\`, then run \`npm run sync-intel\`. The order to build in is [\`CANON.md\`](CANON.md) §5. This index is what every session loads, so it is one line per item; **when you pick an item, read its full text in \`backlog-detail.md\` first** (search for its number).
 
 Every open task and planned pass, scoped. **This is the one list** — when work is found and not done, it goes in the detail file (not only in a session note); when it's done, delete it there and record it in a session note.
 

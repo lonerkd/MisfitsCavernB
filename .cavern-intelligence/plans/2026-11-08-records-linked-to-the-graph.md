@@ -1,5 +1,7 @@
 # The role tools linked to the film graph (sketch, 2026-11-08)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 BACKLOG 3.38. Nothing here is built. This is the design to approve first, because it changes what every record stores.
 
 ## The problem
