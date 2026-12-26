@@ -1,6 +1,7 @@
 'use client';
 
 import { Users, Lock, Settings as SettingsIcon, Pin, Search, ChevronLeft } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import type { Lounge } from '@/components/lounge/useLounge';
 
 export function ChatHeader({ l }: { l: Lounge }) {
@@ -30,24 +31,22 @@ export function ChatHeader({ l }: { l: Lounge }) {
        </div>
        <div style={{ display: 'flex', gap: 12, alignItems: 'center', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', flexShrink: 0 }}>
           {dmTarget ? (
-            <button className="mc-hide-phone" onClick={() => setDmTarget(null)} style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-muted)', borderRadius: 8, padding: '4px 10px', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>← CHANNELS</button>
+            <Button type="button" variant="quiet" size="sm" className="mc-hide-phone" onClick={() => setDmTarget(null)}>← Channels</Button>
           ) : (
             <><Users size={14} color="var(--fg-dim)" /> {crewList.length}</>
           )}
-          <button type="button" onClick={() => { setShowPinned(false); setShowSearch(true); }} aria-label="Search messages" title="Search"
-            style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
-            <Search size={12} /> <span className="mc-hide-phone mc-lounge-label">SEARCH</span>
-          </button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => { setShowPinned(false); setShowSearch(true); }} aria-label="Search messages" title="Search" leftIcon={<Search size={14} aria-hidden />}>
+            <span className="mc-hide-phone mc-lounge-label">Search</span>
+          </Button>
           {!dmTarget && activeChannel && activeChannel.type !== 'voice' && (
-            <button type="button" onClick={() => { setShowSearch(false); setShowPinned(true); }} aria-label={`Pinned${messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''} messages in #${activeChannel.name}`} title="Pinned"
-              style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
-              <Pin size={12} /> <span className="mc-hide-phone mc-lounge-label">PINNED</span>{messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''}
-            </button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => { setShowSearch(false); setShowPinned(true); }} aria-label={`Pinned${messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''} messages in #${activeChannel.name}`} title="Pinned" leftIcon={<Pin size={14} aria-hidden />}>
+              <span className="mc-hide-phone mc-lounge-label">Pinned</span>{messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''}
+            </Button>
           )}
           {!dmTarget && activeChannel && canManageActive && (
-            <button onClick={() => setShowManage(true)} title="Manage channel" style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
-              <SettingsIcon size={12} /> <span className="mc-hide-phone mc-lounge-label">MANAGE</span>
-            </button>
+            <Button type="button" variant="quiet" size="sm" onClick={() => setShowManage(true)} title="Manage channel" aria-label="Manage channel" leftIcon={<SettingsIcon size={14} aria-hidden />}>
+              <span className="mc-hide-phone mc-lounge-label">Manage</span>
+            </Button>
           )}
        </div>
     </div>
