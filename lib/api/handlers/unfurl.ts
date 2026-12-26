@@ -1,11 +1,12 @@
 // POST /api/v1/projects/{pid}/intake/{id}/unfurl (build pack slices 4 to 6, slice 6): a kept link's title, site and picture, fetched
 // once on the server through the guarded fetcher and stored in the row's `meta`. Never fetched twice: a done or failed unfurl is
-// answered from the row. Runs as the person (RLS shows only their own intake rows); writes nothing to the event log (intake is L0).
+// answered from the row. Metered as one call and one write. Runs as the person (RLS shows only their own intake rows); writes nothing to the event log (intake is L0).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/lib/supabase/database.types';
 import type { LinkResult } from '@/lib/integrations/link-details';
 import { unfurled, unfurlMeta, type UnfurlMeta } from '@/lib/intake/meta';
 import { ApiError, fromPostgres } from '../errors';
+import { take } from '../meter';
 import type { Principal } from '../principal';
 import { parseId } from '../schemas';
 import { requireScope } from '../scopes';
@@ -32,6 +33,7 @@ export async function unfurlIntake(client: Client, principal: Principal, rawPid:
   if (body != null && (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length > 0)) {
     throw new ApiError('invalid', { reason: 'unknown_field', path: Object.keys(body as object)[0] ?? 'body' });
   }
+  await take(client, pid, 'intake.unfurl');
 
   const read = await client.from('intake_items').select('id, project_id, key, raw, meta').eq('id', id).maybeSingle();
   if (read.error) throw fromPostgres(read.error);
