@@ -4,4 +4,4 @@
 
 **Audit.** `e2e/keyboard-audit.spec.ts` now also walks the Cast, Crew and Paperwork views (Lounge, Schedule and Admin were in it). On current `main` with a production build against the local stack: keyboard audit 0 findings, `accessibility.spec.ts` passed.
 
-**Verified:** typecheck, lint, the board-canvas persona tests (8) against the local stack. Not looked at in a browser on the board itself.
+**Verified:** typecheck, lint, the board-canvas persona tests (8) against the local stack. Looked at in a real browser: `e2e/board-canvas.spec.ts` drives the board, link mode turns the note into an Idea card and links it (toast shown).
