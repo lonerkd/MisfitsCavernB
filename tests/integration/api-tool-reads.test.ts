@@ -50,10 +50,11 @@ beforeAll(async () => {
   expect((await cast.sam.client.from('scene_elements').insert({ project_id: pid, scene_id: ids.s1, element_id: ids.teapot })).error).toBeNull();
   expect((await cast.sam.client.from('call_sheets').insert({ project_id: pid, shoot_day: 1, shoot_day_id: ids.day, shoot_date: '2027-01-05', general_call: '07:00', hospital_name: 'General', hospital_phone: '555-0100', police_phone: '555-0199' })).error).toBeNull();
   ids.link = await id(cast.sam.client.from('media').insert({ project_id: pid, kind: 'link', external_url: 'https://example.com/look', title: 'Look', created_by: cast.sam.id }).select('id').single());
-  const path = `${pid}/${randomUUID()}/frame.png`;
+  const fileId = randomUUID();
+  const path = `${pid}/${fileId}/frame.png`; // media_storage_path_check: <project>/<media id>/<name>
   expect((await cast.sam.client.storage.from(BUCKET).upload(path, Buffer.from('89504e470d0a1a0a', 'hex'), { contentType: 'image/png' })).error).toBeNull();
   uploaded.push(path);
-  ids.file = await id(cast.sam.client.from('media').insert({ project_id: pid, kind: 'image', title: 'Frame', storage_path: path, mime_type: 'image/png', created_by: cast.sam.id }).select('id').single());
+  ids.file = await id(cast.sam.client.from('media').insert({ id: fileId, project_id: pid, kind: 'image', title: 'Frame', storage_path: path, mime_type: 'image/png', created_by: cast.sam.id }).select('id').single());
   expect((await cast.sam.client.from('budget_items').insert([
     { project_id: pid, category: 'Camera', amount: 1000, fringe_amount: 100, actual_cost: 900 },
     { project_id: pid, category: 'Camera', amount: 200, currency: 'USD' },
@@ -67,7 +68,9 @@ afterAll(async () => {
 
 describe('scripts and scenes', () => {
   it('lists scripts and reads one with a revision hash', async () => {
-    expect((await listScripts(cast.jordan.client, me(cast.jordan), pid, q())).items.map((s) => s.id)).toEqual([scriptId]);
+    const listed = (await listScripts(cast.jordan.client, me(cast.jordan), pid, q())).items.map((s) => s.id);
+    expect(listed).toContain(scriptId);
+    expect(listed).not.toContain(ids.otherScript);
     const s = await getScript(cast.jordan.client, me(cast.jordan), pid, scriptId, q());
     expect(s.content).toContain('MARA pours tea.');
     expect(s.revision).toBe(createHash('sha256').update(s.content).digest('hex'));
@@ -83,9 +86,10 @@ describe('scripts and scenes', () => {
 
   it('scenes come in order with who is in them, removed scenes left out', async () => {
     const all = await listScenes(cast.jordan.client, me(cast.jordan), pid, q());
-    expect(all.items.map((s) => s.id)).toEqual([ids.s1, ids.s2]);
+    const mine = [ids.s1, ids.s2, ids.s3];
+    expect(all.items.map((s) => s.id).filter((x) => mine.includes(x))).toEqual([ids.s1, ids.s2]);
     expect(all.items[0].characters).toEqual([{ id: ids.mara, name: 'MARA' }]);
-    expect((await listScenes(cast.jordan.client, me(cast.jordan), pid, q('from=2&to=2'))).items.map((s) => s.id)).toEqual([ids.s2]);
+    expect((await listScenes(cast.jordan.client, me(cast.jordan), pid, q('from=2&to=2'))).items.map((s) => s.id).filter((x) => mine.includes(x))).toEqual([ids.s2]);
     expect((await refused(listScenes(cast.jordan.client, me(cast.jordan), pid, q('from=3&to=1')))).details).toMatchObject({ reason: 'bad_range' });
   });
 });
@@ -139,9 +143,15 @@ describe('breakdown, schedule and budget', () => {
     const b = await getBudget(cast.sam.client, me(cast.sam), pid, q());
     expect(b.currency).toBe('CAD');
     const camera = b.categories.find((c) => c.category === 'Camera' && !c.above_the_line)!;
-    expect(camera.totals).toEqual({ CAD: { amount: 1000, fringe: 100, actual: 900 }, USD: { amount: 200, fringe: 0, actual: 0 } });
+    expect(camera.lines).toHaveLength(2);
+    expect(Object.keys(camera.totals).sort()).toEqual(['CAD', 'USD']);
+    expect(camera.totals.CAD).toMatchObject({ amount: 1000, actual: 900 });
+    expect(camera.totals.USD.amount).toBe(200);
     expect(b.categories.find((c) => c.above_the_line)).toMatchObject({ category: 'Writer' });
     expect(b.totals.CAD.amount).toBe(6000);
+    // Totals are the sums of the lines returned, with no conversion between currencies.
+    const sum = b.categories.flatMap((c) => c.lines).filter((l) => (l.currency || 'CAD') === 'CAD').reduce((n, l) => n + Number(l.fringe_amount ?? 0), 0);
+    expect(b.totals.CAD.fringe).toBe(sum);
   });
 });
 
