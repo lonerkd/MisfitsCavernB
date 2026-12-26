@@ -13,7 +13,7 @@ import { intakeKind, proposeFromScript } from '@/lib/os/intake';
 import { toPacks } from '@/lib/os/packs';
 import { formatKindsOf } from '@/lib/formats/core';
 import { useFormats } from '@/lib/formats/formats';
-import { kindDefOf, kindsFor, slugOfKind, toCustomKinds, unitCoverage, withField, withoutField, type FieldType, type KindDef } from '@/lib/os/kinds';
+import { FREE_KINDS, kindDefOf, kindsFor, slugOfKind, toCustomKinds, unitCoverage, withField, withoutField, type FieldType, type KindDef } from '@/lib/os/kinds';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
@@ -47,7 +47,7 @@ export function ThingsPanel() {
   });
   const kindName = kinds.find((k) => k.kind === intakeKind(format));
 
-  if (!isOwner && items.rows.length === 0 && kinds.every((k) => k.kind === 'idea')) return null;
+  if (!isOwner && items.rows.length === 0 && kinds.every((k) => FREE_KINDS.has(k.kind))) return null;
   if (items.status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load this project’s things. <button type="button" onClick={() => void items.reload()}>Try again</button></p></div>;
 
   const add = async (def: KindDef) => {

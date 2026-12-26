@@ -71,3 +71,5 @@ async function feature<T>(url: string, init?: RequestInit): Promise<T> {
   return body;
 }
 export const makeMeetLink = () => feature<{ link: string }>('/api/google/meet', { method: 'POST' }).then((r) => r.link);
+export const meetAttendance = (code: string) =>
+  feature<{ calls: import('./meet').MeetCall[] }>(`/api/google/meet/attendance?code=${encodeURIComponent(code)}`).then((r) => r.calls);

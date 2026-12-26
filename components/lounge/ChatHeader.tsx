@@ -2,9 +2,10 @@
 
 import { Users, Lock, Settings as SettingsIcon, Pin, Search, ChevronLeft } from 'lucide-react';
 import type { Lounge } from '@/components/lounge/useLounge';
+import { MeetLinkButton } from '@/components/google/MeetLinkButton';
 
 export function ChatHeader({ l }: { l: Lounge }) {
-  const { activeChannel, setShowManage, dmTarget, setDmTarget, messages, crewList, onlineIds, setShowSearch, setShowPinned, setPane, setThreadParent, canManageActive } = l;
+  const { activeChannel, setShowManage, dmTarget, setDmTarget, messages, crewList, onlineIds, setShowSearch, setShowPinned, setPane, setThreadParent, canManageActive, canPost, postLine } = l;
   return (
     <div className="mc-lounge-chathead" style={{ padding: '12px 32px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(var(--ink-rgb), 0.01)' }}>
        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
@@ -43,6 +44,9 @@ export function ChatHeader({ l }: { l: Lounge }) {
               style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
               <Pin size={12} /> <span className="mc-hide-phone mc-lounge-label">PINNED</span>{messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''}
             </button>
+          )}
+          {!dmTarget && activeChannel && activeChannel.type !== 'voice' && canPost && (
+            <MeetLinkButton label="Start a Meet" onLink={(link) => void postLine(`Started a Google Meet for #${activeChannel.name}: ${link}`)} />
           )}
           {!dmTarget && activeChannel && canManageActive && (
             <button onClick={() => setShowManage(true)} title="Manage channel" style={{ background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '4px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
