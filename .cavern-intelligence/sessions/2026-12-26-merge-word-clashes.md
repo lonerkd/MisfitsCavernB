@@ -5,3 +5,5 @@ A clash between a branch and its source is no longer all or nothing when the two
 Also: the PR conventions (`tools-and-access.md`) now say a PR title never carries approval state (owner, 2026-12-26).
 
 Verified: `vitest run lib/scriptos/merge.test.ts` (6 new tests), typecheck, eslint; `e2e/merge-words.spec.ts` and `e2e/script-branches.spec.ts` (3 tests) passed against a production build on the local stack; looked at the merge dialog at 1400 px: both lines show their changed words underlined and "Combine the words" sits beside the other three choices. Not verified: the dialog at phone width.
+
+Phone width, added 2026-12-26: `e2e/merge-words.spec.ts` has a 390 px test (the merge sheet stacks both sides, stays inside the screen, "Combine the words" and Merge can be pressed). Looked at: the editor's floating scene bar and round button paint over the sheet's footer corner; recorded in 4.12 as the next small fix.
