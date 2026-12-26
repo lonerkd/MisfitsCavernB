@@ -1,5 +1,7 @@
 # The deep brain — the script engine, built to keep getting better
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **Status: direction from the owner, 2026-10-12; measuring stick built (B0); nothing else built.**
 
 Owner: *"We need a constantly improved, but increasingly intuitive and

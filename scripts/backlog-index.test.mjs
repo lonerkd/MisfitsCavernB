@@ -17,6 +17,9 @@ describe('backlog index', () => {
     const d = readFileSync(new URL('../.cavern-intelligence/backlog-detail.md', import.meta.url), 'utf8');
     const i = readFileSync(new URL('../.cavern-intelligence/BACKLOG.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
     expect(i).toBe(buildIndex(d));
-    expect(i.length).toBeLessThan(d.length / 10);
+    // The index is loaded into every session, so it has a fixed budget. It used to be a tenth of the detail file, but that
+    // bound tightens as items close (the detail shrinks) and as their owner-only remainders move into §1 (carried in full),
+    // which turned main red twice in one night (2026-12-26). 32 KB is the budget; trim §1 when it nears it.
+    expect(i.length).toBeLessThan(32 * 1024);
   });
 });

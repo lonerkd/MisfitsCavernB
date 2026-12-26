@@ -1,5 +1,7 @@
 # Dynamic step configuration — steps as data, not TypeScript
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **Status: proposal (design only, 2026-10-17). Nothing built. Needs an owner call on §7 before slice 1.**
 
 Source: ecosystem study of `lib/guides` (work order "Propose dynamic step

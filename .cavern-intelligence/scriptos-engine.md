@@ -1,5 +1,7 @@
 # ScriptOS — The Screenplay Engine
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 ## 1. Syntax Parsing (Fountain Aware)
 **ScriptOS** is built on the Fountain markup syntax, a plain-text standard for screenplays. The parsing engine parses a plain-text string and structures it into discrete blocks of formatted metadata.
 

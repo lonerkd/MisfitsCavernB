@@ -1,5 +1,7 @@
 # The Project Brief — the shared project model
 
+> Direction, rulings and the build queue: [CANON.md](CANON.md). This file is the reference for how its system works.
+
 Every system in the suite (ScriptOS, Studio, the Lounge, Jobs, the phase
 engine) writes what it learns about a project into the database. The brief is
 what the project **is and is aiming for**, collected as choices phase by

@@ -1,5 +1,7 @@
 # Dialogue and Consistency: a definition (2026-12-20)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **Status:** the repository names "Dialogue" and "Consistency" as unbuilt views (a Studio thread's ask) but defines neither: no plan, bible page or backlog item says what they show. Searched: `backlog-detail.md`, `plans/`, `bible/`, `archive/design-specs`. This note defines them from what the code already knows, so they can be built as slices; **no UI was invented or built here**, and the Studio's Story tab (`components/studio/tabs/StoryTab.tsx`, sections Story / Characters / Scenes / World) is another thread's surface, so any build is a coordinated edit there.
 
 ## What already exists (so nothing is built twice)

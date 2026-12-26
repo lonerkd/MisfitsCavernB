@@ -1,5 +1,7 @@
 # Google inside the Cavern — 2026-12-12
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 Owner, 2026-12-12: "We also gotta do all the g suite stuff like Gmail, maps, contacts, meet maybe, etc", and, asked
 whether that meant Google Workspace on the company domain or Google inside the suite: **inside the suite** (BACKLOG 3.77).
 Domain mail stays where it is. Earlier decisions this builds on: "places come from Google" (2026-11-29), email through
