@@ -244,7 +244,7 @@ describe('the held-push worker asks only once quiet hours are over (BACKLOG 3.55
   const SECRET = 'y'.repeat(40);
   const window = (start: string, end: string, tz = 'UTC') => ({ quiet: { on: true, start, end, tz } });
   /** What push_release_held() queues for Sam, with his prefs set to `prefs`, inside a rolled-back transaction. */
-  const releasesFor = async (prefs: unknown) => {
+  const releasesFor = async (prefs: unknown, marker = 'quiet-hours') => {
     const pg = new Pg({ connectionString: process.env.SUPABASE_TEST_DB_URL });
     await pg.connect();
     try {
@@ -252,7 +252,7 @@ describe('the held-push worker asks only once quiet hours are over (BACKLOG 3.55
       await pg.query(`insert into internal.push_config (dispatch_url, secret) values ('http://push-release.test/api/push/dispatch', $1)`, [SECRET]);
       const d = device();
       await pg.query(`insert into public.push_subscriptions (user_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)`, [cast.sam.id, d.endpoint, d.p256dh, d.auth]);
-      await pg.query(`insert into public.notifications (user_id, type, title, push_skipped) values ($1, 'reply', 'A reply', 'quiet-hours')`, [cast.sam.id]);
+      await pg.query(`insert into public.notifications (user_id, type, title, push_skipped) values ($1, 'reply', 'A reply', $2)`, [cast.sam.id, marker]);
       await pg.query(`update public.profiles set notification_prefs = $2 where id = $1`, [cast.sam.id, JSON.stringify(prefs)]);
       await pg.query('select internal.push_release_held()');
       const { rows } = await pg.query(`select convert_from(body, 'utf8') as body from net.http_request_queue where url like 'http://push-release.test/%'`);
@@ -268,6 +268,10 @@ describe('the held-push worker asks only once quiet hours are over (BACKLOG 3.55
   it('a person inside their quiet hours is not asked for; once they end, they are', async () => {
     expect(await releasesFor(window(shifted(-60), shifted(60)))).toEqual([]);
     expect(await releasesFor(window(shifted(60), shifted(120)))).toEqual([{ release_for: cast.sam.id }]);
+  });
+
+  it('a person with a digest waiting is asked for too (the marker is accepted by the table)', async () => {
+    expect(await releasesFor({ digest: { on: true, at: '08:00' } }, 'digest')).toEqual([{ release_for: cast.sam.id }]);
   });
 
   it('quiet hours off, or a window it cannot read the way the app does, still asks (the app decides)', async () => {
