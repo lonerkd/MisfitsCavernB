@@ -20,6 +20,7 @@ import type { PillZoneDescriptor } from '@/lib/os/PillContext';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import css from './profile.module.css';
+import { usePillStage } from '@/lib/os/PillContext';
 
 const sentence = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 
@@ -36,6 +37,7 @@ export default function ProfilePage() {
   const [jobsList, setJobsList] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState<'scripts' | 'projects' | 'jobs' | null>(null);
   const [loading, setLoading] = useState(true);
+  usePillStage({ module: 'profile', title: 'Profile', fields: loading ? [] : [{ label: 'Scripts', value: `${stats.scripts}` }, { label: 'Projects', value: `${stats.projects}` }, { label: 'Jobs', value: `${stats.jobs}` }] });
 
   useEffect(() => {
     withTimeout(supabase.auth.getSession(), 12000, 'getSession timed out').then(async ({ data }) => {
