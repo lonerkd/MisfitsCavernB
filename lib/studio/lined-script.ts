@@ -132,3 +132,46 @@ export function selectedTakes(
   const num = (g: SelectedTakes) => Number(g.scene) || 1e9;
   return [...groups.values()].sort((a, b) => num(a) - num(b) || a.scene.localeCompare(b.scene));
 }
+
+/** One piece of a take's bar on one printed page. Rows count the page's drawn lines from 0, (MORE) and (CONT'D) included. */
+export interface PagedSpan {
+  take_id: string;
+  page: number;
+  fromRow: number;
+  toRow: number;
+  /** The bar carries on from the page before (drawn with an up-arrow at its head). */
+  continuesBefore: boolean;
+  /** The bar carries on to the next page (drawn with a down-arrow at its foot). */
+  continuesAfter: boolean;
+  off_camera: boolean;
+  circle: boolean;
+}
+
+/**
+ * The lined script as the pages the crew holds (BACKLOG 3.51, slice 19): each take's run of lines laid onto the pages that
+ * `paginate()` made from the scene's lining lines (line n of the supervisor's numbering is index n - 1), split at each page break.
+ * A take with no lined run, or one outside the scene, has no pieces.
+ */
+export function pagedSpans(pages: ReadonlyArray<{ ops: ReadonlyArray<{ line: number | null }> }>, takes: ScriptTake[], lineCount: number): PagedSpan[] {
+  const out: PagedSpan[] = [];
+  for (const t of takes) {
+    const span = takeSpan(t, lineCount);
+    if (!span) continue;
+    const pieces: Array<{ page: number; fromRow: number; toRow: number }> = [];
+    pages.forEach((p, page) => {
+      let fromRow = -1;
+      let toRow = -1;
+      p.ops.forEach((op, row) => {
+        if (op.line === null || op.line < span.from - 1 || op.line > span.to - 1) return;
+        if (fromRow < 0) fromRow = row;
+        toRow = row;
+      });
+      if (fromRow >= 0) pieces.push({ page, fromRow, toRow });
+    });
+    pieces.forEach((p, k) => out.push({
+      take_id: t.id, ...p, continuesBefore: k > 0, continuesAfter: k < pieces.length - 1,
+      off_camera: !!t.off_camera, circle: t.circle,
+    }));
+  }
+  return out;
+}
