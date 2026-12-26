@@ -56,6 +56,22 @@ describe('media versions', () => {
     expect(now.error).toBeNull();
   });
 
+  it('approving is the owner\'s and the leads\'; a contributor cannot withdraw, a lead can, and an outsider cannot', async () => {
+    // v2 is approved by Sam. Jordan is a contributor by default.
+    const c = await cast.jordan.client.from('media_versions').update({ approved_at: null }).eq('id', v2).select('id');
+    expect(c.data ?? []).toHaveLength(0);
+    const o = await cast.riley.client.from('media_versions').update({ approved_at: null }).eq('id', v2).select('id');
+    expect(o.data ?? []).toHaveLength(0);
+    expect((await adminClient().from('media_versions').select('approved_at').eq('id', v2).single()).data!.approved_at).not.toBeNull();
+    expect((await adminClient().from('project_crew').update({ role: 'lead' }).eq('project_id', projectId).eq('user_id', cast.jordan.id)).error).toBeNull();
+    const l = await cast.jordan.client.from('media_versions').update({ approved_at: null }).eq('id', v2).select('approved_by').single();
+    expect(l.error).toBeNull();
+    expect(l.data!.approved_by).toBeNull();
+    const re = await cast.jordan.client.from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v2).select('approved_by').single();
+    expect(re.data!.approved_by).toBe(cast.jordan.id);
+    expect((await adminClient().from('project_crew').update({ role: 'contributor' }).eq('project_id', projectId).eq('user_id', cast.jordan.id)).error).toBeNull();
+  });
+
   it('a confirmed contributor shapes the project, so adds versions as the other shaping tools allow', async () => {
     const mine = await add(cast.jordan.client, 'contributor-added');
     expect(mine.error).toBeNull();

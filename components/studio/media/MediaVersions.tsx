@@ -12,7 +12,7 @@ import { useLoad } from '@/lib/hooks/useLoad';
 import { addMediaVersion, approveMediaVersion, listMediaVersions, removeMediaVersion, withdrawMediaVersion } from '@/lib/supabase/media-versions';
 import s from '../studio.module.css';
 
-export function MediaVersions({ mediaId, canShape }: { mediaId: string; canShape: boolean }) {
+export function MediaVersions({ mediaId, canShape, canApprove = canShape }: { mediaId: string; canShape: boolean; canApprove?: boolean }) {
   const { toast } = useToast();
   const confirm = useConfirm();
   const { data, error, reload } = useLoad(`media-versions:${mediaId}`, () => listMediaVersions(mediaId));
@@ -47,9 +47,9 @@ export function MediaVersions({ mediaId, canShape }: { mediaId: string; canShape
             </span>
             {canShape && (
               <span style={{ display: 'flex', gap: 6 }}>
-                {v.approved_at
+                {canApprove && (v.approved_at
                   ? <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void act(() => withdrawMediaVersion(v.id), 'Could not withdraw')}>Withdraw</Button>
-                  : <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void act(() => approveMediaVersion(v, approved?.id ?? null), 'Could not approve')}>Approve</Button>}
+                  : <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void act(() => approveMediaVersion(v, approved?.id ?? null), 'Could not approve')}>Approve</Button>)}
                 <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={async () => { if (await confirm({ title: `Remove version ${v.version_no}?`, message: 'The version is removed from the list. The item itself stays.', confirmLabel: 'Remove' })) void act(() => removeMediaVersion(v.id), 'Could not remove'); }}>Remove</Button>
               </span>
             )}

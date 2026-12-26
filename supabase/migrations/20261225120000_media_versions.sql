@@ -1,9 +1,9 @@
 -- Media versions and a per-version approval (BACKLOG 3.91; a default chosen by the lead, 2026-12-25: approval is per
--- version; whoever shapes the project approves or withdraws it; it changes nothing about who can see the media).
+-- version; the owner and leads approve or withdraw it; it changes nothing about who can see the media).
 --
 -- A version is a numbered, labelled revision of a media item (a link to where that revision lives). At most one version
 -- of an item is approved at a time. Everyone who can see the item sees its versions and which one is approved; only
--- people who shape the project add, approve, withdraw or remove them. Nothing here is SECURITY DEFINER.
+-- people who shape the project add or remove versions, and only the owner and leads approve or withdraw. Nothing here is SECURITY DEFINER.
 
 CREATE TABLE public.media_versions (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -47,9 +47,19 @@ CREATE POLICY "media versions read" ON public.media_versions FOR SELECT TO authe
   USING (internal.can_access_project((select m.project_id from public.media m where m.id = media_id)));
 CREATE POLICY "media versions add" ON public.media_versions FOR INSERT TO authenticated
   WITH CHECK (internal.can_shape_project((select m.project_id from public.media m where m.id = media_id)));
+-- Approving and withdrawing is the owner's and the leads' call, narrower than shaping: a contributor may add versions
+-- but cannot set or clear the approval (owner decision on the 3.91 default, 2026-12-26).
 CREATE POLICY "media versions approve" ON public.media_versions FOR UPDATE TO authenticated
-  USING (internal.can_shape_project((select m.project_id from public.media m where m.id = media_id)))
-  WITH CHECK (internal.can_shape_project((select m.project_id from public.media m where m.id = media_id)));
+  USING (
+    internal.is_project_creator((select m.project_id from public.media m where m.id = media_id))
+    OR exists (select 1 from public.project_crew c join public.media m on m.id = media_id
+                where c.project_id = m.project_id and c.user_id = (select auth.uid()) and c.role = 'lead'
+                  and coalesce(c.status, 'confirmed') = 'confirmed'))
+  WITH CHECK (
+    internal.is_project_creator((select m.project_id from public.media m where m.id = media_id))
+    OR exists (select 1 from public.project_crew c join public.media m on m.id = media_id
+                where c.project_id = m.project_id and c.user_id = (select auth.uid()) and c.role = 'lead'
+                  and coalesce(c.status, 'confirmed') = 'confirmed'));
 CREATE POLICY "media versions remove" ON public.media_versions FOR DELETE TO authenticated
   USING (internal.can_shape_project((select m.project_id from public.media m where m.id = media_id)));
 

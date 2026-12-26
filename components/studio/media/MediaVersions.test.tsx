@@ -19,6 +19,14 @@ describe('MediaVersions', () => {
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Add version' })).toBeNull();
   });
+  it('a contributor can add and remove but is not offered approve or withdraw', async () => {
+    h.list.mockResolvedValue([v(2), v(1, { approved_at: 'x' })]);
+    render(<MediaVersions mediaId="m1" canShape canApprove={false} />);
+    expect(await screen.findByRole('button', { name: 'Add version' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Withdraw' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Remove' })).toHaveLength(2);
+  });
   it('draws nothing for a viewer when there are no versions', async () => {
     h.list.mockResolvedValue([]);
     const { container } = render(<MediaVersions mediaId="m1" canShape={false} />);

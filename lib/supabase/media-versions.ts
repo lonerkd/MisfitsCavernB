@@ -1,5 +1,5 @@
 // Versions of a media item and which one is approved (public.media_versions, BACKLOG 3.91). Everyone who sees the item
-// sees them; people who shape the project add, approve, withdraw and remove (the table's policies decide, not this file).
+// sees them; people who shape the project add and remove, and the owner and leads approve and withdraw (the table's policies decide, not this file).
 
 import { supabase } from './client';
 

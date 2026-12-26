@@ -12,6 +12,7 @@ import { Modal, Toggle, cx } from '../ui';
 import { useCanShape } from '@/lib/brief';
 import { MediaViewer } from './MediaViewer';
 import { MediaVersions } from './MediaVersions';
+import { useIsProjectLead } from '@/lib/hooks/useIsProjectLead';
 import { TranscriptPanel } from './TranscriptPanel';
 import { kindLabel } from './MediaThumb';
 import s from '../studio.module.css';
@@ -29,6 +30,7 @@ type Field = 'title' | 'board' | 'notes';
 export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: () => void }) {
   const { project, userId, isOwner, media, links, scenes, mediaById, scenesByMedia, openCard } = useStudio();
   const canShape = useCanShape(project.id, isOwner);
+  const canApprove = useIsProjectLead(project.id, isOwner);
   const { toast } = useToast();
   const confirm = useConfirm();
   const item = mediaById.get(mediaId);
@@ -236,7 +238,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
           )}
 
           <div className={s.divider} />
-          <MediaVersions mediaId={item.id} canShape={canShape} />
+          <MediaVersions mediaId={item.id} canShape={canShape} canApprove={canApprove} />
 
           {item.created_by && item.created_by !== userId && (
             <>
