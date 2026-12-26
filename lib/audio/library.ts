@@ -15,6 +15,8 @@ export interface LibraryItem {
   subtitle: string;
   /** A Spotify URI for a song, a file URL (or storage path) for a sound. */
   uri: string;
+  /** A song saved from the catalogue search: `uri` is its page link, opened rather than played. */
+  page?: boolean;
   role: string | null;
   tags: string[];
   sceneId: string | null;
@@ -31,6 +33,7 @@ export interface LibraryFilter {
 
 export const NO_FILTER: LibraryFilter = { kind: 'all', role: 'all', scene: 'all', tag: null, text: '' };
 
+const isSong = (t: string | null | undefined) => t === 'spotify' || t === 'catalogue';
 const fileName = (uri: string) => decodeURIComponent(uri.split('?')[0].split('/').pop() ?? uri);
 
 /** References first (they carry the tags), then uploads that are not saved as a reference yet; newest first within each. */
@@ -38,15 +41,16 @@ export function buildLibrary(refs: AudioReference[], sfx: SfxAsset[]): LibraryIt
   const fromRefs: LibraryItem[] = refs.map((r) => ({
     key: `ref:${r.id}`,
     refId: r.id,
-    kind: r.reference_type === 'spotify' ? 'song' : 'sound',
-    title: r.title?.trim() || (r.reference_type === 'spotify' ? 'Untitled song' : fileName(r.uri) || 'Untitled sound'),
+    kind: isSong(r.reference_type) ? 'song' : 'sound',
+    title: r.title?.trim() || (isSong(r.reference_type) ? 'Untitled song' : fileName(r.uri) || 'Untitled sound'),
     subtitle: r.description ?? '',
     uri: r.uri,
+    ...(r.reference_type === 'catalogue' ? { page: true } : {}),
     role: r.role ?? null,
     tags: r.tags ?? [],
     sceneId: r.for_scene ?? null,
   }));
-  const saved = new Set(refs.filter((r) => r.reference_type !== 'spotify').map((r) => r.uri));
+  const saved = new Set(refs.filter((r) => !isSong(r.reference_type)).map((r) => r.uri));
   const fromSfx: LibraryItem[] = sfx
     .filter((a) => !saved.has(a.audio_url))
     .map((a) => ({

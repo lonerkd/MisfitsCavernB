@@ -134,12 +134,13 @@ export default function AuditLogsPage() {
             onClick={() => { setPreset(preset === p.id ? '' : p.id); setPage(0); }}>{p.label}</Button>
         ))}
       </div>
-      <div style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div style={{ flex: 1 }}>
+      {/* On a phone the action filter drops under the search, so the search keeps a usable width (3.89). */}
+      <div data-testid="audit-filters" style={{ marginBottom: 24, display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ flex: '1 1 240px', minWidth: 0 }}>
           <Input
             icon={<Search size={16} />}
             label="Search"
-            placeholder="Search by user, action, or resource..."
+            placeholder="Search by user, action or resource"
             value={searchTerm}
             onChange={e => {
               setSearchTerm(e.target.value);

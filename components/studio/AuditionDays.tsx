@@ -31,7 +31,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
 
   const load = useCallback(() => Promise.all([listAuditionDays(projectId), listAllCandidates(projectId)]).then(
     ([d, c]) => { setDays(d); setCands(c); },
-    (e) => { toast(e instanceof Error ? e.message : 'Could not load the audition days', 'error'); },
+    (e) => { toast(e instanceof Error ? e.message : 'Could not load the audition days. Try again.', 'error'); },
   ), [projectId, toast]);
   useEffect(() => { void load(); }, [load, refreshKey]);
 
@@ -53,7 +53,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
     await createAuditionDay(projectId, { day_date: form.date, general_call: form.call || undefined, slot_minutes: Number(form.minutes) || undefined, location_address: form.address, notes: form.notes });
     setForm({ date: '', call: '09:00', minutes: '15', address: '', notes: '' });
     toast('Audition day added', 'success');
-  }, 'Could not add the day');
+  }, 'Could not add the day. Try again.');
 
   const view = (d: AuditionDay): AuditionDayView => ({
     date: d.day_date, generalCall: d.general_call, slotMinutes: d.slot_minutes, address: d.location_address, notes: d.notes,
@@ -65,7 +65,7 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
     if (!candidateId) return;
     const time = nextSlotTime(d.general_call, d.slot_minutes, d.slots.map((s) => s.slot_time));
     if (!time) { toast('The day has no free slot left. Change the general call or the slot length.', 'error'); return; }
-    return run(() => addAuditionSlot(projectId, d.id, candidateId, time), 'Could not add the candidate');
+    return run(() => addAuditionSlot(projectId, d.id, candidateId, time), 'Could not add the candidate. Try again.');
   };
   const issue = (d: AuditionDay) => run(async () => {
     if (!userId) throw new Error('Sign in again to issue the day');
@@ -77,18 +77,18 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
     }
     if (failed.length) toast(`Issued, but ${failed.join(', ')} could not be told`, 'error');
     else toast('Audition day issued', 'success');
-  }, 'Could not issue the day');
+  }, 'Could not issue the day. Try again.');
   const copy = async (d: AuditionDay) => {
     try { await navigator.clipboard.writeText(auditionDayText(view(d), projectTitle)); toast('Audition day copied', 'success'); }
-    catch { toast('Could not copy', 'error'); }
+    catch { toast('Could not copy the audition day. Allow clipboard access in your browser, then try again.', 'error'); }
   };
   const del = async (d: AuditionDay) => {
     if (!await confirm(`Delete the audition day on ${when(d.day_date)}? Its slots go too. Ctrl/⌘ Z brings it back.`)) return;
-    await run(() => undoableDelete({ label: `Deleted the audition day on ${when(d.day_date)}`, sources: [{ table: 'casting_audition_days', column: 'id', value: d.id }, { table: 'casting_audition_slots', column: 'day_id', value: d.id }], remove: () => deleteAuditionDay(d.id), after: () => load(), redoAfter: () => load() }), 'Could not delete the day');
+    await run(() => undoableDelete({ label: `Deleted the audition day on ${when(d.day_date)}`, sources: [{ table: 'casting_audition_days', column: 'id', value: d.id }, { table: 'casting_audition_slots', column: 'day_id', value: d.id }], remove: () => deleteAuditionDay(d.id), after: () => load(), redoAfter: () => load() }), 'Could not delete the day. Try again.');
   };
   const drop = async (s: { id: string; candidate: string }) => {
     if (!await confirm(`Take ${s.candidate} off this day? Ctrl/⌘ Z brings them back.`)) return;
-    await run(() => undoableDelete({ label: `Took ${s.candidate} off the day`, sources: [{ table: 'casting_audition_slots', column: 'id', value: s.id }], remove: () => removeAuditionSlot(s.id), after: () => load(), redoAfter: () => load() }), 'Could not remove the slot');
+    await run(() => undoableDelete({ label: `Took ${s.candidate} off the day`, sources: [{ table: 'casting_audition_slots', column: 'id', value: s.id }], remove: () => removeAuditionSlot(s.id), after: () => load(), redoAfter: () => load() }), 'Could not remove the slot. Try again.');
   };
 
   const onDay = useMemo(() => new Map(days.map((d) => [d.id, new Set(d.slots.map((s) => s.candidate_id))])), [days]);
@@ -119,12 +119,12 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
               <div key={s.id} data-testid="audition-slot" style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
                 {canEdit
                   ? <input key={`${s.id}-${s.slot_time}`} type="time" defaultValue={hhmm(s.slot_time)} aria-label={`Time for ${s.candidate}`} style={field}
-                      onBlur={(e) => { const v = e.target.value; if (v && v !== hhmm(s.slot_time)) void run(() => updateAuditionSlot(s.id, { slot_time: v }), 'Could not change the time'); }} />
+                      onBlur={(e) => { const v = e.target.value; if (v && v !== hhmm(s.slot_time)) void run(() => updateAuditionSlot(s.id, { slot_time: v }), 'Could not change the time. Try again.'); }} />
                   : <span style={{ fontFamily: 'var(--mono)' }}>{hhmm(s.slot_time)}</span>}
                 <span style={{ flex: 1 }}>{s.candidate} <span style={{ color: 'var(--fg-dim)' }}>({s.character})</span></span>
                 {canEdit
                   ? <input key={`${s.id}-sides-${s.sides ?? ''}`} defaultValue={s.sides ?? ''} maxLength={200} placeholder="Sides: scenes or pages" aria-label={`Sides for ${s.candidate}`} style={{ ...field, width: 150 }}
-                      onBlur={(e) => { const v = e.target.value.trim(); if (v !== (s.sides ?? '')) void run(() => updateAuditionSlot(s.id, { sides: v || null }), 'Could not save the sides'); }} />
+                      onBlur={(e) => { const v = e.target.value.trim(); if (v !== (s.sides ?? '')) void run(() => updateAuditionSlot(s.id, { sides: v || null }), 'Could not save the sides. Try again.'); }} />
                   : s.sides && <span style={{ color: 'var(--fg-muted)' }}>Sides: {s.sides}</span>}
                 {canEdit && <button type="button" onClick={() => void drop(s)} aria-label={`Take ${s.candidate} off this day`} style={{ ...field, cursor: 'pointer' }}>×</button>}
               </div>

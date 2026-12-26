@@ -93,7 +93,7 @@ export async function tagAudioRef(id: string, tag: { sceneId: string | null; rol
 export async function addAudioRef(ref: {
   projectId: string;
   userId: string | null;
-  type: 'spotify' | 'custom_upload';
+  type: 'spotify' | 'custom_upload' | 'catalogue';
   uri: string;
   title: string;
   description: string;

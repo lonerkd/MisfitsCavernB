@@ -19,7 +19,7 @@ export const MAX_DECODE_BYTES = 300 * 1024 * 1024;
 async function rangedReader(url: string): Promise<{ read: Reader; size: number } | { error: string }> {
   let res: Response;
   try { res = await fetch(url, { headers: { Range: 'bytes=0-15' } }); }
-  catch { return { error: 'The file could not be reached from here.' }; }
+  catch { return { error: 'The file could not be reached from here. Check that its link opens, then check it again.' }; }
   if (res.status !== 206) return { error: 'The file’s host does not allow reading a part of it, so it cannot be checked here.' };
   const total = Number(/\/(\d+)$/.exec(res.headers.get('Content-Range') ?? '')?.[1]);
   if (!Number.isFinite(total) || total <= 0) return { error: 'The file’s size could not be read.' };
@@ -63,7 +63,7 @@ export function FileCheck({ url, mastering, answers }: { url: string | null; mas
       const r = checkMasterFile(res.probe, loud, { mastering, targets: deliveryTargets(answers) });
       setState({ busy: false, notes: [...r.notes, ...extra], problems: r.problems, error: null });
     } catch (e) {
-      setState({ busy: false, notes: [], problems: [], error: e instanceof Error ? e.message : 'The file could not be checked.' });
+      setState({ busy: false, notes: [], problems: [], error: e instanceof Error ? e.message : 'The file could not be checked. Try again.' });
     }
   };
 
