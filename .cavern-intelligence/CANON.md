@@ -81,14 +81,14 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 
 | # | Item | Why here | Spec | Lane | Gate |
 |---|---|---|---|---|---|
-| 1 | **Land the migration PRs** #1690, #1694, #1647, #1672 (one at a time, R-M), then #1646 (3.91, owner-reviews-first default); #1407 merged 2026-12-26 | written and green-able; value already paid for | done | main | U1; one migration open at a time |
+| 1 | **Done 2026-12-26:** the migration PRs #1690, #1694, #1647, #1672 and #1646 (3.91, owner-reviews-first) are on staging and production and merged; #1407 merged | written and green-able; value already paid for | done | main | U1; one migration open at a time |
 | 2 | **Land the other open code PRs**: #1706 intake endpoints (B), #1659 v1 read surface P8 (main), #1686 unfurl (C), #1704 live-day screens, #1644 Settings on primitives, #1688 character wardrobe, #1693 chart exports, #1696 editor hook 4, #1699 stripboard on a phone, #1700 editor panel errors, #1703 pitch fallback; docs #1685, #1697, #1705, #1707 | written; a merge costs one CI run | done | owners as named; the rest **unowned** | green checks; browser look for visible ones |
-| 3 | **P3 the Changes page**, from the existing patch `patches/2026-12-26-changes-page.patch` | code exists; first consumer of the event log | pack 1-3 §3 | main (after #1659) | browser look |
+| 3 | **Done 2026-12-26 (#1722):** P3 the Changes page | code exists; first consumer of the event log | pack 1-3 §3 | main (after #1659) | browser look |
 | 4 | **Intake P4a → P4b → P5 → P6** (M4′ `intake_sparks_gate`, the Sparks list, promote and provenance routes, the feed wording) | pure logic merged (#1683); the next no-decision slices of 3.88 | pack 4-6 | **B, after #1706** (replaces P9 / P10a / P11 in B's chain, which wait on O5, O6, O8) | M4′ rides solo (R-M) |
 | 5 | **3.89 S2 flaws, shell and chrome batch** | reveal-blocking; small fixes, high visible value | backlog 3.89 | **second-free / unowned** | browser look per fix |
 | 6 | **3.51 slices 18 and 20 screens** (Your tapes, After the shoot, the two Today lists; the revision note card, the numbered package, the Assembly list) | logic merged (#1668, #1674); screens only | pack 18-21 | C | local stack for the specs |
 | 7 | **3.51 slice 21 P21b** (Plan the shoot empty state) and **P21c** (the audit beyond Production, written #1692) | S; logic merged (#1689) | pack 18-21 | C | — |
-| 8 | **P8b the tools read surface** (schedule, budget, Library…) | completes the read API after #1659 | pack 7-9 §2.4 | main | — |
+| 8 | **Done 2026-12-26 (#1659, with 8a):** P8b the tools read surface (schedule, budget, Library…) | completes the read API after #1659 | pack 7-9 §2.4 | main | — |
 | 9 | **3.92 editor split, hooks 5+** to under ~600 lines | three hooks merged, fourth open; mechanical | backlog 3.92 | unowned (Lane A's branch made hooks 1–4) | editor safety-net spec unchanged |
 | 10 | **3.79 leftovers and 3.80 D/E/H leftovers** (note cards linkable, approval gates beyond scripts, by-kind search boost) | the core the owner said to make strong first | backlog 3.79, 3.80 | unowned | a migration for any schema change |
 | 11 | **3.52 leftovers, 3.57 remainder, 3.63 slices 2+** | the Path proving itself; film complete | backlog | unowned | — |
