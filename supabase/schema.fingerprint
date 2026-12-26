@@ -4367,7 +4367,7 @@ trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.shoot_days FOR 
 trigger CREATE TRIGGER project_events_upd AFTER UPDATE ON public.shots FOR EACH ROW EXECUTE FUNCTION internal.log_event_update()
 trigger CREATE TRIGGER project_formats_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.project_formats FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('name')
 trigger CREATE TRIGGER project_items_touch_updated_at BEFORE UPDATE ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
-trigger CREATE TRIGGER project_locations_link_scenes AFTER INSERT ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_link_scenes()
+trigger CREATE TRIGGER project_locations_link_scenes AFTER INSERT ON public.project_locations FOR EACH ROW WHEN ((pg_trigger_depth() < 1)) EXECUTE FUNCTION internal.project_locations_link_scenes()
 trigger CREATE TRIGGER project_locations_touch BEFORE INSERT OR UPDATE ON public.project_locations FOR EACH ROW EXECUTE FUNCTION internal.project_locations_touch()
 trigger CREATE TRIGGER projects_approval_gate BEFORE UPDATE OF status ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.projects_approval_gate()
 trigger CREATE TRIGGER projects_budget_approval BEFORE INSERT OR UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION internal.projects_budget_approval()
