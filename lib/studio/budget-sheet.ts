@@ -6,10 +6,12 @@
 // When lines carry `account` from `lib/industry/accounts.ts`, the sheet groups by real chart-of-accounts number; otherwise it falls back
 // to position-based numbering (above 1xxx, below 2xxx, one per category).
 
+import { noAccountWarning } from '@/lib/industry/accounts';
+
 export interface BudgetSheetLine {
   category: string;
   description?: string | null;
-  /** When provided, the sheet groups by this account number instead of category position. */
+  /** When any line carries this key (null = on no account), the sheet groups by chart account number and numbers nothing by position. */
   account?: { number: number; name: string; above: boolean } | null;
   /** Planned is the base plus the fringe. `base` and `fringe` are given when the budget has fringes: the sheet then shows them as columns. */
   planned: number;
@@ -56,6 +58,9 @@ export function budgetSpreadsheetXml(i: BudgetSheetInput): string {
   const rows: string[] = [];
   rows.push(row([str(i.project, 'title')]));
   rows.push(row([str(`Budget vs spend, ${i.generated}`, 'muted')]));
+  // In chart mode a line on no account says so, here and in its own group; nothing is numbered by position for it.
+  const warning = i.lines.some((l) => l.account !== undefined) ? noAccountWarning(i.lines.filter((l) => l.account === null).map((l) => l.category)) : null;
+  if (warning) rows.push(row([str(warning, 'muted')]));
   rows.push(row([]));
   // A budget with no fringes keeps the sheet exactly as it was; with fringes, Base and Fringe columns come before Planned (= base + fringe).
   const fringed = i.lines.some((l) => (l.fringe ?? 0) !== 0);
@@ -69,7 +74,7 @@ export function budgetSpreadsheetXml(i: BudgetSheetInput): string {
   const totalRow = (label: string, ls: BudgetSheetLine[], style: string) =>
     row([blank(style), str(label, style), blank(style), ...(fringed ? [num(baseSum(ls), `${style}n`), num(fringeSum(ls), `${style}n`)] : []), num(sum(ls, 'planned'), `${style}n`), num(sum(ls, 'committed'), `${style}n`), num(sum(ls, 'paid'), `${style}n`), num(sum(ls, 'left'), `${style}n`)]);
 
-  const useChart = i.lines.some((l) => l.account != null);
+  const useChart = i.lines.some((l) => l.account !== undefined);
 
   if (useChart) {
     // Chart mode: group by real account number from lib/industry/accounts.ts.

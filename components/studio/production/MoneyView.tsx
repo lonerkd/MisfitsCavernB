@@ -24,7 +24,8 @@ import { ToolHeader } from '../ToolHeader';
 import { budgetDoc } from '@/lib/studio/budget-print';
 import { budgetSpreadsheetXml, budgetWorkbookName } from '@/lib/studio/budget-sheet';
 import { spreadsheetXmlToXlsx } from '@/lib/studio/xlsx';
-import { accountFor } from '@/lib/industry/accounts';
+import { accountsByLine, parseOverrides } from '@/lib/industry/accounts';
+import type { ProjectSettings } from '@/lib/types/settings';
 import { BudgetLines } from './BudgetLines';
 import { BudgetApproval } from './BudgetApproval';
 import { CashFlowSection } from './CashFlowSection';
@@ -92,11 +93,13 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
   const summary = useMemo(() => moneySummary(lines, expenses.rows, timesheets.rows, projectCurrency), [lines, expenses.rows, timesheets.rows, projectCurrency]);
   const aboveIds = useMemo(() => new Set(lines.filter((l) => l.above_the_line).map((l) => l.id)), [lines]);
   const groups = useMemo(() => groupAboveBelow(summary.lines, aboveIds), [summary.lines, aboveIds]);
+  // The chart account of each line, the owner's overrides first: the one answer the screen, the print/CSV and the Excel file all use.
+  const accountOf = useMemo(() => accountsByLine(lines, parseOverrides((project.settings as ProjectSettings | null)?.accountOverrides)), [lines, project.settings]);
   const budgetExcel = () => {
     const byId = new Map(lines.map((l) => [l.id, l]));
     const xml = budgetSpreadsheetXml({
         project: project.title, totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned,
-        lines: summary.lines.map((l) => { const src = byId.get(l.id); const cat = src?.category ?? l.label; const desc = src?.description; return { category: cat, description: desc, planned: l.planned, base: l.base, fringe: l.fringe, committed: l.committed, paid: l.paid, left: l.left, above: aboveIds.has(l.id), account: accountFor({ category: cat, description: desc }) }; }),
+        lines: summary.lines.map((l) => { const src = byId.get(l.id); const cat = src?.category ?? l.label; const desc = src?.description; return { category: cat, description: desc, planned: l.planned, base: l.base, fringe: l.fringe, committed: l.committed, paid: l.paid, left: l.left, above: aboveIds.has(l.id), account: accountOf.get(l.id) ?? null }; }),
         generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
     });
     return { fileName: budgetWorkbookName(project.title), bytes: spreadsheetXmlToXlsx(xml), type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
@@ -116,7 +119,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
             <ToolHeader icon={<DollarSign size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.money} title="Budget vs spend" purpose="What was planned, what is committed, what is paid, and what is left."
               next={lines.length === 0 ? { text: runsBudget ? 'Start from a template below, add the first budget line, or let the breakdown write them.' : 'No budget lines yet.' } : summary.totals.left < 0 ? { text: `Over budget by ${money(-summary.totals.left)}.` } : null}
               actions={<PrintButton label="the budget" excel={() => budgetExcel()} build={() => budgetDoc({
-                project: project.title, accent: project.accent_color, logo: project.logo_url, lines: summary.lines.map((l) => ({ ...l, above: aboveIds.has(l.id) })), totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned, format: money,
+                project: project.title, accent: project.accent_color, logo: project.logo_url, lines: summary.lines.map((l) => ({ ...l, above: aboveIds.has(l.id), account: accountOf.get(l.id)?.number ?? null })), totals: summary.totals, labourPaid: summary.labour.paid, unassigned: summary.unassigned, format: money,
                 generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
               })} />} />
             <BudgetApproval projectId={project.id} isOwner={isOwner} lines={lines} approvedAt={project.budget_approved_at} approvedTotal={project.budget_approved_total} approvedLines={project.budget_approved_lines} approvedBy={project.budget_approved_by} />
