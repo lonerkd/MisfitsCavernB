@@ -167,7 +167,7 @@ const STATES = [
     await page.getByRole('button', { name: /^New (community )?channel$/ }).first().click({ timeout: CLICK_MS });
   } },
   { name: '/settings › Delete account (the plan, the danger zone)', route: '/settings', open: async () => {
-    await page.getByRole('button', { name: /DELETE ACCOUNT/ }).first().click({ timeout: CLICK_MS });
+    await page.getByRole('button', { name: /delete account/i }).first().click({ timeout: CLICK_MS });
   } },
   // The overlays a key or a button opens over any screen, and the Lounge's side panels. None writes anything.
   { name: '/ › keyboard shortcuts', route: '/', desktopOnly: true, open: async () => {
@@ -232,8 +232,8 @@ const STATES = [
   // A toast (3.35): the settings' calendar link copied. Local stack only (this script refuses any other host); the link is the demo account's own.
   { name: '/settings › the "Link copied" toast', route: '/settings', open: async () => {
     // The demo account may have no link yet: make one (a write to the local stack's own demo account).
-    const copy = page.getByRole('button', { name: /^COPY$/ }).first();
-    if (!(await copy.isVisible().catch(() => false))) await page.getByRole('button', { name: /MAKE MY CALENDAR LINK/ }).first().click({ timeout: CLICK_MS });
+    const copy = page.getByRole('button', { name: /^copy$/i }).first();
+    if (!(await copy.isVisible().catch(() => false))) await page.getByRole('button', { name: /make my calendar link/i }).first().click({ timeout: CLICK_MS });
     await copy.click({ timeout: 10000 });
     await page.getByText('Link copied').first().waitFor({ timeout: CLICK_MS });
   } },
