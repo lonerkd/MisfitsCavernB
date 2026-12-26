@@ -8,6 +8,7 @@
 // prints the same.
 
 import { undoableDelete } from '@/lib/os/undo-rows';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { printHtmlString } from '@/lib/print/print';
 import { lazyPanel } from '@/components/ui/lazyPanel';
@@ -24,7 +25,7 @@ import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
 import {
   BOARD_ACCESS, BOARD_ACCESS_INFO, BOARD_TEMPLATES, SHARE_EXPIRY_CHOICES, SIZES, TEMPLATE_INFO, boardShareUrl, canEditBoard, clampPoint, dominantColours, isBoardAccess, mediaSrc, numberPins, pinPoint,
-  shareExpiryFromDays, shareExpiryState, studio, useMoodBoardItems, useMoodBoardPins, useMoodBoards, useSignedUrls,
+  shareExpiryState, studio, useMoodBoardItems, useMoodBoardPins, useMoodBoards, useSignedUrls,
   type BoardTemplate, type MoodBoard, type MoodBoardItem, type MoodBoardPin, type MoodBoardShare,
 } from '@/lib/studio';
 import { highlightSegments, matchCards, matchLabel, stepMatch } from '@/lib/studio/board-search';
@@ -97,7 +98,7 @@ export function BoardsPanel() {
   const [pinMode, setPinMode] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
   const [savingVersion, setSavingVersion] = useState(false);
-  const [draftPin, setDraftPin] = useState<{ itemId: string; x: number; y: number; text: string } | null>(null);
+  const [draftPin, setDraftPin] = useState<{ itemId: string; x: number; y: number; text: string; crewOnly?: boolean } | null>(null);
   // A pin being dragged to a new spot on its card (a lead's or an editor's); saved once, when it is let go.
   const [pinDrag, setPinDrag] = useState<{ id: string; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
   const [pinEdit, setPinEdit] = useState<{ id: string; text: string } | null>(null);
@@ -293,14 +294,14 @@ export function BoardsPanel() {
 
   const makeLink = async () => {
     if (!active) return;
-    const row = await run(() => studio.shareBoard(active, userId, shareExpiryFromDays(expiryDays, new Date())), 'Could not make the board link');
+    const row = await run(() => studio.shareBoard(active, userId, expiryDays), 'Could not make the board link');
     if (row) setShare({ boardId: active.id, row });
   };
   // Change when the existing link stops working: a number of days from now, or never.
   const changeExpiry = async (value: string) => {
     if (!active || !value) return;
     const days = value === 'never' ? null : Number(value);
-    const row = await run(() => studio.setBoardShareExpiry(active.id, shareExpiryFromDays(days, new Date())), 'Could not change when the link expires');
+    const row = await run(() => studio.setBoardShareExpiry(active.id, days), 'Could not change when the link expires');
     if (row) { setShare({ boardId: active.id, row }); toast(days == null ? 'The link no longer expires' : 'The link expiry is set', 'success'); }
   };
   const changeAccess = async (value: string) => {
@@ -312,7 +313,7 @@ export function BoardsPanel() {
     if (!draftPin) return;
     const item = items.rows.find((i) => i.id === draftPin.itemId);
     if (!item) return;
-    const row = await run(() => studio.addBoardPin(item, userId, { x: draftPin.x, y: draftPin.y }, draftPin.text), 'Could not pin that');
+    const row = await run(() => studio.addBoardPin(item, userId, { x: draftPin.x, y: draftPin.y }, draftPin.text, !!draftPin.crewOnly), 'Could not pin that');
     if (row) { pins.upsertLocal(row); setDraftPin(null); setPinMode(false); }
   };
   const savePinEdit = async () => {
@@ -624,7 +625,7 @@ export function BoardsPanel() {
                 {canEdit && boardItems.length > 1 && <Button variant="quiet" size="sm" leftIcon={<Spline aria-hidden />} aria-pressed={linkMode} onClick={() => { setLinkMode((v) => !v); setLinkFrom(null); setPinMode(false); }}>{linkMode ? (linkFrom ? 'Now click the second card' : 'Click two cards to link them') : 'Link two cards'}</Button>}
                 {canEdit && <Button variant="quiet" size="sm" leftIcon={<Frame aria-hidden />} onClick={() => void addFrame()}>{selected ? 'Frame this card' : 'Add a frame'}</Button>}
                 {canEdit && boardItems.length > 0 && <button type="button" className={s.btn} aria-pressed={pinMode} onClick={() => { setPinMode((v) => !v); setDraftPin(null); setLinkMode(false); setLinkFrom(null); }}><MapPin size={12} /> {pinMode ? 'Click a card to pin' : 'Pin a note'}</button>}
-                {canEdit && pinMode && <span className={s.hint}>Pins are shown on the board’s shared link, if it has one.</span>}
+                {canEdit && pinMode && <span className={s.hint}>Pins are shown on the board’s shared link, if it has one, unless marked crew only.</span>}
                 {canShape && (
                   <select className={s.select} aria-label="Who can edit this board" value={active.access} onChange={(e) => void changeAccess(e.target.value)}>
                     {BOARD_ACCESS.map((a) => <option key={a} value={a}>{BOARD_ACCESS_INFO[a].label}</option>)}
@@ -643,6 +644,7 @@ export function BoardsPanel() {
                   <input className={`${s.input} ${b.grow}`} aria-label="Pin text" autoFocus maxLength={500} placeholder="What should they notice here?" value={draftPin.text}
                     onChange={(e) => setDraftPin({ ...draftPin, text: e.target.value })}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void savePin(); } else if (e.key === 'Escape') { e.stopPropagation(); setDraftPin(null); } }} />
+                  <DiscSwitch compact label="Crew only" on={!!draftPin.crewOnly} onChange={() => setDraftPin({ ...draftPin, crewOnly: !draftPin.crewOnly })} />
                   <button type="button" className={s.btnPrimary} onClick={() => void savePin()} disabled={!draftPin.text.trim()}>Pin</button>
                   <button type="button" className={s.btn} onClick={() => setDraftPin(null)}>Cancel</button>
                 </div>

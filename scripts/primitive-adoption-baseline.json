@@ -170,12 +170,6 @@
     "button": 5,
     "input": 1
   },
-  "components/characters/CharacterCardDetail.tsx": {
-    "button": 7,
-    "input": 4,
-    "select": 2,
-    "textarea": 1
-  },
   "components/characters/CharacterCompare.tsx": {
     "select": 1
   },
@@ -606,11 +600,6 @@
   "components/studio/tabs/PromosTab.tsx": {
     "button": 4,
     "input": 5
-  },
-  "components/studio/tabs/ReviewPanel.tsx": {
-    "button": 9,
-    "input": 3,
-    "select": 2
   },
   "components/studio/tabs/ScenesTab.tsx": {
     "button": 6,

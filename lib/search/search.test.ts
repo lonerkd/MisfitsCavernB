@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
-const { HIT_KINDS, hitTarget, searchable } = await import('./search');
+const { HIT_KINDS, hitTarget, searchable, boostByPack } = await import('./search');
 
 describe('search results', () => {
   it('open where the thing lives', () => {
@@ -58,5 +58,20 @@ describe('searchSuite with where the person is', () => {
   });
   it('opens a project thing on the Studio home', async () => {
     expect(hitTarget({ kind: 'item', id: 'i1', project_id: 'p1' })).toEqual({ href: '/studio?tab=overview', needsProject: true });
+  });
+});
+
+describe('the by-kind boost', () => {
+  const h = (kind: string, project_id: string | null) => ({ kind, project_id }) as never;
+  const hits = [h('scene', 'p1'), h('item', 'p1'), h('project', 'p2'), h('job', 'p1'), h('media', 'p1')];
+  const order = (r: ReadonlyArray<{ kind: string }>) => r.map((x) => x.kind).join(',');
+
+  it('puts what the pack does not use after what it does, inside the open project only', () => {
+    expect(order(boostByPack(hits, 'p1', ['core']))).toBe('item,media,project,scene,job');
+  });
+  it('changes nothing for a whole pack, with no project open, or when nothing is unused', () => {
+    expect(order(boostByPack(hits, 'p1', ['core', 'story', 'production']))).toBe(order(hits));
+    expect(order(boostByPack(hits, null, ['core']))).toBe(order(hits));
+    expect(order(boostByPack([h('item', 'p1')], 'p1', ['core']))).toBe('item');
   });
 });

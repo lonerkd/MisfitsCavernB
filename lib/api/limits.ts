@@ -6,6 +6,8 @@ export const METER = {
   'intake.remove': { calls: 1, writes: 1 },
   'intake.unfurl': { calls: 1, writes: 1 },
   'intake.state': { calls: 1, writes: 1 },
+  'intake.promote': { calls: 1, writes: 2 },
+  'provenance.get': { calls: 1, writes: 0 },
   'events.list': { calls: 1, writes: 0 },
 } as const;
 
