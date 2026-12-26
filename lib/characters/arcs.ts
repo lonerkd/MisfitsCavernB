@@ -9,6 +9,23 @@ export type NamedRelationship = Tables<'character_relationships'>;
 export const BEAT_STARTERS = ['Where they start', 'What shakes them', 'The turn', 'The low point', 'Where they end'] as const;
 export const RELATIONSHIP_KINDS = ['Sibling', 'Parent', 'Child', 'Partner', 'Friend', 'Rival', 'Mentor', 'Employer', 'Enemy'] as const;
 
+/** The scene a typed reference names: the one whose label (or number) it is, and only when exactly one does (branched scripts repeat numbers, and those stay unlinked). */
+export function matchSceneRef(scenes: ReadonlyArray<{ id: string; scene_label: string | null; scene_number: number }>, ref: string | null): string | null {
+  const name = (ref ?? '').trim();
+  if (!name) return null;
+  const hit = scenes.filter((s) => (s.scene_label ?? String(s.scene_number)) === name);
+  return hit.length === 1 ? hit[0].id : null;
+}
+
+/** The id of the scene a reference names in this project, or null (the text stays as the label either way). */
+export async function sceneIdForRef(projectId: string, ref: string | null): Promise<string | null> {
+  if (!ref) return null;
+  const numeric = /^\d+$/.test(ref) ? `,scene_number.eq.${ref}` : '';
+  const { data, error } = await supabase.from('scenes').select('id, scene_label, scene_number').eq('project_id', projectId).or(`scene_label.eq.${JSON.stringify(ref)}${numeric}`);
+  if (error) throw new Error(error.message || 'Could not look up the scene');
+  return matchSceneRef(data ?? [], ref);
+}
+
 export const clean = (s: string, max: number): string | null => s.trim().slice(0, max) || null;
 
 /** A character's beats in timeline order (position, then creation). */
@@ -47,8 +64,10 @@ export async function listBeats(projectId: string): Promise<ArcBeat[]> {
 export async function addBeat(p: { projectId: string; characterId: string; userId: string; label: string; note?: string; sceneRef?: string; position: number }): Promise<ArcBeat> {
   const label = clean(p.label, 200);
   if (!label) throw new Error('Give the beat a name');
+  const sceneRef = clean(p.sceneRef ?? '', 60);
+  const scene_id = await sceneIdForRef(p.projectId, sceneRef);
   const { data, error } = await supabase.from('character_arcs')
-    .insert({ project_id: p.projectId, character_id: p.characterId, created_by: p.userId, label, note: clean(p.note ?? '', 1000), scene_ref: clean(p.sceneRef ?? '', 60), position: p.position })
+    .insert({ project_id: p.projectId, character_id: p.characterId, created_by: p.userId, label, note: clean(p.note ?? '', 1000), scene_ref: sceneRef, scene_id, position: p.position })
     .select('*').single();
   if (error) throw new Error(error.message || 'Could not add the beat');
   return data;
@@ -62,7 +81,12 @@ export async function updateBeat(id: string, patch: { label?: string; note?: str
     row.label = label;
   }
   if (patch.note !== undefined) row.note = clean(patch.note, 1000);
-  if (patch.sceneRef !== undefined) row.scene_ref = clean(patch.sceneRef, 60);
+  if (patch.sceneRef !== undefined) {
+    row.scene_ref = clean(patch.sceneRef, 60);
+    const { data: own, error: ownErr } = await supabase.from('character_arcs').select('project_id').eq('id', id).single();
+    if (ownErr) throw new Error(ownErr.message || 'Could not save the beat');
+    row.scene_id = await sceneIdForRef(own.project_id, row.scene_ref);
+  }
   if (patch.position !== undefined) row.position = patch.position;
   const { data, error } = await supabase.from('character_arcs').update(row).eq('id', id).select('*').single();
   if (error) throw new Error(error.message || 'Could not save the beat');
