@@ -70,7 +70,4 @@ async function feature<T>(url: string, init?: RequestInit): Promise<T> {
   if (!res.ok) throw new GoogleNeeds(body.error || 'Google didn’t answer. Try again.', body.reason);
   return body;
 }
-export const searchContacts = (q: string) => feature<{ contacts: import('./contacts').GoogleContact[] }>(`/api/google/contacts?q=${encodeURIComponent(q)}`).then((r) => r.contacts);
 export const makeMeetLink = () => feature<{ link: string }>('/api/google/meet', { method: 'POST' }).then((r) => r.link);
-export const sendGmail = (m: { to: string; subject: string; body: string }) =>
-  feature<{ ok: true }>('/api/google/gmail', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(m) });

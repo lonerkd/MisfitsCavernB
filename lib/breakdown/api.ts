@@ -82,7 +82,7 @@ export function createBreakdownApi(db: Client) {
   /** What the caller has tagged in their other projects (breakdown_memory()). */
   async function memory(excludeProjectId: string | null): Promise<RememberedElement[]> {
     const { data, error } = await db.rpc('breakdown_memory', excludeProjectId ? { p_exclude: excludeProjectId } : {});
-    if (error) throw new Error(error.message || 'Could not load what you tagged before');
+    if (error) throw new Error(error.message || withNextStep('Could not load what you tagged before'));
     return data ?? [];
   }
 

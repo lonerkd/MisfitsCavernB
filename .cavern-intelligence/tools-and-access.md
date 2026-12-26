@@ -351,9 +351,29 @@ Vercel previews talk to staging (`adr/0006`), so a build thread that wants to lo
 `GET /api/v1/projects/{pid}/events` (the event log, shapers only), `POST` and `GET /api/v1/projects/{pid}/intake` and
 `PATCH` and `DELETE /api/v1/projects/{pid}/intake/{id}` (a person's own intake; `GET …?view=sparks` is the Sparks list,
 which leaves out Capture's bookkeeping rows by `intake_gate`, and `PATCH { state: 'kept' | 'dismissed' }` dismisses or
-restores one). **People only for now:** every call runs under the
-caller's Supabase session cookie, with RLS, never the service role; any `Authorization: Bearer` header is `401`
-`tokens_not_enabled` until agent tokens are decided. Each request takes from the API meter (`public.api_take`,
+restores one), `POST /api/v1/projects/{pid}/intake/{id}/promote` (a kept item becomes a Spark, a Library link or a Library
+note; people only, never an agent) and `GET /api/v1/projects/{pid}/provenance/{eid}` (where a thing came from). Every API
+request sends its `X-Request-Id` to the database as `x-cavern-request`, so the event log names the request behind a change.
+**People, and agents once switched on.** A person's call runs under their Supabase session cookie, with RLS, never the
+service role. An agent's call carries `Authorization: Bearer cav_…` (BACKLOG 3.88 slice 10b, `lib/api/session.ts` and
+`lib/api/caller.ts`): the token's SHA-256 is looked up through `agent_session` with the service role, the server signs a
+one-minute token for the agent's owner with the agent's id in `cav_agent`, and the request runs under it, so RLS, the
+per-table agent rules and the meter all see the agent. A bearer header wins over a cookie sent with it. Before any read,
+an agent with no grant on the project gets `404`, one missing the route's scope `403 missing_scope`, and promote and
+dismiss are `403 people_only`. **Tokens stay off** (`401 tokens_not_enabled`) until both of the owner's steps are done:
+the signing key and the `agents` flag (`lib/flags.ts`: on locally only; off in previews too, since a preview may point at
+production's database). An endpoint the scope table (`lib/api/scopes.ts`) does not name is closed to agents, and a test
+fails when a route's name is missing from it.
+
+**The signing key (owner, O8; a session never handles the value).** Recommended: a key only for agents. On your own
+computer, run `npx supabase gen signing-key --algorithm ES256` once per project (two keys, never one shared), import each
+into its project as a **standby** key (Supabase › Project Settings › JWT Keys), and put each private JWK, the whole JSON
+with its `kid`, into Vercel as `CAVERN_AGENT_SIGNING_JWK` (staging's for Preview, production's for Production, marked
+Sensitive), then delete the local copies. Revoking that key stops every agent session and touches nobody's sign-in. The
+other way is the project's legacy JWT secret as `SUPABASE_JWT_SECRET`, which can only be revoked by rotating it, and that
+signs everyone out. Both set is refused (`503 signing_misconfigured`); a key the database does not trust is
+`503 signing_rejected`. Either key can sign a token for any role, so it is as sensitive as the service-role key beside it:
+server only, read only by `lib/api/session.ts`, never logged. Then the flag: `agents` to `admins` to try it, then `on`. Each request takes from the API meter (`public.api_take`,
 `lib/api/meter.ts`; weights in `lib/api/limits.ts`; ceilings and the `paused` breaker in `internal.api_limits`, changed
 by one UPDATE in the dashboard), and the bytes it sent are recorded after the answer. The events route does not take
 from the meter yet. Errors have one shape, `{ error: { code, message, details, retry_after } }`, with `Retry-After` when

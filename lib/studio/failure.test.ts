@@ -45,3 +45,14 @@ describe('a refused insert names the missing permission', () => {
     }
   });
 });
+
+describe('the data layers never stop at a bare "Could not …"', () => {
+  it('every thrown fallback in the breakdown and studio api goes through withNextStep or fail()', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['../breakdown/api.ts', './api.ts']) {
+      const src = readFileSync(new URL(f, import.meta.url), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l));
+      const bare = src.filter((l) => /(new Error\(|\|\| )'Could not/.test(l));
+      expect(bare, f).toEqual([]);
+    }
+  });
+});
