@@ -5,6 +5,7 @@
 // excluded) is timed; the times calibrate the runtime (lib/scriptos/timing).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useUiPrefs } from '@/lib/os/uiPrefs';
 import { useToast } from '@/components/ui/Toast';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { formatRuntime } from '@/lib/scriptos/timing';
@@ -31,6 +32,9 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
   const [lineIdx, setLineIdx] = useState<number | null>(null);
   const engineRef = useRef<TableReadEngine | null>(null);
   const clock = useRef<Clock>(freshClock());
+  const { prefs } = useUiPrefs();
+  const rate = prefs.read_rate ?? 1;
+  const playRate = useRef(1); // the speed this read began at: a change mid-read waits for the next one
 
   const sceneOfLine = useMemo(() => {
     let n = -1;
@@ -41,8 +45,10 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
     const c = clock.current;
     if (c.since != null) { c.elapsed += (performance.now() - c.since) / 1000; c.since = null; }
     if (c.scene >= 0 && c.fromHeading && c.elapsed >= 1) {
-      saveReadRef.current?.(c.scene, c.elapsed);
-      c.timed.push(c.elapsed);
+      // A faster or slower read is scaled back to the voice's own pace, so the saved time stays the scene's time at rate 1.
+      const seconds = c.elapsed * playRate.current;
+      saveReadRef.current?.(c.scene, seconds);
+      c.timed.push(seconds);
     }
   }, [saveReadRef]);
 
@@ -50,6 +56,7 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
     if (!isTableReadSupported()) { toast('Table read isn’t supported in this browser', 'error'); return; }
     engineRef.current?.stop();
     clock.current = freshClock();
+    playRate.current = rate;
     const engine = getTableReadEngine(lines, {
       onLineStart: (idx) => {
         setLineIdx(idx);
@@ -69,12 +76,12 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
         clock.current = freshClock();
         setPlaying(false); setLineIdx(null);
       },
-      rate: 1,
+      rate,
     });
     engineRef.current = engine;
     setPlaying(true);
     engine.play(fromIndex);
-  }, [lines, toast, sceneOfLine, closeReadScene]);
+  }, [lines, toast, sceneOfLine, closeReadScene, rate]);
 
   const pause = useCallback(() => {
     engineRef.current?.pause();
