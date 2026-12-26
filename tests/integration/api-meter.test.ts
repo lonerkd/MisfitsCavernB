@@ -114,6 +114,22 @@ describe('the API meter', () => {
     expect((await meterOf(sam)).bytes).toBe(700);
   });
 
+  it('a bytes-only take never opens a row of its own, and a zero take records nothing', async () => {
+    const counted = '22222222-2222-4222-8222-222222222222';
+    await take(sam, 1, 0, 0, counted);
+    for (let i = 0; i < 5; i++) {
+      const pid = `33333333-3333-4333-8333-33333333333${i}`;
+      expect((await take(sam, 0, 100, 0, pid)).data as Take).toMatchObject({ allowed: true });
+    }
+    expect((await take(sam, 0, 50, 0, counted)).data as Take).toMatchObject({ allowed: true });
+    expect((await take(sam, 0, 0, 0, '44444444-4444-4444-8444-444444444444')).data as Take).toMatchObject({ allowed: true });
+    const rows = await db.query(
+      `select project_id, sum(bytes)::int as bytes from internal.api_meter where principal = $1 group by project_id order by project_id`,
+      [`u:${sam.id}`],
+    );
+    expect(rows.rows).toEqual([{ project_id: NONE, bytes: 500 }, { project_id: counted, bytes: 50 }]);
+  });
+
   it('refuses everyone with paused when the person or global breaker is on', async () => {
     for (const kind of ['person', 'global']) {
       await db.query(`update internal.api_limits set paused = true where kind = $1`, [kind]);

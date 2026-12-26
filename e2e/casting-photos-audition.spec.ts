@@ -63,4 +63,29 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     await expect(page.getByTestId('candidate-photos')).toBeVisible();
     await expect.poll(async () => (await stack.admin.from('casting_candidate_photos').select('media_id').eq('project_id', project.id)).data?.length).toBe(1);
   });
+
+  // The Schedule view names an issued audition day (date, call, count, place) and never a candidate; a draft day is not shown.
+  test('the schedule shows an issued audition day without names, at phone and desktop width', async ({ page, stack }) => {
+    test.setTimeout(240_000);
+    const sam = await stack.createUser({ label: 'castsched' });
+    const project = await stack.createProject(sam, { title: `Sched ${stack.tag}`, status: 'pre-production' });
+    await stack.insert('scripts', { title: 'Pier', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
+    const cand = await stack.insert('casting_candidates', { project_id: project.id, character_name: 'MAYA', name: 'Ana Reyes', created_by: sam.id });
+    const issued = await stack.insert('casting_audition_days', { project_id: project.id, day_date: '2027-01-12', general_call: '09:30', location_address: '12 Pier Rd', issued_at: new Date().toISOString(), issued_by: sam.id, created_by: sam.id });
+    await stack.insert('casting_audition_days', { project_id: project.id, day_date: '2027-02-02', location_address: 'Draft Hall', created_by: sam.id });
+    await stack.insert('casting_audition_slots', { day_id: (issued as { id: string }).id, project_id: project.id, candidate_id: (cand as { id: string }).id, slot_time: '09:30', created_by: sam.id });
+    await signInAs(page, sam);
+    for (const [w, h] of [[390, 844], [1280, 900]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto(`/studio?project=${project.id}&tab=production&view=schedule`);
+      const line = page.getByTestId('schedule-auditions');
+      await expect(line).toContainText('call 09:30', { timeout: 60_000 });
+      await expect(line).toContainText('1 candidate');
+      await expect(line).toContainText('12 Pier Rd');
+      await expect(line).not.toContainText('Ana');
+      await expect(line).not.toContainText('Draft Hall');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/schedule-audition-${w}.png` });
+    }
+  });
 });
