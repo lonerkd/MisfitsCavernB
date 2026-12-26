@@ -16,6 +16,10 @@ test.describe('Table read speed (local Supabase)', () => {
     const script = (await stack.admin.from('scripts').insert({ title: 'Speed', content: SCRIPT, project_id: project, created_by: user.id, last_edited_by: user.id }).select('id').single()).data!.id;
     try {
       await signInAs(page, { email: `trs.${tag}@journey.test`, password: PASSWORD });
+      // A headless browser has no speech engine, so "Play table read" is disabled; a stand-in that takes the lines (as sound-desktop.spec does).
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'speechSynthesis', { value: { speak() {}, cancel() {}, pause() {}, resume() {}, getVoices: () => [] }, configurable: true });
+      });
       await page.goto(`/editor?view=write&script=${script}`);
       await page.getByRole('tab', { name: 'Sound' }).click();
       const speed = page.getByRole('combobox', { name: 'Table read speed' });
