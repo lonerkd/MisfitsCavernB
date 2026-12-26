@@ -28,6 +28,8 @@ test.describe('Schedule on a phone (local Supabase)', () => {
     await stack.signIn(page, me);
     await page.goto(`/studio?project=${projectId}&tab=production&view=schedule`);
     await page.getByRole('tab', { name: 'Schedule', selected: true }).waitFor({ timeout: 30_000 });
+    // The stripboard is what made the page wide, so check it is there before measuring.
+    await expect(page.getByText('INT. LIGHTHOUSE LAMP ROOM - NIGHT').first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     const report = await page.evaluate(() => {
       const width = document.documentElement.clientWidth;
