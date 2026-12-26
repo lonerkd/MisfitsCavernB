@@ -15,13 +15,19 @@ test.describe('Schedule on a phone (local Supabase)', () => {
     me = await stack.createUser({ label: 'schedwidth' });
     const title = `The Extraordinarily Long Working Title of a Film About a Lighthouse Keeper and Her Three Daughters ${stack.tag}`;
     projectId = (await stack.createProject(me, { title, status: 'pre-production' })).id;
+    // Scenes, so the Schedule shows its stripboard and not its empty state.
+    const scriptId = (await stack.admin.from('scripts').insert({ title: 'Width', content: 'INT. LIGHTHOUSE LAMP ROOM - NIGHT\n\nAction.\n', project_id: projectId, created_by: me.id, last_edited_by: me.id }).select('id').single()).data!.id;
+    await stack.admin.from('scenes').insert([
+      { project_id: projectId, script_id: scriptId, ordinal: 0, scene_number: 1, title: 'INT. LIGHTHOUSE LAMP ROOM - NIGHT', heading: 'INT. LIGHTHOUSE LAMP ROOM - NIGHT', location: 'Lighthouse lamp room' },
+      { project_id: projectId, script_id: scriptId, ordinal: 1, scene_number: 2, title: 'EXT. THE CLIFF PATH ABOVE THE HARBOUR - CONTINUOUS', heading: 'EXT. THE CLIFF PATH ABOVE THE HARBOUR - CONTINUOUS', location: 'Cliff path' },
+    ]);
   });
 
   test('with a long project title the Schedule page is no wider than the screen', async ({ page, stack }) => {
     test.setTimeout(120_000);
     await stack.signIn(page, me);
     await page.goto(`/studio?project=${projectId}&tab=production&view=schedule`);
-    await page.getByRole('heading', { name: /Schedule/ }).first().waitFor({ timeout: 30_000 });
+    await page.getByRole('tab', { name: 'Schedule', selected: true }).waitFor({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     const report = await page.evaluate(() => {
       const width = document.documentElement.clientWidth;
