@@ -224,6 +224,7 @@ Callable by **signed-in users**:
 | `restore_draft_version(version)` | signed in; `internal.can_shape_project` of the deleted draft's project (the same rule as deleting a draft; raises `42501` otherwise); puts back the row `internal.item_versions_keep_draft` kept when the draft was deleted by hand (same id, number and snapshot, plus its team comments; kept in `internal.deleted_draft_versions`, no policy and no grant, pruned after a day, and nothing kept when a project or script is deleted whole); `P0002` when nothing is kept, `23505` when a newer version has taken the number; `20261205000200` |
 | `project_availability(project, from, to)` | `internal.can_shape_project`; dates only, never notes |
 | `project_context(project)` | `internal.can_access_project`, else null |
+| `project_event_access(project)` | `internal.can_shape_project`: a non-shaper gets `can_read = false`, no horizon and `held_back = false` (`20261226120000`) |
 | `respond_to_crew_invite(project, response)` | the caller must have a `pending` row on that project (enforces `user_id = auth.uid()` and `status = 'pending'` before updating); `response` is `confirmed` or `declined`; the owner is notified and an audit log entry is written; any other caller gets "no pending invitation found" (`20261114161316`) |
 | `respond_to_application(app, status, close)` | the job's poster |
 | `has_discord_webhook(channel)` | `can_manage_channel` — false for anyone else (gated in `20261004010000`; before, it answered any signed-in user) |
