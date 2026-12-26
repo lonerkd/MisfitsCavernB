@@ -1,5 +1,7 @@
 # Information architecture and the sound desk (owner, 2026-11-07)
 
+> **Canon (2026-12-26):** this plan is a design record. What is decided, what comes next and in what order live in [CANON.md](../CANON.md); where they disagree, the canon wins.
+
 **The owner's words (three messages, one thread):** do the keyboard-tools idea for every tool; "in ScriptOS shouldn't the Audio panel contain the table read, and all the Spotify-to-script stuff, with tags?"; "the music needs improving — I like the icon over the one that says *Audio Engine*; the Spotify experience isn't designed for working at all: no sync with the song already playing, many things"; and "a lot of things that should just exist in the right bar are hidden behind unnecessary tabs in the OS, and vice versa."
 
 ## What exists today (inventory, 2026-11-07)

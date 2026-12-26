@@ -1,5 +1,7 @@
 # Provenance: where a thing came from, and where it went (G0 verdict: PARTIAL)
 
+> **Superseded (2026-12-26):** direction, status and order now live in [CANON.md](../CANON.md) §1.17, §5 and §7. This file is kept as the record; where it disagrees with the canon, the canon wins.
+
 "Provenance" and every name below that is not already on screen is a **proposal**, not an approved label.
 
 ## What exists (checked on `main` at 43cfddb8)
