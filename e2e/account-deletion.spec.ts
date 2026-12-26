@@ -46,6 +46,8 @@ test.describe('Delete account (local Supabase)', () => {
     }).toPass({ timeout: 45_000 });
     const remove = page.getByRole('button', { name: 'Delete my account' });
     await expect(remove).toBeDisabled();
+    // The shared controls, in sentence case (3.73 Wave 4): Cancel sits beside the delete.
+    await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Hand over', exact: true }).click();
     await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Hand over', exact: true }).click();
