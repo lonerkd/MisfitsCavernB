@@ -16,4 +16,5 @@ From the slices 4 to 6 build pack (P6), the parts that need no database to build
 **Verified:** the four new test files (22 tests pass; the handler runs against `tests/unit-support/fakeSupabase` with a fake fetch,
 and `safe-fetch` refusing an internal address is pinned), `npm run typecheck`, `eslint` on the changed files, the full `npm run
 test` in the pre-push hook. **Left:** the integration test against the local stack, the meter weight, the panel's queue; see
-backlog 3.88, which also notes the `/api/links` finding.
+backlog 3.88. The pack's finding that `GET /api/links` had no session check was checked and is not so: `proxy.ts` answers a
+signed-out caller 401 (`SIGNED_IN_APIS`, tested in `lib/proxy-redirects.test.ts`); left is its per-instance, per-IP rate limit.
