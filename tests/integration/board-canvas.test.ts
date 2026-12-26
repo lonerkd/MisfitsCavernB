@@ -160,3 +160,20 @@ describe('the share link', () => {
     await sam.closeBoardShare(boardId);
   });
 });
+
+describe('a note card becomes a thing', () => {
+  it('Sam turns a note into an idea that can take a line; Riley cannot; a card with no note refuses', async () => {
+    const { data: card, error } = await cast.sam.client.from('mood_board_items').insert({ board_id: boardId, project_id: projectId, note: 'A boat that never leaves\nthe harbour', x: 10, y: 10, w: 20, z: 90 }).select('*').single();
+    expect(error).toBeNull();
+    await expect(createCanvasApi(cast.riley.client).noteToIdea(projectId, card!)).rejects.toThrow();
+    const made = await createCanvasApi(cast.sam.client).noteToIdea(projectId, card!);
+    expect(made.note).toBeNull();
+    expect(made.entity_id).toBeTruthy();
+    const { data: idea } = await cast.sam.client.from('project_items').select('kind, label, fields').eq('id', made.entity_id!).single();
+    expect(idea).toMatchObject({ kind: 'idea', label: 'A boat that never leaves' });
+    // It is a thing now: a line can join it to another thing of the project.
+    const { error: linkError } = await cast.jordan.client.from('links').insert({ project_id: projectId, from_entity: made.entity_id!, to_entity: trackId, kind: 'about' });
+    expect(linkError).toBeNull();
+    await expect(createCanvasApi(cast.sam.client).noteToIdea(projectId, { id: made.id, note: null })).rejects.toThrow(/no note/);
+  });
+});

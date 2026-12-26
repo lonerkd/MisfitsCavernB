@@ -34,7 +34,7 @@ import { boardPrintHtml } from '@/lib/studio/boards-print';
 import { useStudio } from '../StudioContext';
 import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
-import { addBoardGroup, addBoardPeople, addBoardThings, branchBoard, foldBranch, removeBoardGroup, reopenBranch, setCardGroup, moveCards, updateBoardGroup, useMoodBoardGroups } from '@/lib/studio/canvas-api';
+import { addBoardGroup, addBoardPeople, addBoardThings, branchBoard, foldBranch, noteToIdea, removeBoardGroup, reopenBranch, setCardGroup, moveCards, updateBoardGroup, useMoodBoardGroups } from '@/lib/studio/canvas-api';
 import { boardLines, branchSeed, branchesOf, cardCentre, foldPlan, frameAround, groupAt, moveGroup, nodeOf, placeCandidates, trailOf, type GroupRow } from '@/lib/studio/canvas';
 import { OPEN_BOARD_EVENT, boardOfAddress } from '@/lib/studio/canvas-nav';
 import { getProjectTeam, type TeamMember } from '@/lib/supabase/crew-management';
@@ -399,12 +399,21 @@ export function BoardsPanel() {
   };
   // Link mode: the first card clicked, then the second, makes a link between the two things (a line); it stays on for the next.
   const linkTo = async (item: MoodBoardItem) => {
-    const node = nodeOf(item);
-    if (!node) { toast(item.person_id ? 'People are not linked on the board yet: link the things they work on.' : 'A note card cannot be linked yet: put the thing it is about on the board.', 'info'); return; }
+    let card = item;
+    if (!nodeOf(card) && card.note) {
+      // A note becomes an Idea so it can take a line (it keeps its text; the idea is in Things).
+      const made = await run(() => noteToIdea(project.id, card), 'Could not turn that note into a thing');
+      if (!made) return;
+      items.upsertLocal(made);
+      card = made;
+      toast('The note is now an idea in Things, so it can be linked.', 'success');
+    }
+    const node = nodeOf(card);
+    if (!node) { toast('People are not linked on the board yet: link the things they work on.', 'info'); return; }
     const from = linkFrom ? boardItems.find((c) => c.id === linkFrom) : undefined;
     const fromNode = from ? nodeOf(from) : null;
-    if (!from || !fromNode) { setLinkFrom(item.id); return; }
-    if (from.id === item.id || fromNode === node) { setLinkFrom(null); return; }
+    if (!from || !fromNode) { setLinkFrom(card.id); return; }
+    if (from.id === card.id || fromNode === node) { setLinkFrom(null); return; }
     setLinkFrom(null);
     const origin = undoOrigin();
     const res = await attach(project.id, fromNode, node);
