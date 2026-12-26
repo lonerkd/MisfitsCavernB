@@ -13,7 +13,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
 import { collectMyData } from '@/lib/supabase/profiles';
 import { getNotificationPrefs, mutedProjects, saveNotificationPrefs, setProjectMuted, type NotificationPrefs } from '@/lib/supabase/notifications';
-import { DEFAULT_QUIET_HOURS, type QuietHours } from '@/lib/notifications/prefs';
+import { DEFAULT_NOTIFICATION_PREFS, DEFAULT_QUIET_HOURS, type Digest, type QuietHours } from '@/lib/notifications/prefs';
 import { KIND_SWITCHES, type KindSwitch } from '@/lib/notifications/kinds';
 import { checkHibpBreach, checkPasswordComplexity, checkPasswordWeakness, PASSWORD_RULES_HINT } from '@/lib/account/password-strength';
 import { MOTION_PREF_EVENT } from '@/components/ui/MotionPreference';
@@ -152,6 +152,7 @@ export default function SettingsPage() {
   const [notifyProduct, setNotifyProduct] = useState(false);
   const [leakCheck, setLeakCheck] = useState(true);
   const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
+  const [digest, setDigest] = useState<Digest>(DEFAULT_NOTIFICATION_PREFS.digest);
   const [kinds, setKinds] = useState<Record<string, boolean>>({});
   // Projects whose notifications the person muted from the bell (3.53), with each one's title when they can still open it.
   const [muted, setMuted] = useState<{ id: string; title: string | null }[]>([]);
@@ -204,6 +205,7 @@ export default function SettingsPage() {
       // A window never saved has no zone yet: use this device's, so "22:00" means the person's own night.
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || prefs.quiet.tz;
       setQuiet({ ...prefs.quiet, tz: prefs.quiet.on ? prefs.quiet.tz : zone });
+      setDigest(prefs.digest);
     });
   }, [router]);
 
@@ -240,6 +242,17 @@ export default function SettingsPage() {
       flash(e instanceof Error ? e.message : "Couldn't unmute that project. Try again.", false);
     }
   };
+  // The daily digest: show the change, put it back if the save fails. It counts the hour in the quiet-hours zone, so the zone is
+  // saved with it (this device's, as for quiet hours) even while quiet hours stay off.
+  const saveDigest = (patch: Partial<Digest>) => {
+    if (!user) return;
+    const before = digest;
+    const next = { ...digest, ...patch };
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || quiet.tz;
+    setDigest(next);
+    saveNotificationPrefs(user.id, { digest: next, quiet: { ...quiet, tz: zone } }).then(() => setQuiet((q) => ({ ...q, tz: zone }))).catch((e: unknown) => { setDigest(before); flash(e instanceof Error ? e.message : "Couldn't save that setting. Try again.", false); });
+  };
+
   // Quiet hours: show the change, put it back if the save fails (the zone is this device's whenever it is changed).
   const saveQuiet = (patch: Partial<QuietHours>) => {
     if (!user) return;
@@ -658,6 +671,12 @@ export default function SettingsPage() {
           <KindGroup title="Delivery" />
           <Row label="Push on this device" hint={PUSH_HINT[push.state]} control={push.switchable ? <Toggle on={push.state === 'on'} onChange={(v) => void push.toggle(v)} /> : null} />
           <Row label="Quiet hours" hint={quiet.on ? `No pushes to your phone from ${quiet.start} to ${quiet.end} (${quiet.tz}). They wait in the bell. A call sheet for a shoot always gets through.` : 'Pause pushes to your phone overnight. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={quiet.on} onChange={v => saveQuiet({ on: v })} />} />
+          <Row label="Daily digest" hint={digest.on ? `One push to your phone a day, at ${digest.at} (${quiet.tz}), instead of one for each notification. They wait in the bell. A call sheet for a shoot always gets through.` : 'Get one push a day instead of one for each notification. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={digest.on} onChange={(v) => saveDigest({ on: v })} />} />
+          {digest.on && (
+            <Row label="Digest time" hint="Your own morning, in this device’s time zone." control={
+              <Input type="time" aria-label="Daily digest time" value={digest.at} onChange={(e) => e.target.value && saveDigest({ at: e.target.value })} size="sm" />
+            } />
+          )}
           {quiet.on && (
             <Row label="Quiet from / until" hint="Your own night, in this device’s time zone." control={
               <span className={styles.inline}>
