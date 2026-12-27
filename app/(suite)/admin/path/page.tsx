@@ -23,6 +23,7 @@ import { AddedStepForm, AddedStepRow, type StepChoices } from '@/components/admi
 import { WORKFLOWS } from '@/lib/guides/workflows';
 import { resetRuleEdit, saveRuleEdit } from '@/lib/supabase/admin-path';
 import { Button } from '@/components/ui/Button';
+import { TabStrip } from '@/components/ui/TabStrip';
 import { useToast } from '@/components/ui/Toast';
 import type { Phase } from '@/lib/os/phases';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -108,14 +109,8 @@ export default function AdminPathPage() {
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 16px', maxWidth: '64ch' }}>
         The rules that decide what a project does next. A change applies to every project on its next page load. A rule you have not edited follows the shipped one, and “Put the shipped rule back” undoes an edit. A milestone or Guide step you add sits after the shipped ones of its phase; a milestone reads the same project facts they do, and a step ticks itself when the milestone it follows is done or is ticked by hand. A need you add shows on a project until its “done when” is met.
       </p>
-      <div role="tablist" aria-label="Kinds of rule" style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" type="button" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-            style={{ padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.2)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.12)' : 'transparent', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 13 }}>
-            {t.label}{count(t.id) > 0 ? ` · ${count(t.id)} edited` : ''}
-          </button>
-        ))}
-      </div>
+      <TabStrip label="Kinds of rule" value={tab} onChange={setTab} style={{ marginBottom: 12 }}
+        options={TABS.map((t) => ({ value: t.id, label: `${t.label}${count(t.id) > 0 ? ` · ${count(t.id)} edited` : ''}` }))} />
       <p style={{ color: 'var(--fg-muted)', fontSize: 13, margin: '0 0 16px', maxWidth: '64ch' }}>{TABS.find((t) => t.id === tab)!.blurb}</p>
 
       {loaded.error ? (

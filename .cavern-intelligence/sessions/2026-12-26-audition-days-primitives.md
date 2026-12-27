@@ -1,0 +1,3 @@
+# 2026-12-26 — Audition days on the shared controls (3.73)
+
+`components/studio/AuditionDays.tsx`: the audition day's five add-form inputs (date, call, minutes, address, notes), each slot's time and sides inputs, the add-a-candidate select and the Copy, Issue, delete and take-off buttons now use the shared `Input`, `Select` and `Button`; the file's private `field` style is gone. Aria labels are unchanged, so `e2e/casting-photos-audition.spec.ts` (adds a day, adds a candidate, edits sides, reloads) and `casting-by-character.spec.ts` pass unchanged on the local stack (3 passed); the Casting Board's audition section was looked at in that spec's screenshot (one row of even controls, the Issue and delete buttons beside Print suite).

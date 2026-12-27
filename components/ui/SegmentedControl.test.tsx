@@ -17,6 +17,18 @@ describe('SegmentedControl', () => {
     fireEvent.click(mine);
     expect(onChange).toHaveBeenCalledWith('mine');
   });
+
+  it('keeps the chosen segment in view, and shows no fade while everything fits', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { rerender } = render(<SegmentedControl label="Jobs view" layoutId="t" options={OPTIONS} value="open" onChange={() => {}} />);
+    const group = screen.getByRole('group', { name: 'Jobs view' });
+    expect(group.hasAttribute('data-more-right')).toBe(false);
+    expect(group.hasAttribute('data-more-left')).toBe(false);
+    scrollIntoView.mockClear();
+    rerender(<SegmentedControl label="Jobs view" layoutId="t" options={OPTIONS} value="mine" onChange={() => {}} />);
+    expect(scrollIntoView).toHaveBeenCalledWith({ inline: 'nearest', block: 'nearest' });
+  });
 });
 
 afterEach(cleanup);

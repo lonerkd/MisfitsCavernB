@@ -1021,6 +1021,34 @@ column review_links.project_id uuid not null
 column review_links.revoked_at timestamp with time zone
 column review_links.token text default replace(((gen_random_uuid())::text || (gen_random_uuid())::text), '-'::text, ''::text) not null
 column review_links.version_ids uuid[] not null
+column sandbox_changes.base jsonb
+column sandbox_changes.base_event bigint
+column sandbox_changes.conflict jsonb
+column sandbox_changes.created_at timestamp with time zone default now() not null
+column sandbox_changes.id bigint not null
+column sandbox_changes.op text not null
+column sandbox_changes.patch jsonb default '{}'::jsonb not null
+column sandbox_changes.row_id uuid not null
+column sandbox_changes.sandbox_id uuid not null
+column sandbox_changes.status text default 'staged'::text not null
+column sandbox_changes.table_name text not null
+column sandbox_changes.updated_at timestamp with time zone default now() not null
+column sandboxes.agent_id uuid
+column sandboxes.base_event bigint default 0 not null
+column sandboxes.created_at timestamp with time zone default now() not null
+column sandboxes.decided_at timestamp with time zone
+column sandboxes.decided_by uuid
+column sandboxes.decision_note text
+column sandboxes.expires_at timestamp with time zone default (now() + '14 days'::interval) not null
+column sandboxes.id uuid default gen_random_uuid() not null
+column sandboxes.name text not null
+column sandboxes.owner_id uuid default auth.uid() not null
+column sandboxes.project_id uuid not null
+column sandboxes.shared boolean default false not null
+column sandboxes.state text default 'open'::text not null
+column sandboxes.submitted_at timestamp with time zone
+column sandboxes.tools text[] not null
+column sandboxes.updated_at timestamp with time zone default now() not null
 column scene_characters.character_id uuid not null
 column scene_characters.created_at timestamp with time zone default now() not null
 column scene_characters.project_id uuid not null
@@ -2042,6 +2070,23 @@ constraint review_links.review_links_project_id_fkey FOREIGN KEY (project_id) RE
 constraint review_links.review_links_token_check CHECK ((char_length(token) >= 32))
 constraint review_links.review_links_token_key UNIQUE (token)
 constraint review_links.review_links_version_ids_check CHECK (((cardinality(version_ids) >= 1) AND (cardinality(version_ids) <= 50)))
+constraint sandbox_changes.sandbox_changes_base CHECK (((op = 'insert'::text) = (base_event IS NULL)))
+constraint sandbox_changes.sandbox_changes_one_per_row UNIQUE (sandbox_id, table_name, row_id)
+constraint sandbox_changes.sandbox_changes_op_check CHECK ((op = ANY (ARRAY['insert'::text, 'update'::text, 'delete'::text, 'propose'::text])))
+constraint sandbox_changes.sandbox_changes_patch_check CHECK (((jsonb_typeof(patch) = 'object'::text) AND (octet_length((patch)::text) <= 65536)))
+constraint sandbox_changes.sandbox_changes_pkey PRIMARY KEY (id)
+constraint sandbox_changes.sandbox_changes_sandbox_id_fkey FOREIGN KEY (sandbox_id) REFERENCES sandboxes(id) ON DELETE CASCADE
+constraint sandbox_changes.sandbox_changes_status_check CHECK ((status = ANY (ARRAY['staged'::text, 'applied'::text, 'conflict'::text, 'rejected'::text])))
+constraint sandbox_changes.sandbox_changes_table_name_fkey FOREIGN KEY (table_name) REFERENCES internal.api_tables(table_name)
+constraint sandboxes.sandboxes_agent_id_fkey FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
+constraint sandboxes.sandboxes_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint sandboxes.sandboxes_decision_note_check CHECK ((char_length(decision_note) <= 500))
+constraint sandboxes.sandboxes_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 80)))
+constraint sandboxes.sandboxes_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE
+constraint sandboxes.sandboxes_pkey PRIMARY KEY (id)
+constraint sandboxes.sandboxes_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint sandboxes.sandboxes_state_check CHECK ((state = ANY (ARRAY['open'::text, 'in_review'::text, 'merged'::text, 'rejected'::text, 'abandoned'::text, 'expired'::text])))
+constraint sandboxes.sandboxes_tools_check CHECK (((cardinality(tools) >= 1) AND (cardinality(tools) <= 8)))
 constraint scene_characters.scene_characters_character_fkey FOREIGN KEY (character_id, project_id) REFERENCES characters(id, project_id) ON DELETE CASCADE
 constraint scene_characters.scene_characters_pkey PRIMARY KEY (scene_id, character_id)
 constraint scene_characters.scene_characters_scene_fkey FOREIGN KEY (scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE CASCADE
@@ -2370,6 +2415,9 @@ function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
 function internal.request_header(name text) body=fba996859bb0d1f9c6f2564b0c51efe8
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
 function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57c0e
+function internal.sandbox_caps() body=e963ade1877fc655f644defc24f95ce6
+function internal.sandbox_load(p_sandbox uuid, owner_may_act boolean) body=694d44f5cc864015469fd20feadb1652
+function internal.sandboxes_expire() body=77e2950cf29e678c333dcd1bca2ca447
 function internal.scene_link_follows_text() body=f18c015c89aa93f1e461f17f8c205794
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
@@ -2483,6 +2531,12 @@ function public.respond_to_application(p_application uuid, p_status text, p_clos
 function public.respond_to_crew_invitation(p_project uuid, p_accept boolean) body=1dda50eb3be81f1d8701dbe9958e8031
 function public.restore_draft_version(p_version uuid) body=9803cdcd773107bc1dc7fadc1a626957
 function public.rls_auto_enable() body=6998ea6b4c2480f5d2e34b5dcf3f8d36
+function public.sandbox_abandon(p_sandbox uuid) body=da0164848da06a8cac68428ed539df63
+function public.sandbox_open(p_project uuid, p_name text, p_tools text[]) body=02da36368fbc2752991def23d5165d4f
+function public.sandbox_share(p_sandbox uuid, p_shared boolean) body=f72e89929d3fe543e6194e8542b479f9
+function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) body=7a045ce58a5eb46cfd42070d01000bc7
+function public.sandbox_unstage(p_change bigint) body=dad2e1365496b5d3213ea04311926716
+function public.sandbox_versions(p_sandbox uuid, p_table text, p_ids uuid[]) body=af292d64484455f054a55f49d9da75fc
 function public.search_lounge(p_query text, p_channel uuid, p_limit integer) body=eb06476586cc9c7ecf2d318c02705a9a
 function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) body=829bc7223274a5621c55159254b1f5ec
 function public.send_call_sheet_reminders() body=b0bb99c2e6cb4d8a90ec6ed460918650
@@ -2737,6 +2791,9 @@ grant function internal.reports_notify_outcome() postgres
 grant function internal.request_header(name text) postgres
 grant function internal.review_links_check() postgres
 grant function internal.review_links_stay_revoked() postgres
+grant function internal.sandbox_caps() postgres
+grant function internal.sandbox_load(p_sandbox uuid, owner_may_act boolean) postgres
+grant function internal.sandboxes_expire() postgres
 grant function internal.scene_link_follows_text() postgres
 grant function internal.scenes_link_place_and_day() postgres
 grant function internal.schedule_versions_immutable() postgres
@@ -2850,6 +2907,12 @@ grant function public.respond_to_application(p_application uuid, p_status text, 
 grant function public.respond_to_crew_invitation(p_project uuid, p_accept boolean) authenticated,postgres,service_role
 grant function public.restore_draft_version(p_version uuid) authenticated,postgres,service_role
 grant function public.rls_auto_enable() postgres,service_role
+grant function public.sandbox_abandon(p_sandbox uuid) authenticated,postgres,service_role
+grant function public.sandbox_open(p_project uuid, p_name text, p_tools text[]) authenticated,postgres,service_role
+grant function public.sandbox_share(p_sandbox uuid, p_shared boolean) authenticated,postgres,service_role
+grant function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) authenticated,postgres,service_role
+grant function public.sandbox_unstage(p_change bigint) authenticated,postgres,service_role
+grant function public.sandbox_versions(p_sandbox uuid, p_table text, p_ids uuid[]) authenticated,postgres,service_role
 grant function public.search_lounge(p_query text, p_channel uuid, p_limit integer) authenticated,postgres,service_role
 grant function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) authenticated,postgres,service_role
 grant function public.send_call_sheet_reminders() postgres,service_role
@@ -3038,6 +3101,8 @@ grant table reading_memory authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER
 grant table reports authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table review_comments authenticated SELECT
 grant table review_links authenticated DELETE,SELECT
+grant table sandbox_changes authenticated SELECT
+grant table sandboxes authenticated SELECT
 grant table scene_characters authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table scene_elements anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table scene_elements authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3364,6 +3429,7 @@ index CREATE INDEX project_events_at_idx ON public.project_events USING btree (a
 index CREATE INDEX project_events_feed_idx ON public.project_events USING btree (project_id, txid, id)
 index CREATE INDEX project_events_project_idx ON public.project_events USING btree (project_id, id DESC)
 index CREATE INDEX project_events_row_idx ON public.project_events USING btree (table_name, row_id, id DESC)
+index CREATE INDEX project_events_sandbox_idx ON public.project_events USING btree (sandbox_id) WHERE (sandbox_id IS NOT NULL)
 index CREATE INDEX project_guide_ticks_ticked_by_idx ON public.project_guide_ticks USING btree (ticked_by)
 index CREATE INDEX project_items_created_by_idx ON public.project_items USING btree (created_by)
 index CREATE INDEX project_items_project_kind_idx ON public.project_items USING btree (project_id, kind, sort_order)
@@ -3386,6 +3452,11 @@ index CREATE INDEX review_comments_link_idx ON public.review_comments USING btre
 index CREATE INDEX review_comments_version_idx ON public.review_comments USING btree (version_id, created_at)
 index CREATE INDEX review_links_created_by_idx ON public.review_links USING btree (created_by)
 index CREATE INDEX review_links_project_idx ON public.review_links USING btree (project_id)
+index CREATE INDEX sandbox_changes_table_idx ON public.sandbox_changes USING btree (table_name)
+index CREATE INDEX sandboxes_agent_idx ON public.sandboxes USING btree (agent_id)
+index CREATE INDEX sandboxes_decided_by_idx ON public.sandboxes USING btree (decided_by)
+index CREATE INDEX sandboxes_owner_idx ON public.sandboxes USING btree (owner_id, project_id)
+index CREATE INDEX sandboxes_project_idx ON public.sandboxes USING btree (project_id, state)
 index CREATE INDEX scene_characters_character_fkey_idx ON public.scene_characters USING btree (character_id, project_id)
 index CREATE INDEX scene_characters_project_idx ON public.scene_characters USING btree (project_id)
 index CREATE INDEX scene_characters_scene_fkey_idx ON public.scene_characters USING btree (scene_id, project_id)
@@ -3625,6 +3696,9 @@ index CREATE UNIQUE INDEX review_comments_pkey ON public.review_comments USING b
 index CREATE UNIQUE INDEX review_links_id_project_id_key ON public.review_links USING btree (id, project_id)
 index CREATE UNIQUE INDEX review_links_pkey ON public.review_links USING btree (id)
 index CREATE UNIQUE INDEX review_links_token_key ON public.review_links USING btree (token)
+index CREATE UNIQUE INDEX sandbox_changes_one_per_row ON public.sandbox_changes USING btree (sandbox_id, table_name, row_id)
+index CREATE UNIQUE INDEX sandbox_changes_pkey ON public.sandbox_changes USING btree (id)
+index CREATE UNIQUE INDEX sandboxes_pkey ON public.sandboxes USING btree (id)
 index CREATE UNIQUE INDEX scene_characters_pkey ON public.scene_characters USING btree (scene_id, character_id)
 index CREATE UNIQUE INDEX scene_elements_pkey ON public.scene_elements USING btree (scene_id, element_id)
 index CREATE UNIQUE INDEX scene_media_pkey ON public.scene_media USING btree (scene_id, media_id)
@@ -4174,6 +4248,16 @@ policy public.review_links "review links delete" PERMISSIVE DELETE to authentica
 policy public.review_links "review links insert" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.review_links "review links read" PERMISSIVE SELECT to authenticated using internal.can_shape_project(project_id) check -
 policy public.review_links "review links update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check internal.can_shape_project(project_id)
+policy public.sandbox_changes "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.sandbox_changes "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.sandbox_changes "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR true) check -
+policy public.sandbox_changes "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
+policy public.sandbox_changes "sandbox changes read" PERMISSIVE SELECT to authenticated using (EXISTS ( SELECT 1 FROM sandboxes s WHERE (s.id = sandbox_changes.sandbox_id))) check -
+policy public.sandboxes "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.sandboxes "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.sandboxes "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR true) check -
+policy public.sandboxes "agent scope remove" RESTRICTIVE DELETE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check -
+policy public.sandboxes "sandboxes read" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND (((owner_id = ( SELECT auth.uid() AS uid)) AND ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR (agent_id = ( SELECT internal.current_agent() AS current_agent)))) OR ((( SELECT internal.current_agent() AS current_agent) IS NULL) AND (shared OR (state = ANY (ARRAY['in_review'::text, 'merged'::text, 'rejected'::text]))) AND internal.can_shape_project(project_id)))) check -
 policy public.scene_characters "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
 policy public.scene_characters "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
 policy public.scene_characters "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
@@ -4480,6 +4564,8 @@ rls reading_memory enabled=true forced=false
 rls reports enabled=true forced=false
 rls review_comments enabled=true forced=false
 rls review_links enabled=true forced=false
+rls sandbox_changes enabled=true forced=false
+rls sandboxes enabled=true forced=false
 rls scene_characters enabled=true forced=false
 rls scene_elements enabled=true forced=false
 rls scene_media enabled=true forced=false
@@ -4758,6 +4844,8 @@ trigger CREATE TRIGGER reading_line_overrides_set_forced_by BEFORE INSERT OR UPD
 trigger CREATE TRIGGER reports_notify_outcome AFTER UPDATE OF status ON public.reports FOR EACH ROW EXECUTE FUNCTION internal.reports_notify_outcome()
 trigger CREATE TRIGGER review_links_check BEFORE INSERT ON public.review_links FOR EACH ROW EXECUTE FUNCTION internal.review_links_check()
 trigger CREATE TRIGGER review_links_stay_revoked BEFORE UPDATE OF revoked_at ON public.review_links FOR EACH ROW EXECUTE FUNCTION internal.review_links_stay_revoked()
+trigger CREATE TRIGGER sandbox_changes_touch_updated_at BEFORE UPDATE ON public.sandbox_changes FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
+trigger CREATE TRIGGER sandboxes_touch_updated_at BEFORE UPDATE ON public.sandboxes FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER scene_states_updated_at BEFORE UPDATE ON public.scene_states FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER scenes_link_place_and_day BEFORE INSERT OR UPDATE OF location, shoot_day ON public.scenes FOR EACH ROW EXECUTE FUNCTION internal.scenes_link_place_and_day()
 trigger CREATE TRIGGER scenes_updated_at BEFORE UPDATE ON public.scenes FOR EACH ROW EXECUTE FUNCTION update_updated_at()

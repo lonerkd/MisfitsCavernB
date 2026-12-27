@@ -8,6 +8,7 @@
 import React, { useMemo } from 'react';
 import { Lock, Unlock } from 'lucide-react';
 import { useConfirm } from '@/components/ui/Confirm';
+import { Button } from '@/components/ui/Button';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { parseScript } from '@/lib/scriptos/parser';
 import { lockSceneNumbers, numbersLocked, sceneNumbers, unlockSceneNumbers } from '@/lib/scriptos/scene-numbers';
@@ -55,20 +56,15 @@ export function SceneNumberLock({ content, lines, apply, toast }: {
           : 'Lock the numbers once the script goes to production, so added scenes take a letter.'}
       </div>
       <div style={{ display: 'flex', gap: 6 }}>
-        <button type="button" onClick={lock} style={BTN}>
-          <Lock size={12} aria-hidden /> {locked ? 'Fix added scenes’ numbers' : 'Lock scene numbers'}
-        </button>
+        <Button variant="quiet" size="sm" onClick={lock} leftIcon={<Lock size={12} aria-hidden />}>
+          {locked ? 'Fix added scenes’ numbers' : 'Lock scene numbers'}
+        </Button>
         {locked && (
-          <button type="button" onClick={unlock} style={BTN}>
-            <Unlock size={12} aria-hidden /> Unlock
-          </button>
+          <Button variant="quiet" size="sm" onClick={unlock} leftIcon={<Unlock size={12} aria-hidden />}>
+            Unlock
+          </Button>
         )}
       </div>
     </div>
   );
 }
-
-const BTN: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px', borderRadius: 8, fontSize: 11,
-  background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', color: 'var(--fg)', cursor: 'pointer',
-};

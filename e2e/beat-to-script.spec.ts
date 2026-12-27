@@ -100,6 +100,10 @@ test.describe('Beat → script (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('project_beats').select('linked_scene_id').eq('id', beatId).single()).data?.linked_scene_id, { timeout: 15_000 }).toBe(sceneId);
     await jo.reload();
     await expect(jo.getByRole('combobox', { name: 'Scene for the beat The match goes out' })).toHaveValue(sceneId, { timeout: 20_000 });
+    // The scene shows the beat that names it.
+    await jo.goto('/studio?tab=scenes');
+    await expect(jo.getByTitle('The match goes out').first()).toBeVisible({ timeout: 20_000 });
+    await jo.goto('/studio?tab=production&view=story');
     await jo.getByRole('combobox', { name: 'Scene for the beat The match goes out' }).selectOption('');
     await expect.poll(async () => (await admin.from('project_beats').select('linked_scene_id').eq('id', beatId).single()).data?.linked_scene_id, { timeout: 15_000 }).toBeNull();
   });

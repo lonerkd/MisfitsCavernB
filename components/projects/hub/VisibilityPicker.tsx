@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { PROJECT_VISIBILITY } from '@/lib/supabase/projects';
 import type { ProjectHubViewModel } from './types';
 
@@ -20,21 +21,18 @@ export function VisibilityPicker({
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <span aria-hidden style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>Visible to</span>
-      <select
+      <Select
+        size="sm"
         value={visibility}
         onChange={e => onVisibilityChange(e.target.value as 'private' | 'team' | 'link' | 'public')}
         aria-label="Project visibility"
         title="Who can see this project"
-        style={{
-          fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)',
-          background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--line)',
-          borderRadius: 8, padding: '4px 8px', cursor: 'pointer', outline: 'none', maxWidth: '100%',
-        }}
+        style={{ maxWidth: '100%' }}
       >
         {PROJECT_VISIBILITY.map(v => (
           <option key={v.id} value={v.id}>{v.label}</option>
         ))}
-      </select>
+      </Select>
       {visibility === 'link' && (
         <Button
           onClick={onCopyShareLink}

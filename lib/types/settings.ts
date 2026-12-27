@@ -60,7 +60,7 @@ export interface ProjectSettings {
   /** Location scout notes. */
   scouts?: Array<{ id: string; location_id?: string | null; person_id?: string | null; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected'; parking?: string; power?: string; noise?: string; light?: string; permits?: string }>;
   /** Director's notebook entries. */
-  directorNotes?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; notified_at?: string | null; notified_count?: number | null }>;
+  directorNotes?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; revision_id?: string | null; notified_at?: string | null; notified_count?: number | null }>;
   /** Production risk register. */
   risks?: Array<{ id: string; person_id?: string | null; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string }>;
   /** Camera report entries. */
