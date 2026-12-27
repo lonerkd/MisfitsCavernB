@@ -3,9 +3,10 @@
 import { Users, Lock, Settings as SettingsIcon, Pin, Search, ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { Lounge } from '@/components/lounge/useLounge';
+import { MeetLinkButton } from '@/components/google/MeetLinkButton';
 
 export function ChatHeader({ l }: { l: Lounge }) {
-  const { activeChannel, setShowManage, dmTarget, setDmTarget, messages, crewList, onlineIds, setShowSearch, setShowPinned, setPane, setThreadParent, canManageActive } = l;
+  const { activeChannel, setShowManage, dmTarget, setDmTarget, messages, crewList, onlineIds, setShowSearch, setShowPinned, setPane, setThreadParent, canManageActive, canPost, postLine } = l;
   return (
     <div className="mc-lounge-chathead" style={{ padding: '12px 32px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(var(--ink-rgb), 0.01)' }}>
        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
@@ -42,6 +43,9 @@ export function ChatHeader({ l }: { l: Lounge }) {
             <Button type="button" variant="quiet" size="sm" onClick={() => { setShowSearch(false); setShowPinned(true); }} aria-label={`Pinned${messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''} messages in #${activeChannel.name}`} title="Pinned" leftIcon={<Pin size={14} aria-hidden />}>
               <span className="mc-hide-phone mc-lounge-label">Pinned</span>{messages.some((m) => m.pinned) ? ` · ${messages.filter((m) => m.pinned).length}` : ''}
             </Button>
+          )}
+          {!dmTarget && activeChannel && activeChannel.type !== 'voice' && canPost && (
+            <MeetLinkButton label="Start a Meet" onLink={(link) => void postLine(`Started a Google Meet for #${activeChannel.name}: ${link}`)} />
           )}
           {!dmTarget && activeChannel && canManageActive && (
             <Button type="button" variant="quiet" size="sm" onClick={() => setShowManage(true)} title="Manage channel" aria-label="Manage channel" leftIcon={<SettingsIcon size={14} aria-hidden />}>

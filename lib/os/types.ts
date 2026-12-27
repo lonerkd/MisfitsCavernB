@@ -5,6 +5,8 @@ export interface Beat {
   title: string;
   content: string;
   color?: string;
+  /** The scene this beat became (a scene id of the project), null until one is chosen. */
+  linked_scene_id?: string | null;
 }
 
 export interface CrewMember {
@@ -66,7 +68,7 @@ export interface Project {
   /** The currency every money total is read in (money slice 4); the database defaults it to CAD. */
   currency?: string;
   logo_url?: string | null;
-  type?: string;
+  // A loaded project carries its format in project_type; there is no `type` (a read of it is always undefined).
   project_type?: string;
   beats?: Beat[];
   crew?: CrewMember[];

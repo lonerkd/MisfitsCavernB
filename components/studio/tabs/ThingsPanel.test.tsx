@@ -7,7 +7,7 @@ const toast = vi.fn();
 const addItem = vi.fn();
 const patch = vi.fn();
 const people = { rows: [] as Array<Record<string, string>> };
-const studio = { scenes: { rows: [] as Array<{ id: string }> }, project: { id: 'p1', type: 'Podcast' as string | undefined, project_type: undefined as string | undefined, settings: {} as Record<string, unknown> }, isOwner: true, openCard: vi.fn() };
+const studio = { scenes: { rows: [] as Array<{ id: string }> }, project: { id: 'p1', project_type: 'Podcast' as string | undefined, settings: {} as Record<string, unknown> }, isOwner: true, openCard: vi.fn() };
 const rows = [{ id: 'i1', project_id: 'p1', kind: 'guest', label: 'Ada', fields: {}, sort_order: 0, created_by: null, updated_at: '' }];
 const upsertLocal = vi.fn();
 const sceneLinks = { rows: [] as Array<Record<string, string>> };
@@ -28,7 +28,7 @@ vi.mock('@/lib/supabase/progress', () => ({ patchProjectSettings: (...a: unknown
 
 import { ThingsPanel } from './ThingsPanel';
 
-beforeEach(() => { studio.isOwner = true; studio.project.type = 'Podcast'; studio.scenes.rows = []; people.rows = []; sceneLinks.rows = []; vi.clearAllMocks(); });
+beforeEach(() => { studio.isOwner = true; studio.project.project_type = 'Podcast'; studio.scenes.rows = []; people.rows = []; sceneLinks.rows = []; vi.clearAllMocks(); });
 afterEach(cleanup);
 
 describe('ThingsPanel', () => {
@@ -47,10 +47,9 @@ describe('ThingsPanel', () => {
   });
 
   it('reads the project\u2019s format from project_type, the database column', () => {
-    studio.project.type = undefined; studio.project.project_type = 'Podcast';
+    studio.project.project_type = 'Podcast';
     render(<ThingsPanel />);
     expect(screen.getByRole('region', { name: 'Episodes' })).toBeTruthy();
-    studio.project.project_type = undefined;
   });
 
   it('adds an item under its kind, after the last one', async () => {
@@ -110,7 +109,7 @@ describe('ThingsPanel', () => {
 
   it('shows crew nothing on a film project that has no things yet', () => {
     studio.isOwner = false;
-    studio.project.type = 'Feature';
+    studio.project.project_type = 'Feature';
     rows.length = 0;
     const { container } = render(<ThingsPanel />);
     expect(container.textContent).toBe('');

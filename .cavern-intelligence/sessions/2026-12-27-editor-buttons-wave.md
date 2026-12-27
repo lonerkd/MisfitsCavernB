@@ -1,0 +1,3 @@
+# 2026-12-27: ReviewChanges, WritingLoop and DiffModal's close button on the shared Button (3.73)
+
+ReviewChanges (take or leave every change, Cancel, Apply), WritingLoop's seven icon buttons (goal, sprint) and DiffModal's close button now use `Button`; their local style constants are gone and the raw-control baseline falls to 589. DiffModal's mode group, filter chips, Review switch, Changes-only toggle and the accept / reject chips stay raw: they carry their own pressed colours, and the list is in 3.73 for the owner. `e2e/writing-loop.spec.ts`, `e2e/script-branches.spec.ts` and `e2e/compare-versions.spec.ts` pass (8 of 8, the Review into draft spec covers ReviewChanges).
