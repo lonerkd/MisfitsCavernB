@@ -232,7 +232,7 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 **Not built yet (all free prep, no CI workflow, RULES 9):**
 - ~~The primitive state matrix page~~: built 2026-12-26 for Button, Input, Select and Textarea (`app/dev/primitives/page.tsx`); **left:** the other primitives (Chip is left out on purpose: the pill census may only shrink; Card, SegmentedControl, Modal, Sheet) as each is next changed.
-- **A census key for em dashes in UI strings**, only after the first batch removes the Guide ones (the census only ever shrinks).
+- ~~A census key for em dashes in UI strings~~: built 2026-12-26 (`emDashesInUi` in `scripts/design-census.mjs`, ceiling 326 lines of TSX; it only shrinks).
 - **The recurring job (lane-ready prompt):** *"Nightly visual and copy sweep. Take tonight's slice of routes (the list in `bible/inventory.md`, one seventh per night, in order). On the local stack at 390 and 1440, in the long, empty and dense states, look at each screen and read its text against `design-language.md` 'How we look at it'. File each flaw as a line in `backlog-detail.md` 3.89 with a severity and a batch; answer the three pleasure questions once per tool a month. Do not fix in the sweep. Open one pull request that only edits the ledger. S1 or S2: also open a reveal-blocking issue."* Owner: the nightly-review lane. Prep is free (local stack, no paid service); fixes are batched into one pull request per area on main.
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
