@@ -232,7 +232,7 @@
     "input": 1
   },
   "components/editor/SoundPanel.tsx": {
-    "button": 10,
+    "button": 5,
     "input": 1
   },
   "components/editor/StashTrigger.tsx": {
