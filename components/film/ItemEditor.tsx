@@ -8,12 +8,14 @@ import { saveItem, removeItem, type ProjectItem } from '@/lib/film/items';
 import { cleanFields, fieldKeyOf, fieldLabel, type FieldValue, type KindDef } from '@/lib/os/kinds';
 import { useToast } from '@/components/ui/Toast';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 import { useConfirm } from '@/components/ui/Confirm';
 import { undoableDelete } from '@/lib/os/undo-rows';
 
-const input: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 8, color: 'var(--fg-strong)', font: 'inherit', width: '100%', boxSizing: 'border-box' };
 const labelStyle: React.CSSProperties = { display: 'grid', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
-const button: React.CSSProperties = { background: 'none', border: '1px solid var(--border-2)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 };
 
 export function ItemEditor({ item, def, onDone, onRemoved }: { item: ProjectItem; def: KindDef; onDone: () => void; onRemoved: () => void }) {
   const { toast } = useToast();
@@ -60,7 +62,7 @@ export function ItemEditor({ item, def, onDone, onRemoved }: { item: ProjectItem
   return (
     <form onSubmit={(e) => { e.preventDefault(); void save(); }} style={{ display: 'grid', gap: 10, marginTop: 8 }} aria-label={`Edit ${item.label}`}>
       <label style={labelStyle}>Name
-        <input value={label} maxLength={200} onChange={(e) => setLabel(e.target.value)} style={input} />
+        <Input size="sm" value={label} maxLength={200} onChange={(e) => setLabel(e.target.value)} />
       </label>
       {def.fields.map((f) => {
         const v = values[f.key];
@@ -69,32 +71,32 @@ export function ItemEditor({ item, def, onDone, onRemoved }: { item: ProjectItem
         }
         return (
           <label key={f.key} style={labelStyle}>{f.label}
-            {f.type === 'longtext' ? <textarea rows={3} value={String(v ?? '')} onChange={(e) => set(f.key, e.target.value)} style={input} />
+            {f.type === 'longtext' ? <Textarea rows={3} value={String(v ?? '')} onChange={(e) => set(f.key, e.target.value)} />
               : f.type === 'select' ? (
-                <select value={String(v ?? '')} onChange={(e) => set(f.key, e.target.value || undefined)} style={input}>
+                <Select size="sm" value={String(v ?? '')} onChange={(e) => set(f.key, e.target.value || undefined)}>
                   <option value="">—</option>
                   {f.options?.map((o) => <option key={o} value={o}>{o}</option>)}
-                </select>
-              ) : <input type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} step="any" value={String(v ?? '')} onChange={(e) => set(f.key, e.target.value)} style={input} />}
+                </Select>
+              ) : <Input size="sm" type={f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text'} step="any" value={String(v ?? '')} onChange={(e) => set(f.key, e.target.value)} />}
           </label>
         );
       })}
       {freeKeys.map((k) => (
         <label key={k} style={labelStyle}>{fieldLabel(def, k)}
           <span style={{ display: 'flex', gap: 6 }}>
-            <input value={String(values[k] ?? '')} onChange={(e) => set(k, e.target.value)} style={input} />
-            <button type="button" aria-label={`Remove the ${fieldLabel(def, k)} field`} onClick={() => set(k, undefined)} style={{ ...button, padding: '0 10px' }}>×</button>
+            <Input size="sm" value={String(values[k] ?? '')} onChange={(e) => set(k, e.target.value)} />
+            <Button type="button" variant="quiet" size="sm" aria-label={`Remove the ${fieldLabel(def, k)} field`} onClick={() => set(k, undefined)}>×</Button>
           </span>
         </label>
       ))}
       <div style={{ display: 'flex', gap: 6 }}>
-        <input aria-label="A field of your own" placeholder="Add a field of your own" value={newKey} onChange={(e) => setNewKey(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addKey(); } }} style={input} />
-        <button type="button" onClick={addKey} style={button}>Add</button>
+        <Input size="sm" aria-label="A field of your own" placeholder="Add a field of your own" value={newKey} onChange={(e) => setNewKey(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addKey(); } }} />
+        <Button type="button" variant="quiet" size="sm" onClick={addKey}>Add</Button>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="submit" disabled={saving} style={{ ...button, background: 'var(--fg-strong)', color: 'var(--bg-2)' }}>{saving ? 'Saving…' : 'Save'}</button>
-        <button type="button" onClick={onDone} style={button}>Cancel</button>
-        <button type="button" onClick={() => void remove()} style={{ ...button, marginLeft: 'auto', color: 'var(--danger)' }}>Remove</button>
+        <Button type="submit" size="sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</Button>
+        <Button type="button" variant="quiet" size="sm" onClick={onDone}>Cancel</Button>
+        <Button type="button" variant="danger" size="sm" onClick={() => void remove()} style={{ marginLeft: 'auto' }}>Remove</Button>
       </div>
     </form>
   );
