@@ -2,4 +2,4 @@
 
 StoryInterview (Back, Next, Review, Add scenes, Retry and the answer boxes), the Promos tab (new campaign, title, platform, audience, budget and spend fields, add, delete) and the Scene Timeline's script picker moved to `Button`, `IconButton`, `Input`, `Textarea` and `Select`. Left raw on purpose: the platform chips, the timeline's scene and block buttons (they are the drag surface), and the brief panel's chips and links. Left alone because another lane owns them: MediaDetail and FinishingPath. Public signing page left as is: it is a standalone light page, shared dark controls would not read there.
 
-**Verified:** pending (filled in before merge).
+**Verified:** typecheck, lint, 613 unit tests; e2e story-interview and studio-ia pass on a production build against the local stack; looked at the interview at 1280 px (Back disabled, Next primary, answer box readable). Not looked at on a phone, and the Promos tab and timeline picker were not looked at.
