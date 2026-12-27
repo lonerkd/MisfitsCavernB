@@ -1,0 +1,7 @@
+# 2026-12-26: paperwork and money join project_state (BACKLOG 3.63, migration unapplied)
+
+`20261228000500_project_state_paperwork_money.sql` re-creates `public.project_state` as `20261228000100` defined it with two more keys: `paperwork` (documents; signing requests total, pending, signed) and `money` (budget lines, planned and actual totals, whether the owner approved the budget, expenses with the total and the paid total, timesheets with their hours). SECURITY INVOKER, `search_path` empty and the grants are unchanged (`create or replace` keeps them); nothing is dropped. The brain's read still fetches those row sets itself; the aggregates are what the Guide and hub panels need so they stop counting on their own (the next step: move them over, then the scene bundle). `readState` carries both keys (null on a server without them).
+
+**Not applied anywhere** except the shared local stack, by running this one file. The function body hash in `supabase/schema.fingerprint` is the local database's after that run. Applying it to production then staging, then the drift check, is the owner's yes.
+
+**Verified:** `tests/integration/project-state.test.ts` (8 passed: the key list, empty values, a budget line and a paid expense reflected for the owner, crew read, the outsider still gets null); `lib/os` unit tests pass except two `breakpoints.test.ts` cases that also fail on a clean checkout of main here (they scan the local build output); typecheck clean.
