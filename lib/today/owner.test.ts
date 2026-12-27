@@ -113,6 +113,13 @@ describe('isOverBudget (the same rule as the over-budget alert)', () => {
     expect(isOverBudget([], [{ amount: 50 }])).toBe(false);
     expect(isOverBudget([line(0)], [{ amount: 50 }])).toBe(false);
   });
+  it('counts approved hours that carry a rate, and nothing else of the timesheets', () => {
+    const h = (hours: number, rate: number | null, status: string) => ({ hours, rate, status });
+    expect(isOverBudget([line(1000)], [], [h(10, 50, 'approved'), h(11, 50, 'approved')])).toBe(true);
+    expect(isOverBudget([line(1000)], [], [h(10, 50, 'approved'), h(20, 50, 'submitted'), h(8, null, 'approved')])).toBe(false);
+    expect(isOverBudget([line(1000)], [{ amount: 500 }], [h(10, 50, 'approved')])).toBe(false);
+    expect(isOverBudget([line(1000)], [{ amount: 500.01 }], [h(10, 50, 'approved')])).toBe(true);
+  });
   it('flags the owner row', () => {
     const [row] = ownerRows([projects[0]], { ...none, overBudget: ['a'] }, TODAY);
     expect(row).toMatchObject({ overBudget: true, needsYou: true });
