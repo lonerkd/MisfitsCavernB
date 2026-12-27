@@ -48,13 +48,13 @@ export async function broadcastAppend(scriptId: string, text: string): Promise<v
  */
 export async function pushBeatToScript(
   beat: { id: string; title: string | null; content: string | null },
-  project: { id: string; title: string; type?: string; settings?: { defaultScriptFormat?: string } },
+  project: { id: string; title: string; project_type?: string | null; settings?: { defaultScriptFormat?: string } },
   userId: string,
 ): Promise<string> {
   let scriptId = await latestScriptId(project.id);
   if (!scriptId) {
     // Started the way the editor starts a project's script: in the project's format.
-    const format = defaultScriptFormat(findFormat(await loadFormats().catch(() => []), project.type), project.settings?.defaultScriptFormat);
+    const format = defaultScriptFormat(findFormat(await loadFormats().catch(() => []), project.project_type), project.settings?.defaultScriptFormat);
     scriptId = (await createProjectScript({ projectId: project.id, title: project.title, format, userId })).id;
   }
   const text = beatAsFountain(beat);
