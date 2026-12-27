@@ -5871,7 +5871,7 @@ export type Database = {
           created_at: string;
           id: number;
           op: string;
-          patch: Json;
+          patch: NonNullable<Json>;
           row_id: string;
           sandbox_id: string;
           status: string;
@@ -5886,7 +5886,7 @@ export type Database = {
           created_at?: string;
           id?: never;
           op: string;
-          patch?: Json;
+          patch?: NonNullable<Json>;
           row_id: string;
           sandbox_id: string;
           status?: string;
@@ -5900,7 +5900,7 @@ export type Database = {
           created_at?: string;
           id?: never;
           op?: string;
-          patch?: Json;
+          patch?: NonNullable<Json>;
           row_id?: string;
           sandbox_id?: string;
           status?: string;
@@ -8308,7 +8308,7 @@ export type Database = {
           created_at: string;
           id: number;
           op: string;
-          patch: Json;
+          patch: NonNullable<Json>;
           row_id: string;
           sandbox_id: string;
           status: string;
