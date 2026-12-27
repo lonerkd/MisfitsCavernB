@@ -9,6 +9,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 // The matrix rows that need state: cards that act, a segmented control, and the dialog in both shapes (modal, and the phone's sheet).
 const LONG = 'A very long label that has to wrap or clip with grace on a phone';
 const cell = { display: 'flex', flexWrap: 'wrap' as const, gap: 12, alignItems: 'center' };
+const sect = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 };
 const head = { fontSize: 12, color: 'var(--fg-muted)', textTransform: 'uppercase' as const, letterSpacing: 0.4 };
 
 export function InteractiveMatrix() {
@@ -17,7 +18,7 @@ export function InteractiveMatrix() {
   const [open, setOpen] = useState<null | 'modal' | 'sheet'>(null);
   return (
     <>
-      <section aria-labelledby="m-cards" style={{ display: 'grid', gap: 12 }}>
+      <section aria-labelledby="m-cards" style={sect}>
         <h2 id="m-cards" style={head}>Card</h2>
         <div style={cell}>
           <Card size="sm">Plain surface, small</Card>
@@ -29,7 +30,7 @@ export function InteractiveMatrix() {
         </div>
       </section>
 
-      <section aria-labelledby="m-segments" style={{ display: 'grid', gap: 12 }}>
+      <section aria-labelledby="m-segments" style={sect}>
         <h2 id="m-segments" style={head}>Segmented control</h2>
         <div style={cell}>
           {(['sm', 'md', 'lg'] as const).map((s) => (
@@ -41,7 +42,7 @@ export function InteractiveMatrix() {
         </div>
       </section>
 
-      <section aria-labelledby="m-dialogs" style={{ display: 'grid', gap: 12 }}>
+      <section aria-labelledby="m-dialogs" style={sect}>
         <h2 id="m-dialogs" style={head}>Modal and sheet</h2>
         <div style={cell}>
           <Button variant="quiet" onClick={() => setOpen('modal')}>Open modal</Button>
