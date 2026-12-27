@@ -297,6 +297,17 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
 
       doc = new Y.Doc();
       text = doc.getText(SCRIPT_TEXT_FIELD);
+      // The document was just seeded from the script's text column. The screen may be an older copy of it (a collaborator
+      // wrote to the column alone since this device last saw it), so an older copy only goes in when this device holds words the
+      // server has not seen (the copy is waiting to sync); a screen that shows the column itself always goes in. Words typed since the script opened are not written over
+      // the column here: the three-way merge below keeps both sides.
+      const screenIntoSeed = async () => {
+        if (localContentRef.current !== openedContent) return;
+        // The screen shows the column itself (or the column's words the state lacks): it is the newest copy, it goes in.
+        if (localContentRef.current === scriptResult.data?.content) { applyScriptText(text!, localContentRef.current, REMOTE_EDIT_ORIGIN); return; }
+        const stored = await get<{ syncPending?: boolean }>(`script_${scriptId}`).catch(() => undefined);
+        if (stored?.syncPending) applyScriptText(text!, localContentRef.current, REMOTE_EDIT_ORIGIN);
+      };
       const initialServerContent = scriptResult.data?.content ?? localContentRef.current;
       baseContent = savedState?.baseContent ?? initialServerContent;
       const seed = (content: string) => {
@@ -308,7 +319,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         catch (error) {
           console.warn('[Script Sync] Ignored invalid local Yjs state:', error);
           seed(initialServerContent);
-          applyScriptText(text, localContentRef.current, REMOTE_EDIT_ORIGIN);
+          await screenIntoSeed();
         }
       }
       else if (scriptResult.data?.yjs_state) {
@@ -319,7 +330,7 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         } else seed(initialServerContent);
       } else {
         seed(initialServerContent);
-        applyScriptText(text, localContentRef.current, REMOTE_EDIT_ORIGIN);
+        await screenIntoSeed();
       }
       if (savedState && scriptResult.data?.yjs_state) {
         const remoteState = decodeScriptTextUpdate(scriptResult.data.yjs_state);
@@ -332,11 +343,8 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
             catch (error) { console.warn('[Script Sync] Ignored invalid stored Yjs state:', error); }
           }
         }
-      } else if (!savedState && text.toString() !== localContentRef.current && localContentRef.current === openedContent) {
-        // Nothing typed since the script opened: the screen is a copy this device held, so it goes into the document.
-        // Words typed while the document was still loading are NOT written over it here (that deleted a collaborator's
-        // words the stored state already held): the three-way merge below keeps both sides.
-        applyScriptText(text, localContentRef.current, REMOTE_EDIT_ORIGIN);
+      } else if (!savedState && text.toString() !== localContentRef.current) {
+        await screenIntoSeed();
       }
       // Words that reached the script's plain-text column without reaching its shared document — a beat
       // appended while no editor was open writes the column alone (`append_to_script`) — are in neither
