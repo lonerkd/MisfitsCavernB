@@ -7,7 +7,7 @@
 import type { ScriptReading } from '@/lib/scriptos/read-script';
 import type { StoredScript } from '@/lib/scriptos/storage';
 import { renameCharacterInText, renamePlaceInText, validCharacterName, validPlaceName } from '@/lib/scriptos/rename';
-import { renameLocationRecord } from '@/lib/film/rename-location';
+import { renameLocationRecord, roomsNote } from '@/lib/film/rename-location';
 import { renameCharacterRow } from '@/lib/film/rename-character';
 import { renameCharacterInOtherScripts, renamePlaceInOtherScripts, type OtherScriptsRename } from '@/lib/film/rename-in-other-scripts';
 
@@ -64,17 +64,19 @@ export function useScriptRenames({ content, lines, charStats, currentScript, set
     const out = renamePlaceInText(content, lines, from, next);
     if (out.changed === 0) return `No scene heading for ${from} was found to rename.`;
     let chose: { existing: string; leftBehind: string | null } | null = null;
+    let rooms: string[] = [];
     if (currentScript?.project_id) {
       const res = await renameLocationRecord(currentScript.project_id, from, next);
       if ('problem' in res) return res.problem;
       if (res.change.action === 'choose') chose = res.change;
+      rooms = res.rooms;
     }
     setContent(out.text);
     const others = currentScript?.project_id ? await renamePlaceInOtherScripts(currentScript.project_id, currentScript.id, from, next) : null;
     const n = `${out.changed} ${out.changed === 1 ? 'heading' : 'headings'}${alsoIn(others)}`;
     toast(chose
-      ? `${from} is now ${chose.existing} (${n}).${chose.leftBehind ? ` The record “${chose.leftBehind}” is still in Locations: merge or delete it there.` : ''}`
-      : `${from} is now ${next} (${n})`, 'success');
+      ? `${from} is now ${chose.existing} (${n}).${chose.leftBehind ? ` The record “${chose.leftBehind}” is still in Locations: merge or delete it there.` : ''}${roomsNote(rooms)}`
+      : `${from} is now ${next} (${n})${roomsNote(rooms)}`, 'success');
     reportUnchanged(others, from);
     return null;
   };

@@ -39,6 +39,7 @@ import { useIslandSurface } from '@/lib/island/useIslandSurface';
 const KeymapSettings = lazyPanel(() => import('@/components/settings/KeymapSettings').then((m) => m.KeymapSettings));
 import { forgetMyCopies } from '@/lib/studio/live';
 import { PillZone } from '@/components/island/PillZone';
+import { usePillStage } from '@/lib/os/PillContext';
 import { elementSearchText, matchesQuery } from '@/components/settings/settingsSearch';
 
 const PREF_KEYS = {
@@ -161,6 +162,7 @@ export default function SettingsPage() {
   // Settings search + which sections stand under it (for the nothing-matches line).
   const [query, setQuery] = useState('');
   const [visibleSections, setVisibleSections] = useState<ReadonlySet<string>>(new Set());
+  usePillStage({ module: 'settings', title: 'Settings', fields: query.trim() ? [{ label: 'Searching', value: query.trim() }] : [] });
   const reportSection = React.useCallback((id: string, visible: boolean) => {
     setVisibleSections((prev) => {
       if (prev.has(id) === visible) return prev;

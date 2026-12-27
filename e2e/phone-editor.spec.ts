@@ -120,4 +120,31 @@ test.describe('The editor on a phone (local Supabase)', () => {
       await ctx.close();
     });
   }
+  // The strip rides the keyboard and a real finger's tap on it takes focus off the script on press: the strip must still
+  // be there when the finger lifts (the editor keeps its own copy of the bottom bar's step-aside; BACKLOG 3.44).
+  test('portrait: a touch tap on the writing strip lands although the press takes focus off the script', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const ctx = await browser.newContext(PHONE);
+    const page = await ctx.newPage();
+    await fakeKeyboard(page);
+    await signInAs(page, { email: me.email, password: PASSWORD });
+    await page.goto(`/editor?view=write&script=${scriptId}`);
+    const script = page.getByRole('textbox', { name: 'Script', exact: true });
+    await expect(script).toHaveValue(BASE, { timeout: 30_000 });
+    await script.click();
+    await page.keyboard.press('Control+End');
+    await page.evaluate(() => (window as unknown as { __setKb: (n: number) => void }).__setKb(336));
+    const strip = page.getByRole('toolbar', { name: 'Writing tools' });
+    await expect(strip).toBeVisible();
+    await page.keyboard.press('Enter');
+    const before = await script.inputValue();
+    const button = strip.getByRole('button', { name: 'Action', exact: true });
+    await expect.poll(async () => { const b = await strip.boundingBox(); return b ? b.y + b.height : 9999; }).toBeLessThanOrEqual(844 - 336 + 1);
+    const box = (await button.boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(strip).toBeVisible();
+    expect(before).toBeTruthy();
+    await ctx.close();
+  });
 });

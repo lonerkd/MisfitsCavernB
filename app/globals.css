@@ -435,6 +435,9 @@ body.custom-cursor-active * {
 .mc-edge-fade[data-more-right] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .mc-edge-fade[data-more-left] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent); }
 .mc-edge-fade[data-more-left][data-more-right] { -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent); }
+/* A mask clips every descendant to its box, and the island's popovers (projects, sound, notifications) open from inside the row:
+   while one is open the row's fade is off, or the list is cut away and cannot be tapped (the scheduled e2e, 2026-12-26). */
+.mc-edge-fade:has(.island-popover):is([data-more-left], [data-more-right]) { -webkit-mask-image: none; mask-image: none; }
 
 /* A project page on a phone. */
 @media (max-width: 760px) {
@@ -1187,7 +1190,9 @@ html[data-input='touch'] .skip-link:focus, html[data-input='mouse'] .skip-link:f
 /* A phone that is typing gives the whole screen to the page: the floating island steps aside (lib/os/usePhone.ts), all but
    its dot, which rides just above the keyboard so a swipe on it can step to the next field (lib/island/fieldStep.ts). */
 html[data-typing='true'] [data-taskbar]:not([data-island='dot']) { display: none !important; }
-html[data-typing='true'] [data-taskbar][data-island='dot'] { bottom: calc(var(--kb, 0px) + 8px) !important; }
+/* The dot sits at the right edge, not the middle: a full-width button at the foot of the page has its centre clear, so the first
+   tap on it reaches the button and never opens Capture (e2e/phone-first-tap.spec.ts). */
+html[data-typing='true'] [data-taskbar][data-island='dot'] { bottom: calc(var(--kb, 0px) + 8px) !important; justify-content: flex-end !important; }
 html[data-typing='true'] [data-taskbar][data-island='dot'] .mc-taskbar { touch-action: none; }
 html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
 

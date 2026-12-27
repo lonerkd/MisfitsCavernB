@@ -38,7 +38,7 @@
 .textBtn { background: none; border: none; cursor: pointer; color: var(--fg-muted); font-family: var(--mono); font-size: 11px; text-decoration: underline; min-height: 24px; }
 
 /* Camera dialog */
-.scrim { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: rgba(var(--scrim-rgb), 0.72); backdrop-filter: var(--blur-sm); }
+.scrim { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; padding: max(16px, var(--mc-safe-top)) max(16px, var(--mc-safe-right)) max(16px, var(--mc-safe-bottom)) max(16px, var(--mc-safe-left)); background: rgba(var(--scrim-rgb), 0.72); backdrop-filter: var(--blur-sm); }
 .dialog { width: min(720px, 100%); max-height: 90dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 14px; border: 1px solid rgba(var(--fg-rgb), 0.14); background: var(--bg-2); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6); }
 .dialogHead { display: flex; align-items: center; justify-content: space-between; }
 .dialogTitle { margin: 0; font-family: var(--display); font-size: 1.4rem; letter-spacing: -0.02em; color: var(--fg); font-weight: 400; }
@@ -55,8 +55,6 @@
 .chip { min-height: 30px; padding: 0 12px; border-radius: 99px; cursor: pointer; border: 1px solid rgba(var(--fg-rgb), 0.14); background: rgba(var(--fg-rgb), 0.03); color: var(--fg); font-family: var(--mono); font-size: 11px; }
 .chip:hover { border-color: rgba(var(--fg-rgb), 0.3); }
 .chipOn { border-color: rgba(var(--accent-rgb), 0.7); background: rgba(var(--accent-rgb), 0.14); }
-.lens { width: 110px; min-height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(var(--fg-rgb), 0.16); background: var(--sunken); color: var(--fg); font-family: var(--mono); font-size: 11px; }
-.lens:focus { outline: none; border-color: var(--accent); }
 
 /* Arrows and tags drawn over a storyboard frame (FrameMarks). */
 .marks, .marksDrawing { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

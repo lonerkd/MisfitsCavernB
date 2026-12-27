@@ -49,7 +49,8 @@ test.describe('The island holds a voice call (local Supabase)', () => {
       // names, a second press only pins the island open, and a pinned island shows its deck instead of resting.
       if (path.test(page.url())) return;
       const link = island(page).getByRole('link', { name: app, exact: true });
-      if (!(await link.isVisible())) await island(page).getByRole('button', { name: /^Open the island/ }).click();
+      if (!(await link.isVisible())) // With the pointer still over the island (it was just used to mute) the deck is already out on hover and the button says "Keep".
+        await island(page).getByRole('button', { name: /^(Open|Keep) the island/ }).click();
       await link.click({ timeout: 5000 });
       await page.waitForURL(path, { timeout: 4000 });
     }).toPass({ timeout: 40_000 });
@@ -79,7 +80,7 @@ test.describe('The island holds a voice call (local Supabase)', () => {
         await expect(island(page).getByText(/In voice/)).toHaveCount(0); // nothing running, nothing held
       });
       await test.step('join the call', async () => {
-        await page.getByRole('button', { name: /JOIN VOICE/ }).click();
+        await page.getByRole('button', { name: 'Join voice', exact: true }).click();
         await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 30_000 });
         await expect(island(page).getByText('1 person')).toBeVisible();
       });
@@ -101,7 +102,8 @@ test.describe('The island holds a voice call (local Supabase)', () => {
       });
       await test.step('open the deck', async () => {
         // Open the island: the deck comes out, and the call is still on it, with its controls (it must not look dropped).
-        await island(page).getByRole('button', { name: /^Open the island/ }).click();
+        // With the pointer still over the island (it was just used to mute) the deck is already out on hover and the button says "Keep".
+        await island(page).getByRole('button', { name: /^(Open|Keep) the island/ }).click();
         await expect(island(page).getByText(`In voice · ${room}`)).toBeVisible();
         await expect(island(page).getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
         await expect(island(page).getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
@@ -114,7 +116,7 @@ test.describe('The island holds a voice call (local Supabase)', () => {
         // The island offers the way back to the room (anywhere but the Lounge), and it lands on that room.
         await island(page).getByRole('button', { name: 'Room', exact: true }).click();
         await page.waitForURL(/\/lounge\?channel=/);
-        await expect(page.getByRole('button', { name: /LEAVE VOICE/ })).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByRole('button', { name: 'Leave voice', exact: true })).toBeVisible({ timeout: 15_000 });
         await expect(island(page).getByRole('button', { name: 'Room', exact: true })).toHaveCount(0); // already there
       });
       await test.step('leave from the island', async () => {

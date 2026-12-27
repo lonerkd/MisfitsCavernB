@@ -131,6 +131,7 @@ test.describe.serial('Admin actions (local Supabase)', () => {
       const form = page.getByRole('form', { name: `Edit ${words}` });
       const edit = () => page.getByRole('button', { name: `Edit ${words}` }).click({ timeout: 30_000 });
       await edit();
+      if (process.env.SHOTS) await form.screenshot({ path: `${process.env.SHOTS}/brief-question-form.png` });
       await form.getByLabel('Answer is').selectOption('number');
       await form.getByLabel('Lowest').fill('1');
       await form.getByLabel('Highest').fill('50');
@@ -149,6 +150,24 @@ test.describe.serial('Admin actions (local Supabase)', () => {
       expect(await row()).toMatchObject({ kind: 'many', options: [{ id: 'one', label: 'One' }, { id: 'two', label: 'Two' }], min_value: null, unit: null });
     } finally {
       await admin.from('brief_questions').delete().eq('key', key);
+    }
+  });
+
+  test('an admin adds a brief question with the add form’s shared fields', async ({ page }) => {
+    test.setTimeout(120_000);
+    const words = `Added check ${TAG}`;
+    try {
+      await signIn(page, boss);
+      await page.goto('/admin/brief-questions');
+      const form = page.getByRole('form', { name: 'Add a question' });
+      await form.getByLabel('Question').fill(words);
+      await form.getByLabel('Hint (optional)').fill('A hint');
+      await form.getByLabel('Options, one per line').fill('Yes\nNo');
+      if (process.env.SHOTS) await form.screenshot({ path: `${process.env.SHOTS}/brief-add-form.png` });
+      await form.getByRole('button', { name: 'Add question' }).click();
+      await expect.poll(async () => (await admin.from('brief_questions').select('kind, hint').eq('label', words).maybeSingle()).data, { timeout: 20_000 }).toMatchObject({ kind: 'one', hint: 'A hint' });
+    } finally {
+      await admin.from('brief_questions').delete().eq('label', words);
     }
   });
 
