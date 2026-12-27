@@ -422,11 +422,6 @@
     "button": 4,
     "textarea": 2
   },
-  "components/studio/AuditionDays.tsx": {
-    "button": 4,
-    "input": 7,
-    "select": 1
-  },
   "components/studio/boards/BoardsPanel.tsx": {
     "button": 5,
     "input": 1
