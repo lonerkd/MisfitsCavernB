@@ -43,7 +43,9 @@ export function EntityCardHost() {
   const days = useShootDays(scope);
   const items = useItems(scope);
   const { formats } = useFormats();
-  const kinds = useMemo(() => kindsFor(project.type, project.settings?.kinds, toPacks(project.settings?.packs, project.type), formatKindsOf(formats)), [project.type, project.settings?.kinds, project.settings?.packs, formats]);
+  // The database column is `project_type`; `type` is the older name (see ThingsPanel).
+  const format = project.project_type ?? project.type;
+  const kinds = useMemo(() => kindsFor(format, project.settings?.kinds, toPacks(project.settings?.packs, format), formatKindsOf(formats)), [format, project.settings?.kinds, project.settings?.packs, formats]);
   const [editing, setEditing] = useState(false);
   // Where you've been inside the card, so Back works after following a link.
   const [trail, setTrail] = useState<string[]>([]);
@@ -159,7 +161,7 @@ export function EntityCardHost() {
           {/* The card's actions: Branch from here, and others' tools beside it (the "Stuck?" help, workstream G). */}
           <div data-card-actions style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
             <Button variant="quiet" size="sm" leftIcon={<GitBranch aria-hidden />} onClick={() => void branch()}>Branch from here</Button>
-            <UnstuckPanel projectId={project.id} format={project.type} entity={{ id: card.id, kind: card.kind, label: card.title }} status={typeof currentItem?.fields.status === 'string' ? currentItem.fields.status : null} entities={entities.rows} links={links.rows} scenes={scenes.rows} onOpen={(id) => setTrail((t) => [...t, id])} />
+            <UnstuckPanel projectId={project.id} format={format} entity={{ id: card.id, kind: card.kind, label: card.title }} status={typeof currentItem?.fields.status === 'string' ? currentItem.fields.status : null} entities={entities.rows} links={links.rows} scenes={scenes.rows} onOpen={(id) => setTrail((t) => [...t, id])} />
           </div>
           {currentItem?.kind === 'meeting' && !editing && <div style={{ marginTop: 10 }}><MeetingMeet item={currentItem} userId={userId} /></div>}
           {currentItem && (editing
