@@ -1,0 +1,3 @@
+# 2026-12-27: admin screens on the shared controls (3.73)
+
+Admin channel suggestions, formats (blurb, phase names, kinds), the Hub post body, the Path rule hours field and the Done-when JSON box, and the Errors Refresh button now use `Input`, `Textarea` and `Button`. The two mono text areas set `--ui` to the mono font because the shared control reads its font from that variable. Raw controls 582 to 562 in the census. Left raw, and listed in the 3.73 entry: range sliders, the colour picker, pill tabs and filter chips. The specs for channel presets, formats, Path and the catalogue screens pass in a real browser on the local stack (10 of 10).

@@ -54,7 +54,6 @@ const when = (iso: string): string => {
 };
 
 const SR_ONLY: React.CSSProperties = { position: 'absolute', width: 1, height: 1, padding: 0, margin: -2, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 };
-const BTN: React.CSSProperties = { fontSize: 12, background: 'color-mix(in srgb, var(--fg) 6%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', minHeight: 32 };
 
 /** The words of a changed line: what came out struck through, what went in underlined (a mark, not only a colour). */
 function Words({ parts, side }: { parts: WordPart[] | undefined; side: 'left' | 'right' }) {
@@ -419,7 +418,7 @@ export function CompareVersions({
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
                 {select(fromId, setFromId, 'Version A')}
-                <button aria-label="Swap A and B" title="Swap A and B" onClick={() => { chosen.current = true; setFromId(toId); setToId(fromId); resetView(); }} style={{ ...BTN, padding: '6px 8px' }}><ArrowLeftRight size={14} aria-hidden /></button>
+                <Button variant="quiet" size="sm" aria-label="Swap A and B" title="Swap A and B" onClick={() => { chosen.current = true; setFromId(toId); setToId(fromId); resetView(); }}><ArrowLeftRight size={14} aria-hidden /></Button>
                 <ArrowRight size={14} aria-hidden style={{ color: 'var(--fg-dim)', display: stacked ? 'none' : undefined }} />
                 {select(toId, setToId, 'Version B')}
                 {fileButton}
@@ -430,16 +429,16 @@ export function CompareVersions({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
                 <FilterBar label="Show" groups={[{ name: 'Show', value: filter, onChange: (v: ChangeFilter) => { setFilter(v); resetView(); }, options: FILTERS.map((f) => ({ value: f.id, label: f.label })) }]} />
                 <span style={{ flex: 1 }} />
-                <button onClick={() => go(-1)} disabled={!refs.length} aria-keyshortcuts="P" style={{ ...BTN, opacity: refs.length ? 1 : 0.5 }}><span aria-hidden>↑ </span>Previous change</button>
-                <button onClick={() => go(1)} disabled={!refs.length} aria-keyshortcuts="N" style={{ ...BTN, opacity: refs.length ? 1 : 0.5 }}>Next change<span aria-hidden> ↓</span></button>
+                <Button variant="quiet" size="sm" onClick={() => go(-1)} disabled={!refs.length} aria-keyshortcuts="P"><span aria-hidden>↑ </span>Previous change</Button>
+                <Button variant="quiet" size="sm" onClick={() => go(1)} disabled={!refs.length} aria-keyshortcuts="N">Next change<span aria-hidden> ↓</span></Button>
                 <span style={{ fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', minWidth: 90 }}>
                   {refs.length ? (at >= 0 ? `${at + 1} of ${refs.length}` : `${refs.length} change${refs.length === 1 ? '' : 's'}`) : unpicked ? '' : 'No changes'}
                 </span>
                 {!stacked && <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}><kbd>N</kbd> next · <kbd>P</kbd> previous</span>}
                 {canReview && (
-                  <button onClick={() => setReviewing(true)} style={{ ...BTN, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 600 }}>
+                  <Button size="sm" onClick={() => setReviewing(true)}>
                     Review into draft…
-                  </button>
+                  </Button>
                 )}
                 {comparison && (
                   <PrintButton local label="the change report" build={() => compareDoc({
