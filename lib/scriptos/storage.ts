@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase/client';
 import { get, set, del, keys } from 'idb-keyval';
 import { awaitOSUser, osState, SCRIPT_POINTER_PREFIX } from '@/lib/os';
 import { broadcastMergedUpdate, type BroadcastClient } from './broadcast';
-import { decodeScriptTextUpdate, isScriptLive, mergeServerIntoLocal, scriptTextStateKey, type PersistedScriptText } from './cowriting';
+import { decodeScriptTextUpdate, isScriptLive, mergeServerIntoLocal, scriptTextStateKey, unionWithoutBase, type PersistedScriptText } from './cowriting';
 
 export interface StoredScript {
   id: string;
@@ -222,11 +222,39 @@ export async function syncPendingScripts() {
             project_id: script.project_id
           };
 
-          const { error } = await supabase.from('scripts').upsert([{
-            ...baseData,
-            created_by: script.user_id || user.id,
-            status: 'draft'
-          }]);
+          // A script the server already holds is never written over: a collaborator (or this person's other device) may
+          // have written to its text column since this copy was last in step, and a plain upload would erase their words.
+          // With no common ancestor to compare against, both sides' words are kept (`unionWithoutBase`), written only if
+          // nobody has written since the read; otherwise the pass tries again.
+          const { data: held, error: heldError } = await supabase.from('scripts').select('content, updated_at').eq('id', script.id).maybeSingle();
+          let error: unknown = heldError;
+          if (!heldError && held) {
+            const column = typeof held.content === 'string' ? held.content : '';
+            if (column !== script.content) {
+              const guarded = supabase.from('scripts').update({
+                content: unionWithoutBase(script.content, column),
+                title: script.title,
+                format: script.format,
+                last_edited_by: user.id,
+                updated_at: new Date().toISOString(),
+              }).eq('id', script.id);
+              const { data: written, error: writeError } = await (held.updated_at ? guarded.eq('updated_at', held.updated_at) : guarded.is('updated_at', null)).select('id');
+              error = writeError ?? (written?.length ? null : new Error('The script changed while it was being merged.'));
+            } // the same text: the server already has it
+          } else if (!heldError && !held && !script.unsent) {
+            // A script that was uploaded before and is not there now was deleted elsewhere (or is hidden from this person):
+            // recreating it would undo that. The device keeps its copy, marked as not synced, and nothing is retried.
+            console.warn(`[Offline Sync] ${script.id} is no longer on the server; keeping the device's copy and not uploading it.`);
+            uploading.delete(script.id);
+            refused.add(script.id);
+            continue;
+          } else if (!heldError) {
+            ({ error } = await supabase.from('scripts').upsert([{
+              ...baseData,
+              created_by: script.user_id || user.id,
+              status: 'draft'
+            }]));
+          }
 
           uploading.delete(script.id);
           if (!error) {

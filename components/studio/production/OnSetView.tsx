@@ -23,6 +23,7 @@ import { sceneLabel } from '@/lib/studio/scene-label';
 import { ToolHeader } from '../ToolHeader';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Textarea } from '@/components/ui/Textarea';
@@ -275,8 +276,8 @@ function ClockButton({ label, at, entry, canEdit, onStamp, onCorrect }: {
         <label className={o.clockLabel} htmlFor={`fix-${entry.id}`}>{label}</label>
         <input id={`fix-${entry.id}`} type="time" className={o.clockInput} value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
         <span className={o.clockActions}>
-          <button type="submit" aria-label={`Save ${label} time`}><Check size={12} /></button>
-          <button type="button" aria-label="Cancel" onClick={() => setEditing(false)}><X size={12} /></button>
+          <IconButton type="submit" size="sm" tone="ink" label={`Save ${label} time`}><Check size={12} aria-hidden /></IconButton>
+          <IconButton size="sm" label="Cancel" onClick={() => setEditing(false)}><X size={12} aria-hidden /></IconButton>
         </span>
       </form>
     );
@@ -341,9 +342,10 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
         </div>
         <div className={o.sceneActions}>
           {scene.script_id && <Button type="button" variant="ghost" size="sm" onClick={onOpenScript}><FileText size={12} /> Script</Button>}
-          <button type="button" className={cx(wrapped ? s.btnGhost : s.btnPrimary, s.small)} aria-pressed={wrapped} onClick={() => void setWrapped(!wrapped)}>
-            {wrapped ? <><RotateCcw size={12} /> Reopen</> : <><Check size={12} /> Wrap scene</>}
-          </button>
+          <Button type="button" variant={wrapped ? 'ghost' : 'primary'} size="sm" aria-pressed={wrapped} onClick={() => void setWrapped(!wrapped)}
+            leftIcon={wrapped ? <RotateCcw size={12} aria-hidden /> : <Check size={12} aria-hidden />}>
+            {wrapped ? 'Reopen' : 'Wrap scene'}
+          </Button>
         </div>
       </header>
 
@@ -385,12 +387,12 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
                       {r.body && <p className={o.contBody}>{r.body}</p>}
                     </div>
                     {(r.created_by === userId || isOwner) && (
-                      <button type="button" className={s.refRemoveInline} aria-label="Remove this continuity note" onClick={async () => {
+                      <IconButton size="sm" label="Remove this continuity note" onClick={async () => {
                         if (!await confirm('Remove this continuity note? Ctrl/⌘ Z brings it back.')) return;
                         onUnlog(r.id);
                         try { await undoableDelete({ label: 'Removed a continuity note', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r), redoAfter: () => onUnlog(r.id) }); }
                         catch (e) { onLog(r); toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
-                      }}><Trash2 size={12} /></button>
+                      }}><Trash2 size={12} aria-hidden /></IconButton>
                     )}
                   </li>
                 );
@@ -495,11 +497,11 @@ function DayNotes({ sync, sheetId, rows, onLog, onUnlog }: { sync: OnSetSync; sh
               <span className={o.logKind}>{label(r)}</span>
               {r.body && <span className={o.logBody}>{r.body}</span>}
               {r.kind === 'note' && (r.created_by === userId || isOwner) && (
-                <button type="button" className={s.refRemoveInline} aria-label="Remove this note" onClick={async () => {
+                <IconButton size="sm" label="Remove this note" onClick={async () => {
                   onUnlog(r.id);
                   try { await undoableDelete({ label: 'Removed a note from the day', sources: [{ table: 'set_log', column: 'id', value: r.id }], remove: () => sync.run({ kind: 'log-delete', id: r.id }, () => studio.deleteSetLog(r.id)), after: () => onLog(r), redoAfter: () => onUnlog(r.id) }); }
                   catch (e) { onLog(r); toast(e instanceof Error ? e.message : 'Could not remove it', 'error'); }
-                }}><Trash2 size={12} /></button>
+                }}><Trash2 size={12} aria-hidden /></IconButton>
               )}
             </li>
           ))}
