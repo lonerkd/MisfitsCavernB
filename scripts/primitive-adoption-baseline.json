@@ -21,20 +21,11 @@
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
   },
-  "app/(suite)/admin/errors/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/hub/page.tsx": {
     "button": 3
   },
-  "app/(suite)/admin/path/page.tsx": {
-    "button": 1
-  },
-  "app/(suite)/admin/reports/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/support/page.tsx": {
-    "button": 2
+    "button": 1
   },
   "app/(suite)/auth/page.tsx": {
     "button": 1
@@ -162,22 +153,18 @@
   "components/editor/breakdown/BreakdownPanel.tsx": {
     "button": 2
   },
-  "components/editor/breakdown/TagBar.tsx": {
-    "button": 5
-  },
   "components/editor/CharacterBibleModal.tsx": {
     "button": 1,
     "select": 1
   },
   "components/editor/CompareVersions.tsx": {
-    "button": 3,
-    "select": 1
-  },
-  "components/editor/CutNoteMarkers.tsx": {
     "button": 3
   },
+  "components/editor/CutNoteMarkers.tsx": {
+    "button": 1
+  },
   "components/editor/DiffModal.tsx": {
-    "button": 6
+    "button": 1
   },
   "components/editor/EditorCenterViews.tsx": {
     "button": 3,
@@ -190,10 +177,6 @@
   "components/editor/EditorLeftNav.tsx": {
     "button": 1,
     "input": 1
-  },
-  "components/editor/EditorModals.tsx": {
-    "button": 1,
-    "input": 3
   },
   "components/editor/EditorSidePanels.tsx": {
     "button": 2,
@@ -211,22 +194,15 @@
   "components/editor/PhoneToolStrip.tsx": {
     "button": 1
   },
-  "components/editor/ReadingCorrections.tsx": {
-    "button": 2
-  },
   "components/editor/SceneMusic.tsx": {
     "button": 1
-  },
-  "components/editor/SceneNumberLock.tsx": {
-    "button": 2
   },
   "components/editor/SceneReferencesPanel.tsx": {
     "button": 3,
     "textarea": 1
   },
   "components/editor/ShareScriptButton.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 1
   },
   "components/editor/SoundPanel.tsx": {
     "button": 10,
@@ -318,9 +294,6 @@
     "button": 1,
     "input": 2
   },
-  "components/progress/LockedTool.tsx": {
-    "button": 2
-  },
   "components/progress/LoglineEditor.tsx": {
     "textarea": 1
   },
@@ -336,9 +309,6 @@
   "components/progress/ToolIntro.tsx": {
     "button": 1
   },
-  "components/progress/UnlockReveal.tsx": {
-    "button": 1
-  },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 3,
     "input": 4,
@@ -349,9 +319,6 @@
   },
   "components/projects/hub/VisibilityPicker.tsx": {
     "select": 1
-  },
-  "components/projects/KeepOffline.tsx": {
-    "button": 1
   },
   "components/projects/ViewAs.tsx": {
     "button": 1
@@ -408,9 +375,6 @@
   "components/studio/CharacterInsights.tsx": {
     "button": 1
   },
-  "components/studio/CreditRequests.tsx": {
-    "button": 2
-  },
   "components/studio/CrewBoards.tsx": {
     "button": 1,
     "input": 1,
@@ -437,9 +401,6 @@
   },
   "components/studio/post/CutScript.tsx": {
     "button": 6
-  },
-  "components/studio/post/FileCheck.tsx": {
-    "button": 1
   },
   "components/studio/post/FinishingPath.tsx": {
     "button": 7,
