@@ -36,12 +36,12 @@ type CrewRow = { id: string; user_id: string; role: string; craft?: string | nul
  * A casting call on Jobs, written from the script: accepting someone there
  * casts them as the character and adds them to the crew.
  */
-function castingCallHref(projectTitle: string, character: string, fp: { sceneNums: number[]; days: number[] }) {
+function castingCallHref(projectTitle: string, character: string, characterId: string | null, fp: { sceneNums: number[]; days: number[] }) {
   const where = fp.sceneNums.length
     ? `${fp.sceneNums.length} scene${fp.sceneNums.length === 1 ? '' : 's'} over ${fp.days.length} shoot day${fp.days.length === 1 ? '' : 's'}`
     : 'scenes to be scheduled';
   const description = `Casting ${character} in ${projectTitle}, ${where}. Tell us about your experience and send a reel or self-tape.`;
-  return `/jobs?${new URLSearchParams({ title: `Casting: ${character}`, role: 'Actor', character, description }).toString()}`;
+  return `/jobs?${new URLSearchParams({ title: `Casting: ${character}`, role: 'Actor', character, ...(characterId ? { characterId } : {}), description }).toString()}`;
 }
 
 const NOT_IN_HISTORY = 'Its line in the decision history did not save, so it is missing from the list below.';
@@ -308,7 +308,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                     <span style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>Open, not yet cast{!caps.loading && !decides ? ' · the people who decide casting assign it' : ''}</span>
                     {!caps.loading && !decides && <NeedsCapability projectId={project.id} capability="casting.decide" lead="" />}
                     {decides && <button onClick={() => setAssigning(a => !a)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: readable(sel.color), background: `${sel.color}14`, border: `1px solid ${sel.color}44`, borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>Assign crew</button>}
-                    <Link href={castingCallHref(project.title, sel.name, fp)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--jobs-text)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 8, padding: '6px 12px', textDecoration: 'none' }}>Post a casting call →</Link>
+                    <Link href={castingCallHref(project.title, sel.name, sel.id ?? null, fp)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--jobs-text)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 8, padding: '6px 12px', textDecoration: 'none' }}>Post a casting call →</Link>
                   </div>
                 )}
 
