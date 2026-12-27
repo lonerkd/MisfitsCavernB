@@ -8,6 +8,7 @@ import React, { useMemo, useState } from 'react';
 import { RotateCw, Trash2 } from 'lucide-react';
 import { clearClientErrors, listClientErrors } from '@/lib/supabase/client-errors';
 import { Button } from '@/components/ui/Button';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useToast } from '@/components/ui/Toast';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -70,14 +71,8 @@ export default function AdminErrorsPage() {
         Crashes and uncaught errors people hit, reported by the app itself. Grouped by message and page; kept 30 days.
       </p>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap' }}>
-        <div role="group" aria-label="Period" style={{ display: 'flex', gap: 6 }}>
-          {([1, 7, 30] as Range[]).map((d) => (
-            <button key={d} type="button" aria-pressed={range === d} onClick={() => setRange(d)}
-              style={{ ...mono, minHeight: 36, padding: '6px 12px', borderRadius: 8, cursor: 'pointer', border: `1px solid ${range === d ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.12)'}`, background: range === d ? 'var(--accent-dim)' : 'transparent', color: range === d ? 'var(--fg)' : 'var(--fg-muted)' }}>
-              {d === 1 ? 'Last day' : `Last ${d} days`}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl label="Period" layoutId="errors-period" value={String(range)} onChange={(v) => setRange(Number(v) as Range)}
+          options={([1, 7, 30] as Range[]).map((d) => ({ value: String(d), label: d === 1 ? 'Last day' : `Last ${d} days` }))} />
         <Button type="button" variant="quiet" size="sm" onClick={load}>
           <RotateCw size={12} aria-hidden /> Refresh
         </Button>
