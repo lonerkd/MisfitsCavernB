@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 // The primitive state matrix (design-language.md, "Primitive state matrix"): each primitive side by side in its states, so a
 // change to one can be looked at in one screenshot. Dev and preview only: a production build answers 404.
@@ -44,6 +46,28 @@ export default function PrimitiveMatrixPage() {
         </div>
       </section>
 
+
+      <section aria-labelledby="m-selects" style={{ display: 'grid', gap: 12 }}>
+        <h2 id="m-selects" style={head}>Select</h2>
+        <div style={cell}>
+          <Select aria-label="Default select"><option>First</option><option>Second</option></Select>
+          <Select label="With a label" defaultValue="Second"><option>First</option><option>Second</option></Select>
+          <Select aria-label="Disabled select" disabled><option>Disabled</option></Select>
+          <Select label="With an error" error="Pick one to go on."><option value="">Choose</option><option>First</option></Select>
+          <Select aria-label="Long option"><option>{LONG}</option></Select>
+        </div>
+      </section>
+
+      <section aria-labelledby="m-textareas" style={{ display: 'grid', gap: 12 }}>
+        <h2 id="m-textareas" style={head}>Textarea</h2>
+        <div style={cell}>
+          <Textarea aria-label="Empty text" placeholder="Empty" />
+          <Textarea label="With a label and a limit" defaultValue="Some text" maxLength={40} />
+          <Textarea aria-label="Disabled text" defaultValue="Disabled" disabled />
+          <Textarea label="With an error" defaultValue="Wrong" error="Say what to change, and what to do next." />
+          <Textarea aria-label="Long text" defaultValue={LONG.repeat(6)} />
+        </div>
+      </section>
     </main>
   );
 }
