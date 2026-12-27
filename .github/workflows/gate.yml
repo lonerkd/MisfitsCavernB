@@ -52,3 +52,17 @@ jobs:
             echo "::notice::scripts/pr-gate.mjs is not on the base branch yet (this PR introduces it); running the PR's copy."
             node scripts/pr-gate.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
           fi
+      - name: The census ratchets, against the merge base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The counting scripts come from the base branch too, so a pull request cannot loosen what counts.
+          if git cat-file -e "$BASE_SHA:scripts/ratchet-compare.mjs" 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/ratchet"
+            for f in ratchet-compare design-census primitive-adoption; do git show "$BASE_SHA:scripts/$f.mjs" > "$RUNNER_TEMP/ratchet/$f.mjs"; done
+            node "$RUNNER_TEMP/ratchet/ratchet-compare.mjs" --base "$BASE_SHA" --head "$HEAD_SHA"
+          else
+            node scripts/ratchet-compare.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
+          fi
