@@ -260,8 +260,7 @@
     "button": 1
   },
   "components/guides/GuidePanel.tsx": {
-    "button": 1,
-    "select": 1
+    "button": 1
   },
   "components/guides/GuideSetup.tsx": {
     "button": 3,
@@ -480,7 +479,7 @@
     "button": 1
   },
   "components/studio/production/CallSheetsPanel.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 4,
     "textarea": 1
   },
