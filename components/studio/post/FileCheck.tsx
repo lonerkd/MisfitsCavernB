@@ -6,11 +6,11 @@
 // whole file, so it is measured only up to MAX_DECODE_BYTES and says so above that. It reports, it never blocks the step.
 import React, { useState } from 'react';
 import { Gauge } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { probeMedia, type Reader } from '@/lib/media/probe';
 import { measureLoudness, type Loudness } from '@/lib/media/loudness';
 import { checkMasterFile, deliveryTargets } from '@/lib/os/master-spec';
 import type { Answers } from '@/lib/brief/core';
-import { cx } from '../ui';
 import s from '../studio.module.css';
 
 export const MAX_DECODE_BYTES = 300 * 1024 * 1024;
@@ -69,7 +69,7 @@ export function FileCheck({ url, mastering, answers }: { url: string | null; mas
 
   return (
     <div style={{ margin: '4px 0 0 23px' }}>
-      <button type="button" className={cx(s.btn, s.small)} onClick={() => void run()} disabled={state?.busy} aria-label="Check the file’s picture and sound"><Gauge size={12} /> {state?.busy ? 'Checking…' : 'Check codec, frame rate and loudness'}</button>
+      <Button variant="quiet" size="sm" onClick={() => void run()} disabled={state?.busy} aria-label="Check the file’s picture and sound" leftIcon={<Gauge size={12} aria-hidden />}>{state?.busy ? 'Checking…' : 'Check codec, frame rate and loudness'}</Button>
       {state && !state.busy && (
         <div data-testid="file-check" className={s.hint} style={{ marginTop: 4 }}>
           {state.error && <p role="alert" style={{ margin: 0 }}>{state.error}</p>}

@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
 import { answerCreditRequest, listCreditRequests, type CreditRequest } from '@/lib/supabase/credit-requests';
-import { cx, ErrorBar } from './ui';
-import s from './studio.module.css';
+import { ErrorBar } from './ui';
 
 /**
  * The owner's pending "put me in the credits" asks. Approve records the credit they asked for (no access to the project);
@@ -59,10 +59,10 @@ export function CreditRequests({ projectId, ownerId, onChanged }: { projectId: s
               {r.note && <div style={{ fontSize: 12, color: 'var(--fg-muted)', marginTop: 2 }}>{r.note}</div>}
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className={cx(s.btn, s.small)} style={{ minHeight: 44, minWidth: 44 }} disabled={busyId !== null}
-                title="Adds this credit to the film and to their page; it does not give them access to the project" onClick={() => void answer(r, true)}>Approve</button>
-              <button type="button" className={cx(s.btn, s.small)} style={{ minHeight: 44, minWidth: 44 }} disabled={busyId !== null}
-                title="Closes the request; they are not added" onClick={() => void answer(r, false)}>Decline</button>
+              <Button variant="quiet" size="sm" style={{ minHeight: 44, minWidth: 44 }} disabled={busyId !== null}
+                title="Adds this credit to the film and to their page; it does not give them access to the project" onClick={() => void answer(r, true)}>Approve</Button>
+              <Button variant="quiet" size="sm" style={{ minHeight: 44, minWidth: 44 }} disabled={busyId !== null}
+                title="Closes the request; they are not added" onClick={() => void answer(r, false)}>Decline</Button>
             </div>
           </li>
         ))}

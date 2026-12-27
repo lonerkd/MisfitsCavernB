@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
@@ -16,7 +18,6 @@ import { meetLinkIn } from '@/lib/google/meet';
 import { MeetLinkButton } from '@/components/google/MeetLinkButton';
 import { MeetActions } from '@/components/google/MeetActions';
 
-const field = { background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 } as const;
 const caption = { fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 10 } as const;
 const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -111,9 +112,9 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
               </span>
               <span style={{ marginLeft: 'auto', display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                 <PrintButton label="the audition day" build={() => auditionDayDoc(view(d), { project: projectTitle, accent, logo, generated: generated() })} />
-                <button type="button" onClick={() => void copy(d)} style={{ ...field, cursor: 'pointer' }}>Copy as text</button>
-                {canEdit && <button type="button" onClick={() => void issue(d)} disabled={busy || d.slots.length === 0} style={{ ...field, cursor: 'pointer' }}>{d.issued_at ? 'Issue again' : 'Issue'}</button>}
-                {canEdit && <button type="button" onClick={() => void del(d)} aria-label="Delete this audition day" style={{ ...field, cursor: 'pointer' }}>×</button>}
+                <Button type="button" variant="quiet" size="sm" onClick={() => void copy(d)}>Copy as text</Button>
+                {canEdit && <Button type="button" variant="quiet" size="sm" onClick={() => void issue(d)} disabled={busy || d.slots.length === 0}>{d.issued_at ? 'Issue again' : 'Issue'}</Button>}
+                {canEdit && <Button type="button" variant="quiet" size="sm" onClick={() => void del(d)} aria-label="Delete this audition day">×</Button>}
               </span>
             </div>
             {d.notes && <div style={{ fontSize: 12, color: 'var(--fg-muted)', whiteSpace: 'pre-wrap' }}>{d.notes}</div>}
@@ -124,33 +125,33 @@ export function AuditionDays({ projectId, projectTitle, accent, logo, userId, ca
             {d.slots.map((s) => (
               <div key={s.id} data-testid="audition-slot" style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 }}>
                 {canEdit
-                  ? <input key={`${s.id}-${s.slot_time}`} type="time" defaultValue={hhmm(s.slot_time)} aria-label={`Time for ${s.candidate}`} style={field}
+                  ? <Input size="sm" key={`${s.id}-${s.slot_time}`} type="time" defaultValue={hhmm(s.slot_time)} aria-label={`Time for ${s.candidate}`} style={{ width: 120 }}
                       onBlur={(e) => { const v = e.target.value; if (v && v !== hhmm(s.slot_time)) void run(() => updateAuditionSlot(s.id, { slot_time: v }), 'Could not change the time. Try again.'); }} />
                   : <span style={{ fontFamily: 'var(--mono)' }}>{hhmm(s.slot_time)}</span>}
                 <span style={{ flex: 1 }}>{s.candidate} <span style={{ color: 'var(--fg-dim)' }}>({s.character})</span></span>
                 {canEdit
-                  ? <input key={`${s.id}-sides-${s.sides ?? ''}`} defaultValue={s.sides ?? ''} maxLength={200} placeholder="Sides: scenes or pages" aria-label={`Sides for ${s.candidate}`} style={{ ...field, width: 150 }}
+                  ? <Input size="sm" key={`${s.id}-sides-${s.sides ?? ''}`} defaultValue={s.sides ?? ''} maxLength={200} placeholder="Sides: scenes or pages" aria-label={`Sides for ${s.candidate}`} style={{ width: 180 }}
                       onBlur={(e) => { const v = e.target.value.trim(); if (v !== (s.sides ?? '')) void run(() => updateAuditionSlot(s.id, { sides: v || null }), 'Could not save the sides. Try again.'); }} />
                   : s.sides && <span style={{ color: 'var(--fg-muted)' }}>Sides: {s.sides}</span>}
-                {canEdit && <button type="button" onClick={() => void drop(s)} aria-label={`Take ${s.candidate} off this day`} style={{ ...field, cursor: 'pointer' }}>×</button>}
+                {canEdit && <Button type="button" variant="quiet" size="sm" onClick={() => void drop(s)} aria-label={`Take ${s.candidate} off this day`}>×</Button>}
               </div>
             ))}
             {canEdit && (
-              <select value="" onChange={(e) => void addSlot(d, e.target.value)} aria-label="Add a candidate to this day" style={field}>
+              <Select size="sm" value="" onChange={(e) => void addSlot(d, e.target.value)} aria-label="Add a candidate to this day" style={{ width: 'auto', maxWidth: 320 }}>
                 <option value="">{cands.length ? 'Add a candidate…' : 'Shortlist candidates first'}</option>
                 {cands.filter((c) => !onDay.get(d.id)?.has(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.character_name})</option>)}
-              </select>
+              </Select>
             )}
           </div>
         ))}
       </div>
       {canEdit && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Audition date" style={field} />
-          <input type="time" value={form.call} onChange={(e) => setForm({ ...form, call: e.target.value })} aria-label="General call" style={field} />
-          <input type="number" min={5} max={120} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} aria-label="Minutes per candidate" style={{ ...field, width: 64 }} />
-          <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Address" aria-label="Audition address" style={{ ...field, flex: '1 1 160px' }} />
-          <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notes" aria-label="Audition day notes" style={{ ...field, flex: '2 1 180px' }} />
+          <Input size="sm" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Audition date" style={{ width: 150 }} />
+          <Input size="sm" type="time" value={form.call} onChange={(e) => setForm({ ...form, call: e.target.value })} aria-label="General call" style={{ width: 120 }} />
+          <Input size="sm" type="number" min={5} max={120} value={form.minutes} onChange={(e) => setForm({ ...form, minutes: e.target.value })} aria-label="Minutes per candidate" style={{ width: 80 }} />
+          <Input size="sm" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="Address" aria-label="Audition address" style={{ flex: '1 1 160px', minWidth: 0 }} />
+          <Input size="sm" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Notes" aria-label="Audition day notes" style={{ flex: '2 1 180px', minWidth: 0 }} />
           <Button type="button" onClick={() => void create()} disabled={busy || !form.date} variant="primary" size="sm">Add audition day</Button>
         </div>
       )}

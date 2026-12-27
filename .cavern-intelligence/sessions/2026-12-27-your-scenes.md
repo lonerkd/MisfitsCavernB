@@ -1,0 +1,4 @@
+# 2026-12-27: Your scenes on the day card (BACKLOG 3.51, slice 18)
+
+- **Built, no migration:** `getMyScenes` (`lib/supabase/today.ts`) reads the performer's castings, the scenes their characters are in, each scene's shoot day and that day's call sheet date, and the merged `roleWork` orders them by next shoot day; a **Your scenes** card on `/community` (`YourDay.tsx`) lists up to five per project with why ("as MAYA") and when, and counts the rest. A failed read shows no card, never an invented one. `e2e/your-scenes.spec.ts`; looked at at 390 px (no sideways scroll).
+- **Not built, and why:** *pickup days* in After the shoot need a definition of the principal shoot's last day, and nothing in the data marks a pickup day (a call sheet has no kind): an owner call (recommend: a "Pickup" flag on the call sheet, a migration). The *What you owe* list is not duplicated: tasks are already in Yours to do and unconfirmed sheets in the call-sheet cards.
