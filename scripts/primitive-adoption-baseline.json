@@ -527,11 +527,6 @@
   "components/studio/tabs/StoryTab.tsx": {
     "button": 2
   },
-  "components/studio/tabs/ThingsPanel.tsx": {
-    "button": 7,
-    "input": 4,
-    "select": 1
-  },
   "components/studio/TapeRequests.tsx": {
     "button": 5,
     "input": 1
