@@ -12,6 +12,8 @@ import { hhmm, studio, type MyCall } from '@/lib/studio';
 import { localDay } from '@/lib/today/core';
 import c from './[id]/call.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
+import { getAfterShoot } from '@/lib/supabase/today';
+import type { AfterShoot } from '@/lib/studio/after-shoot';
 
 const shortDate = (d: string | null) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Date to be set');
 
@@ -41,6 +43,7 @@ export default function MyCallsPage() {
   const { user } = useOSGate();
   const [calls, setCalls] = useState<MyCall[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [after, setAfter] = useState<{ items: AfterShoot[]; titles: Map<string, string> } | null>(null);
 
   useEffect(() => {
     const uid = user?.id;
@@ -50,6 +53,14 @@ export default function MyCallsPage() {
       (rows) => { if (alive) setCalls(rows); },
       (e) => { console.error('Failed to load your calls:', e); if (alive) setFailed(true); },
     );
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid) return;
+    let alive = true;
+    getAfterShoot(uid, localDay()).then((r) => { if (alive) setAfter(r); }, (e) => { console.error('Failed to load what is asked after the shoot:', e); });
     return () => { alive = false; };
   }, [user?.id]);
 
@@ -80,6 +91,29 @@ export default function MyCallsPage() {
           <section aria-labelledby="calls-past">
             <h2 id="calls-past" className={c.h2}>Earlier ({earlier.length})</h2>
             <ul className={c.list}>{earlier.map((x) => <Row key={x.sheet.id} call={x} />)}</ul>
+          </section>
+        )}
+        {after && after.items.length > 0 && (
+          <section aria-labelledby="calls-after" data-testid="after-shoot">
+            <h2 id="calls-after" className={c.h2}>After the shoot</h2>
+            {after.items.map((x) => (
+              <div key={x.project_id}>
+                <p className={c.callTitle}>{after.titles.get(x.project_id) ?? 'A project'}</p>
+                {x.clear ? <p className={c.dim}>Nothing more is asked of you here.</p> : (
+                  <ul className={c.list}>
+                    {x.adr.map((a) => (
+                      <li key={a.id} className={c.callRow}>
+                        <span className={c.callMeta}>
+                          <span className={c.callTitle}>{a.kind} · Sc {a.scene}{a.tc ? ` · ${a.tc}` : ''}</span>
+                          {a.note && <span className={c.dim}>{a.note}</span>}
+                        </span>
+                        <span className={`${c.callBadge} ${c.callBadgeAsk}`}>To record</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
           </section>
         )}
       </div>

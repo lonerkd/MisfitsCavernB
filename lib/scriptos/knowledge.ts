@@ -6,6 +6,7 @@ import type { ParseResult } from './types';
 import { languagesIn } from './languages';
 import { headingParts } from './heading';
 import { KNOWLEDGE } from './parser';
+import { translationWorkload } from './translation-workload';
 
 export interface LanguageUse {
   language: string;
@@ -22,6 +23,8 @@ export interface ScriptKnowledge {
   /** Languages the script tags, most spoken first. Speeches with no tag are counted separately (the script's own language). */
   languages: LanguageUse[];
   untaggedSpeeches: number;
+  /** For each language the script is in or tags: the dialogue and action words that would need translating into it (`translationWorkload`). Only when the script tags another language, since otherwise there is nothing to tell. */
+  translation: Array<{ target: string; toTranslate: number }>;
   /** Who speaks what: the characters that speak any tagged language. */
   speakerLanguages: Array<{ name: string; languages: string[] }>;
   /** Years the headings name and how many scenes are set in each, in order. */
@@ -141,6 +144,7 @@ export function scriptKnowledge(read: Pick<ParseResult, 'lines' | 'scenes'>): Sc
   return {
     languages,
     untaggedSpeeches: untagged,
+    translation: languages.length === 0 ? [] : [...new Set(['English', ...languages.map((l) => l.language)])].map((target) => ({ target, toTranslate: translationWorkload(read, target).toTranslate })),
     speakerLanguages: [...speakerLangs].map(([name, set]) => ({ name, languages: [...set] })).sort((a, b) => a.name.localeCompare(b.name)),
     eras: [...eraCount].map(([year, scenes]) => ({ year, scenes })).sort((a, b) => a.year - b.year),
     frames: [...frames].map(([frame, scenes]) => ({ frame, scenes })),

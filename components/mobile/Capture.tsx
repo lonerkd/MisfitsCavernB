@@ -320,7 +320,7 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
                 if (!link) { toast('That doesn’t look like a web address.', 'error'); return; }
                 void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'link', url: link.url }, 'The link').then((kept) => { if (!kept) return; setUrl(''); setMode('pick'); });
               }}>
-                <Input size="lg" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a link — a video, a board, a place" aria-label="Web address" autoFocus />
+                <Input size="lg" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a link: a video, a board, a place" aria-label="Web address" autoFocus />
                 <div className={m.captureRow}>
                   <Button variant="quiet" size="lg" onClick={() => setMode('pick')}>Back</Button>
                   <Button type="submit" variant="primary" size="lg" disabled={busy || !url.trim()}>Add link</Button>

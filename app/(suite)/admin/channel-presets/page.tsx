@@ -20,7 +20,6 @@ import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 type Row = PresetRow;
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 const EMPTY = { name: '', type: 'text', audience: 'team', post_policy: 'viewers', phase: 'pre-production', topic: '', why: '' } as const;
 
@@ -76,10 +75,10 @@ export default function AdminChannelPresetsPage() {
         {select('post_policy', PRESET_POLICIES, 'Who posts')}
         {select('phase', PRESET_PHASES, 'Phase')}
         <label style={label}>Topic
-          <input value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} maxLength={200} style={{ ...field, minWidth: 220 }} />
+          <Input size="sm" value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} maxLength={200} style={{ minWidth: 220 }} />
         </label>
         <label style={label}>Why a production wants it
-          <input value={draft.why} onChange={(e) => setDraft({ ...draft, why: e.target.value })} maxLength={200} style={{ ...field, minWidth: 220 }} />
+          <Input size="sm" value={draft.why} onChange={(e) => setDraft({ ...draft, why: e.target.value })} maxLength={200} style={{ minWidth: 220 }} />
         </label>
         <Button type="submit" disabled={busy}><Plus size={14} aria-hidden /> {busy ? 'Adding…' : 'Add suggestion'}</Button>
       </form>
