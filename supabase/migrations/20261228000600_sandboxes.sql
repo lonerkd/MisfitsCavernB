@@ -62,8 +62,8 @@ CREATE TABLE public.sandboxes (
 );
 CREATE INDEX sandboxes_project_idx ON public.sandboxes (project_id, state);
 CREATE INDEX sandboxes_owner_idx ON public.sandboxes (owner_id, project_id);
-CREATE INDEX sandboxes_agent_idx ON public.sandboxes (agent_id) WHERE agent_id IS NOT NULL;
-CREATE INDEX sandboxes_decided_by_idx ON public.sandboxes (decided_by) WHERE decided_by IS NOT NULL;
+CREATE INDEX sandboxes_agent_idx ON public.sandboxes (agent_id);
+CREATE INDEX sandboxes_decided_by_idx ON public.sandboxes (decided_by);
 CREATE TRIGGER sandboxes_touch_updated_at BEFORE UPDATE ON public.sandboxes
   FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at();
 

@@ -158,10 +158,13 @@ describe("an agent's sandbox", () => {
       expect(s.agent_id).toBe(a);
       const visible = await q(`select id from public.sandboxes where project_id = $1`, [projectId]);
       expect(visible.map((r) => r.id)).toEqual([s.id]);      // not Sam's own
-      await expect(q(`select public.sandbox_stage($1, $2::jsonb)`, [mine.id, JSON.stringify([ins()])])).rejects.toThrow(/not_found/);
-      await expect(q(`select public.sandbox_share($1, true)`, [s.id])).rejects.toThrow(/not_allowed/);
       const [n] = await q(`select count(*)::int as n from public.sandbox_stage($1, $2::jsonb)`, [s.id, JSON.stringify([ins()])]);
       expect(n.n).toBe(1);
+      // A refused call aborts the transaction, so each refusal is the last statement of its block.
+      await expect(q(`select public.sandbox_stage($1, $2::jsonb)`, [mine.id, JSON.stringify([ins()])])).rejects.toThrow(/not_found/);
+    });
+    await as(cast.sam, a, async (q) => {
+      await expect(q(`select public.sandbox_share($1, true)`, [mine.id])).rejects.toThrow(/not_allowed/);
     });
   });
 });
