@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Json } from '@/lib/supabase/database.types';
 import { createCast, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
@@ -49,6 +49,10 @@ beforeAll(async () => {
   await db.connect();
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Sandboxes'));
+});
+// Each test starts under the caps: what one test left open is abandoned (as the database's own role) before the next.
+afterEach(async () => {
+  await db.query(`update public.sandboxes set state = 'abandoned' where project_id = $1 and state = 'open'`, [projectId]);
 });
 afterAll(async () => {
   await destroyCast(cast);
