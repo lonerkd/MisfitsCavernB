@@ -14,7 +14,7 @@ import { logActivity } from '@/lib/supabase/activity';
 import { type Craft } from '@/lib/crafts/crafts';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 
-export function PostModal({ onClose, onCreated, userId, projectId, projectTitle, initialTitle, initialRole, initialDescription, initialCharacter }: {
+export function PostModal({ onClose, onCreated, userId, projectId, projectTitle, initialTitle, initialRole, initialDescription, initialCharacter, initialCharacterId }: {
   onClose: () => void;
   onCreated: () => void;
   userId: string;
@@ -25,6 +25,8 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
   initialDescription?: string;
   /** A casting call: accepting an applicant casts them in this role of the project. */
   initialCharacter?: string;
+  /** The id of that character; saved with the posting. */
+  initialCharacterId?: string;
 }) {
   const character = projectId && initialCharacter ? initialCharacter : null;
   const [form, setForm] = useState({ title: initialTitle || '', description: initialDescription || '', role: initialRole || '', rate: '', rateType: 'hourly' as JobRateType });
@@ -44,6 +46,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
         rateType: form.rateType,
         projectId,
         character,
+        characterId: character && initialCharacterId ? initialCharacterId : null,
         userId,
       });
     } catch (error) {

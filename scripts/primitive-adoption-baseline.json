@@ -18,22 +18,14 @@
     "input": 2,
     "textarea": 1
   },
-  "app/(suite)/admin/channel-presets/page.tsx": {
-    "input": 2
-  },
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
   },
   "app/(suite)/admin/errors/page.tsx": {
-    "button": 2
-  },
-  "app/(suite)/admin/formats/page.tsx": {
-    "input": 2,
-    "textarea": 1
+    "button": 1
   },
   "app/(suite)/admin/hub/page.tsx": {
-    "button": 3,
-    "textarea": 1
+    "button": 3
   },
   "app/(suite)/admin/path/page.tsx": {
     "button": 1
@@ -99,12 +91,6 @@
   },
   "components/ad/CopyEditor.tsx": {
     "textarea": 1
-  },
-  "components/admin/ConditionEditor.tsx": {
-    "textarea": 1
-  },
-  "components/admin/PathRuleRow.tsx": {
-    "input": 1
   },
   "components/audio/ListenWithoutPremium.tsx": {
     "button": 1
@@ -196,9 +182,6 @@
   "components/editor/DiffModal.tsx": {
     "button": 6
   },
-  "components/editor/DoubtfulReads.tsx": {
-    "button": 4
-  },
   "components/editor/EditorCenterViews.tsx": {
     "button": 3,
     "textarea": 1
@@ -244,9 +227,6 @@
     "button": 3,
     "textarea": 1
   },
-  "components/editor/ScriptKnowledgePanel.tsx": {
-    "button": 3
-  },
   "components/editor/ShareScriptButton.tsx": {
     "button": 2,
     "input": 1
@@ -269,12 +249,6 @@
   "components/film/EntityCard.tsx": {
     "button": 2
   },
-  "components/film/ItemEditor.tsx": {
-    "button": 5,
-    "input": 4,
-    "select": 1,
-    "textarea": 1
-  },
   "components/film/Mentions.tsx": {
     "button": 2,
     "input": 1
@@ -286,7 +260,7 @@
     "button": 1
   },
   "components/guides/GuidePanel.tsx": {
-    "button": 9,
+    "button": 1,
     "select": 1
   },
   "components/guides/GuideSetup.tsx": {
@@ -373,7 +347,7 @@
     "button": 1
   },
   "components/progress/PhasePanel.tsx": {
-    "button": 12
+    "button": 3
   },
   "components/progress/ToolIntro.tsx": {
     "button": 1

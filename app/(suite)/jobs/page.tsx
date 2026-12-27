@@ -38,6 +38,7 @@ export default function JobsPage() {
   const prefillRole = searchParams.get('role') || '';
   const prefillDescription = searchParams.get('description') || '';
   const prefillCharacter = searchParams.get('character') || '';
+  const prefillCharacterId = searchParams.get('characterId') || '';
   // Arriving with a role to post (from casting or a project) opens the form.
   useOnChange(prefillTitle || prefillRole ? `${prefillTitle}\u0000${prefillRole}` : '', (k) => { if (k) setShowPost(true); });
 
@@ -215,6 +216,7 @@ export default function JobsPage() {
             initialRole={prefillRole}
             initialDescription={prefillDescription}
             initialCharacter={prefillCharacter}
+            initialCharacterId={prefillCharacterId}
           />
         )}
       </AnimatePresence>
