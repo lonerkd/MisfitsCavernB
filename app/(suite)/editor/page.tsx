@@ -317,7 +317,7 @@ export default function EditorPage() {
 
   const [showSceneNumbers, setShowSceneNumbers] = useState(true);
 
-  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
+  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? activeProject.project_type : null);
   const [typewriterMode, setTypewriterMode] = useState(false);
   const [nightModePreview, setNightModePreview] = useState(false);
 
@@ -902,7 +902,7 @@ export default function EditorPage() {
 
           {activeView === 'write' && !focusMode && !typing && !!activeProject && activeProject.id === currentScript?.project_id && (
             <StoryFirstRun
-              projectId={activeProject.id} projectType={activeProject.project_type ?? activeProject.type}
+              projectId={activeProject.id} projectType={activeProject.project_type}
               isOwner={!!sessionUser?.id && activeProject.creator_id === sessionUser.id}
               scriptText={content} interviewLoaded={storyChoice.loaded} answered={storyChoice.answered}
               onStart={() => setShowStoryInterview(true)}
