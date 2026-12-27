@@ -1,0 +1,3 @@
+# 2026-12-27: the reader's settle buttons on the shared Button (3.73)
+
+ScriptKnowledgePanel ("It's a character", "A character", "Not a character") and DoubtfulReads (the same two, "Read as", "Looks right") used seven raw buttons with a local `btn` style each. They now use `Button` (quiet, small); the raw-control baseline falls to 582. `e2e/script-knowledge.spec.ts`, `doubt-override.spec.ts`, `reading-corrections.spec.ts` and `suite-priors.spec.ts` pass (4 of 4). EditorModals' find and replace inputs and the Go to field stay raw (they size themselves in a flex row the shared `Input` does not offer yet).

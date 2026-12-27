@@ -60,6 +60,10 @@ test.describe('The Sound rooms on a desktop (local Supabase)', () => {
     await expect(page).toHaveURL(/sound=library/);
     await expect(page.getByRole('heading', { name: 'The library is empty' })).toBeVisible({ timeout: 30_000 });
     await expect(timeline).toBeHidden();
+    const filters = page.getByRole('group', { name: 'Filter the library' });
+    await expect(filters.getByRole('searchbox', { name: 'Search the library' })).toBeVisible();
+    for (const name of ['Kind', 'Role', 'Scene']) await expect(filters.getByRole('combobox', { name })).toBeVisible();
+    if (process.env.SHOTS) await filters.screenshot({ path: `${process.env.SHOTS}/sound-library-filters.png` });
 
     await rooms.getByRole('tab', { name: 'search' }).click();
     await expect(page).toHaveURL(/sound=search/);

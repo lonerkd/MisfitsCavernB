@@ -16,6 +16,8 @@ picker, the Gmail send and their routes and libraries were removed; the `google_
 as merged. Google's web search API (for references) is closed to new customers and ends on 2027-01-01, so it is not an
 option. The text below is the plan as it stood.
 
+**Meet, built 2026-12-26 (owner: "intergratded and the workflows designed with/into the lounge, discord should also act in a similar way, all three in unison"):** the Lounge is the hub. Start a Meet in a text channel (the link is a channel message, mirrored to the channel's Discord webhook), Join and Who joined on any message with a Meet link, Post who joined back into the channel; a Meet link on an audition day (sent to candidates when the day is issued) and on a project's Meetings, each with Post to the Lounge. No migration: the link lives in the message, the day's notes or the meeting's `meet` field. Two-way Discord through the owner's existing Discord bot (made 2026-10-13; reset its token, it was pasted in a chat) is BACKLOG 4.2.
+
 ## The shape
 
 - **Maps / Places is the site's, not the person's.** A server key (`GOOGLE_MAPS_API_KEY`) behind a route of ours; nobody

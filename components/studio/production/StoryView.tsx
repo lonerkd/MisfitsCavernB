@@ -9,7 +9,10 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
 import { logActivity } from '@/lib/supabase/activity';
-import { createProjectBeat, deleteProjectBeat, restoreProjectBeat } from '@/lib/supabase/studio';
+import { createProjectBeat, deleteProjectBeat, restoreProjectBeat, updateProjectBeat } from '@/lib/supabase/studio';
+import { useProjectScenes } from '@/lib/studio';
+import { sceneLabel } from '@/lib/studio/scene-label';
+import { Select } from '@/components/ui/Select';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { pushBeatToScript } from '@/lib/scriptos/beats';
 import { BeatCard } from '../CrewBoards';
@@ -30,6 +33,7 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
   const beats = project.beats ?? [];
+  const scenes = useProjectScenes(project.id);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +58,7 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
     if (pushing) return;
     setPushing(beat.id);
     try {
-      await pushBeatToScript(beat, { id: project.id, title: project.title, type: project.project_type ?? undefined, settings: project.settings ?? undefined }, userId);
+      await pushBeatToScript(beat, { id: project.id, title: project.title, project_type: project.project_type, settings: project.settings ?? undefined }, userId);
       logActivity(`added the beat "${beat.title ?? 'Untitled'}" to the script`, 'project', project.id);
       await refreshProject(project.id);
       toast('Added to the end of the script', 'success');
@@ -62,6 +66,21 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
       toast((err as { message?: string })?.message || 'Could not add it to the script', 'error');
     } finally {
       setPushing(null);
+    }
+  };
+
+  // A beat names the scene it became: the link is the scene's id, so a renumbered scene still reads right.
+  const [linking, setLinking] = useState<string | null>(null);
+  const linkScene = async (beatId: string, sceneId: string) => {
+    if (linking) return;
+    setLinking(beatId);
+    try {
+      await updateProjectBeat(beatId, { linked_scene_id: sceneId || null });
+      await refreshProject(project.id);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not link the scene', 'error');
+    } finally {
+      setLinking(null);
     }
   };
 
@@ -105,7 +124,21 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
         )}
         {beats.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 12 }}>
-            {beats.map((beat, i) => <BeatCard key={beat.id} beat={beat} index={i} onDelete={remove} onPush={push} pushing={pushing === beat.id} />)}
+            {beats.map((beat, i) => (
+              <div key={beat.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <BeatCard beat={beat} index={i} onDelete={remove} onPush={push} pushing={pushing === beat.id} />
+                <Select
+                  size="sm"
+                  aria-label={`Scene for the beat ${beat.title ?? 'Untitled'}`}
+                  value={beat.linked_scene_id ?? ''}
+                  disabled={linking === beat.id || (scenes.status === 'loading' && scenes.rows.length === 0)}
+                  onChange={(e) => void linkScene(beat.id, e.target.value)}
+                >
+                  <option value="">No scene yet</option>
+                  {scenes.rows.map((sc) => <option key={sc.id} value={sc.id}>{`Scene ${sceneLabel(sc)} · ${sc.heading ?? ''}`.trim()}</option>)}
+                </Select>
+              </div>
+            ))}
           </div>
         ) : (
           <><EmptyState icon={<BookOpen size={26} />} title="No beats yet" subtitle="Break the story into beats." /><StageHint surface="story" /></>
