@@ -228,16 +228,26 @@ export async function syncPendingScripts() {
           // nobody has written since the read; otherwise the pass tries again.
           const { data: held, error: heldError } = await supabase.from('scripts').select('content, updated_at').eq('id', script.id).maybeSingle();
           let error: unknown = heldError;
-          if (!heldError && held && typeof held.content === 'string' && held.content !== script.content) {
-            const guarded = supabase.from('scripts').update({
-              content: unionWithoutBase(script.content, held.content),
-              title: script.title,
-              format: script.format,
-              last_edited_by: user.id,
-              updated_at: new Date().toISOString(),
-            }).eq('id', script.id);
-            const { data: written, error: writeError } = await (held.updated_at ? guarded.eq('updated_at', held.updated_at) : guarded.is('updated_at', null)).select('id');
-            error = writeError ?? (written?.length ? null : new Error('The script changed while it was being merged.'));
+          if (!heldError && held) {
+            const column = typeof held.content === 'string' ? held.content : '';
+            if (column !== script.content) {
+              const guarded = supabase.from('scripts').update({
+                content: unionWithoutBase(script.content, column),
+                title: script.title,
+                format: script.format,
+                last_edited_by: user.id,
+                updated_at: new Date().toISOString(),
+              }).eq('id', script.id);
+              const { data: written, error: writeError } = await (held.updated_at ? guarded.eq('updated_at', held.updated_at) : guarded.is('updated_at', null)).select('id');
+              error = writeError ?? (written?.length ? null : new Error('The script changed while it was being merged.'));
+            } // the same text: the server already has it
+          } else if (!heldError && !held && !script.unsent) {
+            // A script that was uploaded before and is not there now was deleted elsewhere (or is hidden from this person):
+            // recreating it would undo that. The device keeps its copy, marked as not synced, and nothing is retried.
+            console.warn(`[Offline Sync] ${script.id} is no longer on the server; keeping the device's copy and not uploading it.`);
+            uploading.delete(script.id);
+            refused.add(script.id);
+            continue;
           } else if (!heldError) {
             ({ error } = await supabase.from('scripts').upsert([{
               ...baseData,

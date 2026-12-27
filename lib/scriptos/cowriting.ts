@@ -313,14 +313,13 @@ export function mergeScriptTexts(base: string, ours: string, theirs: string): st
 export function unionWithoutBase(ours: string, theirs: string): string {
   // Line by line: what both hold once, then what only one side holds, ours before theirs at the same spot. Every part
   // ends in a line break (a line is never run into the next), and because the result holds every line of both, merging
-  // it with either side again changes nothing: a retry cannot repeat text.
-  const parts = diffLines(ours, theirs);
-  let merged = '';
-  parts.forEach((part, index) => {
-    const last = index === parts.length - 1;
-    merged += part.value.endsWith('\n') || last ? part.value : part.value + '\n';
-  });
-  return merged;
+  // it with either side again changes nothing: a retry cannot repeat text. A last line with no final break is the same
+  // line as one with it, so both sides get one before the compare and it is taken off only if neither had it.
+  const bare = !ours.endsWith('\n') && !theirs.endsWith('\n');
+  const withBreak = (s: string) => (s === '' || s.endsWith('\n') ? s : s + '\n');
+  const parts = diffLines(withBreak(ours), withBreak(theirs));
+  const merged = parts.map((part) => (part.value.endsWith('\n') ? part.value : part.value + '\n')).join('');
+  return bare && merged.endsWith('\n') ? merged.slice(0, -1) : merged;
 }
 
 /**

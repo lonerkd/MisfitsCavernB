@@ -42,7 +42,7 @@ const serverRow = (content: string) => ({
 });
 const localPending = (content: string, updatedAt = '2026-09-02T00:00:00Z') => ({
   id: 's1', title: 'Draft', content, createdAt: '2026-09-01T00:00:00Z',
-  updatedAt, user_id: 'user-1', syncPending: true,
+  updatedAt, user_id: 'user-1', syncPending: true, unsent: true,
 });
 
 beforeEach(() => {
