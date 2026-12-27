@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Mic2, PenLine, Play, Search, Trash } from 'lucide-react';
 import { editorReadHref, editorSceneHref } from '@/lib/audio/links';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { LoadingText, Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { useSpotify } from '@/lib/os/SpotifyContext';
@@ -234,10 +235,9 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
         </div>
         <div className="flex items-center gap-3">
           {ready && ready.scripts.length > 1 && (
-            <select aria-label="Script" value={ready.scriptId ?? ''} onChange={(e) => { setScriptId(e.target.value); setSelected(null); }}
-              className="mc-text text-xs rounded-full border border-[rgba(var(--ink-rgb),0.14)] bg-[var(--bg)] text-[var(--fg)] px-3 min-h-[44px]">
+            <Select size="md" aria-label="Script" value={ready.scriptId ?? ''} onChange={(e) => { setScriptId(e.target.value); setSelected(null); }}>
               {ready.scripts.map((s) => <option key={s.id} value={s.id}>{s.title || 'Untitled script'}</option>)}
-            </select>
+            </Select>
           )}
           <label className="mc-text text-xs text-[var(--fg-dim)] flex items-center gap-2">Zoom
             <input type="range" min={0.5} max={4} step={0.25} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} aria-label="Zoom the timeline" />

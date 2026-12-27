@@ -7,6 +7,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { useConfirm } from '@/components/ui/Confirm';
 import { useProject } from '@/lib/os';
 import { addCampaign, deleteCampaign, listUsedPlatforms, updateCampaign } from '@/lib/supabase/campaigns';
@@ -126,21 +128,21 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
         title="Promos"
         tool={{ icon: <Megaphone size={16} />, eyebrow: 'Library' }}
         subtitle={campaigns.length ? `${campaigns.length} campaign${campaigns.length === 1 ? '' : 's'}${totalBudget ? ` · $${totalSpend.toLocaleString()} of $${totalBudget.toLocaleString()} spent` : ''}` : undefined}
-        actions={<button type="button" className={s.btn} aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={12} /> New campaign</button>}
+        actions={<Button variant="quiet" size="sm" aria-expanded={adding} onClick={() => setAdding((a) => !a)} leftIcon={<Plus size={12} aria-hidden />}>New campaign</Button>}
       />
       {subNav}
       <PromoAssets />
       {adding && (
         <form onSubmit={add} className={s.panel} style={{ marginBottom: 18 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-            <input aria-label="Campaign title" autoFocus className={s.input} placeholder="Campaign title" maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-            <input aria-label="Platform" className={s.input} placeholder="Where — a festival, press, a channel…" maxLength={60} list="promo-platforms" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })} />
+            <Input size="sm" aria-label="Campaign title" autoFocus placeholder="Campaign title" maxLength={200} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+            <Input size="sm" aria-label="Platform" placeholder="Where — a festival, press, a channel…" maxLength={60} list="promo-platforms" value={form.platform} onChange={(e) => setForm({ ...form, platform: e.target.value })} />
             <datalist id="promo-platforms">{platforms.map((p) => <option key={p} value={p} />)}</datalist>
-            <input aria-label="Audience" className={s.input} placeholder="Audience" value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })} />
-            <input aria-label="Budget in dollars" className={s.input} type="number" min={0} placeholder="Budget $" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} />
+            <Input size="sm" aria-label="Audience" placeholder="Audience" value={form.audience} onChange={(e) => setForm({ ...form, audience: e.target.value })} />
+            <Input size="sm" aria-label="Budget in dollars" type="number" min={0} placeholder="Budget $" value={form.budget} onChange={(e) => setForm({ ...form, budget: e.target.value })} />
             <label className={s.hint}>Starts <Input size="sm" aria-label="Campaign start date" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></label>
             <label className={s.hint}>Ends <Input size="sm" aria-label="Campaign end date" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} /></label>
-            <button type="submit" className={s.btnPrimary} disabled={busy || !form.title.trim() || !form.platform.trim()}>{busy ? 'Adding…' : 'Add'}</button>
+            <Button type="submit" variant="primary" size="sm" disabled={busy || !form.title.trim() || !form.platform.trim()}>{busy ? 'Adding…' : 'Add'}</Button>
           </div>
           {platforms.length > 0 && (
             <div className={s.chips} role="group" aria-label="Platforms you’ve used" style={{ marginTop: 10 }}>
@@ -192,12 +194,12 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
                 onChange={(st) => { if (c.status !== st) void save(c.id, { status: st }); }} />
               <label className={s.hint} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 Spent $
-                <input key={`${c.id}:${c.spend}`} aria-label={`Spent on ${c.title}`} className={s.input} type="number" min={0} style={{ width: 96 }} defaultValue={Number(c.spend || 0)}
+                <Input size="sm" key={`${c.id}:${c.spend}`} aria-label={`Spent on ${c.title}`}  type="number" min={0} style={{ width: 96 }} defaultValue={Number(c.spend || 0)}
                   onBlur={(e) => { const v = Math.max(0, Number(e.target.value) || 0); if (v !== Number(c.spend || 0)) void save(c.id, { spend: v }); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
                 {!!c.budget && <span>of ${Number(c.budget).toLocaleString()}</span>}
               </label>
-              <button type="button" className={s.iconBtn} onClick={() => void remove(c.id, c.title)} aria-label={`Delete ${c.title}`}><Trash2 size={14} /></button>
+              <IconButton size="sm" onClick={() => void remove(c.id, c.title)} label={`Delete ${c.title}`}><Trash2 size={14} aria-hidden /></IconButton>
             </div>
           ))}
         </div>
