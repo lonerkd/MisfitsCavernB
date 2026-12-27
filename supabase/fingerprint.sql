@@ -10,7 +10,7 @@ with
 fn as (
   select p.oid, n.nspname, p.proname, pg_get_function_identity_arguments(p.oid) args
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-  where n.nspname in ('public', 'internal')
+  where n.nspname in ('public', 'internal', 'sandbox_rt')
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
 ),
 -- Whose table and column privileges are listed. PUBLIC is grantee 0, which is no row in pg_roles.
@@ -96,6 +96,6 @@ lines as (
   select 'realtime ' || schemaname || '.' || tablename
   from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
   union all
-  select 'schema ' || nspname from pg_namespace where nspname in ('public', 'internal')
+  select 'schema ' || nspname from pg_namespace where nspname in ('public', 'internal', 'sandbox_rt')
 )
 select line from lines order by line collate "C";
