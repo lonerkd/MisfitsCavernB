@@ -19,7 +19,7 @@ import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { loadCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_VIEW_LABELS } from '@/lib/os/progress';
 import { getMyInvitations, respondToInvitation, type CrewInvitation } from '@/lib/supabase/crew-management';
-import { getTodayWork, getOwnerData, getDirectorDay, getOwnerDirectionFacts, getLookDay, getUsernames, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
+import { getMyScenes, getTodayWork, getOwnerData, getDirectorDay, getOwnerDirectionFacts, getLookDay, getUsernames, nameUnread, type TodaySheet, type TodayTask } from '@/lib/supabase/today';
 import { orderRoleCards, roleCardLabels, type RoleCardLabel } from '@/lib/today/roles';
 import { ownerRows, type OwnerData } from '@/lib/today/owner';
 import { dayGlance, isDirectionCraft, ownerDirects, seesDayAtAGlance, type DayGlance } from '@/lib/today/director';
@@ -92,6 +92,15 @@ export function YourDay() {
   const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
   const projectIds = useMemo(() => projects.map((p) => p.id), [projects]);
   const ownerById = useMemo(() => new Map(ownerRows(projects.filter((p) => p.creator_id === user?.id).map((p) => ({ id: p.id, title: p.title, phase: p.status })), ownerData ?? { pendingCrew: [], openTasks: [], sheets: [] }, today).map((r) => [r.id, r])), [projects, user?.id, ownerData, today]);
+
+  // The scenes this person plays in (a performer's own work); a failure shows none, it is a nicety beside their calls.
+  const [myScenes, setMyScenes] = useState<Awaited<ReturnType<typeof getMyScenes>>>([]);
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    getMyScenes(userId, today).then((r) => { if (alive) setMyScenes(r); }, () => {});
+    return () => { alive = false; };
+  }, [userId, today]);
 
   // Gathers the day, then shows it in one go.
   const load = useCallback(() => {
@@ -420,6 +429,23 @@ export function YourDay() {
           );
         })}
       </section>
+
+      {myScenes.length > 0 && (
+        <section className={t.card} aria-labelledby="today-scenes" data-testid="my-scenes">
+          <div className={t.cardHead}><h2 id="today-scenes" className={t.cardTitle}><Clapperboard aria-hidden /> Your scenes</h2></div>
+          {myScenes.map((m) => (
+            <div key={m.project_id}>
+              <h3 className={t.dayTitle}>{m.title}</h3>
+              <ul className={t.tasks}>
+                {m.work.scenes.map((sc) => (
+                  <li key={sc.id}><span>{sc.label}</span> <span className={t.empty}>{sc.why}{sc.when ? ` · ${sc.when}` : ' · not scheduled yet'}</span></li>
+                ))}
+              </ul>
+              {m.work.moreScenes > 0 && <p className={t.empty}>and {m.work.moreScenes} more</p>}
+            </div>
+          ))}
+        </section>
+      )}
 
       <section className={t.card} aria-labelledby="today-tasks">
         <div className={t.cardHead}><h2 id="today-tasks" className={t.cardTitle}><CheckSquare size={14} aria-hidden /> Yours to do</h2></div>

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const row = (id: string, kind: string) => ({ id, kind, target_id: `t-${id}`, reason: 'Not theirs', status: 'open', outcome: null, created_at: '2026-11-29T00:00:00Z', resolved_at: null, reporter: { username: 'riley' } });
 const state = vi.hoisted(() => ({ rows: [] as unknown[], item: null as unknown, orphan: false }));
@@ -61,5 +61,16 @@ describe('admin queue: pieces and media', () => {
     render(<AdminReportsPage />);
     expect(screen.getByText(/account is gone/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Suspend the author' })).toBeNull();
+  });
+});
+
+describe('admin queue: status tabs', () => {
+  it('shows Open first and moves the selection when another status is picked', () => {
+    state.rows = [];
+    render(<AdminReportsPage />);
+    expect(screen.getByRole('tab', { name: 'Open' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Resolved' }));
+    expect(screen.getByRole('tab', { name: 'Resolved' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: 'Open' }).getAttribute('aria-selected')).toBe('false');
   });
 });

@@ -11,6 +11,9 @@ import p from './primitives.module.css';
  * Heights are the control scale: sm 32, md 40, lg 44.
  * Legacy variant names stay as aliases (solid → primary, outline → quiet)
  * so existing callers keep working while they migrate.
+ *
+ * `type` defaults to "button", like the raw buttons this replaces were written: a Button
+ * inside a form must say `type="submit"` to submit it, so a Back or Cancel never saves.
  */
 export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'danger' | 'icon' | 'solid' | 'outline';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -54,6 +57,7 @@ export function Button({
   ref,
   className = '',
   disabled,
+  type = 'button',
   ...props
 }: ButtonProps) {
   const classes = [
@@ -94,7 +98,7 @@ export function Button({
   }
 
   return (
-    <button ref={ref} className={classes} disabled={disabled || isLoading} aria-busy={isLoading || undefined} {...props}>
+    <button ref={ref} type={type} className={classes} disabled={disabled || isLoading} aria-busy={isLoading || undefined} {...props}>
       {content}
     </button>
   );

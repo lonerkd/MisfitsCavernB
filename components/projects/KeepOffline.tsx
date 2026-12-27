@@ -76,13 +76,13 @@ export function KeepOffline({ projectId, userId }: { projectId: string; userId: 
   const label = busy ? 'Keeping…' : kept ? `Kept offline · ${ago(kept.savedAt, now)}` : 'Keep offline';
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-    <button
-      type="button" onClick={keep} disabled={busy || !online}
+    <Button
+      type="button" variant="quiet" size="sm" onClick={keep} disabled={busy || !online}
       title={!online ? 'Connect to keep or refresh the offline copy.' : kept ? `${summarize(kept)} Press to refresh the copy.` : 'Copy this project’s scripts, shoot day and pages to this device, to open and work on with no signal.'}
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '6px 12px', borderRadius: 9999, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'transparent', color: 'var(--fg-strong)', cursor: busy || !online ? 'default' : 'pointer', opacity: !online && !kept ? 0.6 : 1 }}
+      leftIcon={kept && !busy ? <Check size={14} aria-hidden /> : <CloudDownload size={14} aria-hidden />}
     >
-      {kept && !busy ? <Check size={14} aria-hidden /> : <CloudDownload size={14} aria-hidden />} {label}
-    </button>
+      {label}
+    </Button>
     {kept && !busy && (
       <Button type="button" onClick={() => void forget()} aria-label="Remove the offline copy from this device" variant="ghost" size="sm">Remove</Button>
     )}
