@@ -194,7 +194,7 @@
     "button": 3
   },
   "components/editor/DiffModal.tsx": {
-    "button": 7
+    "button": 6
   },
   "components/editor/DoubtfulReads.tsx": {
     "button": 4
@@ -234,9 +234,6 @@
   "components/editor/ReadingCorrections.tsx": {
     "button": 2
   },
-  "components/editor/ReviewChanges.tsx": {
-    "button": 4
-  },
   "components/editor/SceneMusic.tsx": {
     "button": 1
   },
@@ -268,9 +265,6 @@
     "button": 4,
     "input": 1,
     "textarea": 1
-  },
-  "components/editor/WritingLoop.tsx": {
-    "button": 7
   },
   "components/film/EntityCard.tsx": {
     "button": 2
