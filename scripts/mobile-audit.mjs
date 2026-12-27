@@ -35,7 +35,7 @@ const ROUTES = [
   `/editor?script=${script.id}`, '/lounge', '/crew', '/jobs', '/profile', '/settings', `/studio?project=${project.id}&tab=library&section=sound`, '/portfolio', '/welcome',
   // Added 2026-11-21: the phone-critical surfaces the audit skipped.
   '/hub', '/today', '/cavern', '/split', '/showcase', '/portfolios', '/auth', `/shared/${shareToken}`,
-  `/studio?project=${project.id}&tab=production&view=onset`, `/studio?project=${project.id}&tab=production&view=callsheets`,
+  `/direct/${project.id}`, `/studio?project=${project.id}&tab=production&view=onset`, `/studio?project=${project.id}&tab=production&view=callsheets`,
 ];
 
 // A dark device: the audit's baseline was taken on Misfit, and with no saved choice the app follows the device (headless is light).
@@ -119,8 +119,10 @@ for (const mode of MODES) {
         entry.keyboard = await page.evaluate(() => {
           const el = document.activeElement; if (!el || el === document.body) return { focused: false };
           const r = el.getBoundingClientRect(), vh = window.innerHeight - window.__kb;
-          const form = el.closest('form') || el.closest('[role=dialog]') || el.parentElement?.parentElement;
-          const act = form ? [...form.querySelectorAll('button[type=submit],button:not([type])')].find((b) => b.offsetParent) : null;
+          const own = el.closest('form') || el.closest('[role=dialog]');
+          const form = own || el.parentElement?.parentElement;
+          // The action is the form's (or dialog's) own button. Outside one, only an explicit submit counts: a page's other buttons (an empty state's action beside a search box) are not what the keyboard must keep reachable, and the shared Button carries no type.
+          const act = form ? [...form.querySelectorAll(own ? 'button[type=submit],button:not([type])' : 'button[type=submit]')].find((b) => b.offsetParent) : null;
           const ar = act ? act.getBoundingClientRect() : null;
           return { focused: true, inView: r.top >= 0 && r.bottom <= vh, actionInView: ar ? ar.top >= 0 && ar.bottom <= vh : null, action: act ? (act.getAttribute('aria-label') || act.textContent || '').trim().slice(0, 24) : null, top: Math.round(r.top), bottom: Math.round(r.bottom), screen: vh, name: `${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').slice(0, 30)}` };
         });

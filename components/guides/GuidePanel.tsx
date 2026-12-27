@@ -10,6 +10,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, BookOpen, Settings2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { accentVars } from '@/components/progress/Bricks';
 import { placeHref, type ProjectSignals } from '@/lib/os/progress';
@@ -134,10 +136,10 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
         </p>
         {guidance.state.projectOff
           ? (isOwner && onProjectOff && (
-            <button type="button" className={g.ghost} onClick={() => onProjectOff(false)}><BookOpen size={11} aria-hidden /> Turn guidance on</button>
+            <Button variant="ghost" size="sm" onClick={() => onProjectOff(false)}><BookOpen size={11} aria-hidden /> Turn guidance on</Button>
           ))
           : (
-            <button type="button" className={g.ghost} onClick={() => guidance.setAccountOff(false)}><BookOpen size={11} aria-hidden /> Turn my guidance on</button>
+            <Button variant="ghost" size="sm" onClick={() => guidance.setAccountOff(false)}><BookOpen size={11} aria-hidden /> Turn my guidance on</Button>
           )}
       </section>
     );
@@ -147,7 +149,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
     return (
       <section {...frame(true, { label: 'Guide' })}>
         <p className={g.eyebrow}>Guide put away</p>
-        <button type="button" className={g.ghost} disabled={busy} onClick={() => change({ hidden: false })}><BookOpen size={11} aria-hidden /> Show the guide</button>
+        <Button variant="ghost" size="sm" disabled={busy} onClick={() => change({ hidden: false })}><BookOpen size={11} aria-hidden /> Show the guide</Button>
       </section>
     );
   }
@@ -161,7 +163,7 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
             <h2 id="guide-title" className={g.title}>How do you work?</h2>
             <p className={g.lead}>Four quick answers set how much the guide explains and how it paces the work: step by step for a first film, a checklist for a seasoned crew.</p>
           </div>
-          <button type="button" className={g.ghost} disabled={busy} onClick={() => change({ hidden: true })}>Not now</button>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => change({ hidden: true })}>Not now</Button>
         </div>
         <GuideSetup initial={null} onSave={saveProfile} saveLabel="Show my guide" idPrefix="guide-first" />
       </section>
@@ -186,18 +188,18 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
         </div>
         <div className={g.controls}>
           <label htmlFor="guide-workflow" className="sr-only">Guide</label>
-          <select id="guide-workflow" className={g.select} value={workflow.id} disabled={busy}
+          <Select id="guide-workflow" size="sm" value={workflow.id} disabled={busy}
             onChange={(e) => change({ workflow: e.target.value })}>
             {options.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
-          </select>
-          <button type="button" className={g.ghost} aria-expanded={tuning} onClick={() => setTuning((v) => !v)}><Settings2 size={11} aria-hidden /> Tune</button>
-          <button type="button" className={g.ghost} aria-pressed={guidance.state.muted} onClick={() => guidance.setMuted(!guidance.state.muted)}>
+          </Select>
+          <Button variant="ghost" size="sm" aria-expanded={tuning} onClick={() => setTuning((v) => !v)}><Settings2 size={11} aria-hidden /> Tune</Button>
+          <Button variant="ghost" size="sm" aria-pressed={guidance.state.muted} onClick={() => guidance.setMuted(!guidance.state.muted)}>
             {guidance.state.muted ? 'Unmute pushes' : 'Mute pushes'}
-          </button>
+          </Button>
           {isOwner && onProjectOff && (
-            <button type="button" className={g.ghost} onClick={() => onProjectOff(true)}>Guidance off for this project</button>
+            <Button variant="ghost" size="sm" onClick={() => onProjectOff(true)}>Guidance off for this project</Button>
           )}
-          <button type="button" className={g.ghost} disabled={busy} onClick={() => change({ hidden: true })}>Put away</button>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => change({ hidden: true })}>Put away</Button>
         </div>
       </div>
       <p className={g.lead}>{workflow.blurb}</p>

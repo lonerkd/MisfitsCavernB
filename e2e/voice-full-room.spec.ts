@@ -55,11 +55,11 @@ test.describe('A full voice room (local Supabase)', () => {
       }
       // Join one at a time so the seats are taken in order.
       for (let i = 0; i < CAP; i++) {
-        await pages[i].getByRole('button', { name: /JOIN VOICE/ }).click();
+        await pages[i].getByRole('button', { name: 'Join voice', exact: true }).click();
         await expect(island(pages[i]).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 40_000 });
       }
       // The ninth is refused, in words, and is not in the room.
-      await pages[CAP].getByRole('button', { name: /JOIN VOICE/ }).click();
+      await pages[CAP].getByRole('button', { name: 'Join voice', exact: true }).click();
       await expect(pages[CAP].getByText(`This voice room is full (${CAP} people)`).first()).toBeVisible({ timeout: 30_000 });
       await expect(island(pages[CAP]).getByText(`In voice · ${room}`)).toHaveCount(0);
 
@@ -70,7 +70,7 @@ test.describe('A full voice room (local Supabase)', () => {
         await leave.click({ timeout: 4000 });
       }).toPass({ timeout: 30_000 });
       await expect(island(pages[0]).getByText(`In voice · ${room}`)).toHaveCount(0, { timeout: 20_000 });
-      await pages[CAP].getByRole('button', { name: /JOIN VOICE/ }).click();
+      await pages[CAP].getByRole('button', { name: 'Join voice', exact: true }).click();
       await expect(island(pages[CAP]).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 40_000 });
     } finally {
       for (const c of ctxs) await c.close().catch(() => {});

@@ -17,13 +17,14 @@ import { Select } from '@/components/ui/Select';
 import { isScriptId } from '@/lib/scriptos/script-shared';
 import { addBookmark, loadBookmarks, removeBookmark, type ReadBookmark } from '@/lib/scriptos/read-bookmarks';
 import { Button } from '@/components/ui/Button';
+import { addAnnotation } from '@/lib/supabase/annotations';
 import { AUDIO_ROLES, addAudioRef, listAudioRefs, tagAudioRef, type AudioRole } from '@/lib/supabase/audio';
 
 interface Track { id: string; uri: string; name: string; artist: string }
 
 export interface SoundPanelProps {
   /** The table read (browser voices): the page owns its engine; this panel is its remote control. */
-  tableRead: { supported: boolean; playing: boolean; lineIdx: number | null; totalLines: number; sceneStartLine: number | null; start: (fromLine: number) => void; pause: () => void; resume: () => void; stop: () => void };
+  tableRead: { supported: boolean; playing: boolean; lineIdx: number | null; totalLines: number; sceneStartLine: number | null; start: (fromLine: number, opts?: { loop?: boolean }) => void; looping?: boolean; pause: () => void; resume: () => void; stop: () => void };
   sceneLabel: string | null;
   /** The current scene's action and dialogue (no heading) and its time of day, which give it its mood. */
   sceneBody: string;
@@ -45,7 +46,6 @@ const heading = (icon: React.ReactNode, text: string) => (
   <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>{icon} {text}</div>
 );
 const round = { flexShrink: 0, width: 44, height: 44, borderRadius: '50%', border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' } as const;
-const ghost = { minHeight: 44, padding: '0 12px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' } as const;
 
 /** The inline editor for one saved track: which role it plays, whether it is for this scene, and its tags. */
 /**
@@ -122,6 +122,8 @@ export function SoundPanel(p: SoundPanelProps) {
   const tr = p.tableRead;
   const { prefs, save: savePrefs } = useUiPrefs();
   const rate = prefs.read_rate ?? 1;
+  const [noteText, setNoteText] = useState('');
+  const [noteLine, setNoteLine] = useState<number | null>(null); // the line being read when the writer began a note
   const [marks, setMarks] = useState<ReadBookmark[]>([]);
   const stored = isScriptId(p.scriptId) ? p.scriptId : null;
   useEffect(() => {
@@ -143,7 +145,8 @@ export function SoundPanel(p: SoundPanelProps) {
           <button type="button" aria-label={tr.playing ? 'Pause table read' : 'Play table read'} disabled={!tr.supported} style={round}
             onClick={() => (tr.playing ? tr.pause() : reading ? tr.resume() : tr.start(0))}>{tr.playing ? <Pause size={16} /> : <Play size={16} />}</button>
           {reading && <button type="button" aria-label="Stop table read" style={{ ...round, background: 'transparent', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.2)' }} onClick={tr.stop}><Square size={16} /></button>}
-          {tr.sceneStartLine != null && <button type="button" style={ghost} disabled={!tr.supported} onClick={() => tr.start(tr.sceneStartLine!)}>From this scene</button>}
+          {tr.sceneStartLine != null && <Button variant="quiet" size="sm" style={{ minHeight: 44 }} disabled={!tr.supported} onClick={() => tr.start(tr.sceneStartLine!)}>From this scene</Button>}
+          {tr.sceneStartLine != null && <Button type="button" size="sm" variant="quiet" disabled={!tr.supported} aria-pressed={!!tr.looping} onClick={() => (tr.looping ? tr.stop() : tr.start(tr.sceneStartLine!, { loop: true }))}>{tr.looping ? 'Stop looping' : 'Loop this scene'}</Button>}
         </div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 12, color: 'var(--fg-muted)' }}>
           Speed
@@ -153,6 +156,22 @@ export function SoundPanel(p: SoundPanelProps) {
           </Select>
           {rate !== 1 && <span>Saved times are scaled to normal speed.</span>}
         </label>
+        {p.scriptId && p.projectId && (reading || noteLine != null) && (
+          <form style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const text = noteText.trim();
+              if (!text || noteLine == null || !p.scriptId) return;
+              addAnnotation({ scriptId: p.scriptId, lineIndex: noteLine, type: 'note', text })
+                .then(() => { setNoteText(''); setNoteLine(null); toast('Note added to the script', 'success'); })
+                .catch((err: unknown) => toast(err instanceof Error ? err.message : 'Couldn’t save the note. Try again.', 'error'));
+            }}>
+            <Input aria-label="Note on the line being read" size="sm" style={{ flex: 1, minWidth: 0 }} value={noteText} maxLength={2000} placeholder="Note on this line"
+              onFocus={() => { if (noteLine == null) setNoteLine(tr.lineIdx ?? tr.sceneStartLine ?? 0); if (tr.playing) tr.pause(); }}
+              onChange={(e) => setNoteText(e.target.value)} />
+            <Button type="submit" size="sm" variant="quiet" disabled={!noteText.trim()}>Add note</Button>
+          </form>
+        )}
         {stored && (
           <div style={{ marginTop: 10 }}>
             <Button type="button" size="sm" variant="quiet" leftIcon={<BookmarkPlus aria-hidden />} disabled={tr.sceneStartLine == null}
@@ -199,12 +218,12 @@ export function SoundPanel(p: SoundPanelProps) {
                 onChange={(e) => spotify.seek(Number(e.target.value))} style={{ width: '100%', marginTop: 6 }} />
             )}
             {canTag && p.sceneId && p.projectId && (
-              <button type="button" style={{ ...ghost, marginTop: 6, width: '100%' }} onClick={() => void tagPlaying()}>Tag this song to {p.sceneLabel ?? 'this scene'}</button>
+              <Button variant="quiet" size="sm" fullWidth style={{ minHeight: 44, marginTop: 6 }} onClick={() => void tagPlaying()}>Tag this song to {p.sceneLabel ?? 'this scene'}</Button>
             )}
             {spotify.elsewhere && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, fontSize: 11, color: 'var(--fg-muted)' }}>
                 <span style={{ flex: 1, minWidth: 0 }}>Playing on {spotify.elsewhere.name}. These controls drive it.</span>
-                <button type="button" style={{ ...ghost, minHeight: 44 }} onClick={() => { void spotify.playHere().then((ok) => { if (!ok) toast('Could not move the music here: open the Cavern player first', 'error'); }); }}>Play here</button>
+                <Button variant="quiet" size="sm" style={{ minHeight: 44 }} onClick={() => { void spotify.playHere().then((ok) => { if (!ok) toast('Could not move the music here: open the Cavern player first', 'error'); }); }}>Play here</Button>
               </div>
             )}
           </div>
@@ -234,7 +253,7 @@ export function SoundPanel(p: SoundPanelProps) {
                         <div style={{ fontSize: 11, color: 'var(--fg-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.artist}</div>
                       </div>
                       {previewButton}
-                      <button type="button" aria-label={`Save ${t.name} to the project`} style={{ ...ghost, minWidth: 44, padding: 0 }} onClick={() => void save(t)}><BookmarkPlus size={16} /></button>
+                      <Button variant="quiet" size="sm" aria-label={`Save ${t.name} to the project`} style={{ minWidth: 44, minHeight: 44, padding: 0 }} onClick={() => void save(t)}><BookmarkPlus size={16} /></Button>
                     </div>
                     {previewFrame}
                   </>)}</SpotifyPreview>
@@ -264,7 +283,7 @@ export function SoundPanel(p: SoundPanelProps) {
                         {(ref.tags ?? []).map((t) => <span key={t} style={{ padding: '0 6px', borderRadius: 4, border: '1px solid rgba(var(--ink-rgb), 0.14)' }}>{t}</span>)}
                       </div>
                     </div>
-                    {canTag && <button type="button" aria-label={`Tag ${ref.title || ref.name || 'track'}`} style={{ ...ghost, padding: '0 12px' }} onClick={() => setTagging(tagging === ref.id ? null : ref.id)}>Tag</button>}
+                    {canTag && <Button variant="quiet" size="sm" aria-label={`Tag ${ref.title || ref.name || 'track'}`} style={{ minHeight: 44 }} onClick={() => setTagging(tagging === ref.id ? null : ref.id)}>Tag</Button>}
                   </div>
                   {canTag && tagging === ref.id && <TrackTagger track={ref} sceneId={p.sceneId} onSave={(t) => retag(ref.id, t)} onClose={() => setTagging(null)} />}
                 </li>

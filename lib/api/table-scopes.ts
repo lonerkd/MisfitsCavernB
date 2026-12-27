@@ -23,9 +23,10 @@ export type AgentScope = (typeof AGENT_SCOPES)[number];
 /**
  * How a row names its project. `project_id`: its own column. `id`: the row is the project. `script`: through its
  * `script_id` (a script with no project gives an agent nothing). `any`: no project at all; an agent holding the scope
- * on any project it may still use passes.
+ * on any project it may still use passes. `self`: the table's own read policy already narrows an agent to its own rows
+ * (a sandbox and its changes), so the read rule adds nothing; writes go only through definer functions.
  */
-export type ProjectKey = 'project_id' | 'id' | 'script' | 'any';
+export type ProjectKey = 'project_id' | 'id' | 'script' | 'any' | 'self';
 
 export interface TableScope {
   read: AgentScope;
@@ -44,6 +45,8 @@ export const TABLE_SCOPES = {
   entities: { read: 'project.read', key: 'project_id', why: 'entities.list, entities.get, links' },
   project_items: { read: 'items.read', write: 'items.write', key: 'project_id', why: 'items.list, entities.get' },
   links: { read: 'items.read', write: 'items.write', key: 'project_id', why: 'links.list, entities.get' },
+  sandboxes: { read: 'items.read', key: 'self', why: 'an agent reads only the sandboxes it opened (their read policy); every write is a sandbox_* function' },
+  sandbox_changes: { read: 'items.read', key: 'self', why: 'the changes of a sandbox the agent may read; every write is a sandbox_* function' },
   scenes: { read: 'script.read', write: 'script.write', key: 'project_id', why: 'script.scenes, entities.get, counts' },
   characters: { read: 'script.read', write: 'script.write', key: 'project_id', why: 'script.scenes, entities.get' },
   scene_characters: { read: 'script.read', write: 'script.write', key: 'project_id', why: 'script.scenes' },

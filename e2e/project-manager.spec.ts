@@ -114,6 +114,8 @@ test.describe('Production Management (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('projects').select('settings').eq('id', projectId).single()).data?.settings)
       .toMatchObject({ stages: { skip_phases: ['post-production'], phase_labels: { production: { label: 'Principal photography' } } } });
 
+    await expect(sam.getByLabel('Default script format')).toBeVisible();
+    if (process.env.SHOTS) await sam.screenshot({ path: `${process.env.SHOTS}/project-manager-controls.png`, fullPage: true });
     // Crew: an unknown name is refused; a real one joins.
     await sam.locator('#add-crew-username').fill(`nobody${TAG}`);
     await sam.getByRole('button', { name: 'ADD TO CREW' }).click();

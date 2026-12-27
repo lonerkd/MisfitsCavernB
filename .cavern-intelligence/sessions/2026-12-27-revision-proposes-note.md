@@ -1,0 +1,6 @@
+# 2026-12-27: a locked revision proposes its "Changes the plan" note (BACKLOG 3.51, slice 20)
+
+- **Built, no migration:** `touchedByRevision` (`lib/studio/revision-touched.ts`) reads two stored snapshots, finds each scene's heading line in the text, matches stored scenes by order and returns the merged `scenesTouched` result. Script revisions (`RevisionsView`) shows, for the latest lock, a card ("Blue revision: 1 scene changed", the scene headings) with one button, **Add as a "Changes the plan" note**, which writes a Director's notebook note (`change: true`, `revision_id`, never notified). A second visit says "Already in the Director's notebook" (`noteForRevision`). `revision_id` joins the `directorNotes` type.
+- **Matching is by order:** a renumbered or reordered script can misname a touched scene on an older lock; the card is only for the latest lock, where stored scenes still match.
+- **Tests:** `revision-touched.test.ts`, `RevisionsView.test.tsx` (the card, one write, no notification), `e2e/revision-proposes-note.spec.ts` (note saved once as a draft, nobody notified, no second copy after reload). Looked at at 390 px, no sideways scroll.
+- **Left (slice 20):** the proposal after a save in the editor itself; the numbered package send in `EditorPackagePanel` and the package card with *I have this package* in `EditorialView`.

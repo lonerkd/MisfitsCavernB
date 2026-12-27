@@ -6,11 +6,14 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 const load = vi.fn();
 let studio: Record<string, unknown> = {};
 vi.mock('../StudioContext', () => ({ useStudio: () => studio }));
+let notebook: { items: unknown[]; save: (n: unknown[]) => Promise<boolean>; canWrite: boolean } = { items: [], save: async () => true, canWrite: true };
+vi.mock('./useSettingsList', () => ({ useSettingsList: () => notebook }));
 vi.mock('@/lib/scriptos/revisions', async (orig) => ({ ...(await orig<typeof import('@/lib/scriptos/revisions')>()), loadRevisionsDB: (...a: unknown[]) => load(...a) }));
 import { RevisionsView } from './RevisionsView';
 
 const script = { id: 's1', title: 'Pilot', updated_at: null, format: null };
-beforeEach(() => { studio = { project: { title: 'P', accent_color: null }, scripts: [script], scriptId: 's1', scriptsStatus: 'ready' }; });
+beforeEach(() => { studio = { project: { title: 'P', accent_color: null }, scripts: [script], scriptId: 's1', scriptsStatus: 'ready', scenes: { rows: [{ id: 'sc1', ordinal: 0, scene_number: 1, heading: 'INT. HARBOR - NIGHT' }] } };
+  notebook = { items: [], save: async () => true, canWrite: true }; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe('RevisionsView reads the editor\'s locked revisions', () => {
@@ -24,6 +27,25 @@ describe('RevisionsView reads the editor\'s locked revisions', () => {
     const labels = screen.getAllByText(/Revision$/).map((e) => e.textContent);
     expect(labels).toEqual(['Blue Revision', 'White Revision']);
     expect(screen.getByRole('link', { name: /open in the editor/i }).getAttribute('href')).toBe('/editor?script=s1');
+  });
+
+  it('the latest lock proposes a Changes the plan note for the scene it changed, and adds it only when asked', async () => {
+    const saved: unknown[][] = [];
+    notebook = { items: [], save: async (n) => { saved.push(n); return true; }, canWrite: true };
+    load.mockResolvedValue([
+      { id: 'a', colorIndex: 0, date: '2026-11-01T10:00:00Z', label: 'White Revision', snapshot: 'INT. HARBOR - NIGHT\n\nMAYA\nWe leave at dawn.\n' },
+      { id: 'b', colorIndex: 1, date: '2026-11-05T10:00:00Z', label: 'Blue Revision', snapshot: 'INT. HARBOR - NIGHT\n\nMAYA\nWe leave tonight.\n' },
+    ]);
+    render(<RevisionsView />);
+    const card = await screen.findByTestId('revision-proposal');
+    expect(card.textContent).toContain('Blue revision: 1 scene changed');
+    expect(card.textContent).toContain('Scene 1');
+    expect(saved).toHaveLength(0);
+    (await screen.findByRole('button', { name: /changes the plan/i })).click();
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect((saved[0][0] as { change: boolean; revision_id: string; notified_at: null }).change).toBe(true);
+    expect((saved[0][0] as { revision_id: string }).revision_id).toBe('b');
+    expect((saved[0][0] as { notified_at: null }).notified_at).toBeNull();
   });
 
   it('none locked yet says how to lock one, not "error"', async () => {

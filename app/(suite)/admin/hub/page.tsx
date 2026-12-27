@@ -20,10 +20,10 @@ import { listConsentingProjects } from '@/lib/hub/caseStudies';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, width: '100%' };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 const EMPTY: HubPostInput = { kind: 'update', audience: 'everyone', title: '', body: '', cover_url: null, important: false, pinned: false };
 
@@ -142,7 +142,7 @@ export default function AdminHubPage() {
             ? <div style={{ minHeight: 200, padding: 12, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.08)' }}><HubMarkdown source={draft.body} /></div>
             : (
               <label style={label}>Body, in markdown: # heading, **bold**, *italic*, - list, [link](https://…)
-                <textarea value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={14} maxLength={50000} style={{ ...field, fontFamily: 'var(--mono)', lineHeight: 1.5 }} />
+                <Textarea value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={14} maxLength={50000} autoResize={false} style={{ '--ui': 'var(--mono)' } as React.CSSProperties} />
               </label>
             )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 13 }}>

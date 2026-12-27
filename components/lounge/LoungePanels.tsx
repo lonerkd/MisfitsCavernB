@@ -100,10 +100,9 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
         {channel && (
           <div role="radiogroup" aria-label="Where to search" style={{ display: 'flex', gap: 6 }}>
             {[{ v: true, l: `#${channel.name}` }, { v: false, l: 'Everywhere' }].map((o) => (
-              <button key={o.l} type="button" role="radio" aria-checked={here === o.v} onClick={() => setHere(o.v)}
-                style={{ padding: '4px 10px', borderRadius: 9999, fontFamily: 'var(--mono)', fontSize: 11, cursor: 'pointer', border: `1px solid ${here === o.v ? 'rgba(var(--ok-rgb), 0.5)' : 'rgba(var(--ink-rgb), 0.1)'}`, background: here === o.v ? 'rgba(var(--ok-rgb), 0.12)' : 'transparent', color: here === o.v ? 'var(--ok)' : 'var(--fg-muted)' }}>
+              <Button key={o.l} type="button" role="radio" aria-checked={here === o.v} variant={here === o.v ? 'primary' : 'quiet'} size="sm" onClick={() => setHere(o.v)}>
                 {o.l}
-              </button>
+              </Button>
             ))}
           </div>
         )}

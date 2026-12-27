@@ -20,9 +20,17 @@ describe('Paper: status colours', () => {
   it('the voice join label reads on its fill', () => {
     expect(ratio(hex('bg'), hex('ok'))).toBeGreaterThanOrEqual(4.5);
   });
-  // Accent text on an accent tint falls under 4.5:1, so selected states write in the strong ink.
-  it.each([['MessageParts', 'reacted'], ['VoiceRoom', 'joined']])('%s writes its %s state in --fg-strong', (file, state) => {
-    expect(readFileSync(`components/lounge/${file}.tsx`, 'utf8')).toContain(`color: ${state} ? 'var(--fg-strong)'`);
+  // Reactions and the thread chip are the shared Button's (primary when you reacted), whose tokens are checked with the primitive.
+  it('MessageParts draws reactions and the thread chip through Button', () => {
+    const src = readFileSync('components/lounge/MessageParts.tsx', 'utf8');
+    expect(src).toContain('aria-pressed={reacted}');
+    expect(src).not.toMatch(/<button\b/);
+  });
+  // The voice room's states are the shared Button's (quiet when joined, primary when not), whose tokens are checked with the primitive.
+  it('VoiceRoom draws no colours of its own for joining and muting', () => {
+    const src = readFileSync('components/lounge/VoiceRoom.tsx', 'utf8');
+    expect(src).toContain('<Button');
+    expect(src).not.toMatch(/<button\b/);
   });
   it('the crew profile names no fixed green', () => {
     expect(readFileSync('app/(suite)/crew/[id]/page.tsx', 'utf8')).not.toMatch(/#00c850/i);

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { IconButton } from '@/components/ui/IconButton';
 import { CheckCircle2, Circle, Play, Scissors, X } from 'lucide-react';
 import { POST_DEPT_COLOR, POST_DEPT_LABEL, type LineCutNote, type PostDepartment } from '@/lib/studio';
 import type { PlacedNote } from '@/lib/studio/cutlines';
@@ -97,10 +98,9 @@ export function CutNoteMarkers({ byLine, highlightRef, textareaRef, lineCount, o
                 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-muted)' }}>From the cut</span>
-                  <button type="button" onClick={() => setOpenLine(null)} aria-label="Close"
-                    style={{ width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: 'var(--fg-muted)', cursor: 'pointer' }}>
-                    <X size={12} />
-                  </button>
+                  <IconButton size="sm" onClick={() => setOpenLine(null)} label="Close">
+                    <X size={12} aria-hidden />
+                  </IconButton>
                 </div>
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
                   {placed.map(({ note: n, lost }) => (
@@ -113,10 +113,10 @@ export function CutNoteMarkers({ byLine, highlightRef, textareaRef, lineCount, o
                         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: POST_DEPT_COLOR[n.department as PostDepartment] ?? '#9ca3af' }}>{POST_DEPT_LABEL[n.department as PostDepartment] ?? n.department}</span>
                         <span style={{ fontSize: 11, color: 'var(--fg-muted)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{n.cut_title}</span>
                         {canResolve && (
-                          <button type="button" onClick={() => onResolve(n, !n.resolved_at)} aria-label={n.resolved_at ? 'Reopen note' : 'Resolve note'} title={n.resolved_at ? 'Reopen' : 'Resolve'}
-                            style={{ width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', color: n.resolved_at ? 'var(--ok)' : 'var(--fg-muted)', cursor: 'pointer' }}>
-                            {n.resolved_at ? <CheckCircle2 size={14} /> : <Circle size={14} />}
-                          </button>
+                          <IconButton size="sm" onClick={() => onResolve(n, !n.resolved_at)} label={n.resolved_at ? 'Reopen note' : 'Resolve note'} title={n.resolved_at ? 'Reopen' : 'Resolve'}
+                            style={{ color: n.resolved_at ? 'var(--ok)' : undefined }}>
+                            {n.resolved_at ? <CheckCircle2 size={14} aria-hidden /> : <Circle size={14} aria-hidden />}
+                          </IconButton>
                         )}
                       </div>
                       <p style={{ margin: '4px 0 0', fontSize: 13, lineHeight: 1.5, color: 'var(--fg)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{n.body}</p>

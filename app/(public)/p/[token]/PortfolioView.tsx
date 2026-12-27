@@ -159,7 +159,7 @@ export function PortfolioView({ token }: { token: string }) {
           BROWSE PORTFOLIOS
         </Link>
 
-        <div style={{ position: 'fixed', bottom: 28, left: 0, right: 0, textAlign: 'center' }}>
+        <div style={{ position: 'fixed', bottom: 'calc(28px + var(--mc-safe-bottom))', left: 0, right: 0, textAlign: 'center' }}>
           <FooterLink />
         </div>
       </div>
@@ -449,8 +449,8 @@ export function PortfolioView({ token }: { token: string }) {
               aria-label="Close"
               style={{
                 position: 'fixed',
-                top: 20,
-                right: 24,
+                top: 'calc(20px + var(--mc-safe-top))',
+                right: 'max(24px, var(--mc-safe-right))',
                 background: 'var(--fill)',
                 border: '1px solid var(--line)',
                 color: 'var(--fg)',

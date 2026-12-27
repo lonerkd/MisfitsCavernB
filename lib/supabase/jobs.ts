@@ -50,6 +50,8 @@ export interface DBJob {
 export interface JobWithRelations extends DBJob {
   profiles?: { username: string; role?: string; avatar_url?: string };
   projects?: { title: string };
+  /** The casting call's character by id: its name now, so a renamed character reads right (null when the reader cannot see it). */
+  characters?: { name: string } | null;
   application_count?: number;
 }
 
@@ -94,6 +96,8 @@ export interface NewPosting {
   projectId: string | null;
   /** A casting call: accepting an applicant casts them in this role of the project. */
   character: string | null;
+  /** The character's id, so the posting follows the character when it is renamed. */
+  characterId?: string | null;
   userId: string;
 }
 
@@ -107,6 +111,7 @@ export async function postJob(p: NewPosting): Promise<string> {
     rate_type: p.rateType ?? 'hourly',
     project_id: p.projectId,
     character_name: p.character,
+    ...(p.characterId ? { character_id: p.characterId } : {}),
     created_by: p.userId,
     status: 'open',
   }).select('id').single();
@@ -114,7 +119,7 @@ export async function postJob(p: NewPosting): Promise<string> {
   return data.id;
 }
 
-const BOARD_COLUMNS = '*, projects(title), profiles!jobs_created_by_fkey(username)';
+const BOARD_COLUMNS = '*, projects(title), profiles!jobs_created_by_fkey(username), characters!jobs_character_fkey(name)';
 
 /** Every open posting, newest first. */
 export async function listOpenJobs(): Promise<JobWithRelations[]> {
