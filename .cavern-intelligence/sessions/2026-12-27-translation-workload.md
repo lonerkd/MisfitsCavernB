@@ -1,0 +1,5 @@
+# 2026-12-27: how much of a script would need translating (BACKLOG 3.21 / 4.3)
+
+`lib/scriptos/translation-workload.ts`: `translationWorkload(read, target, sourceLanguage = 'English')` counts, for one target language, the dialogue and action words that would need translating (headings, cues and transitions are element types and stay as they are), leaving out speech already in the target (tagged, or carried on from an earlier tag in the scene, as `scriptKnowledge` reads it), with the scenes that have something to translate. `scriptKnowledge` now carries `translation` (words per language the script is in or tags, only for a script that tags another language), and the Script tab's Languages section prints it ("To translate: N words into English, M into Spanish (dialogue and action only)"). Choosing a target and the translation service stay with 4.3.
+
+**Verified:** `translation-workload.test.ts` (counts into Spanish and into English against a hand-counted script, the carried speech left out), `knowledge.test.ts` and the panel tests; typecheck and eslint. Not looked at in a browser.

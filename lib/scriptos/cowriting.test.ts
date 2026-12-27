@@ -413,6 +413,30 @@ describe('unionWithoutBase', () => {
     expect(merged.indexOf('A')).toBeLessThan(merged.indexOf('ours one'));
   });
 
+  it('keeps two versions of the same line on lines of their own', () => {
+    const merged = unionWithoutBase('MAYA\nStill really up.\n', 'MAYA\nStill up.\n');
+    expect(merged.split('\n')).toEqual(['MAYA', 'Still really up.', 'Still up.', '']);
+  });
+
+  it('does not grow when merged again with either side', () => {
+    const ours = 'A\nours one\nB\nsame line ours\n';
+    const theirs = 'A\nB\ntheirs one\nsame line theirs\n';
+    const once = unionWithoutBase(ours, theirs);
+    expect(unionWithoutBase(once, theirs)).toBe(once);
+    expect(unionWithoutBase(ours, once)).toBe(once);
+    expect(unionWithoutBase(once, once)).toBe(once);
+  });
+
+  it('treats a last line with no final break as the same line as one with it', () => {
+    expect(unionWithoutBase('A\nB', 'A\nB\nC\n')).toBe('A\nB\nC\n');
+    for (const [x, y] of [['A\nB', 'A\nB\nC\n'], ['A\nB\nC\n', 'A\nB'], ['A\nB', 'A\nC']]) {
+      const once = unionWithoutBase(x, y);
+      expect(unionWithoutBase(once, y)).toBe(once);
+      expect(unionWithoutBase(x, once)).toBe(once);
+    }
+    expect(unionWithoutBase('A\nB', 'A\nB')).toBe('A\nB');
+  });
+
   it('is the text itself when the sides agree', () => {
     expect(unionWithoutBase('A\nB\n', 'A\nB\n')).toBe('A\nB\n');
   });
