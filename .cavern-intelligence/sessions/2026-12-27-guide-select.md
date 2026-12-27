@@ -1,0 +1,3 @@
+# Session - 2026-12-27: the guide's workflow picker on the shared Select (BACKLOG 3.73, wave 2)
+
+GuidePanel's workflow `<select>` is the shared `Select` (small), with the same label and change handler. What stays raw in PhasePanel and GuidePanel on purpose: the two "Change format" inline links and the phase summary row (list-row controls with their own styling) and the "Open all" switch (already the disc lamp, with words). No behaviour change. **Verified:** typecheck, lint, the guides unit tests (17), and the project page at 390 px on a production build: the picker shows its chevron and a visible focus ring. **Not verified:** a real iPhone.

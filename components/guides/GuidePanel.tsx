@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { ArrowRight, BookOpen, Settings2 } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { accentVars } from '@/components/progress/Bricks';
 import { placeHref, type ProjectSignals } from '@/lib/os/progress';
@@ -187,10 +188,10 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
         </div>
         <div className={g.controls}>
           <label htmlFor="guide-workflow" className="sr-only">Guide</label>
-          <select id="guide-workflow" className={g.select} value={workflow.id} disabled={busy}
+          <Select id="guide-workflow" size="sm" value={workflow.id} disabled={busy}
             onChange={(e) => change({ workflow: e.target.value })}>
             {options.map((w) => <option key={w.id} value={w.id}>{w.label}</option>)}
-          </select>
+          </Select>
           <Button variant="ghost" size="sm" aria-expanded={tuning} onClick={() => setTuning((v) => !v)}><Settings2 size={11} aria-hidden /> Tune</Button>
           <Button variant="ghost" size="sm" aria-pressed={guidance.state.muted} onClick={() => guidance.setMuted(!guidance.state.muted)}>
             {guidance.state.muted ? 'Unmute pushes' : 'Mute pushes'}
