@@ -10,13 +10,17 @@ import { motion } from 'framer-motion';
 import Avatar from '@/components/ui/Avatar';
 import { IconButton } from '@/components/ui/IconButton';
 import type { Message } from '@/components/lounge/types';
+import { meetLinkIn } from '@/lib/google/meet';
+import { MeetActions } from '@/components/google/MeetActions';
 
 export const REACTION_CHOICES = ['👍', '❤️', '🔥', '🎬', '😂', '🎉', '👀', '🙏'];
 
-export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, replyCount = 0, canPin = false, onPin, onEdit, highlight = false }: {
+export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, replyCount = 0, canPin = false, onPin, onEdit, highlight = false, onPostLine }: {
   msg: Message, currentUserId?: string, onReact: (id: string, emoji: string) => void, onOpenThread?: (m: Message) => void, replyCount?: number,
   /** Whoever runs the channel (or either side of a DM) pins. */
   canPin?: boolean, onPin?: (m: Message) => void,
+  /** Posts a line into the channel this message is in (a Meet's attendance). */
+  onPostLine?: (text: string) => Promise<void>,
   /** Saves new wording for your own message; resolves false when it didn't save. */
   onEdit?: (m: Message, text: string) => Promise<boolean>,
   /** Just jumped to (from search or the pinned list). */
@@ -100,6 +104,9 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
               {msg.text}
               {msg.edited && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginLeft: 6 }}>(edited)</span>}
             </p>
+          )}
+          {!editing && !msg.hidden && meetLinkIn(msg.text) && (
+            <div style={{ marginTop: 6 }}><MeetActions link={meetLinkIn(msg.text)!} mine={!!currentUserId && msg.sender_id === currentUserId} onPostAttendance={onPostLine} /></div>
           )}
         </div>
 

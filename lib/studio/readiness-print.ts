@@ -37,8 +37,8 @@ export function readinessDoc(i: ReadinessPrintInput): PrintDoc {
     blocks: [{
       type: 'table',
       columns: [
-        { key: 'day', label: 'Day', width: '10%' }, { key: 'date', label: 'Date', width: '11%' }, { key: 'scene', label: 'Sc', width: '6%' },
-        { key: 'heading', label: 'Heading' }, { key: 'state', label: 'State', width: '9%' }, { key: 'missing', label: 'Still missing' },
+        { key: 'day', label: 'Day', width: '10%' }, { key: 'date', label: 'Date', width: '13%' }, { key: 'scene', label: 'Sc', width: '6%' },
+        { key: 'heading', label: 'Heading' }, { key: 'state', label: 'State', width: '11%' }, { key: 'missing', label: 'Still missing' },
       ],
       rows,
       empty: 'No scenes yet.',
