@@ -18,7 +18,6 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg-strong)', fontSize: 13 };
 const lab: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2, fontSize: 12, color: 'var(--fg-muted)' };
 
 /** The values of a rule as shipped, in the shape of a patch. */
@@ -163,7 +162,7 @@ export function PathRuleRow({ kind, id, name, shipped, edit, crafts, capabilitie
           {kind === 'step' && (
             <>
               <label style={lab}>Title<Input value={f.title} maxLength={120} onChange={(e) => setF({ ...f, title: e.target.value })} size="sm" /></label>
-              <label style={lab}>Hours (at a first-timer’s pace the Guide scales it)<input type="number" min={0.5} step={0.5} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} style={{ ...field, width: 110 }} /></label>
+              <label style={lab}>Hours (at a first-timer’s pace the Guide scales it)<Input size="sm" type="number" min={0.5} step={0.5} value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })} style={{ width: 110 }} /></label>
               <label style={lab}>What to do<Textarea rows={2} value={f.do} maxLength={600} onChange={(e) => setF({ ...f, do: e.target.value })}  /></label>
               <label style={lab}>Tip<Textarea rows={2} value={f.tip} maxLength={600} onChange={(e) => setF({ ...f, tip: e.target.value })}  /></label>
               <label style={lab}>Why<Textarea rows={3} value={f.why} maxLength={600} onChange={(e) => setF({ ...f, why: e.target.value })}  /></label>

@@ -16,9 +16,8 @@ import { motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { mergeScripts, movedBlocks, resolveMerge, takenFromTheirs, type MergeChoice, type MergeChunk } from '@/lib/scriptos/merge';
-import { ChunkCard, CHUNK_BTN } from './MergeChunks';
+import { ChunkCard } from './MergeChunks';
 
-const BIG: React.CSSProperties = { fontSize: 12, background: 'color-mix(in srgb, var(--fg) 6%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', minHeight: 32 };
 
 type Toast = (msg: string, kind?: 'success' | 'error' | 'info') => void;
 
@@ -96,8 +95,8 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
             : <span><strong style={{ color: 'var(--fg-strong)' }}>{taken}</strong> of {offered.length} change{offered.length === 1 ? '' : 's'} chosen</span>}
           {offered.length > 1 && (
             <span style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
-              <button style={CHUNK_BTN} onClick={() => pickAll('theirs')}>Take every change</button>
-              <button style={CHUNK_BTN} onClick={() => pickAll('ours')}>Leave every change</button>
+              <Button variant="quiet" size="sm" onClick={() => pickAll('theirs')}>Take every change</Button>
+              <Button variant="quiet" size="sm" onClick={() => pickAll('ours')}>Leave every change</Button>
             </span>
           )}
         </div>
@@ -110,11 +109,11 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
           <span style={{ fontSize: 12, color: 'var(--fg-muted)', flex: 1 }}>
             {offered.length ? 'Tick each change to take. The rest of the draft stays as you wrote it.' : ''}
           </span>
-          <button style={BIG} onClick={onClose}>Cancel</button>
+          <Button variant="quiet" onClick={onClose}>Cancel</Button>
           {offered.length > 0 && (
-            <button onClick={apply} disabled={!taken} style={{ ...BIG, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 600, opacity: taken ? 1 : 0.5 }}>
+            <Button onClick={apply} disabled={!taken}>
               {taken ? `Take ${taken} change${taken === 1 ? '' : 's'}` : 'Take changes'}
-            </button>
+            </Button>
           )}
         </div>
       </motion.div>

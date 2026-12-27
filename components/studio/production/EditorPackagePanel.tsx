@@ -22,6 +22,7 @@ import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Button } from '@/components/ui/Button';
+import { AssemblyList } from '../post/AssemblyList';
 
 export function EditorPackagePanel() {
   const { project, shots, userId } = useStudio();
@@ -68,6 +69,7 @@ export function EditorPackagePanel() {
   };
 
   return (
+    <>
     <section className={s.panel} style={{ padding: 12 }} aria-labelledby="ed-package">
       <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <h3 id="ed-package" className={s.panelTitle} style={{ margin: 0, display: 'inline-flex', alignItems: 'center', gap: 6 }}><PackageCheck size={14} aria-hidden /> Package for the editor</h3>
@@ -107,5 +109,8 @@ export function EditorPackagePanel() {
         </>
       )}
     </section>
+    {/* One hook per record kind on this page: a second subscription to the same channel would fail, so the takes are passed down. */}
+    <AssemblyList takes={takes} />
+    </>
   );
 }
