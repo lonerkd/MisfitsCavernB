@@ -18,10 +18,6 @@
     "input": 2,
     "textarea": 1
   },
-  "app/(suite)/admin/brief-questions/page.tsx": {
-    "input": 5,
-    "textarea": 1
-  },
   "app/(suite)/admin/channel-presets/page.tsx": {
     "input": 2
   },
@@ -75,9 +71,7 @@
     "button": 1
   },
   "app/(suite)/portfolio/manage/page.tsx": {
-    "button": 1,
-    "input": 2,
-    "select": 4
+    "button": 1
   },
   "app/(suite)/portfolio/page.tsx": {
     "button": 2
@@ -107,9 +101,6 @@
     "textarea": 1
   },
   "components/admin/ConditionEditor.tsx": {
-    "button": 2,
-    "input": 3,
-    "select": 6,
     "textarea": 1
   },
   "components/admin/PathRuleRow.tsx": {
@@ -340,7 +331,7 @@
     "button": 5
   },
   "components/lounge/ChatHeader.tsx": {
-    "button": 5
+    "button": 1
   },
   "components/lounge/Composer.tsx": {
     "button": 1
@@ -352,10 +343,8 @@
     "textarea": 1
   },
   "components/mobile/Capture.tsx": {
-    "button": 14,
-    "input": 5,
-    "select": 1,
-    "textarea": 1
+    "button": 9,
+    "input": 3
   },
   "components/mobile/Continue.tsx": {
     "button": 1
@@ -454,10 +443,8 @@
     "select": 1
   },
   "components/studio/boards/BoardsPanel.tsx": {
-    "button": 28,
-    "input": 6,
-    "select": 4,
-    "textarea": 2
+    "button": 5,
+    "input": 1
   },
   "components/studio/CandidateShortlist.tsx": {
     "button": 4,
@@ -502,9 +489,7 @@
     "button": 2
   },
   "components/studio/media/TranscriptPanel.tsx": {
-    "button": 9,
-    "input": 4,
-    "textarea": 1
+    "button": 2
   },
   "components/studio/post/CutScript.tsx": {
     "button": 6
@@ -559,8 +544,8 @@
     "input": 1
   },
   "components/studio/shots/ShotDesigner.tsx": {
-    "button": 17,
-    "input": 2,
+    "button": 8,
+    "input": 1,
     "textarea": 1
   },
   "components/studio/tabs/NotesChecklist.tsx": {

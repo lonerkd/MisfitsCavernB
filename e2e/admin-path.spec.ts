@@ -73,6 +73,27 @@ test.describe('Admin › Path (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('path_rules').select('key').eq('key', 'milestone:logline')).data).toEqual([]);
   });
 
+  test('an admin changes a milestone\'s condition with the pickers', async ({ page }) => {
+    test.setTimeout(120_000);
+    await signInAs(page, { email: boss.email, password: PASSWORD });
+    await page.goto('/admin/path');
+    await expect(page.getByRole('heading', { name: 'The Path’s rules' })).toBeVisible({ timeout: 30_000 });
+    const row = page.getByRole('listitem').filter({ hasText: 'Write the logline' }).first();
+    await row.getByRole('button', { name: 'Edit' }).click();
+    const form = page.getByRole('form', { name: 'Edit Write the logline' });
+    const how = form.getByRole('combobox', { name: 'Compared how' }).first();
+    await how.selectOption({ label: 'is at least' });
+    await form.getByRole('button', { name: 'Add a condition' }).click();
+    await expect(form.getByRole('combobox', { name: 'Compared how' })).toHaveCount(2);
+    await expect(form.getByRole('combobox', { name: 'Join the conditions with' })).toBeVisible();
+    if (process.env.SHOTS) await form.screenshot({ path: `${process.env.SHOTS}/condition-editor.png` });
+    await form.getByRole('button', { name: 'Remove' }).last().click();
+    await expect(form.getByRole('combobox', { name: 'Compared how' })).toHaveCount(1);
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect.poll(async () => JSON.stringify((await admin.from('path_rules').select('patch').eq('key', 'milestone:logline').maybeSingle()).data?.patch ?? {})).toContain('"gte"');
+    await admin.from('path_rules').delete().eq('key', 'milestone:logline');
+  });
+
   test('a person who is not an admin does not get the screen', async ({ page }) => {
     await signInAs(page, { email: plain.email, password: PASSWORD });
     await page.goto('/admin/path');

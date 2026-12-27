@@ -12,6 +12,7 @@ import { getLiveDayData } from '@/lib/supabase/today';
 import { liveDay, pagesInWords, type LiveDay } from '@/lib/today/live-day';
 import { localDay } from '@/lib/today/core';
 import c from './direct.module.css';
+import { usePillStage } from '@/lib/os/PillContext';
 
 type Data = Awaited<ReturnType<typeof getLiveDayData>>;
 const when = (d: string | null) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : 'an undated day');
@@ -33,6 +34,8 @@ export default function LiveDayPage() {
   }, [load]);
 
   const day: LiveDay | null = data?.sheet ? liveDay({ sheet: data.sheet, clockRows: data.clockRows, scenes: data.scenes, shots: data.shots, takes: data.takes, now }) : null;
+
+  usePillStage({ module: 'studio', title: data?.title ? `Live day · ${data.title}` : 'Live day', fields: day && data?.sheet ? [{ label: 'Day', value: `${data.sheet.shoot_day}` }, { label: 'Now', value: day.state }] : [] });
 
   return (
     <div className={c.page}>

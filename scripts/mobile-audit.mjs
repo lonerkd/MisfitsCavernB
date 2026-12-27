@@ -35,7 +35,7 @@ const ROUTES = [
   `/editor?script=${script.id}`, '/lounge', '/crew', '/jobs', '/profile', '/settings', `/studio?project=${project.id}&tab=library&section=sound`, '/portfolio', '/welcome',
   // Added 2026-11-21: the phone-critical surfaces the audit skipped.
   '/hub', '/today', '/cavern', '/split', '/showcase', '/portfolios', '/auth', `/shared/${shareToken}`,
-  `/studio?project=${project.id}&tab=production&view=onset`, `/studio?project=${project.id}&tab=production&view=callsheets`,
+  `/direct/${project.id}`, `/studio?project=${project.id}&tab=production&view=onset`, `/studio?project=${project.id}&tab=production&view=callsheets`,
 ];
 
 // A dark device: the audit's baseline was taken on Misfit, and with no saved choice the app follows the device (headless is light).
