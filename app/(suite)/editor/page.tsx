@@ -27,7 +27,6 @@ import { useProject } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
 import { useWritingRoomAudio } from '@/components/editor/useWritingRoomAudio';
 import { useOSGate } from '@/lib/os';
-import { postToSplit, useSplitMessages } from '@/lib/split/pane';
 import { timeCharacters, timeScript, lineAtPage } from '@/lib/scriptos/timing';
 import { useBriefAnswer, useCanShape } from '@/lib/brief';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
@@ -86,6 +85,7 @@ const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersi
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { useEditorTyping } from '@/components/editor/useEditorTyping';
 import { useElementEditing } from '@/components/editor/useElementEditing';
+import { useEditorAddress } from '@/components/editor/useEditorAddress';
 import { useSceneNavigation } from '@/components/editor/useSceneNavigation';
 import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
@@ -558,74 +558,11 @@ export default function EditorPage() {
 
 
 
-  // ── Split screen: the other pane follows the caret's scene; the Studio can
-  // send the script to a scene (in a split, or by ?scene=<id> on the URL).
-  useEffect(() => {
-    const scriptId = currentScript?.id;
-    if (!scriptId) return;
-    const t = setTimeout(() => postToSplit({ type: 'scene', scriptId, sceneId: sceneIds[currentSceneIdx] ?? null }), 250);
-    return () => clearTimeout(t);
-  }, [currentScript?.id, currentSceneIdx, sceneIds]);
-  const jumpRef = useRef(jumpToScene);
-  const jumpLineRef = useRef(jumpToLine);
-  useLayoutEffect(() => { jumpRef.current = jumpToScene; jumpLineRef.current = jumpToLine; });
-
-  // A cut note to open once its line is placed (?note=, or from the Studio pane).
-  const [pendingNote, setPendingNote] = useState<string | null>(() => addressParams.get('note'));
-  useSplitMessages((msg) => {
-    // The Studio pane picked another script: open it here too.
-    if (msg.type === 'open-script') {
-      if (msg.scriptId !== currentScript?.id) void openScriptFromSplit(msg.scriptId);
-      return;
-    }
-    if (msg.type !== 'open-scene' || msg.scriptId !== currentScript?.id) return;
-    const idx = sceneIds.indexOf(msg.sceneId);
-    // A selection (focus: false) whose scene the caret is already in moves
-    // nothing; an explicit "Open in script" still jumps and focuses.
-    if (idx >= 0 && !(msg.focus === false && idx === currentSceneIdx)) {
-      jumpRef.current(idx, true, msg.focus !== false);
-    }
-    if (msg.noteId) setPendingNote(msg.noteId);
+  // The address and the split pane (components/editor/useEditorAddress).
+  const { pendingNote, setPendingNote, initialPanel } = useEditorAddress({
+    addressParams, currentScriptId: currentScript?.id, sceneIds, currentSceneIdx, parsedScenes, lineCount: lines.length, jumpToScene, jumpToLine,
+    openScriptFromSplit, setRightPanel, isMobile, setSheet, setShowRightSidebar, startTableRead,
   });
-  // `?panel=script` (a milestone's "Build a character" points at the character numbers, now in Analytics' Who speaks) opens that section of the rail, Analytics open,
-  // once the script is up, in the sheet on a phone and in the side rail on a desk.
-  const [initialPanel] = useState<RightPanelTab | null>(() => {
-    const want = addressParams.get('panel');
-    return want === 'scene' || want === 'audio' || want === 'script' || want === 'notes' ? want : null;
-  });
-  const panelParam = useRef<RightPanelTab | null>(initialPanel);
-  useEffect(() => {
-    const want = panelParam.current;
-    if (!want || !currentScript?.id) return;
-    panelParam.current = null;
-    setRightPanel(want);
-    if (isMobile) setSheet('tools'); else setShowRightSidebar(true);
-  }, [currentScript?.id, isMobile]);
-  const sceneParam = useRef<string | null>(addressParams.get('scene'));
-  // `&read=1` (Sound's "Read from here"): read aloud from that scene. A reload has had no click, so the browser would not speak.
-  const readParam = useRef(addressParams.get('read') === '1');
-  const readRef = useRef(startTableRead);
-  useLayoutEffect(() => { readRef.current = startTableRead; });
-  useEffect(() => {
-    const want = sceneParam.current;
-    if (!want || !currentScript?.id) return;
-    const idx = sceneIds.indexOf(want);
-    if (idx < 0) return;
-    sceneParam.current = null;
-    jumpRef.current(idx);
-    const from = parsedScenes[idx]?.startIndex;
-    if (readParam.current && from != null && navigator.userActivation?.hasBeenActive !== false) readRef.current(from);
-    readParam.current = false;
-  }, [currentScript?.id, sceneIds, parsedScenes]);
-
-  // `?line=N` (a character warning in the Studio): put the caret on that line once the script is read.
-  const lineParam = useRef<number | null>(/^\d+$/.test(addressParams.get('line') ?? '') ? Number(addressParams.get('line')) : null);
-  useEffect(() => {
-    const want = lineParam.current;
-    if (want === null || !currentScript?.id || lines.length === 0) return;
-    lineParam.current = null;
-    jumpLineRef.current(Math.min(want, lines.length - 1), false);
-  }, [currentScript?.id, lines.length]);
 
   // Cut notes (Studio › Post) pinned to lines, shown in the margin.
   const lineCutNotes = useLineCutNotes(currentScript?.project_id ?? null);

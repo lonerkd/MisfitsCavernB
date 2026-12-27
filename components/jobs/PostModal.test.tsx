@@ -2,6 +2,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { PostModal } from './PostModal';
+import { postJob } from '@/lib/supabase/jobs';
 
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/supabase/jobs', () => ({ postJob: vi.fn(), RATE_TYPE_OPTIONS: [{ value: 'hourly', label: 'Per hour' }, { value: 'fixed', label: 'Flat' }] }));
@@ -29,5 +30,15 @@ describe('PostModal rate amount', () => {
     fireEvent.change(amount, { target: { value: '250' } });
     expect(amount.value).toBe('250');
     expect(amount.placeholder).toBe('0.00');
+  });
+});
+
+describe('PostModal casting call', () => {
+  it('saves the character id with the posting, only inside a project', async () => {
+    vi.mocked(postJob).mockResolvedValue('job1');
+    render(<PostModal onClose={vi.fn()} onCreated={vi.fn()} userId="u" projectId="p1" projectTitle="P" initialTitle="Casting: ANA" initialRole="Actor" initialCharacter="ANA" initialCharacterId="c1" />);
+    fireEvent.click(screen.getByRole('button', { name: /^post/i }));
+    await vi.waitFor(() => expect(postJob).toHaveBeenCalled());
+    expect(vi.mocked(postJob).mock.calls[0][0]).toMatchObject({ character: 'ANA', characterId: 'c1', projectId: 'p1' });
   });
 });
