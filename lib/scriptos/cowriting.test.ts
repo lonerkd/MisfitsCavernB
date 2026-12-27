@@ -17,6 +17,7 @@ import {
   restoreScriptTextState,
   SCRIPT_TEXT_FIELD,
   seedScriptText,
+  unionWithoutBase,
 } from './cowriting';
 
 const BASE = 'MAYA\nStill up.\n';
@@ -398,5 +399,21 @@ describe('seed identity (BACKLOG 3.33 leftover (i): seeds must not collide)', ()
     expect(opened.text.toString()).toBe(V1);
     server.doc.destroy();
     opened.doc.destroy();
+  });
+});
+
+
+describe('unionWithoutBase', () => {
+  it('keeps the lines each side added, in order, with no common ancestor', () => {
+    const ours = 'A\nours one\nB\n';
+    const theirs = 'A\nB\ntheirs one\n';
+    const merged = unionWithoutBase(ours, theirs);
+    expect(merged).toContain('ours one');
+    expect(merged).toContain('theirs one');
+    expect(merged.indexOf('A')).toBeLessThan(merged.indexOf('ours one'));
+  });
+
+  it('is the text itself when the sides agree', () => {
+    expect(unionWithoutBase('A\nB\n', 'A\nB\n')).toBe('A\nB\n');
   });
 });
