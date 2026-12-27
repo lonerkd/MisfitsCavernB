@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { docSync, getSyncStatus, refreshSyncStatus, subscribeSyncStatus, syncPendingScripts, type DocSync, type SyncStatus } from '@/lib/scriptos/storage';
+import { Button } from '@/components/ui/Button';
 import { formatWait } from '@/lib/scriptos/syncWording';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -57,13 +58,7 @@ function ChipBody({ view }: { view: SyncChipView }) {
       <span aria-hidden style={{ width: 5, height: 5, borderRadius: '50%', background: 'currentColor', display: 'inline-block', animation: view.tone === 'busy' ? 'pulse 1.5s ease-in-out infinite' : 'none' }} />
       <span>{view.text}</span>
       {view.canRetry && (
-        <button
-          type="button"
-          onClick={() => { syncPendingScripts().catch(console.error); }}
-          style={{ background: 'transparent', border: '1px solid currentColor', borderRadius: 8, color: 'inherit', cursor: 'pointer', font: 'inherit', padding: '2px 6px' }}
-        >
-          Sync now
-        </button>
+        <Button variant="quiet" size="sm" onClick={() => { syncPendingScripts().catch(console.error); }}>Sync now</Button>
       )}
     </span>
   );

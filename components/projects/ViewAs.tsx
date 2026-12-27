@@ -7,6 +7,7 @@ import { setViewAs, setViewAsRole, useViewAs, useViewAsRole, VIEW_AS_LABEL, type
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { useRoleSentence } from '@/lib/roles/capabilities';
 import { Select } from '@/components/ui/Select';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 
 const MODES: ViewAsMode[] = ['owner', 'crew', 'outsider'];
 
@@ -23,17 +24,8 @@ export function ViewAsSwitch({ projectId }: { projectId: string }) {
     <div role="group" aria-label="View this project as" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
       <Eye size={14} aria-hidden style={{ color: 'var(--fg-muted)' }} />
       <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>View as</span>
-      <span style={{ display: 'inline-flex', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, overflow: 'hidden' }}>
-        {MODES.map((m) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={mode === m}
-            onClick={() => setViewAs(projectId, m)}
-            style={{ padding: '4px 10px', fontSize: 12, cursor: 'pointer', border: 'none', background: mode === m ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', color: 'var(--fg)' }}
-          >{VIEW_AS_LABEL[m]}</button>
-        ))}
-      </span>
+      <SegmentedControl label="View as" layoutId={`view-as-${projectId}`} value={mode} onChange={(m) => setViewAs(projectId, m)}
+        options={MODES.map((m) => ({ value: m, label: VIEW_AS_LABEL[m] }))} />
       {mode === 'crew' && <RolePicker projectId={projectId} />}
     </div>
   );
