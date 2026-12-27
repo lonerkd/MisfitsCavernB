@@ -413,7 +413,6 @@ describe('unionWithoutBase', () => {
     expect(merged.indexOf('A')).toBeLessThan(merged.indexOf('ours one'));
   });
 
-<<<<<<< HEAD
   it('keeps two versions of the same line on lines of their own', () => {
     const merged = unionWithoutBase('MAYA\nStill really up.\n', 'MAYA\nStill up.\n');
     expect(merged.split('\n')).toEqual(['MAYA', 'Still really up.', 'Still up.', '']);
@@ -428,8 +427,6 @@ describe('unionWithoutBase', () => {
     expect(unionWithoutBase(once, once)).toBe(once);
   });
 
-=======
->>>>>>> origin/main
   it('is the text itself when the sides agree', () => {
     expect(unionWithoutBase('A\nB\n', 'A\nB\n')).toBe('A\nB\n');
   });
