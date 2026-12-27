@@ -8,7 +8,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   border: 1px solid transparent; border-radius: var(--r-sm);
   font-family: var(--ui); font-weight: 600; letter-spacing: 0; text-transform: none;
-  text-decoration: none; cursor: pointer; white-space: nowrap; user-select: none;
+  text-decoration: none; cursor: pointer; white-space: normal; max-width: 100%; text-align: center; overflow-wrap: anywhere; user-select: none;
   transition: background-color var(--dur-med) var(--ease-expo), border-color var(--dur-med) var(--ease-expo),
     color var(--dur-med) var(--ease-expo), transform var(--dur-fast) var(--ease-expo), box-shadow var(--dur-med) var(--ease-expo);
 }

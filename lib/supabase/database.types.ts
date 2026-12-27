@@ -5863,6 +5863,133 @@ export type Database = {
           },
         ];
       };
+      sandbox_changes: {
+        Row: {
+          base: Json | null;
+          base_event: number | null;
+          conflict: Json | null;
+          created_at: string;
+          id: number;
+          op: string;
+          patch: NonNullable<Json>;
+          row_id: string;
+          sandbox_id: string;
+          status: string;
+          table_name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          base?: Json | null;
+          base_event?: number | null;
+          conflict?: Json | null;
+          created_at?: string;
+          id?: never;
+          op: string;
+          patch?: NonNullable<Json>;
+          row_id: string;
+          sandbox_id: string;
+          status?: string;
+          table_name: string;
+          updated_at?: string;
+        };
+        Update: {
+          base?: Json | null;
+          base_event?: number | null;
+          conflict?: Json | null;
+          created_at?: string;
+          id?: never;
+          op?: string;
+          patch?: NonNullable<Json>;
+          row_id?: string;
+          sandbox_id?: string;
+          status?: string;
+          table_name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sandbox_changes_sandbox_id_fkey";
+            columns: ["sandbox_id"];
+            isOneToOne: false;
+            referencedRelation: "sandboxes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sandboxes: {
+        Row: {
+          agent_id: string | null;
+          base_event: number;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          expires_at: string;
+          id: string;
+          name: string;
+          owner_id: string;
+          project_id: string;
+          shared: boolean;
+          state: string;
+          submitted_at: string | null;
+          tools: string[];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id?: string | null;
+          base_event?: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          expires_at?: string;
+          id?: string;
+          name: string;
+          owner_id?: string;
+          project_id: string;
+          shared?: boolean;
+          state?: string;
+          submitted_at?: string | null;
+          tools: string[];
+          updated_at?: string;
+        };
+        Update: {
+          agent_id?: string | null;
+          base_event?: number;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          decision_note?: string | null;
+          expires_at?: string;
+          id?: string;
+          name?: string;
+          owner_id?: string;
+          project_id?: string;
+          shared?: boolean;
+          state?: string;
+          submitted_at?: string | null;
+          tools?: string[];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sandboxes_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: false;
+            referencedRelation: "agents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sandboxes_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       scene_characters: {
         Row: {
           character_id: string;
@@ -8140,6 +8267,69 @@ export type Database = {
         Returns: undefined;
       };
       restore_draft_version: { Args: { p_version: string }; Returns: string };
+      sandbox_abandon: { Args: { p_sandbox: string }; Returns: undefined };
+      sandbox_open: {
+        Args: { p_name: string; p_project: string; p_tools: string[] };
+        Returns: {
+          agent_id: string | null;
+          base_event: number;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          decision_note: string | null;
+          expires_at: string;
+          id: string;
+          name: string;
+          owner_id: string;
+          project_id: string;
+          shared: boolean;
+          state: string;
+          submitted_at: string | null;
+          tools: string[];
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "sandboxes";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      sandbox_share: {
+        Args: { p_sandbox: string; p_shared: boolean };
+        Returns: undefined;
+      };
+      sandbox_stage: {
+        Args: { p_changes: Json; p_sandbox: string };
+        Returns: {
+          base: Json | null;
+          base_event: number | null;
+          conflict: Json | null;
+          created_at: string;
+          id: number;
+          op: string;
+          patch: NonNullable<Json>;
+          row_id: string;
+          sandbox_id: string;
+          status: string;
+          table_name: string;
+          updated_at: string;
+        }[];
+        SetofOptions: {
+          from: "*";
+          to: "sandbox_changes";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      sandbox_unstage: { Args: { p_change: number }; Returns: undefined };
+      sandbox_versions: {
+        Args: { p_ids: string[]; p_sandbox: string; p_table: string };
+        Returns: {
+          row_id: string;
+          version: number;
+        }[];
+      };
       search_lounge: {
         Args: { p_channel?: string; p_limit?: number; p_query: string };
         Returns: {

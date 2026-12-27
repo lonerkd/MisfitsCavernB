@@ -5,6 +5,7 @@
 // them" and notifies the person; an admin can also set the status by hand.
 
 import { Button } from '@/components/ui/Button';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLoad } from '@/lib/hooks/useLoad';
@@ -15,12 +16,6 @@ import { useToast } from '@/components/ui/Toast';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
-
-const pill = (on: boolean): React.CSSProperties => ({
-  padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
-  border: `1px solid ${on ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.14)'}`,
-  background: on ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)',
-});
 
 export default function AdminSupportPage() {
   const { toast } = useToast();
@@ -48,12 +43,9 @@ export default function AdminSupportPage() {
     <>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>Cases people open from Help. Your answer notifies them (and pushes to their phone).</p>
 
-      <div role="group" aria-label="Status" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
-        {([...CASE_STATUSES, 'all'] as const).map((s) => (
-          <button key={s} type="button" aria-pressed={filter === s} onClick={() => setFilter(s)} style={pill(filter === s)}>
-            {s === 'all' ? 'All' : ADMIN_STATUS_LABEL[s]}{s !== 'all' && loaded.data ? ` (${loaded.data.filter((c) => c.status === s).length})` : ''}
-          </button>
-        ))}
+      <div style={{ marginBottom: 20 }}>
+        <SegmentedControl label="Status" layoutId="support-status" value={filter} onChange={setFilter}
+          options={([...CASE_STATUSES, 'all'] as const).map((st) => ({ value: st, label: `${st === 'all' ? 'All' : ADMIN_STATUS_LABEL[st]}${st !== 'all' && loaded.data ? ` (${loaded.data.filter((c) => c.status === st).length})` : ''}` }))} />
       </div>
 
       {state === 'loading' && <SkeletonList label="Loading support cases" rows={3} height={56} />}

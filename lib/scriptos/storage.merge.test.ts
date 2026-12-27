@@ -228,27 +228,76 @@ describe('syncPendingScripts — a script the device holds a shared document for
 
 describe('syncPendingScripts — when there is nothing to merge with, the plain upload stands', () => {
   it('uploads a script the server has not seen (created offline)', async () => {
-    queueOfflineScript();
+    queueOfflineScript(offlineDoc(), { unsent: true });
     server.read.mockResolvedValue({ data: null, error: null });
     await syncPendingScripts();
     expect(server.upsert).toHaveBeenCalledTimes(1);
     expect(server.write).not.toHaveBeenCalled();
   });
 
-  it('uploads a script the server holds only as plain text (never written as a shared document)', async () => {
+  it('writes a script the server holds only as plain text with the device\'s words and the column\'s (never written as a shared document)', async () => {
     queueOfflineScript();
     serverHolds(null);
     await syncPendingScripts();
-    expect(server.upsert).toHaveBeenCalledTimes(1);
-    expect(server.write).not.toHaveBeenCalled();
+    expect(server.upsert).not.toHaveBeenCalled();
   });
 
-  it('uploads a script this device holds no shared document for, without asking the server anything', async () => {
-    queueOfflineScript();
+  it('uploads a script this device holds no shared document for when the server does not hold it (created offline)', async () => {
+    queueOfflineScript(offlineDoc(), { unsent: true });
     idb.delete(scriptTextStateKey('s1'));
     await syncPendingScripts();
-    expect(server.read).not.toHaveBeenCalled();
     expect(server.upsert).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('syncPendingScripts — a pending copy with no shared document meets a column that moved on', () => {
+  const copy = 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up. (typed offline)\n';
+  const column = 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up.\nABUELA\nVen a comer. (written by a collaborator)\n';
+  const queueCopy = () => {
+    idb.set('script_s1', { id: 's1', title: 'Kitchen', content: copy, createdAt: 'T0', updatedAt: 'T1', user_id: 'user-1', syncPending: true });
+  };
+
+  it('writes both sides\' words, guarded by the column\'s timestamp, instead of uploading the copy over it', async () => {
+    queueCopy();
+    server.read.mockResolvedValue({ data: { content: column, updated_at: 'S-READ' }, error: null });
+    await syncPendingScripts();
+    expect(server.upsert).not.toHaveBeenCalled();
+    expect(server.write).toHaveBeenCalledTimes(1);
+    const [patch, guard] = server.write.mock.calls[0];
+    expect(guard).toBe('S-READ');
+    expect(patch.content).toContain('typed offline');
+    expect(patch.content).toContain('written by a collaborator');
+  });
+
+  it('does not recreate a script that is gone from the server (deleted elsewhere): the device keeps its copy', async () => {
+    queueCopy();
+    server.read.mockResolvedValue({ data: null, error: null });
+    await syncPendingScripts();
+    expect(server.upsert).not.toHaveBeenCalled();
+    expect(server.write).not.toHaveBeenCalled();
+    expect(idb.get('script_s1')).toMatchObject({ content: copy, syncPending: true });
+  });
+
+  it('does not write when the server already has the same text', async () => {
+    queueCopy();
+    server.read.mockResolvedValue({ data: { content: copy, updated_at: 'S1' }, error: null });
+    await syncPendingScripts();
+    expect(server.upsert).not.toHaveBeenCalled();
+    expect(server.write).not.toHaveBeenCalled();
+    expect(idb.get('script_s1').syncPending).toBe(false);
+  });
+
+  it('a retry after a lost write does not repeat text', async () => {
+    queueCopy();
+    server.read.mockResolvedValue({ data: { content: column, updated_at: 'S-READ' }, error: null });
+    server.write.mockResolvedValueOnce({ data: [], error: null }); // somebody wrote first: nothing matched
+    await syncPendingScripts();
+    expect(idb.get('script_s1').syncPending).toBe(true); // still queued
+    const first = server.write.mock.calls[0][0].content;
+    await vi.advanceTimersByTimeAsync(60_000);
+    const last = server.write.mock.calls[server.write.mock.calls.length - 1][0].content;
+    expect(last).toBe(first);
+    expect(last.split('typed offline').length).toBe(2); // exactly once
   });
 });
 

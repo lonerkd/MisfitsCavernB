@@ -15,6 +15,7 @@ import { closeReportedJob, getReportTarget, KIND_NOUN, listReports, moderateRepo
 import { cleanReason, outcomeLabel, REASON_MAX } from '@/lib/moderation/moderation';
 import { useCurrentUser } from '@/lib/os';
 import { Button } from '@/components/ui/Button';
+import { TabStrip } from '@/components/ui/TabStrip';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { LoadingText, SkeletonList } from '@/components/ui/Skeleton';
@@ -186,12 +187,8 @@ export default function AdminReportsPage() {
     <>
       <p style={{ color: 'var(--fg-muted)', margin: '0 0 20px', maxWidth: '60ch' }}>What people have flagged. Look, act, then close it here.</p>
 
-      <div role="tablist" aria-label="Report status" style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-        {TABS.map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} type="button" onClick={() => setTab(t.id)}
-            style={{ padding: '6px 12px', borderRadius: 9999, cursor: 'pointer', fontSize: 13, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: tab === t.id ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', color: 'var(--fg)' }}>{t.label}</button>
-        ))}
-      </div>
+      <TabStrip label="Report status" value={tab} onChange={setTab} style={{ marginBottom: 20 }}
+        options={TABS.map((t) => ({ value: t.id, label: t.label }))} />
 
       {reports.error ? (
         <p role="alert" style={{ color: 'var(--danger)' }}>Could not load the reports. <Button type="button" onClick={reports.reload} variant="ghost" size="sm">Try again</Button></p>

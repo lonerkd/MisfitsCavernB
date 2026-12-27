@@ -21,20 +21,11 @@
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
   },
-  "app/(suite)/admin/errors/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/hub/page.tsx": {
     "button": 3
   },
-  "app/(suite)/admin/path/page.tsx": {
-    "button": 1
-  },
-  "app/(suite)/admin/reports/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/support/page.tsx": {
-    "button": 2
+    "button": 1
   },
   "app/(suite)/auth/page.tsx": {
     "button": 1
@@ -131,9 +122,7 @@
     "button": 1
   },
   "components/breakdown/ElementCard.tsx": {
-    "button": 7,
-    "input": 2,
-    "textarea": 1
+    "button": 2
   },
   "components/brief/BriefHints.tsx": {
     "button": 1
@@ -162,25 +151,20 @@
     "input": 1
   },
   "components/editor/breakdown/BreakdownPanel.tsx": {
-    "button": 6,
-    "input": 1
-  },
-  "components/editor/breakdown/TagBar.tsx": {
-    "button": 5
+    "button": 2
   },
   "components/editor/CharacterBibleModal.tsx": {
     "button": 1,
     "select": 1
   },
   "components/editor/CompareVersions.tsx": {
-    "button": 3,
-    "select": 1
-  },
-  "components/editor/CutNoteMarkers.tsx": {
     "button": 3
   },
+  "components/editor/CutNoteMarkers.tsx": {
+    "button": 1
+  },
   "components/editor/DiffModal.tsx": {
-    "button": 6
+    "button": 1
   },
   "components/editor/EditorCenterViews.tsx": {
     "button": 3,
@@ -193,10 +177,6 @@
   "components/editor/EditorLeftNav.tsx": {
     "button": 1,
     "input": 1
-  },
-  "components/editor/EditorModals.tsx": {
-    "button": 1,
-    "input": 3
   },
   "components/editor/EditorSidePanels.tsx": {
     "button": 2,
@@ -214,31 +194,21 @@
   "components/editor/PhoneToolStrip.tsx": {
     "button": 1
   },
-  "components/editor/ReadingCorrections.tsx": {
-    "button": 2
-  },
   "components/editor/SceneMusic.tsx": {
     "button": 1
-  },
-  "components/editor/SceneNumberLock.tsx": {
-    "button": 2
   },
   "components/editor/SceneReferencesPanel.tsx": {
     "button": 3,
     "textarea": 1
   },
   "components/editor/ShareScriptButton.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 1
   },
   "components/editor/SoundPanel.tsx": {
     "button": 10,
     "input": 1
   },
   "components/editor/StashTrigger.tsx": {
-    "button": 1
-  },
-  "components/editor/SyncStatusChip.tsx": {
     "button": 1
   },
   "components/editor/WriteView.tsx": {
@@ -260,15 +230,12 @@
     "button": 1
   },
   "components/guides/GuidePanel.tsx": {
-    "button": 9,
+    "button": 1,
     "select": 1
   },
   "components/guides/GuideSetup.tsx": {
     "button": 3,
     "input": 1
-  },
-  "components/guides/NextCard.tsx": {
-    "button": 1
   },
   "components/home/HouseMusic.tsx": {
     "button": 1
@@ -278,9 +245,6 @@
   },
   "components/island/IslandActivity.tsx": {
     "button": 2
-  },
-  "components/jobs/EmptyAction.tsx": {
-    "button": 1
   },
   "components/jobs/JobCards.tsx": {
     "button": 2
@@ -301,10 +265,9 @@
     "button": 1
   },
   "components/lounge/LoungePanels.tsx": {
-    "button": 3
+    "button": 2
   },
   "components/lounge/MessageParts.tsx": {
-    "button": 2,
     "textarea": 1
   },
   "components/mobile/Capture.tsx": {
@@ -328,15 +291,6 @@
     "button": 1,
     "input": 2
   },
-  "components/portfolio/PagePublishSetting.tsx": {
-    "button": 1
-  },
-  "components/portfolio/PrintOneSheetButton.tsx": {
-    "button": 1
-  },
-  "components/progress/LockedTool.tsx": {
-    "button": 2
-  },
   "components/progress/LoglineEditor.tsx": {
     "textarea": 1
   },
@@ -347,29 +301,17 @@
     "button": 1
   },
   "components/progress/PhasePanel.tsx": {
-    "button": 12
+    "button": 3
   },
   "components/progress/ToolIntro.tsx": {
     "button": 1
   },
-  "components/progress/UnlockReveal.tsx": {
-    "button": 1
-  },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 3,
-    "input": 6,
-    "select": 2
-  },
-  "components/projects/hub/ProjectCavern.tsx": {
-    "button": 1
-  },
-  "components/projects/hub/VisibilityPicker.tsx": {
+    "input": 4,
     "select": 1
   },
-  "components/projects/KeepOffline.tsx": {
-    "button": 1
-  },
-  "components/projects/ViewAs.tsx": {
+  "components/projects/hub/ProjectCavern.tsx": {
     "button": 1
   },
   "components/roles/NeedsCapability.tsx": {
@@ -402,11 +344,6 @@
     "button": 4,
     "textarea": 2
   },
-  "components/studio/AuditionDays.tsx": {
-    "button": 4,
-    "input": 7,
-    "select": 1
-  },
   "components/studio/boards/BoardsPanel.tsx": {
     "button": 5,
     "input": 1
@@ -428,9 +365,6 @@
   },
   "components/studio/CharacterInsights.tsx": {
     "button": 1
-  },
-  "components/studio/CreditRequests.tsx": {
-    "button": 2
   },
   "components/studio/CrewBoards.tsx": {
     "button": 1,
@@ -459,9 +393,6 @@
   "components/studio/post/CutScript.tsx": {
     "button": 6
   },
-  "components/studio/post/FileCheck.tsx": {
-    "button": 1
-  },
   "components/studio/post/FinishingPath.tsx": {
     "button": 7,
     "input": 2,
@@ -481,7 +412,7 @@
     "button": 1
   },
   "components/studio/production/CallSheetsPanel.tsx": {
-    "button": 7,
+    "button": 2,
     "input": 4,
     "textarea": 1
   },
@@ -492,7 +423,7 @@
     "button": 1
   },
   "components/studio/production/OnSetView.tsx": {
-    "button": 10,
+    "button": 5,
     "input": 3
   },
   "components/studio/production/PaperworkView.tsx": {
@@ -505,7 +436,7 @@
     "button": 1
   },
   "components/studio/production/StripboardView.tsx": {
-    "button": 6,
+    "button": 2,
     "input": 1
   },
   "components/studio/shots/ShotDesigner.tsx": {
@@ -547,11 +478,6 @@
   },
   "components/studio/tabs/StoryTab.tsx": {
     "button": 2
-  },
-  "components/studio/tabs/ThingsPanel.tsx": {
-    "button": 7,
-    "input": 4,
-    "select": 1
   },
   "components/studio/TapeRequests.tsx": {
     "button": 5,

@@ -52,7 +52,7 @@ export interface ProjectSettings {
   /** Crew communication log. */
   comms?: Array<{ id: string; date: string; to: string; channel: 'call' | 'email' | 'text' | 'in-person'; subject: string; notes: string; status: 'sent' | 'replied' | 'pending'; person_id?: string | null; vendor_id?: string | null }>;
   /** Equipment / gear inventory. */
-  gear?: Array<{ id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned'; person_id?: string | null; vendor_id?: string | null }>;
+  gear?: Array<{ id: string; item: string; category: string; owner: string; status: 'needed' | 'packed' | 'on-set' | 'returned'; person_id?: string | null; vendor_id?: string | null; cost?: number | null }>;
   /** Daily wrap reports. */
   wraps?: Array<{ id: string; shoot_day_id?: string | null; date: string; dayNumber: number; shotsGot: number; pages: string; incidents: string; notes: string }>;
   /** Rehearsal schedule. */
@@ -60,7 +60,7 @@ export interface ProjectSettings {
   /** Location scout notes. */
   scouts?: Array<{ id: string; location_id?: string | null; person_id?: string | null; locationName: string; date: string; scout: string; photos: string; notes: string; status: 'scouted' | 'approved' | 'rejected'; parking?: string; power?: string; noise?: string; light?: string; permits?: string }>;
   /** Director's notebook entries. */
-  directorNotes?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; notified_at?: string | null; notified_count?: number | null }>;
+  directorNotes?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; revision_id?: string | null; notified_at?: string | null; notified_count?: number | null }>;
   /** Production risk register. */
   risks?: Array<{ id: string; person_id?: string | null; risk: string; category: string; probability: 'low' | 'medium' | 'high'; impact: 'low' | 'medium' | 'high'; mitigation: string; owner: string; status: 'open' | 'mitigated' | 'closed'; scene_ids?: string[]; scene?: string }>;
   /** Camera report entries. */
