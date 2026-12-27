@@ -12,18 +12,13 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { placeNames } from '@/lib/film/rename-location';
 import { useScriptRenames } from '@/components/editor/useScriptRenames';
-import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
 import { useScriptReading } from '@/components/editor/useScriptReading';
 import { reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
 import { type GoToTarget } from '@/lib/scriptos/goto';
-import { applySelectionAction } from '@/lib/scriptos/selection';
-import { addToStash, useScriptStash } from '@/lib/scriptos/stash';
-import { expansionAt, triggerSuggestions } from '@/lib/scriptos/snippets';
-import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, suggestionsAt } from '@/lib/scriptos/typing';
-import { caretCoords } from '@/components/editor/caretCoords';
+import { useScriptStash } from '@/lib/scriptos/stash';
 import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
 import { saveTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
 import { useToast } from '@/components/ui/Toast';
@@ -89,6 +84,7 @@ const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').th
 const PhoneToolStrip = lazyPanel(loadPhoneToolStrip);
 const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
 import { EditorHeader } from '@/components/editor/EditorHeader';
+import { useEditorTyping } from '@/components/editor/useEditorTyping';
 import { useElementEditing } from '@/components/editor/useElementEditing';
 import { useSceneNavigation } from '@/components/editor/useSceneNavigation';
 import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
@@ -110,7 +106,7 @@ import { LineOverrideButton } from '@/components/editor/LineOverrideButton';
 import { doubtfulReads } from '@/lib/scriptos/review';
 import { cueCard } from '@/lib/film/cue';
 import { cueName } from '@/lib/film/sides';
-import { typedWords, useWritingLoop } from '@/lib/writing';
+import { useWritingLoop } from '@/lib/writing';
 import { WritingLoopPanel, useSprint } from '@/components/editor/WritingLoop';
 import { useActivity } from '@/lib/island/activities';
 import { sprintActivity } from '@/lib/island/sprintActivity';
@@ -123,15 +119,13 @@ import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
-import { acceptEach, cycleEach, expandEach, type Range } from '@/lib/scriptos/multicursor';
+import { type Range } from '@/lib/scriptos/multicursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
 import EditorLoading from './loading';
 import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import {
-  TEMPLATES, TRANSITIONS, 
-  TAB_TYPE_CYCLE, 
-  transformLineForType,
+  TEMPLATES, 
 } from '@/components/editor/editorPageParts';
 
 export default function EditorPage() {
@@ -247,7 +241,7 @@ export default function EditorPage() {
 
   // The table read follows the parse; each scene it times is stored by the scene index (built below).
   const saveReadRef = useRef<(sceneIdx: number, seconds: number) => void>(() => {});
-  const { playing: tableReadPlaying, lineIdx: tableReadLineIdx, start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead } =
+  const { playing: tableReadPlaying, looping: tableSceneLoop, lineIdx: tableReadLineIdx, start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead } =
     useTableRead({ lines, scriptId: currentScript?.id, saveReadRef, textareaRef });
 
   // The scripts to pick from, the title page, the character profiles and the starting word count (components/editor/useScriptDocument).
@@ -323,7 +317,7 @@ export default function EditorPage() {
 
   const [showSceneNumbers, setShowSceneNumbers] = useState(true);
 
-  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? (activeProject.project_type ?? activeProject.type) : null);
+  const storyChoice = useStoryChoice(currentScript?.project_id ?? null, activeProject && activeProject.id === currentScript?.project_id ? activeProject.project_type : null);
   const [typewriterMode, setTypewriterMode] = useState(false);
   const [nightModePreview, setNightModePreview] = useState(false);
 
@@ -442,155 +436,12 @@ export default function EditorPage() {
   // Renaming a character or a place: the graph, the text and the project's other scripts (components/editor/useScriptRenames).
   const { renameCharacter, renamePlace } = useScriptRenames({ content, lines, charStats, currentScript, setContent, toast });
 
-  const acceptAutocomplete = (item: string) => {
-    const editor = textareaRef.current;
-    if (!editor) return;
-    // Several carets: each takes the suggestion where it is on offer.
-    if (multi.active) {
-      let out = acceptEach(content, multi.ranges, item, suggestFor);
-      // A trigger picked from the list expands at once at every caret, as it does for one.
-      if (item.startsWith(';')) out = expandEach(out.text, out.ranges, expansionFor);
-      multi.apply(out.text, out.ranges);
-      setShowAutocomplete(false);
-      return;
-    }
-    const edit = acceptCompletion(content, completionRange, item);
-    // A trigger picked from the list expands at once, however much of its word was typed.
-    if (item.startsWith(';') && expandAt(editor, edit.next, completionRange.start + item.length)) { setShowAutocomplete(false); return; }
-    setContent(edit.next);
-    setShowAutocomplete(false);
-    placeCaret(editor, edit.caret);
-  };
-
-  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // With several carets the keys are theirs, except the ones the open suggestion list uses.
-    const listKey = showAutocomplete && autocompleteItems.length > 0 && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(e.key);
-    if ((multi.active || !showAutocomplete) && !listKey && multi.onKeyDown(e)) return;
-    if (e.key === 'Tab' && tabLeavesScript.current) { tabLeavesScript.current = false; return; }
-    tabLeavesScript.current = e.key === 'Escape' && !showAutocomplete;
-    if (showAutocomplete && autocompleteItems.length > 0) {
-      if (e.key === 'ArrowDown') { e.preventDefault(); setAutocompleteIdx(i => (i + 1) % autocompleteItems.length); return; }
-      if (e.key === 'ArrowUp') { e.preventDefault(); setAutocompleteIdx(i => (i - 1 + autocompleteItems.length) % autocompleteItems.length); return; }
-      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); acceptAutocomplete(autocompleteItems[autocompleteIdx]); return; }
-      if (e.key === 'Escape') { e.preventDefault(); setShowAutocomplete(false); return; }
-    }
-
-    const editor = textareaRef.current;
-    if (e.key === '(' && editor) {
-      e.preventDefault();
-      const edit = wrapInParens(content, editor.selectionStart, editor.selectionEnd);
-      setContent(edit.next);
-      placeCaret(editor, edit.caret);
-      return;
-    }
-
-    // Alt + S stashes the selected words beside the script — the side panel's
-    // "+ Add Selected", from the keyboard.
-    if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyS' && editor) {
-      e.preventDefault();
-      const selected = content.slice(editor.selectionStart, editor.selectionEnd);
-      if (!selected.trim()) { toast('Select the words to stash', 'info'); return; }
-      if (!currentScript?.id) { toast('Save the script first, then stash from it.', 'error'); return; }
-      addToStash(currentScript.id, selected)
-        .then((row) => { stash.upsertLocal(row); toast('Added to the stash', 'success'); })
-        .catch((err: Error) => toast(err.message || 'Could not stash that', 'error'));
-      return;
-    }
-
-    // Quick actions on a selection: Alt + U / L change its case, Alt + D
-    // duplicates the line (or every line the selection covers).
-    if (e.altKey && !e.ctrlKey && !e.metaKey && editor && (e.code === 'KeyU' || e.code === 'KeyL' || e.code === 'KeyD')) {
-      const action = e.code === 'KeyU' ? 'upper' : e.code === 'KeyL' ? 'lower' : 'duplicate-line';
-      const edit = applySelectionAction(content, editor.selectionStart, editor.selectionEnd, action);
-      if (edit) {
-        e.preventDefault();
-        stopUndoCapturing();
-        setContent(edit.next);
-        const { start, end } = edit;
-        setTimeout(() => {
-          const ta = textareaRef.current;
-          if (!ta) return;
-          ta.focus();
-          ta.setSelectionRange(start, end);
-        }, 0);
-        return;
-      }
-      if (action !== 'duplicate-line') {
-        e.preventDefault();
-        toast('Select the text to change its case', 'info');
-      }
-    }
-
-    if (e.key === 'Enter' && !e.shiftKey && editor && editor.selectionStart === editor.selectionEnd) {
-      const edit = enterInHeading(content, editor.selectionStart);
-      if (edit) {
-        e.preventDefault();
-        setContent(edit.next);
-        placeCaret(editor, edit.caret);
-        return;
-      }
-    }
-
-    // A stash snippet's trigger (`;word`) right before the caret: Tab puts the snippet there.
-    if (e.key === 'Tab' && !e.shiftKey && editor && editor.selectionStart === editor.selectionEnd && expandAt(editor, content, editor.selectionStart)) {
-      e.preventDefault();
-      return;
-    }
-
-    if (e.key === 'Tab') { e.preventDefault(); cycleElement(e.shiftKey); }
-  };
-
-  /** What the suggestion list offers with the caret here: a stash trigger, a place, a character or a transition. */
-  const suggestFor = (val: string, caretAt: number) => triggerSuggestions(val, caretAt, stash.rows) ?? suggestionsAt(val, caretAt, {
-    slugs: lines.filter(l => l.type === 'slug').map(l => l.text),
-    characters: chars,
-    transitions: TRANSITIONS,
+  // Suggestions, the key handler, the change handler and the several-caret hooks (components/editor/useEditorTyping).
+  const { acceptAutocomplete, handleEditorKeyDown, handleEditorChange, handleCopyChange } = useEditorTyping({
+    textareaRef, tabLeavesScriptRef: tabLeavesScript, multi, multiSuggestRef, multiTabRef, content, setContent, lines, scenesList, stash, currentScript,
+    showAutocomplete, setShowAutocomplete, autocompleteItems, setAutocompleteItems, autocompleteIdx, setAutocompleteIdx, completionRange,
+    setCompletionRange, setCursorPos, setCursorLine, placeCaret, expandAt, cycleElement, stopUndoCapturing, broadcastCursor, writing, sprint, toast,
   });
-  useLayoutEffect(() => {
-    multiSuggestRef.current = (text, caret) => {
-      const found = text === null ? null : suggestFor(text, caret);
-      if (!found) { setShowAutocomplete(false); return; }
-      setAutocompleteItems(found.items);
-      setAutocompleteIdx(0);
-      setCompletionRange({ start: found.start, end: found.end });
-      // The new text reaches the box a frame later; the menu sits under the caret of the box's own range.
-      requestAnimationFrame(() => { const ta = textareaRef.current; if (ta) setCursorPos(caretCoords(ta, found.end)); });
-      setShowAutocomplete(true);
-    };
-  });
-
-  const handleEditorChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const gap = blankBeforeHeading(content, e.target.value, e.target.selectionStart);
-    const val = gap ? gap.next : e.target.value;
-    const caretAt = gap ? gap.caret : e.target.selectionStart;
-    const typed = typedWords(content, val);
-    if (typed) { writing.add(typed); sprint.onType(typed); }
-    setContent(val);
-    if (gap) placeCaret(e.target, gap.caret);
-    setCursorLine(val.substring(0, caretAt).split('\n').length - 1);
-    broadcastCursor(caretAt);
-
-    const ta = e.target;
-    const found = suggestFor(val, caretAt);
-    if (found) {
-      setAutocompleteItems(found.items);
-      setAutocompleteIdx(0);
-      setCompletionRange({ start: found.start, end: found.end });
-      setCursorPos(caretCoords(ta, found.end));
-      setShowAutocomplete(true);
-    } else {
-      setShowAutocomplete(false);
-    }
-  };
-
-  // The copy editor hands over whole text, with no textarea behind it — so no
-  // autocomplete and no caret to place.
-  const handleCopyChange = (val: string) => {
-    const typed = typedWords(content, val);
-    if (typed) { writing.add(typed); sprint.onType(typed); }
-    setContent(val); // the sync layer turns this into a tracked local edit (undo included)
-    setShowAutocomplete(false);
-  };
 
   // Scene index, notes and colours (public.scenes for project scripts; this
   // device for personal ones) — see components/editor/useEditorScenes.
@@ -615,23 +466,6 @@ export default function EditorPage() {
     setRightPanel('scene');
     if (elementId !== undefined) setOpenElementId(elementId);
   }, [isMobile, setSheet, setRightPanel, setShowRightSidebar, setOpenElementId]);
-
-
-  /** The stash snippet a `;trigger` before this caret expands to; its macros read the scene this caret is in. */
-  const expansionFor = (text: string, caret: number) => {
-    const lineIdx = text.slice(0, caret).split('\n').length - 1;
-    return expansionAt(text, caret, stash.rows, { title: currentScript?.title, scene: scenesList[sceneAtCaret(lines, scenesList, lineIdx)]?.text });
-  };
-  useLayoutEffect(() => {
-    // Tab with several carets: a trigger before any caret expands (those carets only); otherwise every caret's line takes the next element.
-    multiTabRef.current = (text, ranges, reverse) => {
-      const expanded = reverse ? null : expandEach(text, ranges, expansionFor);
-      if (expanded && expanded.text !== text) return expanded;
-      // An empty line starts a scene, as one caret's Tab does.
-      const fresh = insertSnippet('', 0, 0, 'scene');
-      return cycleEach(text, ranges, (i) => lines[i]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType, { insert: fresh.next, at: fresh.caret });
-    };
-  });
 
 
   const { scenePositionsNow, scrollWriteToLine, jumpToScene, jumpToLine, stepToScene: stepScenes, walkHistory: walkPlaces } = useSceneNavigation({
@@ -1022,7 +856,7 @@ export default function EditorPage() {
             tableRead={{
               supported: isTableReadSupported(), playing: tableReadPlaying, lineIdx: tableReadLineIdx, totalLines: lines.length,
               sceneStartLine: currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.startIndex ?? null : null,
-              start: startTableRead, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead,
+              start: startTableRead, looping: tableSceneLoop, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead,
             }}
             sceneLabel={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${currentSceneIdx + 1}` : null}
             sceneBody={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? lines.slice(parsedScenes[currentSceneIdx].startIndex + 1, parsedScenes[currentSceneIdx].endIndex + 1).map((l) => l.text).join('\n') : ''}
@@ -1067,7 +901,7 @@ export default function EditorPage() {
   );
 
   return (
-    <div style={{ ...(typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: activeView === 'write' && !focusMode ? stripH : 0 /* room for the writing strip, measured */, paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' } : { height: '100dvh', ...(isMobile ? { paddingBottom: phone.landscape ? 'calc(var(--mc-chrome-room-landscape) + var(--mc-safe-bottom))' : 'calc(var(--mc-chrome-room) + var(--mc-safe-bottom))' /* the island's room: the page's own foot is not added to a one-screen editor (globals.css) */ } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ ...(typing ? { position: 'fixed', top: phone.offset, left: 0, right: 0, height: phone.height, paddingTop: 'var(--mc-safe-top)', paddingBottom: activeView === 'write' && !focusMode ? stripH : 0 /* room for the writing strip, measured */, paddingLeft: 'var(--mc-safe-left)', paddingRight: 'var(--mc-safe-right)' } : { height: '100dvh', ...(isMobile ? { paddingBottom: phone.landscape ? 'calc(var(--mc-chrome-room-landscape) + var(--mc-safe-bottom))' : 'calc(var(--mc-chrome-room) + var(--mc-safe-bottom))' /* the island's room: the page's own foot is not added to a one-screen editor (globals.css) */ } : {}) }), boxSizing: 'border-box', overflow: 'hidden', background: 'var(--bg)', color: 'var(--fg)', display: 'flex', flexDirection: 'column' }}>
       <h1 className="sr-only">ScriptOS{currentScript?.title ? ` — ${currentScript.title}` : ''}</h1>
       {/* Until the first script is in, the route's loading frame covers the editor: an editor without a script is an
           empty "Untitled Script" with no scenes, which reads as the script having been lost (owner's walk, Dec 12).
@@ -1131,7 +965,7 @@ export default function EditorPage() {
 
           {activeView === 'write' && !focusMode && !typing && !!activeProject && activeProject.id === currentScript?.project_id && (
             <StoryFirstRun
-              projectId={activeProject.id} projectType={activeProject.project_type ?? activeProject.type}
+              projectId={activeProject.id} projectType={activeProject.project_type}
               isOwner={!!sessionUser?.id && activeProject.creator_id === sessionUser.id}
               scriptText={content} interviewLoaded={storyChoice.loaded} answered={storyChoice.answered}
               onStart={() => setShowStoryInterview(true)}

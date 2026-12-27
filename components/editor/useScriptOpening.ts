@@ -12,7 +12,7 @@ import { logAuditAction } from '@/lib/supabase/audit';
 export const OPEN_GRACE_MS = 10_000;
 
 type ToastFn = (message: string, type?: 'success' | 'error' | 'info') => void;
-type ProjectLike = { id: string; title: string; type?: string; settings?: { defaultScriptFormat?: string } };
+type ProjectLike = { id: string; title: string; project_type?: string | null; settings?: { defaultScriptFormat?: string } };
 
 // Which script the editor opens, and keeping it following the session's
 // project (restructure phase 7 — moved out of the editor page unchanged).
@@ -109,7 +109,7 @@ export function useScriptOpening({ currentScript, activeProject, setCurrentScrip
     }
     if (!id) {
       const uid = (await awaitOSUser())?.id ?? null;
-      const format = findFormat(await loadFormats().catch(() => []), project.type);
+      const format = findFormat(await loadFormats().catch(() => []), project.project_type);
       const created = await createProjectScript({ projectId: project.id, title: project.title, format: defaultScriptFormat(format, project.settings?.defaultScriptFormat), userId: uid })
         .catch((e) => { console.error('Could not start the project’s script:', e); return null; });
       id = created?.id ?? null;

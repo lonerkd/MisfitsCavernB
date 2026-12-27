@@ -31,7 +31,6 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import { Select } from '@/components/ui/Select';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 const EMPTY: FormatInput = { name: '', blurb: '', icon: 'film', script_format: 'screenplay', skip_phases: [], approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true, layers: [...PACK_LAYERS], tools: [], words: { sections: {}, tools: {} }, stages: [] };
 const LAYER_TEXT: Record<PackLayer, string> = {
@@ -141,7 +140,7 @@ export default function AdminFormatsPage() {
           <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={40} readOnly={!!editing} title={editing ? 'Projects point at the name, so it stays' : undefined} size="sm" />
         </label>
         <label style={label}>One line
-          <input value={draft.blurb} onChange={(e) => setDraft({ ...draft, blurb: e.target.value })} maxLength={140} style={{ ...field, minWidth: 240 }} />
+          <Input size="sm" value={draft.blurb} onChange={(e) => setDraft({ ...draft, blurb: e.target.value })} maxLength={140} style={{ minWidth: 240 }} />
         </label>
         <label style={label}>Icon
           <Select value={draft.icon} onChange={(e) => setDraft({ ...draft, icon: e.target.value as FormatInput['icon'] })} size="sm">{FORMAT_ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</Select>
@@ -168,8 +167,8 @@ export default function AdminFormatsPage() {
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>What this pack calls its phases (blank: the standard name) <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ ...draft, phase_labels: { ...CREATIVE_STAGE_WORDS } })}>Use Idea, Shape, Make, Finish, Share</Button></legend>
           {PHASES.map((ph) => (
             <label key={ph.id} style={label}>{ph.label}
-              <input value={draft.phase_labels?.[ph.id]?.label ?? ''} maxLength={30} placeholder={ph.label} aria-label={`${ph.label} is called`}
-                onChange={(e) => setDraft({ ...draft, phase_labels: { ...draft.phase_labels, [ph.id]: { label: e.target.value, abbr: '' } } })} style={{ ...field, width: 150 }} />
+              <Input size="sm" value={draft.phase_labels?.[ph.id]?.label ?? ''} maxLength={30} placeholder={ph.label} aria-label={`${ph.label} is called`}
+                onChange={(e) => setDraft({ ...draft, phase_labels: { ...draft.phase_labels, [ph.id]: { label: e.target.value, abbr: '' } } })} style={{ width: 150 }} />
             </label>
           ))}
         </fieldset>
@@ -224,7 +223,7 @@ export default function AdminFormatsPage() {
           <Textarea value={toolWordsInput} rows={2} maxLength={4000} onChange={(e) => setToolWordsInput(e.target.value)} aria-label="Tool names" placeholder="Schedule = Recording sessions" />
         </label>
         <label style={{ ...label, width: '100%' }}>Kinds of thing a project in this pack keeps (one per line, e.g. Episode [production]: Number (number), Status (Idea | Booked | Aired), Air date (date), Notes (longtext); the square brackets say which departments answer it)
-          <textarea value={kindsInput ?? ''} rows={3} maxLength={4000} onChange={(e) => setKindsInput(e.target.value)} aria-label="Kinds" placeholder="Level: Par time (number), Boss (check), Notes (longtext)" style={{ ...field, fontFamily: 'inherit' }} />
+          <Textarea value={kindsInput ?? ''} rows={3} maxLength={4000} onChange={(e) => setKindsInput(e.target.value)} aria-label="Kinds" placeholder="Level: Par time (number), Boss (check), Notes (longtext)" />
         </label>
         <Button type="submit" disabled={busy}>{editing ? null : <Plus size={14} aria-hidden />} {busy ? 'Saving…' : editing ? 'Save changes' : 'Add format'}</Button>
         {editing && <Button type="button" onClick={cancelEdit}>Cancel</Button>}

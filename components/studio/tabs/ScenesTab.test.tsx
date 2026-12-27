@@ -39,6 +39,7 @@ vi.mock('@/components/studio/StudioContext', () => ({
     },
     omittedScenes: { status: 'ready', error: null, rows: [], upsertLocal: () => {}, reload: async () => {} },
     sceneSync: { state: 'synced', error: null, run: async () => {} },
+    planShoot: null,
     media: { rows: [] },
     mediaById: new Map(),
     mediaByScene: new Map(),

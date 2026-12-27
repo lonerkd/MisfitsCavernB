@@ -57,6 +57,8 @@ test.describe('Transcripts and the paper edit (local Supabase)', () => {
       '[00:00:05] Interviewer: When did you start?\n[00:00:09] Ana: In 1998, on the docks.\n[00:00:20] Ana: That was the year it flooded.',
     );
     await expect(transcript.getByText('3 lines found · 3 with a time')).toBeVisible();
+    const shot = async (name: string) => { if (process.env.SHOTS) await transcript.screenshot({ path: `${process.env.SHOTS}/transcript-${process.env.SHOT_LABEL ?? 'now'}-${name}.png` }); };
+    await shot('paste');
     await transcript.getByRole('button', { name: 'Add 3 lines' }).click();
     const lines = transcript.getByRole('list', { name: 'Transcript lines' });
     await expect(lines.getByRole('listitem')).toHaveCount(3);
@@ -66,6 +68,8 @@ test.describe('Transcripts and the paper edit (local Supabase)', () => {
     await lines.getByRole('button', { name: /^Add to the paper edit: That was the year/ }).click();
     await lines.getByRole('button', { name: /^Add to the paper edit: In 1998/ }).click();
     await expect(lines.getByRole('button', { name: /^Take out of the paper edit/ })).toHaveCount(2);
+    await shot('lines-1440');
+    if (process.env.SHOTS) { await page.setViewportSize({ width: 390, height: 844 }); await shot('lines-390'); await page.setViewportSize({ width: 1440, height: 900 }); }
     const violations = await axeViolations(page, '[role="dialog"]');
     expect(violations, violations.join('\n')).toEqual([]);
     await page.keyboard.press('Escape');

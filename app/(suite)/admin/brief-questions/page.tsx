@@ -21,9 +21,10 @@ import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { Select } from '@/components/ui/Select';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14 };
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 const EMPTY: QuestionInput = { key: '', phase: 'development', label: '', hint: '', kind: 'one', optionsText: '', unit: '', min: '', max: '' };
 
@@ -105,10 +106,10 @@ export default function AdminBriefQuestionsPage() {
 
       <form onSubmit={(e) => { e.preventDefault(); void add(); }} aria-label="Add a question" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end', marginBottom: 32 }}>
         <label style={label}>Question
-          <input value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} maxLength={120} style={{ ...field, minWidth: 280 }} />
+          <Input size="sm" value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} maxLength={120} style={{ minWidth: 280 }} />
         </label>
         <label style={label}>Hint (optional)
-          <input value={draft.hint} onChange={(e) => setDraft({ ...draft, hint: e.target.value })} maxLength={300} style={{ ...field, minWidth: 220 }} />
+          <Input size="sm" value={draft.hint} onChange={(e) => setDraft({ ...draft, hint: e.target.value })} maxLength={300} style={{ minWidth: 220 }} />
         </label>
         <label style={label}>Phase
           <Select value={draft.phase} onChange={(e) => setDraft({ ...draft, phase: e.target.value as QuestionInput['phase'] })} size="sm">{BRIEF_PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
@@ -120,13 +121,13 @@ export default function AdminBriefQuestionsPage() {
         </label>
         {isNumber ? (
           <>
-            <label style={label}>Lowest<input type="number" value={draft.min} onChange={(e) => setDraft({ ...draft, min: e.target.value })} style={{ ...field, width: 90 }} /></label>
-            <label style={label}>Highest<input type="number" value={draft.max} onChange={(e) => setDraft({ ...draft, max: e.target.value })} style={{ ...field, width: 90 }} /></label>
-            <label style={label}>Unit (optional)<input value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} maxLength={20} style={{ ...field, width: 110 }} /></label>
+            <label style={label}>Lowest<Input size="sm" type="number" value={draft.min} onChange={(e) => setDraft({ ...draft, min: e.target.value })} style={{ width: 90 }} /></label>
+            <label style={label}>Highest<Input size="sm" type="number" value={draft.max} onChange={(e) => setDraft({ ...draft, max: e.target.value })} style={{ width: 90 }} /></label>
+            <label style={label}>Unit (optional)<Input size="sm" value={draft.unit} onChange={(e) => setDraft({ ...draft, unit: e.target.value })} maxLength={20} style={{ width: 110 }} /></label>
           </>
         ) : (
           <label style={label}>Options, one per line
-            <textarea value={draft.optionsText} onChange={(e) => setDraft({ ...draft, optionsText: e.target.value })} rows={4} style={{ ...field, minWidth: 220, resize: 'vertical' }} />
+            <Textarea value={draft.optionsText} onChange={(e) => setDraft({ ...draft, optionsText: e.target.value })} rows={4} style={{ minWidth: 220 }} />
           </label>
         )}
         <Button type="submit" disabled={busy}><Plus size={14} aria-hidden /> {busy ? 'Adding…' : 'Add question'}</Button>
