@@ -12,6 +12,7 @@
 //   npm run theme:scan -- /jobs /                only these routes
 //   npm run theme:scan -- --states               what opens on a click or is not there: the job modal, notifications, search, the island (the menu sheet with PHONE=1), empty searches, a 404, the New Project and New channel dialogs, Delete account, keyboard shortcuts, the tool map, the Lounge's search, pinned and emoji panels
 //
+// Every screen also fails if the page scrolls sideways at the width it is scanned at (390 with PHONE=1, else 1440).
 // Needs the local stack and the demo account (npm run stack:up -- build, then npm run bible:shots once). Local only.
 import { chromium } from '@playwright/test';
 
@@ -117,6 +118,17 @@ for (const route of routes) {
   effective = await page.evaluate(() => document.documentElement.dataset.theme || '');
   // The account's own saved theme is applied once its preferences load: if it overrode the one asked for, say so rather than scan the wrong theme.
   if (THEME && effective !== THEME) { console.log(`\n${route}: the page is in "${effective}", not "${THEME}" (the demo account's saved theme won): not scanned`); failures++; continue; }
+  // The page must not scroll sideways at this width (the sweep of 3.89): say how far, and the widest thing that pokes out.
+  const wide = await page.evaluate(() => {
+    const w = window.innerWidth; const over = document.documentElement.scrollWidth - w;
+    if (over <= 1) return null;
+    let worst = null;
+    for (const el of Array.from(document.querySelectorAll('body *'))) { const r = el.getBoundingClientRect(); if (r.width > 0 && r.right > w + 1 && (!worst || r.right > worst.right)) worst = { right: Math.round(r.right), tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 60), text: (el.textContent || '').trim().slice(0, 40) }; }
+    return { over, worst };
+  });
+  if (wide) failures++;
+  if (wide) console.log(`
+${route}: scrolls sideways by ${wide.over}px${wide.worst ? ` (widest: <${wide.worst.tag} class="${wide.worst.cls}"> to ${wide.worst.right}px: "${wide.worst.text}")` : ''}`);
   const found = await page.evaluate(MEASURE, MIN);
   const kinds = new Map();
   for (const f of found) { const k = `${f.cls}|${f.fg}|${f.bg}`; if (!kinds.has(k)) kinds.set(k, f); }
@@ -227,7 +239,10 @@ const STATES = [
     await page.getByRole('dialog').first().waitFor({ timeout: CLICK_MS });
   } },
   ...['Breakdown', 'References'].map((label) => ({ name: `/editor › the ${label} drawer`, route: '/editor', desktopOnly: true, open: async () => {
-    await page.getByRole('button', { name: label, exact: true }).first().click({ timeout: CLICK_MS });
+    const button = page.getByRole('button', { name: label, exact: true }).first();
+    // The Breakdown section is a project tool: a project whose format does not offer it has no such button, which is not a flaw to scan.
+    if (label === 'Breakdown' && !(await button.waitFor({ timeout: 5_000 }).then(() => true, () => false))) return 'this project does not offer the tool';
+    await button.click({ timeout: CLICK_MS });
   } })),
   // A toast (3.35): the settings' calendar link copied. Local stack only (this script refuses any other host); the link is the demo account's own.
   { name: '/settings › the "Link copied" toast', route: '/settings', open: async () => {
@@ -249,7 +264,8 @@ if (WITH_STATES) {
       await page.waitForTimeout(1800);
       effective = await page.evaluate(() => document.documentElement.dataset.theme || '');
       if (THEME && effective !== THEME) { console.log(`\n${st.name}: the page is in "${effective}", not "${THEME}": not scanned`); failures++; continue; }
-      await st.open();
+      const skipped = await st.open();
+      if (typeof skipped === 'string') { console.log('\n' + st.name + ': skipped (' + skipped + ')'); continue; }
       await page.waitForTimeout(1500); // the open animation (a modal fades and scales in): measure it settled, not mid-way
     } catch (e) {
       console.log(`\n${st.name}: could not be opened (${e instanceof Error ? e.message.split('\n')[0] : e})`);

@@ -5,6 +5,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ArrowRight, Camera, FileText, GripVertical, ImagePlus, MoveUpRight, Plus, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
 import { useConfirm } from '@/components/ui/Confirm';
 import { studio, mediaSrc, useSignedUrls, type Media, type SceneRow, type Shot, type ShotNote, type ShotPatch } from '@/lib/studio';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -74,9 +77,9 @@ export function ShotDesigner({ scene, notes, doubtful }: { scene: SceneRow; note
       )}
       <div className={s.shotsHead}>
         <span className={s.hint}>Shots · {list.length}</span>
-        <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void add()} disabled={adding}>
-          <Plus size={12} aria-hidden /> Shot
-        </button>
+        <Button type="button" size="sm" variant="quiet" leftIcon={<Plus aria-hidden />} onClick={() => void add()} disabled={adding}>
+          Shot
+        </Button>
       </div>
       {list.length > 0 && (
         <ol className={d.board}>
@@ -250,20 +253,20 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
       )}
 
       <div className={d.actions}>
-        <button type="button" className={d.icon} onClick={onPickFrame} aria-label={shot.frame_media_id ? `Change the frame of shot ${label}` : `Add a storyboard frame to shot ${label}`} title="Storyboard frame">
+        <IconButton size="sm" onClick={onPickFrame} label={shot.frame_media_id ? `Change the frame of shot ${label}` : `Add a storyboard frame to shot ${label}`} title="Storyboard frame">
           <ImagePlus size={14} aria-hidden />
-        </button>
-        <button type="button" className={d.icon} onClick={() => onDrawing(!drawing)} aria-pressed={drawing} aria-label={drawing ? `Done drawing arrows on shot ${label}` : `Draw arrows on shot ${label}`} title={drawing ? 'Done drawing' : 'Draw arrows: drag on the frame'}>
+        </IconButton>
+        <IconButton size="sm" tone={drawing ? 'filled' : 'muted'} onClick={() => onDrawing(!drawing)} aria-pressed={drawing} label={drawing ? `Done drawing arrows on shot ${label}` : `Draw arrows on shot ${label}`} title={drawing ? 'Done drawing' : 'Draw arrows: drag on the frame'}>
           <MoveUpRight size={14} aria-hidden />
-        </button>
-        {arrows.length > 0 && <button type="button" className={d.textBtn} onClick={() => void save({ frame_arrows: [] })}>Clear arrows</button>}
+        </IconButton>
+        {arrows.length > 0 && <Button type="button" size="sm" variant="quiet" onClick={() => void save({ frame_arrows: [] })}>Clear arrows</Button>}
         {shot.frame_media_id && (
-          <button type="button" className={d.textBtn} onClick={() => void save({ frame_media_id: null })}>Use framing</button>
+          <Button type="button" size="sm" variant="quiet" onClick={() => void save({ frame_media_id: null })}>Use framing</Button>
         )}
         <span className={d.spacer} />
-        <button type="button" className={d.icon} onClick={() => onMove(-1)} disabled={first} aria-label={`Move shot ${label} earlier`}><ArrowLeft size={14} aria-hidden /></button>
-        <button type="button" className={d.icon} onClick={() => onMove(1)} disabled={last} aria-label={`Move shot ${label} later`}><ArrowRight size={14} aria-hidden /></button>
-        <button type="button" className={d.icon} onClick={() => void remove()} aria-label={`Delete shot ${label}`}><X size={14} aria-hidden /></button>
+        <IconButton size="sm" onClick={() => onMove(-1)} disabled={first} label={`Move shot ${label} earlier`}><ArrowLeft size={14} aria-hidden /></IconButton>
+        <IconButton size="sm" onClick={() => onMove(1)} disabled={last} label={`Move shot ${label} later`}><ArrowRight size={14} aria-hidden /></IconButton>
+        <IconButton size="sm" onClick={() => void remove()} label={`Delete shot ${label}`}><X size={14} aria-hidden /></IconButton>
       </div>
 
       {camera && <CameraDialog shot={shot} label={label} onSave={save} onClose={() => setCamera(false)} />}
@@ -290,7 +293,7 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
       <div ref={ref} className={d.dialog} role="dialog" aria-modal="true" aria-labelledby={`cam-${shot.id}`}>
         <div className={d.dialogHead}>
           <h3 id={`cam-${shot.id}`} className={d.dialogTitle}>Camera · shot {label}</h3>
-          <button type="button" className={d.icon} onClick={onClose} aria-label="Close"><X size={14} aria-hidden /></button>
+          <IconButton size="sm" onClick={onClose} label="Close"><X size={14} aria-hidden /></IconButton>
         </div>
 
         <div className={d.section}>
@@ -333,7 +336,7 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
         <div className={d.section}>
           <label className={d.sectionHead} htmlFor={`lens-${shot.id}`}>Lens</label>
           <div className={d.chips} role="group" aria-label="Lens">
-            <input id={`lens-${shot.id}`} className={d.lens} value={lens} maxLength={40} placeholder="e.g. 35mm"
+            <Input id={`lens-${shot.id}`} size="sm" style={{ width: 120 }} value={lens} maxLength={40} placeholder="e.g. 35mm"
               onChange={(e) => setLens(e.target.value)} onBlur={(e) => saveLens(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') saveLens((e.target as HTMLInputElement).value); }} />
             {LENSES.map((l) => (

@@ -1,0 +1,3 @@
+# 2026-12-26: phone-dialogs reads the shared safe-area variable (#1809)
+
+Run 51996868324 (full, on main after #1810) left `phone-dialogs.spec.ts` red: it looked for `env(safe-area-inset-*)` in the modal backdrop's padding, and #1811 moved the layers onto `var(--mc-safe-*)` (globals.css reads `env(safe-area-inset-*)` once). Behaviour is unchanged, so the spec now asks for the four `var(--mc-safe-*)` terms (still a check that all four sides are covered). The same run: the five specs #1810 fixed pass; `island-back-popovers` and `shell-flaws` pass alone (timing); `voice-two-people` failed once alone locally and passed on a second run, `island-call` and `voice-full-room` failed in CI only: voice specs are timing-dependent and are left to the next scheduled run.

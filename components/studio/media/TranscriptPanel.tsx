@@ -8,6 +8,10 @@
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardPaste, Copy, Mic, MicOff, Plus, Star, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -215,13 +219,13 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
           Transcript{lines.length ? ` · ${lines.length} line${lines.length === 1 ? '' : 's'}` : ''}
         </span>
         <div className={t.tools}>
-          <button type="button" className={cx(s.btn, s.small)} aria-expanded={importing} onClick={() => setImporting((v) => !v)}><ClipboardPaste size={12} aria-hidden /> Paste a transcript</button>
+          <Button type="button" size="sm" variant="quiet" leftIcon={<ClipboardPaste aria-hidden />} aria-expanded={importing} onClick={() => setImporting((v) => !v)}>Paste a transcript</Button>
           {canDictate && (
-            <button type="button" className={cx(s.btn, s.small)} aria-pressed={dictating} onClick={dictate}>
-              {dictating ? <><MicOff size={12} aria-hidden /> Stop dictating</> : <><Mic size={12} aria-hidden /> Dictate</>}
-            </button>
+            <Button type="button" size="sm" variant="quiet" leftIcon={dictating ? <MicOff aria-hidden /> : <Mic aria-hidden />} aria-pressed={dictating} onClick={dictate}>
+              {dictating ? 'Stop dictating' : 'Dictate'}
+            </Button>
           )}
-          {lines.length > 0 && <button type="button" className={cx(s.btn, s.small)} onClick={copy}><Copy size={12} aria-hidden /> Copy</button>}
+          {lines.length > 0 && <Button type="button" size="sm" variant="quiet" leftIcon={<Copy aria-hidden />} onClick={copy}>Copy</Button>}
         </div>
       </div>
 
@@ -231,29 +235,29 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
         <div className={t.importBox}>
           <label className={s.field}>
             <span className={s.label}>Paste subtitles (SRT, WebVTT) or text</span>
-            <textarea className={s.textarea} rows={6} value={pasted} onChange={(e) => setPasted(e.target.value)}
+            <Textarea rows={6} value={pasted} onChange={(e) => setPasted(e.target.value)}
               placeholder={'00:00:05 Interviewer: When did you start?\n00:00:09 Ana: In 1998, on the docks.'} />
           </label>
           <div className={s.row} style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
             <span className={s.hint} aria-live="polite">
               {pasted.trim() ? (parsed.length ? `${parsed.length} line${parsed.length === 1 ? '' : 's'} found · ${timed} with a time` : 'No lines found yet.') : 'Times like 1:23, [00:01:23] or subtitle cues are kept; other paragraphs come in untimed.'}
             </span>
-            <button type="button" className={cx(s.btnPrimary, s.small)} disabled={!parsed.length || busy} onClick={addPasted}>
+            <Button type="button" size="sm" disabled={!parsed.length || busy} onClick={addPasted}>
               Add {parsed.length || ''} line{parsed.length === 1 ? '' : 's'}
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       <form className={t.add} onSubmit={addTyped}>
-        <input className={s.input} value={stamp} onChange={(e) => setStamp(e.target.value)} placeholder={player ? 'now' : '0:00'} aria-label="Time (blank uses the player’s time)" />
-        <input className={s.input} value={speaker} maxLength={60} onChange={(e) => setSpeaker(e.target.value)} placeholder="Speaker" aria-label="Speaker" />
-        <input className={s.input} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="What’s said…" aria-label="Line" />
-        <button type="submit" className={cx(s.btn, s.small)} disabled={!text.trim() || busy}><Plus size={12} aria-hidden /> Add</button>
+        <Input size="sm" value={stamp} onChange={(e) => setStamp(e.target.value)} placeholder={player ? 'now' : '0:00'} aria-label="Time (blank uses the player’s time)" />
+        <Input size="sm" value={speaker} maxLength={60} onChange={(e) => setSpeaker(e.target.value)} placeholder="Speaker" aria-label="Speaker" />
+        <Input size="sm" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="What’s said…" aria-label="Line" />
+        <Button type="submit" size="sm" variant="quiet" leftIcon={<Plus aria-hidden />} disabled={!text.trim() || busy}>Add</Button>
       </form>
 
       {lines.length > 6 && (
-        <input type="search" className={cx(s.input, s.search)} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find in the transcript" aria-label="Find in the transcript" />
+        <Input type="search" size="sm" className={s.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find in the transcript" aria-label="Find in the transcript" />
       )}
 
       {lines.length === 0 ? (
@@ -279,7 +283,7 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
                     <Star size={14} fill={selected ? 'currentColor' : 'none'} aria-hidden />
                   </button>
                   {(isOwner || l.created_by === userId) && (
-                    <button type="button" className={s.iconBtn} onClick={() => void remove([l.id])} aria-label={`Remove line: ${l.text.slice(0, 40)}`}><Trash2 size={12} aria-hidden /></button>
+                    <IconButton size="sm" label={`Remove line: ${l.text.slice(0, 40)}`} onClick={() => void remove([l.id])}><Trash2 size={14} aria-hidden /></IconButton>
                   )}
                 </span>
               </li>
@@ -291,7 +295,7 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
 
       {mine.length > 0 && (
         <div className={s.row} style={{ justifyContent: 'flex-end' }}>
-          <button type="button" className={cx(s.btnGhost, s.small)} onClick={clearAll}>Clear {mine.length === lines.length ? 'transcript' : 'my lines'}</button>
+          <Button type="button" size="sm" variant="quiet" onClick={clearAll}>Clear {mine.length === lines.length ? 'transcript' : 'my lines'}</Button>
         </div>
       )}
     </section>

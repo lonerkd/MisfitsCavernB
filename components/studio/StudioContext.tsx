@@ -14,6 +14,8 @@ import { studioScriptPrefKey, type Project } from '@/lib/os';
 import { isEcho, postToSplit, useSplitMessages, type SceneAttention } from '@/lib/split/pane';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { parseScript } from '@/lib/scriptos/parser';
+import type { ParsedSceneInput } from '@/lib/studio/scene-sync';
+import { canPlanSections, planSections } from '@/lib/scriptos/plan-sections';
 import { numbersLocked, sceneNumbers } from '@/lib/scriptos/scene-numbers';
 import { contextFromProject } from '@/lib/scriptos/context';
 import { withSuitePriors } from '@/lib/scriptos/suite-priors';
@@ -77,6 +79,8 @@ export interface StudioData {
   /** Scenes cut from a locked script: they keep their number and are out of the tools (shown on the Scenes tab as OMITTED). */
   omittedScenes: LiveRows<SceneRow>;
   sceneSync: { state: SyncState; error: string | null; run: () => Promise<void> };
+  /** Plan the shoot (an ad, article or video script the reader finds no section in): its blank-line blocks become scenes. Null when the script is not one. */
+  planShoot: (() => Promise<void>) | null;
   /** media id → linked scene ids, and scene id → linked media ids, from `links`. */
   scenesByMedia: Map<string, string[]>;
   mediaByScene: Map<string, string[]>;
@@ -190,6 +194,9 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
   // The script's own reading rules (the same ones the editor uses), kept in a ref so the sync callback stays steady.
   const formatsRef = useRef<Record<string, string | null>>({});
   useLayoutEffect(() => { formatsRef.current = Object.fromEntries(scripts.map((sc) => [sc.id, sc.format])); });
+  // Scripts whose blocks the person turned into scenes (Plan the shoot). Once there are scenes, a script with no section heading keeps them in step.
+  const plannedRef = useRef(new Set<string>());
+  const [plannable, setPlannable] = useState<string | null>(null);
   const syncScenes = useCallback((id: string) => Promise.all([fetchScriptContent(id), fetchLatestRevisionSnapshot(id).catch(() => null)])
     .then(async ([text, earlier]) => {
       // The script's latest locked revision is the previous draft: a line it read the same way is likelier read that way again.
@@ -202,7 +209,11 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
       });
       // A locked script's scenes carry the numbers it holds (12, 12A); an unlocked one has none to store.
       const held = numbersLocked(parsed.lines) ? sceneNumbers(parsed.lines) : null;
-      await studio.syncScriptScenes(id, parsed.scenes.map((sc) => ({ ...sc, label: held?.get(sc.startIndex) ?? null })));
+      let toSync: ParsedSceneInput[] = parsed.scenes.map((sc) => ({ ...sc, label: held?.get(sc.startIndex) ?? null }));
+      const canPlan = toSync.length === 0 && canPlanSections(formatsRef.current[id], parsed.lines);
+      setPlannable(canPlan ? id : null);
+      if (canPlan && (plannedRef.current.has(id) || (await studio.listScenes(id)).length > 0)) toSync = planSections(formatsRef.current[id], parsed.lines).scenes;
+      await studio.syncScriptScenes(id, toSync);
       await reloadScenes();
       // Scenes count toward the phase milestones and open the Scenes tab.
       announceProgressChange(projectId);
@@ -210,6 +221,12 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
     })
     .catch((e) => setSync({ scriptId: id, state: 'error', error: e instanceof Error ? e.message : 'Could not read the script' })),
   [projectId, reloadScenes]);
+  const planShoot = useCallback(async () => {
+    if (!scriptId) return;
+    plannedRef.current.add(scriptId);
+    setSync({ scriptId, state: 'syncing', error: null });
+    await syncScenes(scriptId);
+  }, [scriptId, syncScenes]);
   const run = useCallback(async () => {
     if (!scriptId) return;
     setSync({ scriptId, state: 'syncing', error: null });
@@ -334,6 +351,7 @@ export function StudioProvider({ project, userId, onNavigate = noNav, children }
     scenes,
     omittedScenes,
     sceneSync: { state: syncState, error: syncError, run },
+    planShoot: plannable && plannable === scriptId && scenes.rows.length === 0 ? planShoot : null,
     scenesByMedia,
     mediaByScene,
     mediaById,

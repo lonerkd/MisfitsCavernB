@@ -12,6 +12,7 @@ import { listMyTapes, withdrawMyTape, type MyTape } from '@/lib/supabase/casting
 import c from './cast.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
+import { usePillStage } from '@/lib/os/PillContext';
 
 const STATUS: Record<MyTape['status'], string> = {
   new: 'Sent, not looked at yet',
@@ -35,6 +36,8 @@ export default function MyTapesPage() {
     );
     return () => { alive = false; };
   }, [user?.id]);
+
+  usePillStage({ module: 'cast', title: 'Your tapes', fields: [{ label: 'Sent', value: rows ? `${rows.length}` : '—' }] });
 
   const withdraw = async (t: MyTape) => {
     if (!await confirm(`Withdraw your tape for ${t.character_name}? The casting team will no longer see it.`)) return;
