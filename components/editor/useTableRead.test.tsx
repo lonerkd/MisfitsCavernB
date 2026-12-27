@@ -137,3 +137,24 @@ describe('useTableRead', () => {
     expect(engines[1].stop).toHaveBeenCalled();
   });
 });
+
+describe('useTableRead loop', () => {
+  it('reads one scene, starts it again when it ends, saves no timing, and stops on Stop', () => {
+    vi.useFakeTimers();
+    const { result, saved } = setup();
+    act(() => result.current.start(2, { loop: true }));
+    expect(result.current.looping).toBe(true);
+    expect(engines).toHaveLength(1);
+    act(() => { engines[0].opts.onLineStart?.(0); });
+    expect(result.current.lineIdx).toBe(2); // a line of the scene, mapped back to the script
+    act(() => { now = 5000; engines[0].opts.onComplete?.(); });
+    act(() => { vi.advanceTimersByTime(700); });
+    expect(engines).toHaveLength(2); // again, from the same scene
+    expect(saved).toEqual([]);
+    act(() => result.current.stop());
+    expect(result.current.looping).toBe(false);
+    act(() => { engines[1].opts.onComplete?.(); vi.advanceTimersByTime(700); });
+    expect(engines).toHaveLength(2);
+    vi.useRealTimers();
+  });
+});

@@ -166,6 +166,7 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
               {sheet.estimated_wrap && <span>Wrap by {fmtClock(sheet.estimated_wrap)}</span>}
             </p>
           </div>
+          {when === 'today' && <Button href={`/direct/${project.id}`} variant="quiet" size="lg">Live day</Button>}
           {myCall?.call_time && <div className={o.myCall}><span>Your call</span><strong>{fmtClock(myCall.call_time)}</strong>{myCall.remarks && <em>{myCall.remarks}</em>}</div>}
         </div>
 

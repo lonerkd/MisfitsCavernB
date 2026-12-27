@@ -5,6 +5,8 @@ export interface Beat {
   title: string;
   content: string;
   color?: string;
+  /** The scene this beat became (a scene id of the project), null until one is chosen. */
+  linked_scene_id?: string | null;
 }
 
 export interface CrewMember {

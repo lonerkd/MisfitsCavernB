@@ -106,6 +106,26 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     expect(await robots(dir)).not.toContain('noindex');
   });
 
+
+  // BACKLOG 3.44: the person's page and the manage screen at a phone's width and a desk's: nothing runs off the side, and the content is there.
+  for (const [label, width, height] of [['phone 390', 390, 844], ['desktop 1440', 1440, 900]] as const) {
+    test(`the public page and the manage screen fit at ${label}`, async ({ browser }) => {
+      const sideways = (p: import('@playwright/test').Page) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const me = await (await browser.newContext({ viewport: { width, height } })).newPage();
+      await signInAs(me, { email: owner.email, password: PASSWORD });
+      await me.goto('/portfolio/manage');
+      await me.getByLabel('Your page', { exact: true }).selectOption('public');
+      await expect(me.getByRole('link', { name: new RegExp(`/u/${owner.name}$`) })).toBeVisible();
+      expect(await sideways(me)).toBeLessThanOrEqual(1);
+
+      const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
+      await page.goto(`/u/${owner.name}`);
+      await expect(page.getByRole('heading', { level: 1, name: owner.name })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Public Film' })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Credits' })).toBeVisible();
+      expect(await sideways(page)).toBeLessThanOrEqual(1);
+    });
+  }
   test('link only is reachable but told not to be indexed; off is a not-found again', async ({ browser }) => {
     const me = await signIn(browser);
     await me.goto('/portfolio/manage');
@@ -141,6 +161,10 @@ test.describe('A person’s portfolio page (local Supabase)', () => {
     await expect(me.getByPlaceholder(/Cover image link/)).toHaveCount(0);
     // The media link stays a link: the piece itself lives elsewhere.
     await expect(me.getByLabel('Media link for Private Film')).toBeVisible();
+    // The visibility, media type, title and link controls are the shared Select and Input.
+    await expect(me.getByRole('combobox', { name: 'Who can see Private Film' })).toBeVisible();
+    await expect(me.getByRole('combobox', { name: 'Media link type for Private Film' })).toBeVisible();
+    if (process.env.SHOTS) await me.screenshot({ path: `${process.env.SHOTS}/portfolio-manage-${process.env.SHOT_LABEL ?? 'after'}.png`, fullPage: true });
 
     await me.getByRole('button', { name: /Choose a cover for Private Film from your Library$/ }).click();
     const dialog = me.getByRole('dialog');

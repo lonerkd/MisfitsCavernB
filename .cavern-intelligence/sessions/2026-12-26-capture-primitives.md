@@ -1,0 +1,3 @@
+# 2026-12-26: the phone Capture sheet on the shared controls (3.72)
+
+`components/mobile/Capture.tsx` goes from 21 raw controls to 12: the project picker, the note title and text, the link address and the Back and Save buttons use `Select`, `Input`, `Textarea` and `Button` at the phone's large size. Left raw on purpose: the big tiles, the record buttons, the hidden file inputs and the "See the library" link (their own touch skins). The now-unused `captureInput` and `captureGhost` rules are removed from `mobile.module.css`. Looked at the link form on a 390 px phone (dark); `capture-intake`, `island-recording` and the Pocket and Capture journeys in `mobile.spec` pass. Baselines regenerated.

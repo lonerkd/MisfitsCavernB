@@ -61,11 +61,11 @@ test.describe('Two people in a voice room (local Supabase)', () => {
       browsers.push(ba, bb);
       const a = await enter(ba, 0);
       const b = await enter(bb, 1);
-      await a.page.getByRole('button', { name: /JOIN VOICE/ }).click();
+      await a.page.getByRole('button', { name: 'Join voice', exact: true }).click();
       await expect(island(a.page).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 30_000 });
       await expect(island(a.page).getByText('1 person')).toBeVisible();
 
-      await b.page.getByRole('button', { name: /JOIN VOICE/ }).click();
+      await b.page.getByRole('button', { name: 'Join voice', exact: true }).click();
       await expect(island(b.page).getByText(`In voice · ${room}`)).toBeVisible({ timeout: 30_000 });
 
       // Real peer connection both ways: each island counts two.

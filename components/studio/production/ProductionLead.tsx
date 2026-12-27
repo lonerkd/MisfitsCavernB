@@ -3,7 +3,7 @@
 // P0 (backlog 3.58): Production opens on the work. The lead is what this project needs next — the brain's own ranking,
 // narrowed to the needs whose fix is a Production view — each one tap from its tool. Quiet when nothing is actionable
 // for this viewer; the directory below stays whole.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/Button';
 import { fetchBrainInput, type BrainAssembly } from '@/lib/brain/assemble';
 import { projectNeeds } from '@/lib/brain/needs';
@@ -15,6 +15,16 @@ import { effectiveOwner, useViewAs } from '@/lib/os/viewAs';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { PRODUCTION_VIEW_LABELS, type ProductionView } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
+
+// A phone held sideways is about 390px tall: the lead keeps one line there, so the tool under it still starts on the first screen.
+const SHORT = '(max-height: 500px)';
+const subscribeShort = (cb: () => void) => {
+  if (typeof window.matchMedia !== 'function') return () => {};
+  const mq = window.matchMedia(SHORT);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+const shortSnapshot = () => typeof window.matchMedia === 'function' && window.matchMedia(SHORT).matches;
 
 export function ProductionLead({ onView }: { onView: (view: ProductionView) => void }) {
   const { project, userId, isOwner } = useStudio();
@@ -38,14 +48,16 @@ export function ProductionLead({ onView }: { onView: (view: ProductionView) => v
     return () => { alive = false; window.removeEventListener('focus', onFocus); };
   }, [project.id, userId, owner, role]);
 
-  const items = useMemo(
+  const short = useSyncExternalStore(subscribeShort, shortSnapshot, () => false);
+  const all = useMemo(
     () => (assembly ? productionLead(projectNeeds(assembly.scenes, assembly.input).needs, { capabilities: caps, isOwner: owner }, { dismissed: memory.dismissed, guidance }) : []),
     [assembly, caps, owner, memory.dismissed, guidance],
   );
+  const items = short ? all.slice(0, 1) : all;
   if (items.length === 0) return null;
   return (
-    <section aria-label="What this project needs next" data-testid="production-lead" style={{ margin: '0 0 16px', padding: '12px 16px', borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(var(--ink-rgb), 0.04)' }}>
-      <p style={{ margin: '0 0 8px', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>Next up</p>
+    <section aria-label="What this project needs next" data-testid="production-lead" style={{ margin: short ? '0 0 8px' : '0 0 16px', padding: short ? '6px 12px' : '12px 16px', borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(var(--ink-rgb), 0.04)' }}>
+      {!short && <p style={{ margin: '0 0 8px', fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)' }}>Next up</p>}
       <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
         {items.map((it) => (
           <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>

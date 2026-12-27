@@ -12,6 +12,8 @@ const savePrefs = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/os/uiPrefs', () => ({ useUiPrefs: () => ({ prefs, save: savePrefs }) }));
 const marks = vi.hoisted(() => ({ list: [] as Array<{ line: number; label: string }>, add: vi.fn(), remove: vi.fn() }));
 vi.mock('@/lib/scriptos/read-bookmarks', async (orig) => ({ ...(await orig<typeof import('@/lib/scriptos/read-bookmarks')>()), loadBookmarks: async () => marks.list, addBookmark: marks.add, removeBookmark: marks.remove }));
+const annotate = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/supabase/annotations', () => ({ addAnnotation: annotate }));
 vi.mock('@/lib/os/SpotifyContext', () => ({ useSpotify: () => spotify }));
 vi.mock('@/lib/spotify/search', () => ({ searchSpotify: search }));
 vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
@@ -45,6 +47,25 @@ describe('SoundPanel: table read bookmarks', () => {
   it('offers none for a script that is not stored', () => {
     render(<SoundPanel {...base({ scriptId: null })} />);
     expect(screen.queryByRole('button', { name: /Bookmark this scene/ })).toBeNull();
+  });
+});
+
+describe('SoundPanel: a note while the table read plays', () => {
+  const SID = '11111111-2222-3333-4444-555555555555';
+  it('pauses the read on focus and saves a margin note on the line being read', async () => {
+    annotate.mockResolvedValue({});
+    const p = base({ scriptId: SID, tableRead: { ...base().tableRead, playing: true, lineIdx: 17 } });
+    render(<SoundPanel {...p} />);
+    const field = screen.getByRole('textbox', { name: 'Note on the line being read' });
+    fireEvent.focus(field);
+    expect(p.tableRead.pause).toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: 'Slower here' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    await waitFor(() => expect(annotate).toHaveBeenCalledWith({ scriptId: SID, lineIndex: 17, type: 'note', text: 'Slower here' }));
+  });
+  it('is not offered while nothing is being read', () => {
+    render(<SoundPanel {...base({ scriptId: SID })} />);
+    expect(screen.queryByRole('textbox', { name: 'Note on the line being read' })).toBeNull();
   });
 });
 

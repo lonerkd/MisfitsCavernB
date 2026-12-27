@@ -20,6 +20,8 @@ import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui
 import { findJumpTarget, groupLongList } from '@/lib/ui/long-list';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Button } from '@/components/ui/Button';
+import { PrintButton } from '@/components/ui/PrintButton';
+import { readinessDoc } from '@/lib/studio/readiness-print';
 
 type Filter = 'all' | 'blocked' | 'ready' | 'done';
 type GroupBy = 'day' | 'location' | 'order';
@@ -187,6 +189,15 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
 
   return (
     <div className={r.wrap} aria-busy={loading}>
+      {!loading && all.length > 0 && (
+        <div className={s.row} style={{ justifyContent: 'flex-end' }}>
+          <PrintButton label="the readiness board" build={() => readinessDoc({
+            project: project.title, accent: project.accent_color, logo: project.logo_url, days,
+            generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+            sceneOf: (id) => { const sc = headingOf.get(id); return { number: sc ? sceneLabel(sc) : '', heading: sc?.heading ?? sc?.title ?? '' }; },
+          })} />
+        </div>
+      )}
       <div className={r.top}>
         <section className={r.summary} aria-labelledby="readiness-summary">
           <h3 id="readiness-summary" className={r.eyebrow}>Ready to shoot</h3>
