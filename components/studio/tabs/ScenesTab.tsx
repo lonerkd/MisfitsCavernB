@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Clapperboard, FileText, PenLine, Plus, RefreshCw, X } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
+import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
@@ -32,7 +33,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
  * scene through rewrites.
  */
 export function ScenesTab() {
-  const { project, userId, scripts, scriptsStatus, scriptId, setScriptId, scenes, omittedScenes, sceneSync, media, mediaById, mediaByScene, links, followScene } = useStudio();
+  const { project, userId, scripts, scriptsStatus, scriptId, setScriptId, scenes, omittedScenes, sceneSync, planShoot, media, mediaById, mediaByScene, links, followScene } = useStudio();
   const { shown: shownScenes } = useRecordFind(scenes.rows as unknown as Array<Record<string, unknown>>);
 
   // Linked split screen: bring the script's current scene into view.
@@ -135,9 +136,11 @@ export function ScenesTab() {
       ) : scenes.rows.length === 0 ? (
         <EmptyState
           icon={<Clapperboard size={28} />}
-          title="This script has no scene headings yet"
-          subtitle="Start a scene with INT. or EXT."
-          action={scriptId ? <Link href={`/editor?view=write&script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Write a scene</Link> : undefined}
+          title={planShoot ? 'This script has no sections yet' : 'This script has no scene headings yet'}
+          subtitle={planShoot ? 'Plan the shoot makes one scene of each block of text, so the breakdown and the schedule work as they do for a screenplay.' : 'Start a scene with INT. or EXT.'}
+          action={planShoot
+            ? <Button variant="primary" size="sm" onClick={() => void planShoot()}><Clapperboard aria-hidden /> Plan the shoot</Button>
+            : scriptId ? <Link href={`/editor?view=write&script=${scriptId}`} className={s.btnPrimary}><PenLine size={12} /> Write a scene</Link> : undefined}
         />
       ) : (
         <div className={s.sceneList}>

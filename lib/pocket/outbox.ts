@@ -6,6 +6,7 @@
 // capture sends it. Blobs are stored as they are, so a clip or a memo survives
 // the phone locking or the tab closing.
 
+import { currentConnection, holdBackgroundWork } from '@/lib/offline/bandwidth';
 import { studio } from '@/lib/studio';
 import { isOffline, ownedBy, sendOrder, type Capture } from './capture';
 import { keepOnce } from '@/lib/intake/keep';
@@ -86,13 +87,22 @@ export interface FlushResult { sent: string[]; /** Sent ids that were already ke
 
 let running: Promise<FlushResult> | null = null;
 
-/** Send what's waiting, oldest first. One run at a time. */
-export function flush(userId: string, retryFailed = false): Promise<FlushResult> {
+/** A file bigger than this waits on Data Saver or a 2g link when the app sends it on its own (BACKLOG 4.13). */
+export const LARGE_FILE_BYTES = 1_000_000;
+
+/**
+ * Send what's waiting, oldest first. One run at a time. `quiet` is the app sending on its own (opening, coming to the front, the
+ * connection back): on Data Saver or a 2g link it leaves large files for a better moment. A capture the person just made, and a
+ * retry they pressed, are never held.
+ */
+export function flush(userId: string, retryFailed = false, quiet = false): Promise<FlushResult> {
   running ??= (async () => {
     const result: FlushResult = { sent: [], repeats: [], waiting: 0, failed: [], offline: false };
+    const hold = quiet && !retryFailed && holdBackgroundWork(currentConnection());
     try {
       for (const c of sendOrder((await listOutbox()).filter((w) => ownedBy(w, userId)))) {
         if ((c.error && !retryFailed) || dropped.has(c.id)) continue;
+        if (hold && c.kind === 'file' && c.blob.size > LARGE_FILE_BYTES) continue;
         inFlight = c.id; // set before the first await, so a discard from here on is told it is too late
         try {
           if (!(await has(c.id))) continue;

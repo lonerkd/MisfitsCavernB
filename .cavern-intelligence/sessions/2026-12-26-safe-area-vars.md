@@ -1,0 +1,3 @@
+# 2026-12-26 — Safe-area insets read through one variable (3.58 S3, 3.69)
+
+Fifteen files (editor strips and status bar, share button, notification bell, bottom sheet, island visualizer, mobile bar, studio and shots dialogs, progress, boards, your-day, primitives) read `env(safe-area-inset-*)` directly. They now read `var(--mc-safe-*)`, which `app/globals.css` defines once on `html` as the same `env(...)` with a 0px fallback, so nothing moves. `lib/os/safe-area-guard.test.ts` fails if a file other than `globals.css` reads the env again. Looked at the phone editor, Home and Studio at 390 px: unchanged.

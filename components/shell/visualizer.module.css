@@ -7,8 +7,8 @@ button.btnMain { background: #fff; color: #000; min-width: 56px; min-height: 56p
 /* No hover change on the player's buttons: the shared button's would swap their colours. */
 button.btn:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 255, 0.08); }
 button.btnMain:hover:not(:disabled) { color: #000; background: #fff; }
-.corner { position: absolute; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); display: flex; gap: 8px; }
-.scripts { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 4px; max-width: min(260px, calc(100vw - 220px)); font-size: 12px; }
+.corner { position: absolute; top: max(16px, var(--mc-safe-top)); right: max(16px, var(--mc-safe-right)); display: flex; gap: 8px; }
+.scripts { position: absolute; top: max(16px, var(--mc-safe-top)); left: max(16px, var(--mc-safe-left)); display: flex; flex-direction: column; gap: 4px; max-width: min(260px, calc(100vw - 220px)); font-size: 12px; }
 .select { min-height: 44px; min-width: 0; padding: 0 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18); background: #14121a; color: #fff; font-size: 13px; }
 .select:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 button.btn:focus-visible, button.miniBtn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -29,7 +29,7 @@ button.miniBtn:hover:not(:disabled) { color: #fff; background: rgba(255, 255, 25
 }
 .fade { opacity: 1; transition: opacity var(--dur-slower); }
 .faded { opacity: 0; pointer-events: none; }
-.bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.65)); }
+.bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px max(24px, var(--mc-safe-right)) max(28px, var(--mc-safe-bottom)) max(24px, var(--mc-safe-left)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.65)); }
 .row { display: flex; align-items: center; gap: 16px; max-width: 720px; margin: 0 auto; }
 .art { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; }
 .meta { min-width: 0; flex: 1; }
