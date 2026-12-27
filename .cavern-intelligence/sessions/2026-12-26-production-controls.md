@@ -1,0 +1,5 @@
+# Session - 2026-12-26: the production tools' buttons on the shared controls (BACKLOG 3.73)
+
+The call sheet panel (Send to crew / revision, Print / PDF, Sides, Close, Use this address), On set (Wrap scene / Reopen, save and cancel a clock time, remove a note) and the stripboard (day capacity stepper, Earlier / Later) now use `Button` and `IconButton`: named, at least the 32 px control floor (the stepper was 24 px), one focus ring. 15 raw buttons leave `scripts/primitive-adoption-baseline.json`. **Left on purpose:** the stamp tiles, got / drop shot toggles, strip and scene-card buttons (draggable or whole-card controls), and the call sheet's paper-style underline inputs, which are the printed sheet's look and not form fields.
+
+**Verified:** typecheck, lint, unit tests for `components/studio/production` and `scripts`; `call-sheets`, `on-set`, `call-sheet-safety`, `stripboard-move-day` and `stripboard-reports-phone` e2e specs (7) on a production build against the local stack; a real-browser look at the stripboard stepper at 390 and 1280 px.
