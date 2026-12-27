@@ -9,6 +9,9 @@ import { CategoryChips, catStyle } from '@/components/breakdown/CategoryChips';
 import { ElementCard, STATUS_LABEL, money } from '@/components/breakdown/ElementCard';
 import b from '@/components/breakdown/breakdown.module.css';
 import { Lamp } from '@/components/ui/DiscSwitch';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
+import { Input } from '@/components/ui/Input';
 import type { EditorBreakdown } from './useEditorBreakdown';
 
 /**
@@ -123,16 +126,16 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, heading, speakingCast,
                       </div>
                     </div>
                     <div className={b.sActions}>
-                      <button type="button" className={`${b.iconBtn} ${b.iconYes}`} aria-label={`Tag ${s.name} as ${cat?.label}`} onClick={() => bd.accept(sceneIdx, s)}><Check size={14} /></button>
-                      <button type="button" className={b.iconBtn} aria-label={`Not an element: ${s.name}`} onClick={() => bd.dismiss(s.name)}><X size={14} /></button>
+                      <IconButton size="sm" tone="outline" label={`Tag ${s.name} as ${cat?.label}`} onClick={() => bd.accept(sceneIdx, s)}><Check size={14} aria-hidden /></IconButton>
+                      <IconButton size="sm" tone="outline" label={`Not an element: ${s.name}`} onClick={() => bd.dismiss(s.name)}><X size={14} aria-hidden /></IconButton>
                     </div>
                   </div>
                 );
               })}
               {suggestions.length > 1 && (
-                <button type="button" className={b.btn} style={{ alignSelf: 'flex-start' }} onClick={async () => { for (const s of suggestions) await bd.accept(sceneIdx, s); }}>
-                  <Check size={12} aria-hidden /> Tag all {suggestions.length}
-                </button>
+                <Button variant="quiet" size="sm" style={{ alignSelf: 'flex-start' }} leftIcon={<Check size={12} aria-hidden />} onClick={async () => { for (const s of suggestions) await bd.accept(sceneIdx, s); }}>
+                  Tag all {suggestions.length}
+                </Button>
               )}
             </div>
           )}
@@ -140,14 +143,14 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, heading, speakingCast,
           <div className={b.section}>
             <h3 className={b.sectionTitle}>Tag something</h3>
             <label htmlFor="bd-quick" className="sr-only">Element name</label>
-            <input
-              id="bd-quick" className={b.input} value={draft} maxLength={120}
+            <Input
+              id="bd-quick" size="sm" value={draft} maxLength={120}
               placeholder="e.g. blood-stained letter"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void quickTag(); } }}
             />
             <CategoryChips categories={categories} selected={draftCategory ?? categories.find((c) => c.key === 'props')?.id ?? null} label="Category" onPick={(c) => setDraftCategory(c.id)} />
-            <button type="button" className={b.btn} style={{ alignSelf: 'flex-start' }} disabled={!draft.trim()} onClick={() => void quickTag()}>Tag in this scene</button>
+            <Button variant="quiet" size="sm" style={{ alignSelf: 'flex-start' }} disabled={!draft.trim()} onClick={() => void quickTag()}>Tag in this scene</Button>
           </div>
         </>
       )}

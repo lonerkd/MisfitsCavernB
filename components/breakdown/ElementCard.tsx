@@ -6,12 +6,14 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { useToast } from '@/components/ui/Toast';
 import { breakdown, ELEMENT_STATUSES, type BreakdownElement, type BreakdownState, type ElementStatus } from '@/lib/breakdown';
-import { readable } from '@/lib/util/color';
 import { CategoryChips, catStyle } from './CategoryChips';
 import b from './breakdown.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { IconButton } from '@/components/ui/IconButton';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 export const STATUS_LABEL: Record<ElementStatus, string> = { needed: 'Needed', sourcing: 'Sourcing', ready: 'Ready' };
 export const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
@@ -80,7 +82,7 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
     <section className={b.card} style={catStyle(category?.color ?? '#888888')} aria-label={`Element: ${element.name}`}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <label htmlFor="bd-el-name" className="sr-only">Name</label>
-        <input id="bd-el-name" className={b.input} value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
+        <Input id="bd-el-name" size="sm" style={{ flex: 1 }} value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
           onBlur={() => { const v = name.trim(); if (v && v !== element.name) void save({ name: v }); else setName(element.name); }}
           onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }} />
         <IconButton label="Close element" size="sm" onClick={onClose}><X size={14} aria-hidden /></IconButton>
@@ -105,7 +107,7 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
       <div className={b.row2}>
         <div>
           <label htmlFor="bd-el-cost" className={b.fieldLabel}>Cost</label>
-          <input id="bd-el-cost" className={b.input} inputMode="decimal" value={cost} placeholder={unitCost ? `${money(unitCost)} (category)` : '$0'}
+          <Input id="bd-el-cost" size="sm" inputMode="decimal" value={cost} placeholder={unitCost ? `${money(unitCost)} (category)` : '$0'}
             onChange={(e) => setCost(e.target.value.replace(/[^0-9.]/g, ''))}
             onBlur={() => {
               const v = cost === '' ? null : Number(cost);
@@ -130,7 +132,7 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
 
       <div>
         <label htmlFor="bd-el-notes" className={b.fieldLabel}>Notes</label>
-        <textarea id="bd-el-notes" className={b.textarea} value={notes} maxLength={2000} placeholder="Continuity, where it comes from, what it must do on camera…"
+        <Textarea id="bd-el-notes" value={notes} maxLength={2000} placeholder="Continuity, where it comes from, what it must do on camera…"
           onChange={(e) => setNotes(e.target.value)}
           onBlur={() => { const v = notes.trim() || null; if (v !== (element.notes ?? null)) void save({ notes: v }); }} />
       </div>
@@ -150,15 +152,15 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
       <div className={b.barActions} style={{ marginTop: 0 }}>
         {onNavigate && (
           <>
-            <button type="button" className={b.btn} onClick={() => onNavigate('schedule')}><Calendar size={11} aria-hidden /> Schedule</button>
-            <button type="button" className={b.btn} onClick={() => onNavigate('money')}><DollarSign size={11} aria-hidden /> Budget</button>
-            <button type="button" className={b.btn} onClick={() => onNavigate('crew')}><Users size={11} aria-hidden /> Cast</button>
+            <Button variant="quiet" size="sm" leftIcon={<Calendar size={12} aria-hidden />} onClick={() => onNavigate('schedule')}>Schedule</Button>
+            <Button variant="quiet" size="sm" leftIcon={<DollarSign size={12} aria-hidden />} onClick={() => onNavigate('money')}>Budget</Button>
+            <Button variant="quiet" size="sm" leftIcon={<Users size={12} aria-hidden />} onClick={() => onNavigate('crew')}>Cast</Button>
           </>
         )}
         {onUntagHere && (
-          <button type="button" className={b.btn} onClick={onUntagHere}>Untag in this scene</button>
+          <Button variant="quiet" size="sm" onClick={onUntagHere}>Untag in this scene</Button>
         )}
-        <button type="button" className={b.btn} style={{ color: readable('var(--danger)') }} onClick={remove}><Trash2 size={11} aria-hidden /> Delete element</button>
+        <Button variant="danger" size="sm" leftIcon={<Trash2 size={12} aria-hidden />} onClick={remove}>Delete element</Button>
       </div>
     </section>
   );
