@@ -355,12 +355,9 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                   {context === 0 ? 'Changes only' : 'Context'}
                 </button>
               )}
-              <button aria-label="Close"
-                onClick={onClose}
-                style={{ background: 'var(--fill)', border: 'none', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}
-              >
+              <Button variant="icon" size="sm" aria-label="Close" onClick={onClose}>
                 <X size={16} />
-              </button>
+              </Button>
             </div>
           </div>
 
