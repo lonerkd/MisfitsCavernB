@@ -3,6 +3,8 @@
 import React from 'react';
 import { RotateCcw, UserX } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { studio, type ReadingCorrection } from '@/lib/studio';
 
 const messageOf = (e: unknown): string => (e as { message?: string } | null)?.message || 'Could not save that. Try again.';
@@ -26,13 +28,10 @@ export function NotCharacterButton({ projectId, name, onSaved }: { projectId: st
     }
   };
   return (
-    <button
-      type="button" onClick={() => void say()} disabled={busy}
-      title="Remember that this isn't a character, for everyone on the project"
-      style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 8, cursor: busy ? 'wait' : 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-muted)', fontSize: 12 }}
-    >
-      <UserX size={12} aria-hidden /> Not a character
-    </button>
+    <Button type="button" variant="quiet" size="sm" onClick={() => void say()} disabled={busy} style={{ alignSelf: 'flex-start' }}
+      title="Remember that this isn't a character, for everyone on the project" leftIcon={<UserX size={12} aria-hidden />}>
+      Not a character
+    </Button>
   );
 }
 
@@ -56,10 +55,9 @@ export function RejectedNames({ rows, onRemoved }: { rows: ReadingCorrection[]; 
         {rows.map((r) => (
           <li key={r.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 6px 4px 10px', borderRadius: 8, background: 'rgba(var(--ink-rgb), 0.04)', fontSize: 12, color: 'var(--fg)' }}>
             {r.name}
-            <button type="button" onClick={() => void restore(r)} aria-label={`Read ${r.name} as a character again`} title="Read it normally again"
-              style={{ display: 'inline-flex', alignItems: 'center', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-muted)', padding: 2 }}>
+            <IconButton size="sm" onClick={() => void restore(r)} label={`Read ${r.name} as a character again`} title="Read it normally again">
               <RotateCcw size={12} aria-hidden />
-            </button>
+            </IconButton>
           </li>
         ))}
       </ul>

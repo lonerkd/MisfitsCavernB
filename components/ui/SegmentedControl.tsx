@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import p from './primitives.module.css';
+import { useEdgeFades } from './fades';
 
 export interface SegmentOption<T extends string> { value: T; label: React.ReactNode }
 
@@ -19,9 +20,17 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   options: readonly SegmentOption<T>[]; value: T; onChange: (v: T) => void; label: string; layoutId: string;
   size?: 'sm' | 'md' | 'lg';
 }) {
+  // A long set scrolls inside its pill; it dissolves at an edge that still hides a choice (as TabStrip does), and the chosen one is kept in view.
+  const ref = useRef<HTMLDivElement>(null);
+  const { ref: fadeRef, left: fadeLeft, right: fadeRight } = useEdgeFades<HTMLDivElement>();
+  const setEl = useCallback((el: HTMLDivElement | null) => { ref.current = el; fadeRef(el); }, [fadeRef]);
+  useEffect(() => {
+    const open = ref.current?.querySelector('[aria-pressed="true"]');
+    if (open && 'scrollIntoView' in open) open.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [value]);
   const segmentClass = size === 'lg' ? p.segmentLg : size === 'md' ? p.segmentMd : p.segmentSm;
   return (
-    <div role="group" aria-label={label} className={p.segmented}>
+    <div ref={setEl} role="group" aria-label={label} data-more-left={fadeLeft || undefined} data-more-right={fadeRight || undefined} className={`${p.segmented} mc-edge-fade`}>
       {options.map((o) => {
         const on = o.value === value;
         return (

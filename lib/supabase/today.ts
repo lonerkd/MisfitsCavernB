@@ -360,3 +360,36 @@ export async function getAfterShoot(userId: string, today: string): Promise<{ it
     titles: new Map((proj.data ?? []).map((p) => [p.id, p.title])),
   };
 }
+
+/** The scenes a person plays in, per project, with the next shoot day each is scheduled on (their castings, the scene's cast, the scene's day and that day's call sheet date). RLS decides what they can read. */
+export async function getMyScenes(userId: string, today: string): Promise<Array<{ project_id: string; title: string; work: import('@/lib/today/role-work').RoleWork }>> {
+  const { roleWork } = await import('@/lib/today/role-work');
+  const cast = await supabase.from('character_castings').select('project_id, character_id').eq('crew_user_id', userId).not('character_id', 'is', null);
+  if (cast.error) throw cast.error;
+  const byProject = new Map<string, string[]>();
+  for (const c of (cast.data ?? []) as Array<{ project_id: string; character_id: string }>) byProject.set(c.project_id, [...(byProject.get(c.project_id) ?? []), c.character_id]);
+  const out: Array<{ project_id: string; title: string; work: import('@/lib/today/role-work').RoleWork }> = [];
+  for (const [project_id, ids] of byProject) {
+    const [links, sheets, proj] = await Promise.all([
+      supabase.from('scene_characters').select('scene_id, characters(name)').eq('project_id', project_id).in('character_id', ids),
+      supabase.from('call_sheets').select('shoot_day, shoot_date').eq('project_id', project_id).not('shoot_date', 'is', null),
+      supabase.from('projects').select('title').eq('id', project_id).maybeSingle(),
+    ]);
+    if (links.error) throw links.error;
+    if (sheets.error) throw sheets.error;
+    const sceneIds = Array.from(new Set((links.data ?? []).map((l) => l.scene_id)));
+    if (sceneIds.length === 0) continue;
+    const scenes = await supabase.from('scenes').select('id, project_id, scene_number, heading, shoot_day').in('id', sceneIds).eq('omitted', false).is('removed_at', null);
+    if (scenes.error) throw scenes.error;
+    const dateOfDay = new Map((sheets.data ?? []).map((s) => [s.shoot_day, s.shoot_date as string]));
+    const rows = scenes.data ?? [];
+    const work = roleWork({
+      project_id, scenes: rows.map((s) => ({ id: s.id, project_id: s.project_id, scene_number: s.scene_number, heading: s.heading })),
+      sources: (links.data ?? []).map((l) => ({ scene_id: l.scene_id, why: `as ${(l.characters as unknown as { name: string } | null)?.name ?? 'your character'}` })),
+      days: rows.filter((s) => s.shoot_day != null && dateOfDay.has(s.shoot_day)).map((s) => ({ scene_id: s.id, day_number: s.shoot_day as number, date: dateOfDay.get(s.shoot_day as number)! })),
+      tasks: [], elements: [], post: [], changes: [], acked: new Set<string>(), unconfirmedSheets: 0,
+    }, today);
+    if (work.scenes.length) out.push({ project_id, title: proj.data?.title ?? 'A project', work });
+  }
+  return out;
+}
