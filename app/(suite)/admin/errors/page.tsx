@@ -7,6 +7,7 @@
 import React, { useMemo, useState } from 'react';
 import { RotateCw, Trash2 } from 'lucide-react';
 import { clearClientErrors, listClientErrors } from '@/lib/supabase/client-errors';
+import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -77,9 +78,9 @@ export default function AdminErrorsPage() {
             </button>
           ))}
         </div>
-        <button type="button" onClick={load} style={{ ...mono, minHeight: 36, padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'transparent', color: 'var(--fg-muted)', display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+        <Button type="button" variant="quiet" size="sm" onClick={load}>
           <RotateCw size={12} aria-hidden /> Refresh
-        </button>
+        </Button>
         {rows && <span style={{ ...mono, color: 'var(--fg-dim)', marginLeft: 'auto' }}>{rows.length} report{rows.length === 1 ? '' : 's'} · {groups.length} distinct</span>}
       </div>
 

@@ -58,7 +58,7 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
     if (pushing) return;
     setPushing(beat.id);
     try {
-      await pushBeatToScript(beat, { id: project.id, title: project.title, type: project.project_type ?? undefined, settings: project.settings ?? undefined }, userId);
+      await pushBeatToScript(beat, { id: project.id, title: project.title, project_type: project.project_type, settings: project.settings ?? undefined }, userId);
       logActivity(`added the beat "${beat.title ?? 'Untitled'}" to the script`, 'project', project.id);
       await refreshProject(project.id);
       toast('Added to the end of the script', 'success');

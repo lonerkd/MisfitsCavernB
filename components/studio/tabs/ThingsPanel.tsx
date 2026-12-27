@@ -21,8 +21,7 @@ import s from '../studio.module.css';
 export function ThingsPanel() {
   const { project, isOwner, openCard, scenes } = useStudio();
   const { toast } = useToast();
-  // The database column is `project_type`; `type` is the older name some callers still set.
-  const format = project.project_type ?? project.type;
+  const format = project.project_type;
   const items = useItems(project.id);
   const characters = useCharacters(intakeKind(format) ? project.id : null);
   const sceneCharacters = useSceneCharacters(intakeKind(format) ? project.id : null);
