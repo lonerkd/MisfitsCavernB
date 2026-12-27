@@ -21,20 +21,11 @@
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
   },
-  "app/(suite)/admin/errors/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/hub/page.tsx": {
     "button": 3
   },
-  "app/(suite)/admin/path/page.tsx": {
-    "button": 1
-  },
-  "app/(suite)/admin/reports/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/support/page.tsx": {
-    "button": 2
+    "button": 1
   },
   "app/(suite)/auth/page.tsx": {
     "button": 1
@@ -317,9 +308,6 @@
     "button": 1,
     "input": 2
   },
-  "components/progress/LockedTool.tsx": {
-    "button": 2
-  },
   "components/progress/LoglineEditor.tsx": {
     "textarea": 1
   },
@@ -335,9 +323,6 @@
   "components/progress/ToolIntro.tsx": {
     "button": 1
   },
-  "components/progress/UnlockReveal.tsx": {
-    "button": 1
-  },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 3,
     "input": 4,
@@ -348,9 +333,6 @@
   },
   "components/projects/hub/VisibilityPicker.tsx": {
     "select": 1
-  },
-  "components/projects/KeepOffline.tsx": {
-    "button": 1
   },
   "components/projects/ViewAs.tsx": {
     "button": 1
@@ -403,9 +385,6 @@
   "components/studio/CharacterInsights.tsx": {
     "button": 1
   },
-  "components/studio/CreditRequests.tsx": {
-    "button": 2
-  },
   "components/studio/CrewBoards.tsx": {
     "button": 1,
     "input": 1,
@@ -432,9 +411,6 @@
   },
   "components/studio/post/CutScript.tsx": {
     "button": 6
-  },
-  "components/studio/post/FileCheck.tsx": {
-    "button": 1
   },
   "components/studio/post/FinishingPath.tsx": {
     "button": 7,
