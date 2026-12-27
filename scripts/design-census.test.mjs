@@ -27,6 +27,8 @@ describe('census counting', () => {
           <div className="skeleton mb-2" />
           <div className={'tile skeleton'} />
           <div className="skeletonCard" />
+          <p>one — two</p>
+          {/* a — in a comment does not count */}
         </div>; const tr = { duration: 0.3, ease: [0.16, 1, 0.3, 1] };`],
       ['components/ui/Button.tsx', 'export const B = () => <button />;'],
       ['components/x.module.css', '.a { color: #123456; margin: 7px; font-size: 1.8rem; }'],
@@ -59,6 +61,7 @@ describe('census counting', () => {
     expect(c.easeLiterals).toBe(2);
     expect(c.framerDurations).toBe(1);
     expect(c.iconStrokeLiterals).toBe(1);
+    expect(c.emDashesInUi).toBe(1);
   });
 
   it('growth names only the counts that rose', () => {
