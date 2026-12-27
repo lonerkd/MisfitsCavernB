@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React from 'react';
 import { Check, Lock, UserCheck, UserX } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -7,7 +8,6 @@ import { studio, type ReadingCorrection } from '@/lib/studio';
 import type { Doubt } from '@/lib/scriptos/review';
 
 const messageOf = (e: unknown): string => (e as { message?: string } | null)?.message || 'Could not save that';
-const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 12 };
 
 /**
  * The lines the reader is least sure of, with what it read them as and one tap
@@ -52,12 +52,12 @@ export function DoubtfulReads({ doubts, projectId, scriptId = null, onSaved, onO
             <div style={{ fontFamily: 'var(--script)', fontSize: 13, color: 'var(--fg)', overflowWrap: 'anywhere' }}>{d.text.length > 70 ? `${d.text.slice(0, 70)}…` : d.text}</div>
             <div style={{ fontSize: 11, color: 'var(--fg-muted)', margin: '4px 0 8px' }}>Line {d.index + 1} · {d.why}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {projectId && d.name && d.type === 'character' && <button type="button" style={btn} onClick={() => void say(d, 'not_character')}><UserX size={12} aria-hidden /> Not a character</button>}
-              {projectId && d.name && d.type !== 'character' && d.alternative === 'character' && <button type="button" style={btn} onClick={() => void say(d, 'character')}><UserCheck size={12} aria-hidden /> It’s a character</button>}
+              {projectId && d.name && d.type === 'character' && <Button type="button" variant="quiet" size="sm" onClick={() => void say(d, 'not_character')}><UserX size={12} aria-hidden /> Not a character</Button>}
+              {projectId && d.name && d.type !== 'character' && d.alternative === 'character' && <Button type="button" variant="quiet" size="sm" onClick={() => void say(d, 'character')}><UserCheck size={12} aria-hidden /> It’s a character</Button>}
               {projectId && scriptId && d.alternative && !(d.name && d.alternative === 'character') && (
-                <button type="button" style={btn} onClick={() => void readAs(d)} title="Reads this line as that in this script, as Force type does"><Lock size={12} aria-hidden /> Read as {d.alternative}</button>
+                <Button type="button" variant="quiet" size="sm" onClick={() => void readAs(d)} title="Reads this line as that in this script, as Force type does"><Lock size={12} aria-hidden /> Read as {d.alternative}</Button>
               )}
-              <button type="button" style={btn} onClick={() => setGone((g) => new Set(g).add(d.index))} title="Hide this for now"><Check size={12} aria-hidden /> Looks right</button>
+              <Button type="button" variant="quiet" size="sm" onClick={() => setGone((g) => new Set(g).add(d.index))} title="Hide this for now"><Check size={12} aria-hidden /> Looks right</Button>
             </div>
           </li>
         ))}

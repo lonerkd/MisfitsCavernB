@@ -18,22 +18,14 @@
     "input": 2,
     "textarea": 1
   },
-  "app/(suite)/admin/channel-presets/page.tsx": {
-    "input": 2
-  },
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
   },
   "app/(suite)/admin/errors/page.tsx": {
-    "button": 2
-  },
-  "app/(suite)/admin/formats/page.tsx": {
-    "input": 2,
-    "textarea": 1
+    "button": 1
   },
   "app/(suite)/admin/hub/page.tsx": {
-    "button": 3,
-    "textarea": 1
+    "button": 3
   },
   "app/(suite)/admin/path/page.tsx": {
     "button": 1
@@ -100,12 +92,6 @@
   "components/ad/CopyEditor.tsx": {
     "textarea": 1
   },
-  "components/admin/ConditionEditor.tsx": {
-    "textarea": 1
-  },
-  "components/admin/PathRuleRow.tsx": {
-    "input": 1
-  },
   "components/audio/ListenWithoutPremium.tsx": {
     "button": 1
   },
@@ -123,8 +109,7 @@
   },
   "components/audio/SoundLibrary.tsx": {
     "button": 1,
-    "input": 2,
-    "select": 3
+    "input": 1
   },
   "components/audio/SpotifyPreview.tsx": {
     "button": 1
@@ -188,17 +173,14 @@
     "select": 1
   },
   "components/editor/CompareVersions.tsx": {
-    "button": 7,
+    "button": 3,
     "select": 1
   },
   "components/editor/CutNoteMarkers.tsx": {
     "button": 3
   },
   "components/editor/DiffModal.tsx": {
-    "button": 7
-  },
-  "components/editor/DoubtfulReads.tsx": {
-    "button": 4
+    "button": 6
   },
   "components/editor/EditorCenterViews.tsx": {
     "button": 3,
@@ -235,9 +217,6 @@
   "components/editor/ReadingCorrections.tsx": {
     "button": 2
   },
-  "components/editor/ReviewChanges.tsx": {
-    "button": 4
-  },
   "components/editor/SceneMusic.tsx": {
     "button": 1
   },
@@ -247,12 +226,6 @@
   "components/editor/SceneReferencesPanel.tsx": {
     "button": 3,
     "textarea": 1
-  },
-  "components/editor/ScriptBranches.tsx": {
-    "button": 9
-  },
-  "components/editor/ScriptKnowledgePanel.tsx": {
-    "button": 3
   },
   "components/editor/ShareScriptButton.tsx": {
     "button": 2,
@@ -273,17 +246,8 @@
     "input": 1,
     "textarea": 1
   },
-  "components/editor/WritingLoop.tsx": {
-    "button": 7
-  },
   "components/film/EntityCard.tsx": {
     "button": 2
-  },
-  "components/film/ItemEditor.tsx": {
-    "button": 5,
-    "input": 4,
-    "select": 1,
-    "textarea": 1
   },
   "components/film/Mentions.tsx": {
     "button": 2,
