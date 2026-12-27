@@ -211,9 +211,6 @@
   "components/editor/StashTrigger.tsx": {
     "button": 1
   },
-  "components/editor/SyncStatusChip.tsx": {
-    "button": 1
-  },
   "components/editor/WriteView.tsx": {
     "button": 4,
     "input": 1,
@@ -315,12 +312,6 @@
     "select": 1
   },
   "components/projects/hub/ProjectCavern.tsx": {
-    "button": 1
-  },
-  "components/projects/hub/VisibilityPicker.tsx": {
-    "select": 1
-  },
-  "components/projects/ViewAs.tsx": {
     "button": 1
   },
   "components/roles/NeedsCapability.tsx": {
