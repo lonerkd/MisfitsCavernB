@@ -12,6 +12,7 @@ export default defineConfig({
     // tests (app/**) are unit-tested there; coverage below still measures lib/ only.
     include: ['lib/**/*.test.ts', 'lib/**/*.test.tsx', 'components/**/*.test.ts', 'components/**/*.test.tsx', 'app/**/*.test.tsx', 'scripts/**/*.test.mjs'],
     environment: 'node',
+    setupFiles: ['./vitest.setup.ts'],
     coverage: {
       // Scope: the unit-tested core (lib/). Pages and components are covered
       // by the Playwright journeys, which don't produce line coverage — so
