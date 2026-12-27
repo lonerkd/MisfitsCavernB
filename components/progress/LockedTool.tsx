@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext } from 'react';
 import { Lock } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import type { ProjectProgressState } from '@/lib/hooks/useProjectProgress';
 import type { Place, ToolState } from '@/lib/os/progress';
 import { TOOL_ICON, PlaceLink, accentVars } from './Bricks';
@@ -65,8 +66,8 @@ export function LockedTool({ tool, accent, projectId, isOwner, onOpen, onShowPha
       )}
 
       <div className={p.lockedActions}>
-        <button type="button" className={p.primary} onClick={onOpen}>Open it now</button>
-        {onShowPhase && <button type="button" className={p.ghost} onClick={onShowPhase}>See this phase’s milestones</button>}
+        <Button variant="primary" size="sm" onClick={onOpen}>Open it now</Button>
+        {onShowPhase && <Button variant="ghost" size="sm" onClick={onShowPhase}>See this phase’s milestones</Button>}
       </div>
     </section>
   );
