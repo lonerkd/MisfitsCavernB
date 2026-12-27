@@ -143,3 +143,13 @@ describe('JobCard (J2: the rate tells the truth)', () => {
     expect(screen.queryByText(/\/hr/)).toBeNull();
   });
 });
+
+describe('JobCard casting call name', () => {
+  it('shows the character by its current name, falling back to the posted name', () => {
+    renderCard({ character_name: 'ANA', characters: { name: 'ANNA' } });
+    expect(screen.getByText(/the role of ANNA/)).toBeTruthy();
+    cleanup();
+    renderCard({ character_name: 'ANA', characters: null });
+    expect(screen.getByText(/the role of ANA/)).toBeTruthy();
+  });
+});
