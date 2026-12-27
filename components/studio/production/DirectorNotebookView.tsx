@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 
-type NoteEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; notified_at?: string | null; notified_count?: number | null };
+type NoteEntry = { id: string; scene_ids?: string[]; character_id?: string | null; scene: string; title: string; notes: string; reference: string; createdAt: string; change?: boolean; revision_id?: string | null; notified_at?: string | null; notified_count?: number | null };
 
 export function DirectorNotebookView() {
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('directorNotes');

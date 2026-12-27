@@ -134,6 +134,9 @@ export function ScriptKnowledgePanel({ knowledge: k, previousDraft, suite, proje
                 <span style={dim}>{plural(l.speeches, 'speech', 'speeches')}{l.carriedSpeeches > 0 ? ` (${l.carriedSpeeches} carried on from an earlier tag)` : ''}, {plural(l.scenes.length, 'scene')}</span>
               </div>
             ))}
+            {k.translation.length > 0 && (
+              <div style={{ ...row, ...dim }}>To translate: {k.translation.map((t) => `${t.toTranslate.toLocaleString('en-US')} words into ${t.target}`).join(', ')} (dialogue and action only)</div>
+            )}
             {k.untaggedSpeeches > 0 && <div style={{ ...row, ...dim }}>{plural(k.untaggedSpeeches, 'speech', 'speeches')} in the script’s own language</div>}
           </section>
         )}

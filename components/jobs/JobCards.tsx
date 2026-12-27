@@ -135,9 +135,9 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
         </span>
       </div>
 
-      {job.character_name && (
+      {(job.characters?.name ?? job.character_name) && (
         <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginBottom: 8 }}>
-          Casting call · the role of {job.character_name}
+          Casting call · the role of {job.characters?.name ?? job.character_name}
         </div>
       )}
 

@@ -54,6 +54,12 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
     chips.push({ icon: <ClipboardList size={12} />, label: 'Records', value: recordCount, title: (records ?? []).map((r) => `${r.count} ${r.label.toLowerCase()}`).join(', ') });
   }
 
+  // Beats of the story outline that name this scene (Write › Story).
+  const beatTitles = (project.beats ?? []).filter((b) => b.linked_scene_id === sceneId).map((b) => b.title || 'Untitled beat');
+  if (beatTitles.length > 0) {
+    chips.push({ icon: null, label: 'Beats', value: beatTitles.length, title: beatTitles.join(', ') });
+  }
+
   if (shootDay != null) {
     chips.push({ icon: <MapPin size={12} />, label: 'Day', value: shootDay });
   }

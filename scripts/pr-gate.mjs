@@ -223,19 +223,9 @@ export function evaluate(ctx) {
       `eslint-suppressions.json grew: ${grew.slice(0, 6).join('; ')}${grew.length > 6 ? '; …' : ''}. Fix the new violation instead of recording it. (An owner-approved baseline change is not a thing an author can grant.)`);
   }
 
-  // 9b. The primitive-adoption baseline only shrinks (design upgrade Wave 2): raw
-  // <button>/<input>/<select>/<textarea> outside components/ui is a counted debt;
-  // a new one is migrated to the primitive, not recorded. Same shape as check 9.
-  if (ctx.adoption?.base) {
-    const grew = [];
-    const { base, head } = ctx.adoption;
-    for (const [file, tags] of Object.entries(head ?? {})) for (const [tag, n] of Object.entries(tags)) {
-      const before = base?.[file]?.[tag] ?? 0;
-      if ((n ?? 0) > before) grew.push(`${file} › <${tag}> (${before} → ${n})`);
-    }
-    add('adoption-baseline-shrinks', grew.length === 0,
-      `scripts/primitive-adoption-baseline.json grew: ${grew.slice(0, 6).join('; ')}${grew.length > 6 ? '; …' : ''}. Use the primitive from components/ui instead of recording a new raw control.`);
-  }
+  // 9b. (Moved) The design census and the raw-control baseline are judged against the merge base by
+  // scripts/ratchet-compare.mjs, run by gate.yml beside this script: a PR may not raise a count, and never has to
+  // rewrite the generated files, so two shrinking PRs no longer conflict on them.
 
   // 10. What a change says about itself. Two checks, both about the description (the diff cannot say what was run):
   //   - a change to source of any size must not say it was NOT run, tested or looked at: a PR that says it is not ready is
@@ -338,12 +328,10 @@ export function contextFromGit(base, head, title, body) {
   const testBodies = showMany(head, tests);
   const testText = tests.map((p) => testBodies.get(p)).join('\n');
   const parse = (ref) => { try { return JSON.parse(show(ref, 'eslint-suppressions.json') || 'null'); } catch { return null; } };
-  const parseAdoption = (ref) => { try { return JSON.parse(show(ref, 'scripts/primitive-adoption-baseline.json') || 'null'); } catch { return null; } };
   const commits = git('log', '--format=%s', `${base}..${head}`).split('\n').filter(Boolean);
   return {
     title, body, files, commits, definedTokens, duplicateRenames,
     suppressions: { base: parse(base), head: parse(head) },
-    adoption: { base: parseAdoption(base), head: parseAdoption(head) },
     definerDoc: show(head, '.cavern-intelligence/database-and-security.md'),
     grep: (word) => new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(testText),
   };

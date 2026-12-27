@@ -1,0 +1,5 @@
+# Session - 2026-12-27: the breakdown element card and scene panel on the shared controls (BACKLOG 3.73)
+
+The element card (name, cost, notes, Schedule / Budget / Cast jumps, Untag, Delete) and the editor's breakdown panel (accept / dismiss a suggestion, Tag all, the quick-tag field and button) now use `Input`, `Textarea`, `Button` and `IconButton`: 8 raw buttons, 3 inputs and the notes textarea leave `scripts/primitive-adoption-baseline.json`. Delete is the danger variant. The accept / dismiss icons grow from 26 px to the 32 px floor. **Left on purpose:** the category radios, scene links, element chips and the Tag mode switch (pill and chip controls with their own pressed states).
+
+**Verified:** typecheck, lint, unit tests for `components/breakdown`, `components/editor` and `scripts`; `breakdown`, `breakdown-cost`, `breakdown-noticed`, `breakdown-doubt` and `breakdown-categories-phone` e2e specs on a production build against the local stack; a real-browser look at the element card in the editor panel at 1280 px.

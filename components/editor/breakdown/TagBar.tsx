@@ -6,6 +6,8 @@ import type { BreakdownCategory } from '@/lib/breakdown';
 import type { Mark } from '@/lib/breakdown/marks';
 import { CategoryChips, catStyle } from '@/components/breakdown/CategoryChips';
 import b from '@/components/breakdown/breakdown.module.css';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 
 /**
  * Floats under the line being worked on in breakdown mode. With text selected:
@@ -33,7 +35,7 @@ export function TagBar({ top, left, selection, mark, categories, onTag, onAccept
         <div className={b.barHead}>
           Tag <span className={b.barName}>“{selection}”</span> as
           <span className={b.barHint}>Alt+1–9 · Esc</span>
-          <button type="button" className={b.iconBtn} aria-label="Close" onMouseDown={(e) => e.preventDefault()} onClick={onClose}><X size={12} /></button>
+          <IconButton size="sm" label="Close" onMouseDown={(e) => e.preventDefault()} onClick={onClose}><X size={12} aria-hidden /></IconButton>
         </div>
         <CategoryChips categories={categories} numbered label="Categories" onPick={(c) => onTag(selection, c)} />
       </div>
@@ -51,8 +53,8 @@ export function TagBar({ top, left, selection, mark, categories, onTag, onAccept
           <span className={b.barHint}>Alt+⌫ untag</span>
         </div>
         <div className={b.barActions}>
-          <button type="button" className={b.btn} onMouseDown={(e) => e.preventDefault()} onClick={() => onOpen(mark)}>Open element</button>
-          <button type="button" className={b.btn} onMouseDown={(e) => e.preventDefault()} onClick={() => onUntag(mark)}>Untag in this scene</button>
+          <Button variant="quiet" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={() => onOpen(mark)}>Open element</Button>
+          <Button variant="quiet" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={() => onUntag(mark)}>Untag in this scene</Button>
         </div>
       </div>
     );
@@ -65,12 +67,12 @@ export function TagBar({ top, left, selection, mark, categories, onTag, onAccept
       </div>
       <CategoryChips categories={categories} selected={mark.categoryId} label="Tag as" onPick={(c) => onAccept(mark, c.id)} />
       <div className={b.barActions}>
-        <button type="button" className={`${b.btn} ${b.btnYes}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onAccept(mark, mark.categoryId)}>
-          <Check size={12} aria-hidden /> Tag as {cat?.label ?? 'suggested'}
-        </button>
-        <button type="button" className={`${b.btn} ${b.btnNo}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onDismiss(mark)}>
-          <X size={12} aria-hidden /> Not an element
-        </button>
+        <Button variant="primary" size="sm" leftIcon={<Check size={12} aria-hidden />} onMouseDown={(e) => e.preventDefault()} onClick={() => onAccept(mark, mark.categoryId)}>
+          Tag as {cat?.label ?? 'suggested'}
+        </Button>
+        <Button variant="quiet" size="sm" leftIcon={<X size={12} aria-hidden />} onMouseDown={(e) => e.preventDefault()} onClick={() => onDismiss(mark)}>
+          Not an element
+        </Button>
       </div>
     </div>
   );

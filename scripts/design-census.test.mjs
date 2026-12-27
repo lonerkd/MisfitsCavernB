@@ -1,8 +1,10 @@
 // The design census ratchet: the committed counts in
 // .cavern-intelligence/design-census.json are the ceiling. A count that
 // grew fails here (that is the degradation the design upgrade exists to
-// stop); a count that shrank fails as stale until `npm run design:census`
-// records the shrink, so the ceiling only ever moves down. Same wiring as
+// stop). A count that shrank no longer fails here: a pull request is judged
+// against its merge base by scripts/ratchet-compare.mjs, so it never has to
+// rewrite this file (which made every two shrinking PRs conflict). Whoever next
+// runs `npm run design:census` records the shrinks. Same wiring as
 // island-coverage: the env var writes, and it is ignored in CI.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -74,12 +76,11 @@ describe('the committed design census', () => {
   const current = census(files, suppressions);
   const committedPath = join(ROOT, CENSUS_FILE);
 
-  it.skipIf(writing)('has not grown, and is not stale (run `npm run design:census` after a shrink)', () => {
+  it.skipIf(writing)('has not grown past the committed ceiling (run `npm run design:census` to record a shrink)', () => {
     expect(existsSync(committedPath), 'run `npm run design:census` to create it').toBe(true);
     const committed = JSON.parse(readFileSync(committedPath, 'utf8'));
     const grew = growth(committed, current);
     expect(grew, `design census grew: ${grew.map((k) => `${k} ${committed[k]} → ${current[k]}`).join(', ')}. Fix the new improvisation instead of recording it.`).toEqual([]);
-    expect(readFileSync(committedPath, 'utf8').replace(/\r\n/g, '\n')).toBe(renderCensus(current));
   });
 
   it.skipIf(!writing)('writes the committed census', () => {

@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -486,26 +488,28 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
 
         {isOwner && <Panel title="Settings" accent={accent}>
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Default script format</div>
-          <select
+          <Select
+            size="sm"
             value={settings.defaultScriptFormat || ''}
             onChange={e => setDefaultFormat(e.target.value as ScriptFormat | '')}
             aria-label="Default script format"
-            style={{ width: '100%', background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, marginBottom: 12 }}
+            style={{ marginBottom: 12 }}
           >
             <option value="">Use the format’s default</option>
             {SCRIPT_FORMATS.map(f => <option key={f} value={f}>{SCRIPT_FORMAT_LABELS[f]}</option>)}
-          </select>
+          </Select>
 
           <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', margin: '10px 0 6px' }}>Phases for this project</div>
           {PHASES.map(ph => (
             <Row key={ph.id}>
-              <input
+              <Input
+                size="sm"
                 aria-label={`Name for ${ph.label}`}
                 defaultValue={stages.phase_labels[ph.id]?.label ?? ''}
                 placeholder={ph.label}
                 maxLength={30}
                 onBlur={e => { if ((e.target.value.trim()) !== (stages.phase_labels[ph.id]?.label ?? '')) void saveStages(setLabel(stages, ph.id, e.target.value)); }}
-                style={{ flex: 1, minWidth: 0, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '3px 6px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11 }}
+                style={{ flex: 1, minWidth: 0 }}
               />
               {SKIPPABLE.includes(ph.id) && (
                 <>
@@ -650,7 +654,7 @@ function AddCrewForm({ accent, rawAccent, onAdd }: { accent: string; rawAccent?:
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
       <label className="sr-only" htmlFor="add-crew-username">Username</label>
-      <input id="add-crew-username" value={username} onChange={e => setUsername(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void submit(); }} placeholder="Username" style={{ ...MINI_INPUT, padding: '6px 8px', fontSize: 11 }} />
+      <Input size="sm" id="add-crew-username" value={username} onChange={e => setUsername(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void submit(); }} placeholder="Username" />
       <CraftPicker label="Their craft" value={craft} onChange={setCraft} placeholder="Their craft (optional)" noneLabel="No craft" />
       <button type="button" onClick={() => void submit()} disabled={!username.trim()} style={{ background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '5px 10px', cursor: username.trim() ? 'pointer' : 'default', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>ADD TO CREW</button>
     </div>

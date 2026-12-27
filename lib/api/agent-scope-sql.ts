@@ -18,6 +18,7 @@ function holds(t: TableScope, scope: string): string {
     case 'id': return `internal.agent_may(id, '${scope}')`;
     case 'script': return `internal.agent_may((SELECT s.project_id FROM public.scripts s WHERE s.id = script_id), '${scope}')`;
     case 'any': return `internal.agent_has_any('${scope}')`;
+    case 'self': return 'true';
   }
 }
 
