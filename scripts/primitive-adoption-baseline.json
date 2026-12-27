@@ -21,20 +21,11 @@
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
   },
-  "app/(suite)/admin/errors/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/hub/page.tsx": {
     "button": 3
   },
-  "app/(suite)/admin/path/page.tsx": {
-    "button": 1
-  },
-  "app/(suite)/admin/reports/page.tsx": {
-    "button": 1
-  },
   "app/(suite)/admin/support/page.tsx": {
-    "button": 2
+    "button": 1
   },
   "app/(suite)/auth/page.tsx": {
     "button": 1
