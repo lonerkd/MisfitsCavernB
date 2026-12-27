@@ -12,6 +12,7 @@
 //   npm run theme:scan -- /jobs /                only these routes
 //   npm run theme:scan -- --states               what opens on a click or is not there: the job modal, notifications, search, the island (the menu sheet with PHONE=1), empty searches, a 404, the New Project and New channel dialogs, Delete account, keyboard shortcuts, the tool map, the Lounge's search, pinned and emoji panels
 //
+// Every screen also fails if the page scrolls sideways at the width it is scanned at (390 with PHONE=1, else 1440).
 // Needs the local stack and the demo account (npm run stack:up -- build, then npm run bible:shots once). Local only.
 import { chromium } from '@playwright/test';
 
@@ -117,6 +118,17 @@ for (const route of routes) {
   effective = await page.evaluate(() => document.documentElement.dataset.theme || '');
   // The account's own saved theme is applied once its preferences load: if it overrode the one asked for, say so rather than scan the wrong theme.
   if (THEME && effective !== THEME) { console.log(`\n${route}: the page is in "${effective}", not "${THEME}" (the demo account's saved theme won): not scanned`); failures++; continue; }
+  // The page must not scroll sideways at this width (the sweep of 3.89): say how far, and the widest thing that pokes out.
+  const wide = await page.evaluate(() => {
+    const w = window.innerWidth; const over = document.documentElement.scrollWidth - w;
+    if (over <= 1) return null;
+    let worst = null;
+    for (const el of Array.from(document.querySelectorAll('body *'))) { const r = el.getBoundingClientRect(); if (r.width > 0 && r.right > w + 1 && (!worst || r.right > worst.right)) worst = { right: Math.round(r.right), tag: el.tagName.toLowerCase(), cls: String(el.className || '').slice(0, 60), text: (el.textContent || '').trim().slice(0, 40) }; }
+    return { over, worst };
+  });
+  if (wide) failures++;
+  if (wide) console.log(`
+${route}: scrolls sideways by ${wide.over}px${wide.worst ? ` (widest: <${wide.worst.tag} class="${wide.worst.cls}"> to ${wide.worst.right}px: "${wide.worst.text}")` : ''}`);
   const found = await page.evaluate(MEASURE, MIN);
   const kinds = new Map();
   for (const f of found) { const k = `${f.cls}|${f.fg}|${f.bg}`; if (!kinds.has(k)) kinds.set(k, f); }

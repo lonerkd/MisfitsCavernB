@@ -106,3 +106,17 @@ describe('kept once (3.87)', () => {
     expect(studio.addNote).not.toHaveBeenCalled();
   });
 });
+
+describe('large files on a slow or saving connection (4.13)', () => {
+  const big = { id: 'big', kind: 'file' as const, projectId: 'p', name: 'take.webm', type: 'audio/webm', blob: { size: 5_000_000 }, createdAt: '2026-12-24T00:00:01Z', userId: 'ana' };
+  it('the app sending on its own leaves a large file and still sends a note', async () => {
+    vi.stubGlobal('navigator', { onLine: true, connection: { saveData: true } });
+    studio.addNote.mockResolvedValue(undefined);
+    rows.set('big', big as never);
+    rows.set('n1', { ...note('n1'), userId: 'ana' } as never);
+    const run = await flush('ana', false, true);
+    expect(run.sent).toEqual(['n1']);
+    expect(rows.get('big')).toEqual(big); // untouched: not sent, not marked failed
+    vi.stubGlobal('navigator', { onLine: true });
+  });
+});

@@ -64,19 +64,19 @@ test.describe('Dialogs on a phone (local Supabase)', () => {
         expect(d.x).toBeGreaterThanOrEqual(0);
         expect(d.x + d.width).toBeLessThanOrEqual(phone.viewport.width + 1);
 
-        // The backdrop's padding carries a safe-area max() on all four sides (an emulated browser reports the insets as 0).
+        // The backdrop's padding carries the shared safe-area variable on all four sides (`--mc-safe-*`, globals.css, which reads `env(safe-area-inset-*)`) (an emulated browser reports the insets as 0).
         const rule = await page.evaluate(() => {
           for (const sheet of Array.from(document.styleSheets)) {
             let rules: CSSRuleList;
             try { rules = sheet.cssRules; } catch { continue; }
-            for (const r of Array.from(rules)) if (r instanceof CSSStyleRule && /backdrop/.test(r.selectorText) && r.style.padding.includes('safe-area-inset-left')) return r.style.padding;
+            for (const r of Array.from(rules)) if (r instanceof CSSStyleRule && /backdrop/.test(r.selectorText) && r.style.padding.includes('mc-safe-left')) return r.style.padding;
           }
           return '';
         });
-        expect(rule).toContain('env(safe-area-inset-left)');
-        expect(rule).toContain('env(safe-area-inset-right)');
-        expect(rule).toContain('env(safe-area-inset-top)');
-        expect(rule).toContain('env(safe-area-inset-bottom)');
+        expect(rule).toContain('var(--mc-safe-left)');
+        expect(rule).toContain('var(--mc-safe-right)');
+        expect(rule).toContain('var(--mc-safe-top)');
+        expect(rule).toContain('var(--mc-safe-bottom)');
       } finally {
         await ctx.close();
       }
