@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Camera, ClipboardList, DollarSign, Layers, MapPin, AlertTriangle, BookOpen } from 'lucide-react';
+import { Camera, ClipboardList, DollarSign, Layers, MapPin, AlertTriangle } from 'lucide-react';
 import { recordTotal } from '@/lib/studio/record-links';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
@@ -57,7 +57,7 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
   // Beats of the story outline that name this scene (Write › Story).
   const beatTitles = (project.beats ?? []).filter((b) => b.linked_scene_id === sceneId).map((b) => b.title || 'Untitled beat');
   if (beatTitles.length > 0) {
-    chips.push({ icon: <BookOpen size={12} />, label: 'Beats', value: beatTitles.length, title: beatTitles.join(', ') });
+    chips.push({ icon: <ClipboardList size={12} />, label: 'Beats', value: beatTitles.length, title: beatTitles.join(', ') });
   }
 
   if (shootDay != null) {
