@@ -88,6 +88,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ## 2. To verify
 
 - **Phone feel-check on a real iPhone 15 Pro (3.41, closed 2026-12-27, and 3.13).** (1) Safari › Share › Add to Home Screen, open the icon: no browser chrome, nothing under the notch or home indicator, both ways up. (2) Turn a Studio tool (Office › Money) sideways: the tool's heading shows without scrolling. (3) Home with your longest project title: the Open button ends in "…". (4) Project page: tap a room card's × without opening the card. (5) Tap a field near the foot of a form: it stays above the keyboard. (6) Airplane mode, open On set: the day still loads. (7) Send yourself a call sheet: it arrives as a notification and the icon shows a count.
+- **FDX export for the non-screenplay formats (was 3.22).** A podcast or outline exported as FDX would emit Dialogue paragraphs with no Character cue and Scene Headings for segments, so the element mapping has to be decided and checked by opening the file in Final Draft before it is offered; today it is not offered for them. Needs Final Draft (owner or a machine with it).
 - **`e2e/onset-offline.spec.ts` on Windows with the older local Chromium
   (1228)**: after an offline reload the day stays on "Loading the schedule…".
   Same on plain `main`, passes in CI and in the cloud container. Check on a
@@ -110,7 +111,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.92** The editor page: its handlers still sit in it (plan 2) — M (from the 2026-11-28 audit; the four state hooks built 2026-12-25)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
 - **3.21** The deep brain — the script engine, rung by rung — XL (owner direction, 2026-10-12)
-- **3.22** The reader's context: places, the previous draft — M (B7 follow-ups; rejections shipped in B8)
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 - **3.81** A script Content-Security-Policy — S left (security review, 2026-12-19)
 - **3.87** Intake: store what is pasted or jotted, once — M (owner slices, 2026-12-23)

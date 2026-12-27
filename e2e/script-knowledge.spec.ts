@@ -39,6 +39,7 @@ test.describe('What the reader knows (local Supabase)', () => {
     await page.getByText('What the reader knows').click();
     await expect(page.getByRole('region', { name: 'Languages' })).toContainText('Spanish');
     await expect(page.getByRole('region', { name: 'Languages' })).toContainText('ABUELA');
+    await expect(page.getByRole('region', { name: 'Languages' })).toContainText(/To translate: 2 words into English, 4 words into Spanish/);
     await expect(page.getByRole('region', { name: 'Eras' })).toContainText('1987');
     await expect(page.getByRole('region', { name: 'Eras' })).toContainText('2019');
     await expect(page.getByRole('region', { name: 'Places' })).toContainText(/kitchen/i);
