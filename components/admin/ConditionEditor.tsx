@@ -11,6 +11,7 @@ import type { Condition, CountFact, Fact, FlagFact, WordFact } from '@/lib/os/ru
 import { FACT_SOURCES } from '@/lib/os/fact-sources';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
 
 type Clause = { op: 'gt' | 'gte' | 'eq' | 'share' | 'is' | 'in'; fact: string; value: string; of: string };
@@ -21,7 +22,6 @@ const OPS: { id: Clause['op']; label: string }[] = [
   { id: 'share', label: 'is at least this percent of' }, { id: 'is', label: 'is' }, { id: 'in', label: 'is one of' },
 ];
 const name = (f: string) => FACT_SOURCES.signals[f as Fact]?.means ?? f;
-const sel: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg-strong)', fontSize: 13, maxWidth: 260 };
 
 function toClause(c: Condition): Clause | null {
   switch (c.op) {
@@ -76,7 +76,7 @@ export function ConditionEditor({ value, onChange }: { value: Condition; onChang
     return (
       <div style={{ display: 'grid', gap: 6 }}>
         <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: 0 }}>Done when: {describeCondition(value)}. It nests deeper than the pickers show, so edit it as JSON.</p>
-        <textarea aria-label="Done when, as JSON" rows={8} value={json} style={{ ...sel, maxWidth: 'none', fontFamily: 'var(--mono)', fontSize: 12 }}
+        <Textarea aria-label="Done when, as JSON" rows={8} value={json} autoResize={false} style={{ maxWidth: 'none', '--ui': 'var(--mono)' } as React.CSSProperties}
           onChange={(e) => { setJson(e.target.value); try { emit(JSON.parse(e.target.value)); } catch { setError('That is not valid JSON.'); onChange(null, 'That is not valid JSON.'); } }} />
         {error && <p role="alert" style={{ color: 'var(--danger)', fontSize: 12, margin: 0 }}>{error}</p>}
       </div>
