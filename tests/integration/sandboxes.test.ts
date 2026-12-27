@@ -5,7 +5,7 @@ import type { Json } from '@/lib/supabase/database.types';
 import { createCast, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
 
-// Sandboxes, part one (BACKLOG 3.88 slice 11a; migration 20261228000400_sandboxes). A sandbox belongs to the tools it
+// Sandboxes, part one (BACKLOG 3.88 slice 11a; migration 20261228000600_sandboxes). A sandbox belongs to the tools it
 // was opened for; a staged change touches only those tools' tables and the columns a person may write; caps hold per
 // tool under the project cap; owner, crew and outsider each see only what they should. Nothing staged reaches the
 // project's own tables. Agent requests are played as PostgREST plays them, in rolled-back transactions.
