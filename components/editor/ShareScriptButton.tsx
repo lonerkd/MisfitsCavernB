@@ -126,7 +126,7 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
           <div role="dialog" aria-label="Share this script" style={{
             // Fixed to the screen's top-right, under the header: the header scrolls sideways on a phone (overflow-x), which clips
             // an absolutely positioned popdown at its own edge.
-            position: 'fixed', top: 'calc(64px + env(safe-area-inset-top))', right: 'max(12px, env(safe-area-inset-right))', zIndex: 200,
+            position: 'fixed', top: 'calc(64px + var(--mc-safe-top))', right: 'max(12px, var(--mc-safe-right))', zIndex: 200,
             width: 'min(340px, calc(100vw - 24px))', padding: 16,
             background: 'var(--surface)', backdropFilter: 'var(--blur-md)',
             border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14,

@@ -33,7 +33,7 @@ describe('the deck fits a phone', () => {
     expect(nav).toContain('<NotificationBell placement="down" />');
     expect(bell).toContain("placement = 'up'");
     expect(bell).toContain("top: '100%', right: 0, marginTop: 12");
-    expect(bell).toContain("top: 'calc(58px + env(safe-area-inset-top, 0px))'");
+    expect(bell).toContain("top: 'calc(58px + var(--mc-safe-top))'");
   });
 
   it('the project list gives up centring on its button when it takes the fit', () => {

@@ -35,6 +35,9 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
   const { prefs } = useUiPrefs();
   const rate = prefs.read_rate ?? 1;
   const playRate = useRef(1); // the speed this read began at: a change mid-read waits for the next one
+  const [loopOn, setLoopOn] = useState(false);
+  const looping = useRef(false); // a scene on repeat: it is rehearsal, so nothing is timed or saved
+  const startRef = useRef<(fromIndex?: number, opts?: { loop?: boolean }) => void>(() => {});
 
   const sceneOfLine = useMemo(() => {
     let n = -1;
@@ -44,7 +47,7 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
   const closeReadScene = useCallback(() => {
     const c = clock.current;
     if (c.since != null) { c.elapsed += (performance.now() - c.since) / 1000; c.since = null; }
-    if (c.scene >= 0 && c.fromHeading && c.elapsed >= 1) {
+    if (!looping.current && c.scene >= 0 && c.fromHeading && c.elapsed >= 1) {
       // A faster or slower read is scaled back to the voice's own pace, so the saved time stays the scene's time at rate 1.
       const seconds = c.elapsed * playRate.current;
       saveReadRef.current?.(c.scene, seconds);
@@ -52,13 +55,25 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
     }
   }, [saveReadRef]);
 
-  const start = useCallback((fromIndex = 0) => {
+  const start = useCallback((fromIndex = 0, opts?: { loop?: boolean }) => {
     if (!isTableReadSupported()) { toast('Table read isn’t supported in this browser', 'error'); return; }
     engineRef.current?.stop();
     clock.current = freshClock();
     playRate.current = rate;
-    const engine = getTableReadEngine(lines, {
-      onLineStart: (idx) => {
+    // A loop reads one scene, from its heading to the next, and starts it again when it ends, until Stop.
+    looping.current = !!opts?.loop;
+    setLoopOn(!!opts?.loop);
+    let from = 0;
+    let end = lines.length;
+    if (opts?.loop) {
+      from = fromIndex;
+      const next = lines.findIndex((l, i) => i > from && l.type === 'slug');
+      if (next >= 0) end = next;
+    }
+    const offset = from;
+    const engine = getTableReadEngine(opts?.loop ? lines.slice(from, end) : lines, {
+      onLineStart: (rel) => {
+        const idx = rel + offset;
         setLineIdx(idx);
         const c = clock.current;
         const scene = sceneOfLine[idx] ?? -1;
@@ -70,6 +85,11 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
         }
       },
       onComplete: () => {
+        if (opts?.loop) {
+          clock.current = freshClock();
+          setTimeout(() => { if (looping.current && engineRef.current === engine) startRef.current(from, { loop: true }); }, 600);
+          return;
+        }
         closeReadScene();
         const timed = clock.current.timed;
         if (timed.length) toast(`Table read timed ${timed.length} scene${timed.length === 1 ? '' : 's'} — ${formatRuntime(timed.reduce((a, b) => a + b, 0))}. The runtime now uses it.`, 'success');
@@ -80,8 +100,9 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
     });
     engineRef.current = engine;
     setPlaying(true);
-    engine.play(fromIndex);
+    engine.play(opts?.loop ? 0 : fromIndex);
   }, [lines, toast, sceneOfLine, closeReadScene, rate]);
+  useEffect(() => { startRef.current = start; }, [start]);
 
   const pause = useCallback(() => {
     engineRef.current?.pause();
@@ -97,6 +118,8 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
   }, []);
 
   const stop = useCallback(() => {
+    looping.current = false;
+    setLoopOn(false);
     engineRef.current?.stop();
     // A scene stopped half-way isn't a timing; the ones read in full are already saved.
     clock.current = freshClock();
@@ -123,5 +146,5 @@ export function useTableRead({ lines, scriptId, saveReadRef, textareaRef }: {
     textarea.scrollTo({ top: Math.max(0, targetScroll), behavior: 'smooth' });
   }, [lineIdx, textareaRef]);
 
-  return { playing, lineIdx, start, pause, resume, stop };
+  return { playing, lineIdx, looping: loopOn, start, pause, resume, stop };
 }

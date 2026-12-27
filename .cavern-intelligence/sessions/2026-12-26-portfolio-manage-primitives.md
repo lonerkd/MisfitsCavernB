@@ -1,0 +1,3 @@
+# 2026-12-26 — Portfolio manage on the shared Select and Input (3.73)
+
+`app/(suite)/portfolio/manage/page.tsx`: the four raw selects (format, who can see it, each piece's visibility, media link type) and the two raw media inputs (title, link) moved to the shared `Select` and `Input` (small size; widths set where the row needs them); the page's private `fieldStyle` is gone. Aria labels are unchanged. `e2e/portfolio-page.spec.ts` now checks the two comboboxes and takes the page's screenshot step; `portfolio-page` and `phone-clipping` pass on the local stack, and the page looks like its neighbouring Festival row (same control height and chevron).
