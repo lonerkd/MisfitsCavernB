@@ -26,6 +26,7 @@ import { oneLinerDoc } from '@/lib/studio/oneliner-print';
 import { dayTargets, firstUnusedDay, insertBlocked } from '@/lib/studio/day-moves';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { buildBoard, dayOutOfDays, pages, stripKind, STRIP_LABEL, type StripKind } from '@/lib/studio/stripboard';
 import { proposeBoard } from '@/lib/studio/stripboard-proposal';
 import type { ProjectSettings } from '@/lib/types/settings';
@@ -387,9 +388,9 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           { value: 'dood', label: 'Day out of days' },
         ]} />
         <div className={b.stepper} role="group" aria-label="Pages per shoot day">
-          <button type="button" className={b.stepBtn} aria-label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={12} /></button>
+          <IconButton size="sm" round label="Shorter day" disabled={!isOwner || capacity <= 8} onClick={() => void changeCapacity(capacity - 4)}><Minus size={12} aria-hidden /></IconButton>
           <span className={b.stepValue} title={isOwner ? 'How many pages the crew shoots in a day' : 'Set by the project owner'}>{pages(capacity)} pp / day</span>
-          <button type="button" className={b.stepBtn} aria-label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={12} /></button>
+          <IconButton size="sm" round label="Longer day" disabled={!isOwner || capacity >= 160} onClick={() => void changeCapacity(capacity + 4)}><Plus size={12} aria-hidden /></IconButton>
         </div>
         <Button type="button" variant="quiet" size="sm" onClick={autoSchedule} disabled={busy || !list.length}><Wand2 size={12} aria-hidden /> {busy ? 'Scheduling…' : 'Auto-schedule'}</Button>
         <Button type="button" variant="quiet" size="sm" onClick={print} disabled={!list.length}><Printer size={12} aria-hidden /> Print</Button>
@@ -457,10 +458,10 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                           <span className={b.dayGrip} draggable={!busy && !sentDays.has(d.day)} data-cursor="grab" title={sentDays.has(d.day) ? `Day ${d.day} has a sent call sheet` : `Drag Day ${d.day} onto another day`} aria-hidden
                             onDragStart={(ev) => { ev.dataTransfer.setData('application/x-shoot-day', String(d.day)); ev.dataTransfer.effectAllowed = 'move'; setDragDay(d.day); }}
                             onDragEnd={() => { setDragDay(null); setDropDay(null); }}>⋮⋮</span>
-                          <button type="button" className={b.dayMoveBtn} data-move="earlier" disabled={busy || d.day <= 1 || !!why(d.day - 1)} title={d.day > 1 ? why(d.day - 1) ?? `Swap with Day ${d.day - 1}` : undefined}
-                            aria-label={`Move Day ${d.day} earlier`} onClick={() => void moveDay(d.day, d.day - 1)}><ChevronLeft size={12} aria-hidden /> Earlier</button>
-                          <button type="button" className={b.dayMoveBtn} data-move="later" disabled={busy || d.day >= last || !!why(d.day + 1)} title={d.day < last ? why(d.day + 1) ?? `Swap with Day ${d.day + 1}` : undefined}
-                            aria-label={`Move Day ${d.day} later`} onClick={() => void moveDay(d.day, d.day + 1)}>Later <ChevronRight size={12} aria-hidden /></button>
+                          <Button variant="quiet" size="sm" leftIcon={<ChevronLeft size={12} aria-hidden />} data-move="earlier" disabled={busy || d.day <= 1 || !!why(d.day - 1)} title={d.day > 1 ? why(d.day - 1) ?? `Swap with Day ${d.day - 1}` : undefined}
+                            aria-label={`Move Day ${d.day} earlier`} onClick={() => void moveDay(d.day, d.day - 1)}>Earlier</Button>
+                          <Button variant="quiet" size="sm" rightIcon={<ChevronRight size={12} aria-hidden />} data-move="later" disabled={busy || d.day >= last || !!why(d.day + 1)} title={d.day < last ? why(d.day + 1) ?? `Swap with Day ${d.day + 1}` : undefined}
+                            aria-label={`Move Day ${d.day} later`} onClick={() => void moveDay(d.day, d.day + 1)}>Later</Button>
                           <Select size="sm" aria-label={`Move Day ${d.day} to`} value="" disabled={busy || targets.every((t) => t.blocked)} className={b.dayMoveTo}
                             onChange={(e) => { const to = Number(e.target.value); if (to) void moveDay(d.day, to); }}>
                             <option value="">Move to…</option>
