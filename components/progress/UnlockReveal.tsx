@@ -7,6 +7,7 @@ import type { Place, ToolState } from '@/lib/os/progress';
 import { Brick } from './Bricks';
 import p from './progress.module.css';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
+import { Button } from '@/components/ui/Button';
 
 /**
  * The moment a project reaches a new phase: its tools snap into place.
@@ -77,7 +78,7 @@ export function UnlockReveal({ phaseLabel, tools, projectId, style, onClose, onN
             ))}
           </div>
         )}
-        <button type="button" className={p.primary} onClick={onClose}>Let’s build</button>
+        <Button variant="primary" size="md" onClick={onClose}>Let’s build</Button>
       </motion.div>
     </motion.div>
     </div>,
