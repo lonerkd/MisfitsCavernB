@@ -165,22 +165,18 @@
     "button": 6,
     "input": 1
   },
-  "components/editor/breakdown/TagBar.tsx": {
-    "button": 5
-  },
   "components/editor/CharacterBibleModal.tsx": {
     "button": 1,
     "select": 1
   },
   "components/editor/CompareVersions.tsx": {
-    "button": 3,
-    "select": 1
-  },
-  "components/editor/CutNoteMarkers.tsx": {
     "button": 3
   },
+  "components/editor/CutNoteMarkers.tsx": {
+    "button": 1
+  },
   "components/editor/DiffModal.tsx": {
-    "button": 6
+    "button": 1
   },
   "components/editor/EditorCenterViews.tsx": {
     "button": 3,
@@ -193,10 +189,6 @@
   "components/editor/EditorLeftNav.tsx": {
     "button": 1,
     "input": 1
-  },
-  "components/editor/EditorModals.tsx": {
-    "button": 1,
-    "input": 3
   },
   "components/editor/EditorSidePanels.tsx": {
     "button": 2,
@@ -214,22 +206,15 @@
   "components/editor/PhoneToolStrip.tsx": {
     "button": 1
   },
-  "components/editor/ReadingCorrections.tsx": {
-    "button": 2
-  },
   "components/editor/SceneMusic.tsx": {
     "button": 1
-  },
-  "components/editor/SceneNumberLock.tsx": {
-    "button": 2
   },
   "components/editor/SceneReferencesPanel.tsx": {
     "button": 3,
     "textarea": 1
   },
   "components/editor/ShareScriptButton.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 1
   },
   "components/editor/SoundPanel.tsx": {
     "button": 10,
@@ -480,7 +465,7 @@
     "button": 1
   },
   "components/studio/production/CallSheetsPanel.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 4,
     "textarea": 1
   },
