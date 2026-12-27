@@ -311,8 +311,16 @@ export function mergeScriptTexts(base: string, ours: string, theirs: string): st
  * removed comes back (nothing is lost silently).
  */
 export function unionWithoutBase(ours: string, theirs: string): string {
-  const base = diffLines(ours, theirs).filter((part) => !part.added && !part.removed).map((part) => part.value).join('');
-  return mergeScriptTexts(base, ours, theirs);
+  // Line by line: what both hold once, then what only one side holds, ours before theirs at the same spot. Every part
+  // ends in a line break (a line is never run into the next), and because the result holds every line of both, merging
+  // it with either side again changes nothing: a retry cannot repeat text.
+  const parts = diffLines(ours, theirs);
+  let merged = '';
+  parts.forEach((part, index) => {
+    const last = index === parts.length - 1;
+    merged += part.value.endsWith('\n') || last ? part.value : part.value + '\n';
+  });
+  return merged;
 }
 
 /**

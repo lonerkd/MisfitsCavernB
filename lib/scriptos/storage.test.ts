@@ -27,7 +27,7 @@ vi.mock('@/lib/os', () => ({
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     from: () => ({
-      select: () => ({ eq: () => ({ order: async () => ({ data: server.rows, error: null }) }) }),
+      select: () => ({ eq: () => ({ order: async () => ({ data: server.rows, error: null }), maybeSingle: async () => ({ data: null, error: null }) }) }),
       upsert: server.upsert,
       delete: () => ({ eq: async () => ({ error: null }) }),
     }),

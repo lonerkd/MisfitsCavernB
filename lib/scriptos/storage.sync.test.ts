@@ -26,6 +26,7 @@ vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     from: () => ({
       upsert: server.upsert,
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
       delete: () => ({ eq: (_c: string, id: string) => server.del(id) }),
     }),
   },

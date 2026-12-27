@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase/client';
 import { get, set, del, keys } from 'idb-keyval';
 import { awaitOSUser, osState, SCRIPT_POINTER_PREFIX } from '@/lib/os';
 import { broadcastMergedUpdate, type BroadcastClient } from './broadcast';
-import { decodeScriptTextUpdate, isScriptLive, mergeServerIntoLocal, scriptTextStateKey, type PersistedScriptText } from './cowriting';
+import { decodeScriptTextUpdate, isScriptLive, mergeServerIntoLocal, scriptTextStateKey, unionWithoutBase, type PersistedScriptText } from './cowriting';
 
 export interface StoredScript {
   id: string;
@@ -222,11 +222,29 @@ export async function syncPendingScripts() {
             project_id: script.project_id
           };
 
-          const { error } = await supabase.from('scripts').upsert([{
-            ...baseData,
-            created_by: script.user_id || user.id,
-            status: 'draft'
-          }]);
+          // A script the server already holds is never written over: a collaborator (or this person's other device) may
+          // have written to its text column since this copy was last in step, and a plain upload would erase their words.
+          // With no common ancestor to compare against, both sides' words are kept (`unionWithoutBase`), written only if
+          // nobody has written since the read; otherwise the pass tries again.
+          const { data: held, error: heldError } = await supabase.from('scripts').select('content, updated_at').eq('id', script.id).maybeSingle();
+          let error: unknown = heldError;
+          if (!heldError && held && typeof held.content === 'string' && held.content !== script.content) {
+            const guarded = supabase.from('scripts').update({
+              content: unionWithoutBase(script.content, held.content),
+              title: script.title,
+              format: script.format,
+              last_edited_by: user.id,
+              updated_at: new Date().toISOString(),
+            }).eq('id', script.id);
+            const { data: written, error: writeError } = await (held.updated_at ? guarded.eq('updated_at', held.updated_at) : guarded.is('updated_at', null)).select('id');
+            error = writeError ?? (written?.length ? null : new Error('The script changed while it was being merged.'));
+          } else if (!heldError) {
+            ({ error } = await supabase.from('scripts').upsert([{
+              ...baseData,
+              created_by: script.user_id || user.id,
+              status: 'draft'
+            }]));
+          }
 
           uploading.delete(script.id);
           if (!error) {

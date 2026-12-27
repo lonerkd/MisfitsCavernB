@@ -17,7 +17,7 @@ vi.mock('@/lib/os', () => ({
   osState: () => ({ project: { active: null } }),
   SCRIPT_POINTER_PREFIX: 'mc_active_script:',
 }));
-vi.mock('@/lib/supabase/client', () => ({ supabase: { from: () => ({ upsert: server.upsert }) } }));
+vi.mock('@/lib/supabase/client', () => ({ supabase: { from: () => ({ upsert: server.upsert, select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) } }));
 
 import { docSync, getSyncStatus, markScriptPending, markScriptSynced, refreshSyncStatus, syncPendingScripts } from './storage';
 
