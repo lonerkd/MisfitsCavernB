@@ -27,7 +27,7 @@ vi.mock('@/lib/os', () => ({
 vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     from: () => ({
-      select: () => ({ eq: () => ({ order: async () => ({ data: server.rows, error: null }) }) }),
+      select: () => ({ eq: () => ({ order: async () => ({ data: server.rows, error: null }), maybeSingle: async () => ({ data: null, error: null }) }) }),
       upsert: server.upsert,
       delete: () => ({ eq: async () => ({ error: null }) }),
     }),
@@ -42,7 +42,7 @@ const serverRow = (content: string) => ({
 });
 const localPending = (content: string, updatedAt = '2026-09-02T00:00:00Z') => ({
   id: 's1', title: 'Draft', content, createdAt: '2026-09-01T00:00:00Z',
-  updatedAt, user_id: 'user-1', syncPending: true,
+  updatedAt, user_id: 'user-1', syncPending: true, unsent: true,
 });
 
 beforeEach(() => {

@@ -337,3 +337,26 @@ export async function getLiveDayData(projectId: string, today: string): Promise<
     takes: takes as unknown as import('@/lib/studio/lined-script').ScriptTake[],
   };
 }
+
+/** What is still asked of a performer once the shoot is over (ADR and walla lines for a character they play), per project. Reads only what RLS lets this person read; a project whose records are closed to them is left out, not guessed. */
+export async function getAfterShoot(userId: string, today: string): Promise<{ items: import('@/lib/studio/after-shoot').AfterShoot[]; titles: Map<string, string> }> {
+  const { afterShoot } = await import('@/lib/studio/after-shoot');
+  const { listRecords } = await import('@/lib/supabase/productionRecords');
+  const cast = await supabase.from('character_castings').select('project_id, character_id').eq('crew_user_id', userId).not('character_id', 'is', null);
+  if (cast.error) throw cast.error;
+  const castings = (cast.data ?? []) as Array<{ project_id: string; character_id: string }>;
+  const projectIds = Array.from(new Set(castings.map((c) => c.project_id)));
+  if (projectIds.length === 0) return { items: [], titles: new Map() };
+  const [sheets, proj, ...records] = await Promise.all([
+    supabase.from('call_sheets').select('id, project_id, shoot_date').in('project_id', projectIds).not('shoot_date', 'is', null),
+    supabase.from('projects').select('id, title').in('id', projectIds),
+    ...projectIds.map((id) => listRecords(id, 'spotting').then((r) => r.map((x) => ({ ...(x as Record<string, unknown>), project_id: id })), () => [])),
+  ]);
+  if (sheets.error) throw sheets.error;
+  if (proj.error) throw proj.error;
+  const spots = records.flat() as unknown as import('@/lib/studio/after-shoot').SpotRow[];
+  return {
+    items: afterShoot({ castings, spots, sheets: (sheets.data ?? []) as import('@/lib/studio/after-shoot').SheetRow[], today }),
+    titles: new Map((proj.data ?? []).map((p) => [p.id, p.title])),
+  };
+}

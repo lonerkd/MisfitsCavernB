@@ -15,6 +15,8 @@ describe('the primitive state matrix page', () => {
     expect(screen.getAllByRole('button', { name: /^primary (sm|md|lg)$/ })).toHaveLength(3);
     expect(screen.getAllByRole('button', { name: 'disabled' }).every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
     expect(screen.getByLabelText('Disabled field')).toHaveProperty('disabled', true);
+    expect(screen.getByLabelText('Disabled select')).toHaveProperty('disabled', true);
+    expect(screen.getByLabelText('Disabled text')).toHaveProperty('disabled', true);
   });
   it('answers not found on a production deploy', () => {
     vi.stubEnv('VERCEL_ENV', 'production');

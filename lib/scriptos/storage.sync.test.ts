@@ -26,6 +26,7 @@ vi.mock('@/lib/supabase/client', () => ({
   supabase: {
     from: () => ({
       upsert: server.upsert,
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
       delete: () => ({ eq: (_c: string, id: string) => server.del(id) }),
     }),
   },
@@ -37,7 +38,7 @@ import {
 import { scriptTextStateKey } from './cowriting';
 
 const pendingScript = (id: string, updatedAt = 'T1') => ({
-  id, title: 'Draft', content: 'text', createdAt: 'T0', updatedAt, user_id: 'user-1', syncPending: true,
+  id, title: 'Draft', content: 'text', createdAt: 'T0', updatedAt, user_id: 'user-1', syncPending: true, unsent: true,
 });
 const fail = { error: { message: 'network down' } };
 
@@ -79,13 +80,13 @@ describe('sync status — the offline queue the footer shows', () => {
       format: 'copy',
       project_id: 'project-1',
       content: 'new text',
-      syncPending: true,
+      syncPending: true, unsent: true,
     });
     expect(idb.get('script_s1')).toMatchObject({
       format: 'copy',
       project_id: 'project-1',
       content: 'new text',
-      syncPending: true,
+      syncPending: true, unsent: true,
     });
   });
 

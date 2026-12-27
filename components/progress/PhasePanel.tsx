@@ -14,6 +14,7 @@ import { gatesFor } from '@/lib/os/packs';
 import { advancePhase, listWorkingMedia, setProjectFormat, setProjectPhase, setUnlockAllTools } from '@/lib/supabase/progress';
 import { gateItems, toBulk, type GateDecision, type GateItem } from '@/lib/studio/gate';
 import { lazyPanel } from '@/components/ui/lazyPanel';
+import { Button } from '@/components/ui/Button';
 
 // The gate dialog and the library reader load only when the owner moves a project forward.
 const PhaseGate = lazyPanel(() => import('./PhaseGate').then((m) => m.PhaseGate));
@@ -222,8 +223,8 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
             <FormatPicker value={formatDraft} onChange={setFormatDraft} label="Project format" disabled={busy} />
             <p className={p.note}>Work already done stays; nothing is deleted.</p>
             <div className={p.advance}>
-              <button type="button" className={p.primary} disabled={busy || formatDraft === signals.project_type} onClick={saveFormat}>Make it a {formatDraft}</button>
-              <button type="button" className={p.ghost} disabled={busy} onClick={() => setFormatDraft(null)}>Cancel</button>
+              <Button variant="primary" size="sm" disabled={busy || formatDraft === signals.project_type} onClick={saveFormat}>Make it a {formatDraft}</Button>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => setFormatDraft(null)}>Cancel</Button>
             </div>
           </div>
         )}
@@ -257,10 +258,10 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           <FormatPicker value={formatDraft} onChange={setFormatDraft} label="Project format" disabled={busy} />
           <p className={p.note}>Work already done stays; milestones that don’t apply to the new format are hidden, not deleted.</p>
           <div className={p.advance}>
-            <button type="button" className={p.primary} disabled={busy || formatDraft === signals.project_type} onClick={saveFormat}>
+            <Button variant="primary" size="sm" disabled={busy || formatDraft === signals.project_type} onClick={saveFormat}>
               Make it a {formatDraft}
-            </button>
-            <button type="button" className={p.ghost} disabled={busy} onClick={() => setFormatDraft(null)}>Cancel</button>
+            </Button>
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => setFormatDraft(null)}>Cancel</Button>
           </div>
         </div>
       )}
@@ -274,10 +275,10 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           </div>
           {isOwner && (
             <div className={p.suggestActions}>
-              <button type="button" className={p.primary} disabled={busy} onClick={() => moveTo(suggestion.index)}>
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => moveTo(suggestion.index)}>
                 Move to {suggestion.label} <ArrowRight size={14} aria-hidden />
-              </button>
-              <button type="button" className={p.ghost} disabled={busy} onClick={() => void notYet(suggestion.index)}>Not yet</button>
+              </Button>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void notYet(suggestion.index)}>Not yet</Button>
             </div>
           )}
         </div>
@@ -296,17 +297,17 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           <MilestoneList progress={progress} phaseIndex={shown.index} projectId={projectId} onNavigate={onNavigate} />
           <div className={p.advance}>
             {isOwner && isCurrent && progress.next && (
-              <button type="button" className={p.primary} disabled={busy} onClick={() => moveTo(progress.currentIndex + 1)}>
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => moveTo(progress.currentIndex + 1)}>
                 Move to {progress.next.label} <ArrowRight size={14} aria-hidden />
-              </button>
+              </Button>
             )}
             {isOwner && !isCurrent && (
-              <button type="button" className={p.ghost} disabled={busy} onClick={() => moveTo(shown.index)}>
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => moveTo(shown.index)}>
                 {shown.index > progress.currentIndex ? `Jump to ${shown.label}` : `Back to ${shown.label}`}
-              </button>
+              </Button>
             )}
             {!isOwner && isCurrent && progress.next && <span className={p.note}>The project owner moves it to {progress.next.label}.</span>}
-            {!isCurrent && <button type="button" className={p.ghost} onClick={() => setSelected(null)}>Current phase</button>}
+            {!isCurrent && <Button variant="ghost" size="sm" onClick={() => setSelected(null)}>Current phase</Button>}
           </div>
         </div>
 
