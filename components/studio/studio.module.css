@@ -346,7 +346,7 @@
   backdrop-filter: var(--blur-sm);
   display: flex; align-items: center; justify-content: center;
   /* Full-bleed on a phone: keep clear of the notch, the Dynamic Island and the home indicator (landscape puts the camera cut-out on a side). */
-  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) calc(max(24px, env(safe-area-inset-bottom)) + var(--taskbar-height, 0px)) max(24px, env(safe-area-inset-left));
+  padding: max(24px, var(--mc-safe-top)) max(24px, var(--mc-safe-right)) calc(max(24px, var(--mc-safe-bottom)) + var(--taskbar-height, 0px)) max(24px, var(--mc-safe-left));
 }
 .modal {
   width: min(1040px, 100%);

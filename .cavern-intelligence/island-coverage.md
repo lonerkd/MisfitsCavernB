@@ -2,27 +2,32 @@
 
 > **Generated** by `npm run island:coverage` from the source — never edit by hand. `lib/island/coverage.test.ts` fails when this file is stale. It is step 0 of [the island plan](plans/2026-11-02-island-at-every-size.md): the island is only as deep as what pages tell it, so this is what the design is argued from.
 
-**9 stages** (a page describing itself to the island) and **30 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
+**14 stages** (a page describing itself to the island) and **30 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
 
 ## Areas with no stage
 
-`/admin` · `/auth` · `/call` · `/cast` · `/cavern` · `/community` · `/direct` · `/hub` · `/profile` · `/settings` · `/showcase` · `/split` · `/today` · `/welcome`
+`/auth` · `/call` · `/cavern` · `/community` · `/hub` · `/showcase` · `/split` · `/today` · `/welcome`
 
 ## Registrations
 
 | Where | Kind | Title | Fields | Jumps | Toggles | Actions |
 | --- | --- | --- | --- | --- | --- | --- |
 | `app/(suite)/admin/page.tsx` | zone | (computed) | `Waiting` | — | — | **2** `open-admin-…` → … |
+| `app/(suite)/admin/page.tsx` | stage | Admin | `Waiting` | — | — | — |
 | `app/(suite)/cast/page.tsx` | zone | (computed) | `Tape` | — | — | **2** `open-tape-…` → Open tape link · **9** `withdraw-tape-…` Withdraw tape (conditional) |
+| `app/(suite)/cast/page.tsx` | stage | Your tapes | `Sent` | — | — | — |
 | `app/(suite)/crew/page.tsx` | zone | (computed) | `Craft` · `Status` | — | — | **2** `open-crew-…` → Open profile · **5** `message-crew-…` → Message in Lounge |
 | `app/(suite)/crew/page.tsx` | stage | Crew | `On this project (conditional)` · `Shown (conditional)` · `Open to work (conditional)` | — | — | — |
+| `app/(suite)/direct/[projectId]/page.tsx` | stage | (computed) | `Day (conditional)` · `Now (conditional)` | — | — | — |
 | `app/(suite)/editor/page.tsx` | stage | (computed) | `Scene` · `Words` · `Pages` · `Save` | — | — | — |
 | `app/(suite)/jobs/page.tsx` | stage | (computed) | `Open` · `Shown (conditional)` · `Mine (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | stage | (computed) | `Works (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | zone | (computed) | `Role` · `Year (conditional)` | — | — | **2** `open-work-…` (computed) · **6** `share-work-…` Open link (conditional) |
+| `app/(suite)/profile/page.tsx` | stage | Profile | `Scripts (conditional)` · `Projects (conditional)` · `Jobs (conditional)` | — | — | — |
 | `app/(suite)/projects/page.tsx` | zone | (computed) | `Phase` · `Ready (conditional)` | — | — | **2** `open-project-…` → Open project · **3** `write-project-…` → Write · **9** `archive-project-…` (computed) (conditional) |
 | `app/(suite)/projects/page.tsx` | stage | Projects | `Total` | — | — | — |
 | `app/(suite)/settings/page.tsx` | zone | (none) | `Settings` | — | — | **7** `view-…` → … |
+| `app/(suite)/settings/page.tsx` | stage | Settings | `Searching (conditional)` | — | — | — |
 | `app/(suite)/studio/page.tsx` | stage | Studio | `Section` | — | — | — |
 | `app/(suite)/welcome/page.tsx` | zone | (computed) | `Start` | — | — | **1** `welcome-…` → … |
 | `components/audio/SceneTimeline.tsx` | stage | Sound | `Scenes` · `No music` · `Playing (conditional)` | — | — | — |

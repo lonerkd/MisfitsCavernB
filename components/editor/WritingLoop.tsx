@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React, { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { Award, Check, Flame, Minus, Pause, Pencil, Play, Plus, RotateCcw, Target, X } from 'lucide-react';
 import type { WritingLoop } from '@/lib/writing';
@@ -54,7 +55,6 @@ export type Sprint = ReturnType<typeof useSprint>;
 
 const card: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid rgba(var(--ink-rgb), 0.05)', padding: 12, borderRadius: 8 };
 const title: React.CSSProperties = { fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)', display: 'flex', alignItems: 'center', gap: 6 };
-const iconBtn: React.CSSProperties = { width: 28, height: 28, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid var(--line)', background: 'none', color: 'var(--fg)', cursor: 'pointer' };
 
 /**
  * Today's words against the goal, the streak and the last four weeks, the
@@ -83,7 +83,7 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
         <div style={{ ...title, justifyContent: 'space-between', marginBottom: 8 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Target size={14} /> Today</span>
           {!editing && (
-            <button type="button" style={iconBtn} aria-label="Change the daily goal" onClick={() => { setDraft(String(loop.goal)); setEditing(true); }}><Pencil size={12} /></button>
+            <Button type="button" variant="icon" size="sm" aria-label="Change the daily goal" onClick={() => { setDraft(String(loop.goal)); setEditing(true); }}><Pencil size={12} /></Button>
           )}
         </div>
         {editing ? (
@@ -91,8 +91,8 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
             <label htmlFor="daily-goal" style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Daily goal</label>
             <Input id="daily-goal" type="number" min={50} max={20000} step={50} value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus
               size="sm" />
-            <button type="submit" style={iconBtn} aria-label="Save the goal"><Check size={12} /></button>
-            <button type="button" style={iconBtn} aria-label="Cancel" onClick={() => setEditing(false)}><X size={12} /></button>
+            <Button type="submit" variant="icon" size="sm" aria-label="Save the goal"><Check size={12} /></Button>
+            <Button type="button" variant="icon" size="sm" aria-label="Cancel" onClick={() => setEditing(false)}><X size={12} /></Button>
           </form>
         ) : (
           <p style={{ margin: 0, display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -127,9 +127,9 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
         <div style={{ ...title, justifyContent: 'space-between', marginBottom: 8 }}>
           <span>Sprint</span>
           <span style={{ display: 'flex', gap: 4 }}>
-            <button type="button" style={{ ...iconBtn, color: sprint.active ? 'var(--accent)' : 'var(--info)' }} aria-label={sprint.active ? 'Pause sprint' : 'Start sprint'}
-              onClick={sprint.active ? sprint.pause : sprint.start}>{sprint.active ? <Pause size={14} /> : <Play size={14} />}</button>
-            <button type="button" style={iconBtn} aria-label="Reset sprint" onClick={sprint.reset} disabled={!sprint.running && !sprint.active}><RotateCcw size={12} /></button>
+            <Button type="button" variant="icon" size="sm" style={{ color: sprint.active ? 'var(--accent)' : 'var(--info)' }} aria-label={sprint.active ? 'Pause sprint' : 'Start sprint'}
+              onClick={sprint.active ? sprint.pause : sprint.start}>{sprint.active ? <Pause size={14} /> : <Play size={14} />}</Button>
+            <Button type="button" variant="icon" size="sm" aria-label="Reset sprint" onClick={sprint.reset} disabled={!sprint.running && !sprint.active}><RotateCcw size={12} /></Button>
           </span>
         </div>
         <div style={{ fontSize: 24, fontWeight: 700, fontFamily: 'var(--mono)', color: sprint.active ? 'var(--fg-strong)' : 'var(--fg-muted)', textAlign: 'center' }} aria-live="off">{mmss(sprint.left)}</div>
@@ -137,9 +137,9 @@ export function WritingLoopPanel({ loop, sprint, toast }: { loop: WritingLoop; s
           <p style={{ margin: '6px 0 0', textAlign: 'center', fontSize: 12, color: 'var(--fg-muted)' }}>{sprint.words} word{sprint.words === 1 ? '' : 's'} this sprint</p>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 6 }}>
-            <button type="button" style={iconBtn} aria-label="Shorter sprint" onClick={() => void setMinutes(loop.sprintMinutes - 5)} disabled={loop.sprintMinutes <= 5}><Minus size={12} /></button>
+            <Button type="button" variant="icon" size="sm" aria-label="Shorter sprint" onClick={() => void setMinutes(loop.sprintMinutes - 5)} disabled={loop.sprintMinutes <= 5}><Minus size={12} /></Button>
             <span style={{ fontSize: 12, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', minWidth: 52, textAlign: 'center' }}>{loop.sprintMinutes} min</span>
-            <button type="button" style={iconBtn} aria-label="Longer sprint" onClick={() => void setMinutes(loop.sprintMinutes + 5)} disabled={loop.sprintMinutes >= 120}><Plus size={12} /></button>
+            <Button type="button" variant="icon" size="sm" aria-label="Longer sprint" onClick={() => void setMinutes(loop.sprintMinutes + 5)} disabled={loop.sprintMinutes >= 120}><Plus size={12} /></Button>
           </div>
         )}
       </div>

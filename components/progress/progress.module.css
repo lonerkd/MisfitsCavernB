@@ -198,7 +198,7 @@
 .lockedActions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 
 /* ── Unlock reveal ────────────────────────────────────── */
-.backdrop { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--glass); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm); display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.backdrop { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--glass); backdrop-filter: var(--blur-sm); -webkit-backdrop-filter: var(--blur-sm); display: grid; place-items: center; padding: max(20px, var(--mc-safe-top)) max(20px, var(--mc-safe-right)) max(20px, var(--mc-safe-bottom)) max(20px, var(--mc-safe-left)); }
 .reveal {
   width: min(560px, 100%); border-radius: 20px; padding: 32px 24px 24px; text-align: center; position: relative; overflow: hidden;
   /* Theme surfaces, not a fixed night blue: on Paper the title (var(--fg), dark) sat

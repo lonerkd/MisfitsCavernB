@@ -1,6 +1,6 @@
 /* Today: what matters now, built for a phone first and fine on a desk. */
 
-.page { max-width: 760px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px 32px; display: flex; flex-direction: column; gap: 16px; }
+.page { max-width: 760px; margin: 0 auto; padding: calc(18px + var(--mc-safe-top)) 16px 32px; display: flex; flex-direction: column; gap: 16px; }
 @media (min-width: 1100px) {
   .page { max-width: 1100px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 20px 24px; padding-top: 48px; }
   .head, .wide { grid-column: 1 / -1; }

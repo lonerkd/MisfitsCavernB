@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { editorSceneHref } from '@/lib/audio/links';
 import { Disc, Folder, Music, Play, Tag, Trash, UploadCloud, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { LoadingText, Skeleton } from '@/components/ui/Skeleton';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { useToast } from '@/components/ui/Toast';
@@ -18,7 +20,6 @@ import {
   type AudioReference, type AudioRole, type SfxAsset,
 } from '@/lib/supabase/audio';
 
-const select = 'mc-text text-xs rounded-full border border-[rgba(var(--ink-rgb),0.14)] bg-[var(--bg)] text-[var(--fg)] px-3 min-h-[44px]';
 
 /**
  * The Sound page's Library: everything the project owns in sound in one list: saved songs, uploaded sound files and the
@@ -109,22 +110,22 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter the library">
-        <input
-          type="search" value={filter.text} placeholder="Search the library" aria-label="Search the library"
+        <Input
+          size="sm" type="search" value={filter.text} placeholder="Search the library" aria-label="Search the library"
           onChange={(e) => setFilter({ ...filter, text: e.target.value })}
-          className={`${select} min-w-0 flex-1 basis-[200px]`}
+          style={{ flex: '1 1 200px', minWidth: 0 }}
         />
-        <select aria-label="Kind" value={filter.kind} onChange={(e) => setFilter({ ...filter, kind: e.target.value as LibraryFilter['kind'] })} className={select}>
+        <Select size="sm" aria-label="Kind" value={filter.kind} onChange={(e) => setFilter({ ...filter, kind: e.target.value as LibraryFilter['kind'] })} style={{ width: 'auto' }}>
           <option value="all">All kinds</option><option value="song">Songs</option><option value="sound">Sound files</option>
-        </select>
-        <select aria-label="Role" value={filter.role} onChange={(e) => setFilter({ ...filter, role: e.target.value })} className={select}>
+        </Select>
+        <Select size="sm" aria-label="Role" value={filter.role} onChange={(e) => setFilter({ ...filter, role: e.target.value })} style={{ width: 'auto' }}>
           <option value="all">Any role</option><option value="none">No role</option>
           {(Object.entries(AUDIO_ROLES) as Array<[AudioRole, string]>).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
-        <select aria-label="Scene" value={filter.scene} onChange={(e) => setFilter({ ...filter, scene: e.target.value })} className={select}>
+        </Select>
+        <Select size="sm" aria-label="Scene" value={filter.scene} onChange={(e) => setFilter({ ...filter, scene: e.target.value })} style={{ width: 'auto' }}>
           <option value="all">Any scene</option><option value="none">Not in a scene</option>
           {ready?.scenes.map((sc) => <option key={sc.id} value={sc.id}>{sc.label}</option>)}
-        </select>
+        </Select>
         {filtered && <Button variant="outline" onClick={() => setFilter(NO_FILTER)}>Clear filters</Button>}
       </div>
       {tags.length > 0 && (
