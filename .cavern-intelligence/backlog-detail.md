@@ -214,6 +214,7 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 **First batch (area: shell and chrome, one pull request, S2 first).**
 - Nothing open in this batch.
+- **Found by the matrix, 2026-12-26 (S3, a primitive batch of its own):** `/dev/primitives` · 390 px · a Button with a long label clips its text at the button edge instead of wrapping, in every variant.
 
 
 **Phone sweep, 2026-12-25** (iPhone 15 Pro, 393x852 and 852x393; a long project title, long headings, every Studio tool opened).
