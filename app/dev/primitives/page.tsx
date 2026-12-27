@@ -3,6 +3,7 @@ import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui/But
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { InteractiveMatrix } from './Interactive';
 
 // The primitive state matrix (design-language.md, "Primitive state matrix"): each primitive side by side in its states, so a
 // change to one can be looked at in one screenshot. Dev and preview only: a production build answers 404.
@@ -18,7 +19,7 @@ const head = { fontSize: 12, color: 'var(--fg-muted)', textTransform: 'uppercase
 export default function PrimitiveMatrixPage() {
   if (process.env.VERCEL_ENV === 'production') notFound();
   return (
-    <main style={{ padding: '24px', maxWidth: 960, margin: '0 auto', display: 'grid', gap: 32 }}>
+    <main style={{ padding: '24px', maxWidth: 960, margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 32 }}>
       <h1 style={{ fontSize: 24 }}>Primitive state matrix</h1>
       <p style={{ color: 'var(--fg-muted)' }}>Tab through the page to see focus; hover and press the controls to see those states; set reduced motion in your system to check it.</p>
 
@@ -42,7 +43,7 @@ export default function PrimitiveMatrixPage() {
           <Input label="Floating label" defaultValue="With a label" />
           <Input aria-label="Disabled field" defaultValue="Disabled" disabled />
           <Input label="With an error" defaultValue="Wrong" error="Say what to change, and what to do next." />
-          <Input aria-label="Long text" defaultValue={LONG.repeat(3)} />
+          <Input aria-label="Long text" defaultValue={`${LONG} `.repeat(3)} />
         </div>
       </section>
 
@@ -65,9 +66,11 @@ export default function PrimitiveMatrixPage() {
           <Textarea label="With a label and a limit" defaultValue="Some text" maxLength={40} />
           <Textarea aria-label="Disabled text" defaultValue="Disabled" disabled />
           <Textarea label="With an error" defaultValue="Wrong" error="Say what to change, and what to do next." />
-          <Textarea aria-label="Long text" defaultValue={LONG.repeat(6)} />
+          <Textarea aria-label="Long text" defaultValue={`${LONG} `.repeat(6)} />
         </div>
       </section>
+
+      <InteractiveMatrix />
     </main>
   );
 }

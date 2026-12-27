@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
 vi.mock('next/navigation', () => ({ notFound: () => { throw new Error('NEXT_NOT_FOUND'); } }));
 
@@ -17,6 +17,17 @@ describe('the primitive state matrix page', () => {
     expect(screen.getByLabelText('Disabled field')).toHaveProperty('disabled', true);
     expect(screen.getByLabelText('Disabled select')).toHaveProperty('disabled', true);
     expect(screen.getByLabelText('Disabled text')).toHaveProperty('disabled', true);
+  });
+  it('shows cards, segments and opens the dialog in both shapes', () => {
+    render(<PrimitiveMatrixPage />);
+    expect(screen.getByRole('button', { name: /Acts as a button/ })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Segments md' })).toBeTruthy();
+    for (const name of ['Open modal', 'Open sheet']) {
+      fireEvent.click(screen.getByRole('button', { name }));
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
   });
   it('answers not found on a production deploy', () => {
     vi.stubEnv('VERCEL_ENV', 'production');
