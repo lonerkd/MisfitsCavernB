@@ -94,6 +94,8 @@ export interface NewPosting {
   projectId: string | null;
   /** A casting call: accepting an applicant casts them in this role of the project. */
   character: string | null;
+  /** The character's id, so the posting follows the character when it is renamed. */
+  characterId?: string | null;
   userId: string;
 }
 
@@ -107,6 +109,7 @@ export async function postJob(p: NewPosting): Promise<string> {
     rate_type: p.rateType ?? 'hourly',
     project_id: p.projectId,
     character_name: p.character,
+    ...(p.characterId ? { character_id: p.characterId } : {}),
     created_by: p.userId,
     status: 'open',
   }).select('id').single();

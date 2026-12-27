@@ -163,6 +163,8 @@ export function census(files, suppressions) {
     framerDurations: count(tsxText, /duration:\s*0?\.\d+/g),
     iconStrokeLiterals: [...tsxText.matchAll(/strokeWidth=\{(\d+(?:\.\d+)?)\}/g)]
       .filter((m) => ![1.5, 2, 3].includes(Number(m[1]))).length,
+    // Em dashes in what a person reads (copy rule 2, design-language.md): lines of TSX that are not comments or logs.
+    emDashesInUi: tsxText.split('\n').filter((l) => l.includes('\u2014') && !/^\s*(\/\/|\*|\/\*|\{\/\*)/.test(l) && !l.includes('console.')).length,
     designSuppressions,
     suppressionsTotal,
   };

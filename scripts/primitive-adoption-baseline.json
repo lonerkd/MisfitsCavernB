@@ -260,7 +260,7 @@
     "button": 1
   },
   "components/guides/GuidePanel.tsx": {
-    "button": 9,
+    "button": 1,
     "select": 1
   },
   "components/guides/GuideSetup.tsx": {
@@ -295,10 +295,9 @@
     "button": 1
   },
   "components/lounge/LoungePanels.tsx": {
-    "button": 3
+    "button": 2
   },
   "components/lounge/MessageParts.tsx": {
-    "button": 2,
     "textarea": 1
   },
   "components/mobile/Capture.tsx": {
@@ -335,7 +334,7 @@
     "button": 1
   },
   "components/progress/PhasePanel.tsx": {
-    "button": 12
+    "button": 3
   },
   "components/progress/ToolIntro.tsx": {
     "button": 1
