@@ -426,9 +426,7 @@
     "input": 1
   },
   "components/studio/CandidateShortlist.tsx": {
-    "button": 4,
-    "input": 3,
-    "select": 2
+    "button": 1
   },
   "components/studio/CastingBoard.tsx": {
     "button": 4,
