@@ -31,6 +31,7 @@ import { CashFlowSection } from './CashFlowSection';
 import { AccountsSection } from './AccountsSection';
 import { LinkedRecords, useLinkedRecordCounts } from './LinkedRecords';
 import { LabourSection } from './LabourSection';
+import { GearCostsSection } from './GearCostsSection';
 import { LocationCostsSection } from './LocationCostsSection';
 import { TaxSection } from './TaxSection';
 import s from '../studio.module.css';
@@ -188,6 +189,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
 
           <LabourSection crew={crew} onChange={reload} />
 
+          <GearCostsSection onChange={reload} />
           <LocationCostsSection onChange={reload} />
 
           <TaxSection lines={lines} projectCurrency={projectCurrency} onCurrency={setCurrencyOverride} onChange={reload} />
