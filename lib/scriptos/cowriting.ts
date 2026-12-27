@@ -307,7 +307,7 @@ export function mergeScriptTexts(base: string, ours: string, theirs: string): st
 /**
  * Two copies of one script with no common ancestor to compare against (a device copy waiting to sync, and the server's
  * column that moved on since): keep both sides' words. The base is what the two share, line by line, so every difference
- * is an addition on one side and the merge keeps them all, in order. What it cannot know is a deletion: a line one side
+ * is an addition on one side and the union keeps them all, in order. What it cannot know is a deletion: a line one side
  * removed comes back (nothing is lost silently).
  */
 export function unionWithoutBase(ours: string, theirs: string): string {
