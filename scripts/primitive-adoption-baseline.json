@@ -326,8 +326,8 @@
   },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 3,
-    "input": 6,
-    "select": 2
+    "input": 4,
+    "select": 1
   },
   "components/projects/hub/ProjectCavern.tsx": {
     "button": 1
@@ -370,11 +370,6 @@
   "components/story/StoryInterview.tsx": {
     "button": 4,
     "textarea": 2
-  },
-  "components/studio/AuditionDays.tsx": {
-    "button": 4,
-    "input": 7,
-    "select": 1
   },
   "components/studio/boards/BoardsPanel.tsx": {
     "button": 5,
@@ -516,11 +511,6 @@
   },
   "components/studio/tabs/StoryTab.tsx": {
     "button": 2
-  },
-  "components/studio/tabs/ThingsPanel.tsx": {
-    "button": 7,
-    "input": 4,
-    "select": 1
   },
   "components/studio/TapeRequests.tsx": {
     "button": 5,

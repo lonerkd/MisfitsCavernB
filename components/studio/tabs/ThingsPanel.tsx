@@ -7,6 +7,9 @@
 import React, { useMemo, useState } from 'react';
 import { Layers } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { addItem, addProposals, useItems, type ProjectItem } from '@/lib/film/items';
 import { useCharacters, useSceneCharacters } from '@/lib/studio';
 import { intakeKind, proposeFromScript } from '@/lib/os/intake';
@@ -47,7 +50,7 @@ export function ThingsPanel() {
   const kindName = kinds.find((k) => k.kind === intakeKind(format));
 
   if (!isOwner && items.rows.length === 0 && kinds.every((k) => FREE_KINDS.has(k.kind))) return null;
-  if (items.status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load this project’s things. <button type="button" onClick={() => void items.reload()}>Try again</button></p></div>;
+  if (items.status === 'error') return <div className={s.panel}><p role="alert" className={s.hint}>Could not load this project’s things. <Button type="button" variant="ghost" size="sm" onClick={() => void items.reload()}>Try again</Button></p></div>;
 
   const add = async (def: KindDef) => {
     const label = (draft[def.kind] ?? '').trim();
@@ -111,7 +114,7 @@ export function ThingsPanel() {
           <span style={{ flex: 1, minWidth: 200 }}>
             Your script names {proposals.length} {proposals.length === 1 ? 'person' : 'people'} not in your {kindName.plural.toLowerCase()} yet: {proposals.slice(0, 4).map((p) => (p.fields.subject as string | undefined) ?? p.label).join(', ')}{proposals.length > 4 ? '…' : ''}.
           </span>
-          <button type="button" className={s.btnGhost} disabled={reading} onClick={() => void takeProposals()}>{reading ? 'Adding…' : `Add as ${kindName.plural.toLowerCase()}`}</button>
+          <Button type="button" variant="ghost" size="sm" disabled={reading} onClick={() => void takeProposals()}>{reading ? 'Adding…' : `Add as ${kindName.plural.toLowerCase()}`}</Button>
         </div>
       )}
       <div className={s.stack} style={{ gap: 16 }}>
@@ -131,21 +134,22 @@ export function ThingsPanel() {
                 <ul style={{ listStyle: 'none', margin: '0 0 6px', padding: 0, display: 'grid', gap: 4 }}>
                   {list.map((i) => (
                     <li key={i.id}>
-                      <button type="button" className={s.btnGhost} style={{ width: '100%', textAlign: 'left' }} onClick={() => openCard(i.id)}><span>{i.label}</span>{cover.missing[i.id]?.length ? <span className={s.hint} style={{ marginLeft: 8 }}>needs {cover.missing[i.id].slice(0, 2).join(', ')}{cover.missing[i.id].length > 2 ? '…' : ''}</span> : null}</button>
+                      <Button type="button" variant="ghost" size="sm" fullWidth style={{ justifyContent: 'flex-start', textAlign: 'left' }} onClick={() => openCard(i.id)}><span>{i.label}</span>{cover.missing[i.id]?.length ? <span className={s.hint} style={{ marginLeft: 8 }}>needs {cover.missing[i.id].slice(0, 2).join(', ')}{cover.missing[i.id].length > 2 ? '…' : ''}</span> : null}</Button>
                     </li>
                   ))}
                 </ul>
               )}
               <form onSubmit={(e) => { e.preventDefault(); void add(def); }} style={{ display: 'flex', gap: 6 }}>
-                <input
+                <Input
                   aria-label={`Add ${def.label.toLowerCase()}`}
                   placeholder={`Add ${/^[aeiou]/i.test(def.label) ? 'an' : 'a'} ${def.label.toLowerCase()}`}
                   value={draft[def.kind] ?? ''}
                   maxLength={200}
                   onChange={(e) => setDraft((d) => ({ ...d, [def.kind]: e.target.value }))}
-                  style={{ flex: 1, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 8, color: 'var(--fg-strong)' }}
+                  size="sm"
+                  style={{ flex: 1 }}
                 />
-                <button type="submit" className={s.btnGhost}>Add</button>
+                <Button type="submit" variant="ghost" size="sm">Add</Button>
               </form>
               {isOwner && ownKinds.has(def.kind) && <KindFields def={def} onAdd={(f) => declareField(def.kind, f)} onDrop={(key) => dropField(def.kind, key)} />}
             </section>
@@ -153,9 +157,8 @@ export function ThingsPanel() {
         })}
         {isOwner && (
           <form onSubmit={(e) => { e.preventDefault(); void addKind(); }} style={{ display: 'flex', gap: 6 }}>
-            <input aria-label="A kind of your own" placeholder="A kind of your own (a level, a recipe, a client…)" value={newKind} maxLength={40} onChange={(e) => setNewKind(e.target.value)}
-              style={{ flex: 1, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 8, color: 'var(--fg-strong)' }} />
-            <button type="submit" className={s.btnGhost}>Add kind</button>
+            <Input aria-label="A kind of your own" placeholder="A kind of your own (a level, a recipe, a client…)" value={newKind} maxLength={40} onChange={(e) => setNewKind(e.target.value)} size="sm" style={{ flex: 1 }} />
+            <Button type="submit" variant="ghost" size="sm">Add kind</Button>
           </form>
         )}
       </div>
@@ -170,7 +173,6 @@ function KindFields({ def, onAdd, onDrop }: { def: KindDef; onAdd: (f: { name: s
   const [name, setName] = useState('');
   const [type, setType] = useState<FieldType>('text');
   const [options, setOptions] = useState('');
-  const box: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: 6, color: 'var(--fg-strong)' };
   return (
     <details style={{ marginTop: 6 }}>
       <summary style={{ cursor: 'pointer', fontSize: 12, color: 'var(--fg-muted)' }}>Fields of {def.plural.toLowerCase()}{def.fields.length ? ` · ${def.fields.length}` : ''}</summary>
@@ -178,7 +180,7 @@ function KindFields({ def, onAdd, onDrop }: { def: KindDef; onAdd: (f: { name: s
         {def.fields.map((f) => (
           <li key={f.key} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <span style={{ flex: 1 }}>{f.label} <span style={{ color: 'var(--fg-muted)' }}>({FIELD_TYPES.find(([t]) => t === f.type)?.[1].toLowerCase()}{f.options ? `: ${f.options.join(', ')}` : ''})</span></span>
-            <button type="button" aria-label={`Remove the ${f.label} field`} className={s.btnGhost} onClick={() => void onDrop(f.key)}>×</button>
+            <Button type="button" variant="ghost" size="sm" aria-label={`Remove the ${f.label} field`} onClick={() => void onDrop(f.key)}>×</Button>
           </li>
         ))}
       </ul>
@@ -189,10 +191,10 @@ function KindFields({ def, onAdd, onDrop }: { def: KindDef; onAdd: (f: { name: s
         }}
         style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
       >
-        <input aria-label={`New field for ${def.plural.toLowerCase()}`} placeholder="Field name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} style={{ ...box, flex: 1, minWidth: 120 }} />
-        <select aria-label="Field type" value={type} onChange={(e) => setType(e.target.value as FieldType)} style={box}>{FIELD_TYPES.map(([t, label]) => <option key={t} value={t}>{label}</option>)}</select>
-        {type === 'select' && <input aria-label="Options, separated by commas" placeholder="Options, separated by commas" value={options} onChange={(e) => setOptions(e.target.value)} style={{ ...box, flex: 1, minWidth: 140 }} />}
-        <button type="submit" className={s.btnGhost}>Add field</button>
+        <Input aria-label={`New field for ${def.plural.toLowerCase()}`} placeholder="Field name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} size="sm" style={{ flex: 1, minWidth: 120 }} />
+        <Select aria-label="Field type" value={type} onChange={(e) => setType(e.target.value as FieldType)} size="sm" style={{ width: 'auto' }}>{FIELD_TYPES.map(([t, label]) => <option key={t} value={t}>{label}</option>)}</Select>
+        {type === 'select' && <Input aria-label="Options, separated by commas" placeholder="Options, separated by commas" value={options} onChange={(e) => setOptions(e.target.value)} size="sm" style={{ flex: 1, minWidth: 140 }} />}
+        <Button type="submit" variant="ghost" size="sm">Add field</Button>
       </form>
     </details>
   );
