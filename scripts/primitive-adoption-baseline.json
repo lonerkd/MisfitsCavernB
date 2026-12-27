@@ -264,9 +264,6 @@
     "button": 3,
     "input": 1
   },
-  "components/guides/NextCard.tsx": {
-    "button": 1
-  },
   "components/home/HouseMusic.tsx": {
     "button": 1
   },
@@ -275,9 +272,6 @@
   },
   "components/island/IslandActivity.tsx": {
     "button": 2
-  },
-  "components/jobs/EmptyAction.tsx": {
-    "button": 1
   },
   "components/jobs/JobCards.tsx": {
     "button": 2
@@ -324,12 +318,6 @@
     "button": 1,
     "input": 2
   },
-  "components/portfolio/PagePublishSetting.tsx": {
-    "button": 1
-  },
-  "components/portfolio/PrintOneSheetButton.tsx": {
-    "button": 1
-  },
   "components/progress/LoglineEditor.tsx": {
     "textarea": 1
   },
@@ -347,8 +335,8 @@
   },
   "components/projects/hub/ProductionManager.tsx": {
     "button": 3,
-    "input": 6,
-    "select": 2
+    "input": 4,
+    "select": 1
   },
   "components/projects/hub/ProjectCavern.tsx": {
     "button": 1
@@ -388,11 +376,6 @@
   "components/story/StoryInterview.tsx": {
     "button": 4,
     "textarea": 2
-  },
-  "components/studio/AuditionDays.tsx": {
-    "button": 4,
-    "input": 7,
-    "select": 1
   },
   "components/studio/boards/BoardsPanel.tsx": {
     "button": 5,
@@ -528,11 +511,6 @@
   },
   "components/studio/tabs/StoryTab.tsx": {
     "button": 2
-  },
-  "components/studio/tabs/ThingsPanel.tsx": {
-    "button": 7,
-    "input": 4,
-    "select": 1
   },
   "components/studio/TapeRequests.tsx": {
     "button": 5,
