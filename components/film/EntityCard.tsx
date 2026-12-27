@@ -43,8 +43,7 @@ export function EntityCardHost() {
   const days = useShootDays(scope);
   const items = useItems(scope);
   const { formats } = useFormats();
-  // The database column is `project_type`; `type` is the older name (see ThingsPanel).
-  const format = project.project_type ?? project.type;
+  const format = project.project_type;
   const kinds = useMemo(() => kindsFor(format, project.settings?.kinds, toPacks(project.settings?.packs, format), formatKindsOf(formats)), [format, project.settings?.kinds, project.settings?.packs, formats]);
   const [editing, setEditing] = useState(false);
   // Where you've been inside the card, so Back works after following a link.
