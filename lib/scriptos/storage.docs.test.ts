@@ -17,11 +17,11 @@ vi.mock('@/lib/os', () => ({
   osState: () => ({ project: { active: null } }),
   SCRIPT_POINTER_PREFIX: 'mc_active_script:',
 }));
-vi.mock('@/lib/supabase/client', () => ({ supabase: { from: () => ({ upsert: server.upsert }) } }));
+vi.mock('@/lib/supabase/client', () => ({ supabase: { from: () => ({ upsert: server.upsert, select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) } }));
 
 import { docSync, getSyncStatus, markScriptPending, markScriptSynced, refreshSyncStatus, syncPendingScripts } from './storage';
 
-const script = (id: string, syncPending = true) => ({ id, title: 'Draft', content: 'text', createdAt: 'T0', updatedAt: 'T1', syncPending });
+const script = (id: string, syncPending = true) => ({ id, title: 'Draft', content: 'text', createdAt: 'T0', updatedAt: 'T1', unsent: true, syncPending });
 const of = (id: string) => docSync(getSyncStatus(), id);
 const online = (on: boolean) => { window.dispatchEvent(new Event(on ? 'online' : 'offline')); };
 

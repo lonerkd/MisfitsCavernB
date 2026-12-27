@@ -35,6 +35,32 @@ describe('lazyPanel', () => {
       expect(await screen.findByText(`page error: ${error.message}`)).toBeTruthy();
     });
 
+  it('a request refused for a moment right after the signal returns is tried again, not thrown to the page', async () => {
+    const on = online(false);
+    const load = vi.fn().mockRejectedValueOnce(chunk()).mockRejectedValueOnce(chunk()).mockResolvedValue(Loaded);
+    const Panel = lazyPanel<typeof Loaded>(load, { what: 'The address search' });
+    render(<Panel name="Dock" />);
+    await screen.findByRole('status');
+    on.mockReturnValue(true);
+    await act(async () => { window.dispatchEvent(new Event('online')); }); // refused once more, now online
+    expect(await screen.findByText('search for Dock', undefined, { timeout: 3000 })).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('the settling window starts when the signal returns, not when the load first failed (offline for minutes)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const on = online(false);
+    const load = vi.fn().mockRejectedValueOnce(chunk()).mockRejectedValueOnce(chunk()).mockResolvedValue(Loaded);
+    const Panel = lazyPanel<typeof Loaded>(load, { what: 'The address search' });
+    render(<Panel name="Dock" />);
+    await screen.findByRole('status');
+    vi.setSystemTime(Date.now() + 120_000); // offline for two minutes
+    on.mockReturnValue(true);
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(await screen.findByText('search for Dock', undefined, { timeout: 3000 })).toBeTruthy();
+    vi.useRealTimers();
+  });
+
   it('shows its loading state once, and is there at once the next time', async () => {
     const load = vi.fn().mockResolvedValue(Loaded);
     const Panel = lazyPanel<typeof Loaded>(load, { loading: () => <p>loading</p> });

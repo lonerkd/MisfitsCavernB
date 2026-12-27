@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { DUR } from '@/lib/ui/motion';
 
 // Compare two versions of the script — any locked revision against another, or against the draft in hand — scene by
@@ -365,10 +366,10 @@ export function CompareVersions({
   const select = (value: string, onChange: (v: string) => void, label: string) => (
     <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--fg-muted)' }}>
       {label}
-      <select
-        value={value}
+      <Select
+        size="sm" value={value}
         onChange={(e) => { chosen.current = true; onChange(e.target.value); resetView(); if (e.target.value.startsWith(OTHER)) loadOthers(); }}
-        style={{ background: 'color-mix(in srgb, var(--fg) 6%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '6px 8px', color: 'var(--fg-strong)', fontSize: 12, fontFamily: 'var(--mono)', maxWidth: stacked ? 'none' : 230, minHeight: 32 }}
+        style={{ maxWidth: stacked ? 'none' : 230 }}
       >
         <option value={DRAFT}>Current draft</option>
         {versions.map((v) => <option key={v.id} value={v.id}>{v.label}{v.date ? ` · ${when(v.date)}` : ''}</option>)}
@@ -378,7 +379,7 @@ export function CompareVersions({
             {others.map((o) => <option key={o.id} value={OTHER + o.id}>{o.title || 'Untitled'}</option>)}
           </optgroup>
         )}
-      </select>
+      </Select>
     </label>
   );
 
