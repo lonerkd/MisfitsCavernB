@@ -43,7 +43,15 @@ export const SPARK: KindDef = {
 /** What every project may keep, whatever its pack. */
 const FREE: KindDef[] = [
   { kind: 'idea', label: 'Idea', plural: 'Ideas', fields: [pick('status', 'Status', ['Loose', 'Worth a try', 'In use', 'Dropped']), note()] },
+  // A call with people outside the Cavern (a table read, a client review, a production meeting); its card can make a Google Meet
+  // link and say who joined (owner, 2026-12-26).
+  { kind: 'meeting', label: 'Meeting', plural: 'Meetings', fields: [
+    { key: 'date', label: 'Date', type: 'date' }, text('time', 'Time'), text('with', 'With'), text('meet', 'Meet link'), note(),
+  ] },
 ];
+
+/** The kinds every project has, whatever its pack. */
+export const FREE_KINDS: ReadonlySet<string> = new Set(FREE.map((k) => k.kind));
 
 // A podcast's segments are its script's scenes (the script reader makes them), so they are not a kind of their own.
 const PODCAST: KindDef[] = [
