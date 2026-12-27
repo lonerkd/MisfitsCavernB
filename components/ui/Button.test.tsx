@@ -50,4 +50,20 @@ describe('Button', () => {
     expect(ext.getAttribute('target')).toBe('_blank');
     expect(ext.getAttribute('rel')).toContain('noopener');
   });
+
+  // A Back or Cancel beside a Save in a form must not submit it (the Capture note form saved a note on Back).
+  it('does not submit a form unless it says type="submit"', () => {
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    render(<form onSubmit={onSubmit}><Button>Back</Button><Button type="submit">Save</Button></form>);
+    expect(screen.getByRole('button', { name: 'Back' }).getAttribute('type')).toBe('button');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('type={undefined} still gives a plain button', () => {
+    render(<Button type={undefined}>X</Button>);
+    expect(screen.getByRole('button', { name: 'X' }).getAttribute('type')).toBe('button');
+  });
 });

@@ -1,0 +1,3 @@
+# Session - 2026-12-26: the Path's phase and guide panels on the shared Button (BACKLOG 3.73, wave 2)
+
+PhasePanel (format change, move-on, not-yet, current-phase buttons) and GuidePanel (guidance on/off, show, tune, mute, put away) now use `Button`: 17 raw `<button>` fewer (baseline 663 raw controls). The switch, the phase summary and the select stay raw. No behaviour change. **Verified:** typecheck, lint, the progress and guides unit tests (38), a production build looked at on the project page at 390 px (guide open with Tune, Mute, Put away; the format picker; Tab lands on the next button with a visible ring). **Not verified:** a real iPhone.

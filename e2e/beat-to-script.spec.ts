@@ -85,6 +85,29 @@ test.describe('Beat → script (local Supabase)', () => {
     expect(saved.split('Ana waits by the lamp.').length - 1).toBe(1);
   });
 
+  test('a beat names the scene it became, and the link survives a reload', async ({ browser }) => {
+    test.setTimeout(120_000);
+    // The script's scene index may already hold the lighthouse scene (the first test opened the editor, which syncs it): use it, else make it.
+    const existing = (await admin.from('scenes').select('id').eq('project_id', projectId).is('removed_at', null).limit(1)).data?.[0]?.id;
+    const sceneId = existing ?? (await admin.from('scenes').insert({ project_id: projectId, script_id: scriptId, ordinal: 0, scene_number: 1, title: 'INT. LIGHTHOUSE - NIGHT', heading: 'INT. LIGHTHOUSE - NIGHT', shoot_day: 1 }).select('id').single()).data!.id;
+    const jo = await signIn(browser, crew);
+    await jo.goto('/studio');
+    await chooseProject(jo, projectId);
+    await jo.goto('/studio?tab=production&view=story');
+    const pick = jo.getByRole('combobox', { name: 'Scene for the beat The match goes out' });
+    await expect(pick).toBeEnabled({ timeout: 20_000 });
+    await pick.selectOption(sceneId);
+    await expect.poll(async () => (await admin.from('project_beats').select('linked_scene_id').eq('id', beatId).single()).data?.linked_scene_id, { timeout: 15_000 }).toBe(sceneId);
+    await jo.reload();
+    await expect(jo.getByRole('combobox', { name: 'Scene for the beat The match goes out' })).toHaveValue(sceneId, { timeout: 20_000 });
+    // The scene shows the beat that names it.
+    await jo.goto('/studio?tab=scenes');
+    await expect(jo.getByTitle('The match goes out').first()).toBeVisible({ timeout: 20_000 });
+    await jo.goto('/studio?tab=production&view=story');
+    await jo.getByRole('combobox', { name: 'Scene for the beat The match goes out' }).selectOption('');
+    await expect.poll(async () => (await admin.from('project_beats').select('linked_scene_id').eq('id', beatId).single()).data?.linked_scene_id, { timeout: 15_000 }).toBeNull();
+  });
+
   test('only people who can open the project can add to its script', async ({ stack }) => {
     const outsiderEmail = `bt-out.${TAG}@journey.test`;
     await stack.createUser({ email: outsiderEmail, password: PASSWORD, username: `btout${TAG}` });

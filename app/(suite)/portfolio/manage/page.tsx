@@ -19,6 +19,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
+import { Select } from '@/components/ui/Select';
 import { awaitOSUser } from '@/lib/os';
 import { useFormats } from '@/lib/formats/formats';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -44,11 +45,6 @@ interface PortfolioProject {
   portfolio_media: MediaItem[];
 }
 
-const fieldStyle: React.CSSProperties = {
-  width: '100%', padding: 10, background: 'rgba(var(--ink-rgb), 0.05)',
-  border: '1px solid var(--line)', color: 'var(--fg)',
-  fontFamily: 'var(--mono)', fontSize: 11, boxSizing: 'border-box', outline: 'none',
-};
 
 export default function ManagePortfolioPage() {
   const { toast } = useToast();
@@ -215,10 +211,10 @@ export default function ManagePortfolioPage() {
           <div style={{ padding: 20, background: 'var(--bg-2)', border: '1px solid rgba(var(--ink-rgb), 0.08)', marginBottom: 24, display: 'grid', gap: 12 }}>
             <Input label="Project title" value={newProject.title} onChange={e => setNewProject({ ...newProject, title: e.target.value })} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
-              <select aria-label="Format" value={newProject.category} onChange={e => setNewProject({ ...newProject, category: e.target.value })} style={{ ...fieldStyle, cursor: 'pointer' }}>
+              <Select size="sm" aria-label="Format" value={newProject.category} onChange={e => setNewProject({ ...newProject, category: e.target.value })}>
                 <option value="">Format…</option>
                 {formats.map(f => <option key={f.name} value={f.name}>{f.name}</option>)}
-              </select>
+              </Select>
               <Input type="number" label="Year" value={newProject.year} onChange={e => setNewProject({ ...newProject, year: e.target.value })} />
               <Input label="Your role" value={newProject.role} onChange={e => setNewProject({ ...newProject, role: e.target.value })} />
             </div>
@@ -226,9 +222,9 @@ export default function ManagePortfolioPage() {
               onPick={url => setNewProject(prev => ({ ...prev, cover: url }))}
               onRemove={() => setNewProject(prev => ({ ...prev, cover: '' }))} />}
             <label style={{ display: 'grid', gap: 4, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Who can see it
-              <select aria-label="Who can see it" value={newProject.visibility} onChange={e => setNewProject({ ...newProject, visibility: e.target.value as PortfolioVisibility })} style={{ ...fieldStyle, cursor: 'pointer' }}>
+              <Select size="sm" aria-label="Who can see it" value={newProject.visibility} onChange={e => setNewProject({ ...newProject, visibility: e.target.value as PortfolioVisibility })}>
                 {VISIBILITIES.map(v => <option key={v} value={v}>{VISIBILITY_LABEL[v]}: {VISIBILITY_NOTE[v]}</option>)}
-              </select>
+              </Select>
             </label>
             <Textarea label="Description" value={newProject.description} onChange={e => setNewProject({ ...newProject, description: e.target.value })} rows={3} />
             <Button onClick={createProject}>Add project</Button>
@@ -294,9 +290,9 @@ export default function ManagePortfolioPage() {
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-dim)' }}>
-                  <select aria-label={`Who can see ${project.title}`} value={visibilityOf(project.visibility)} onChange={e => void changeVisibility(project.id, e.target.value as PortfolioVisibility)} style={{ ...fieldStyle, width: 'auto', cursor: 'pointer' }}>
+                  <Select size="sm" aria-label={`Who can see ${project.title}`} style={{ width: 'auto' }} value={visibilityOf(project.visibility)} onChange={e => void changeVisibility(project.id, e.target.value as PortfolioVisibility)}>
                     {VISIBILITIES.map(v => <option key={v} value={v}>{VISIBILITY_LABEL[v]}</option>)}
-                  </select>
+                  </Select>
                   <span>{VISIBILITY_NOTE[visibilityOf(project.visibility)]}</span>
                   {hasLiveLink(visibilityOf(project.visibility)) && <span>/p/{project.share_token}</span>}
                 </div>
@@ -320,14 +316,13 @@ export default function ManagePortfolioPage() {
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  <select aria-label={`Media link type for ${project.title}`} value={form.media_type} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, media_type: e.target.value } }))}
-                    style={{ ...fieldStyle, width: 100, cursor: 'pointer' }}>
+                  <Select size="sm" aria-label={`Media link type for ${project.title}`} style={{ width: 120 }} value={form.media_type} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, media_type: e.target.value } }))}>
                     <option value="youtube">YouTube</option>
                     <option value="gdrive">G Drive</option>
                     <option value="image">Image</option>
-                  </select>
-                  <input type="text" aria-label={`Media title for ${project.title}`} placeholder="Title (optional)" value={form.title} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, title: e.target.value } }))} style={{ ...fieldStyle, flex: '1 1 160px', minWidth: 0 }} />
-                  <input type="url" aria-label={`Media link for ${project.title}`} placeholder="Link to the piece (YouTube, Drive or image)" value={form.url} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, url: e.target.value } }))} style={{ ...fieldStyle, flex: '2 1 200px', minWidth: 0 }} />
+                  </Select>
+                  <Input size="sm" type="text" aria-label={`Media title for ${project.title}`} placeholder="Title (optional)" value={form.title} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, title: e.target.value } }))} style={{ flex: '1 1 160px', minWidth: 0 }} />
+                  <Input size="sm" type="url" aria-label={`Media link for ${project.title}`} placeholder="Link to the piece (YouTube, Drive or image)" value={form.url} onChange={e => setMediaForm(prev => ({ ...prev, [project.id]: { ...form, url: e.target.value } }))} style={{ flex: '2 1 200px', minWidth: 0 }} />
                   <Button variant="quiet" onClick={() => addMedia(project.id)}>Add media</Button>
                 </div>
               </div>

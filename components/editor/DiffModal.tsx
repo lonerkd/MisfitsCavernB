@@ -289,39 +289,25 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
               <div style={{ display: 'flex', background: 'rgba(var(--ink-rgb), 0.05)', borderRadius: 8, padding: 2 }}>
                 {(['lines', 'words', 'side'] as DiffMode[]).map(m => (
-                  <button
-                    key={m}
+                  <Button
+                    key={m} type="button" variant={mode === m ? 'primary' : 'quiet'} size="sm" aria-pressed={mode === m}
                     onClick={() => setMode(m)}
                     title={m === 'lines' ? 'Line diff' : 'Word diff'}
-                    style={{
-                      background: mode === m ? 'rgba(var(--ink-rgb), 0.1)' : 'transparent',
-                      border: 'none', borderRadius: 8, padding: '4px 10px',
-                      color: mode === m ? 'var(--fg-strong)' : 'var(--fg-dim)',
-                      cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', gap: 4,
-                      transition: 'all 0.15s',
-                    }}
+                    leftIcon={m === 'lines' ? <AlignLeft size={12} aria-hidden /> : m === 'words' ? <Type size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
                   >
-                    {m === 'lines' ? <AlignLeft size={12} /> : m === 'words' ? <Type size={12} /> : <ChevronDown size={12} />}
                     {m}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {mode === 'lines' && kindOf && (
                 <div style={{ display: 'flex', gap: 4 }}>
                   {(['all', 'dialogue', 'action', 'scene'] as const).map((k) => (
-                    <button
-                      key={k}
-                      type="button"
+                    <Button
+                      key={k} type="button" variant={kindFilter === k ? 'primary' : 'quiet'} size="sm" aria-pressed={kindFilter === k}
                       onClick={() => setKindFilter(k)}
-                      style={{
-                        background: kindFilter === k ? 'rgba(var(--ink-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.05)',
-                        border: 'none', borderRadius: 8, padding: '4px 10px',
-                        color: kindFilter === k ? 'var(--fg-strong)' : 'var(--fg-dim)',
-                        cursor: 'pointer', fontSize: 11, textTransform: k === 'all' ? 'none' : 'var(--caps)',
-                      }}
                     >
                       {k}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -343,24 +329,17 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                 </button>
               )}
               {mode === 'lines' && (
-                <button
-                  type="button"
+                <Button
+                  type="button" variant="quiet" size="sm" aria-pressed={context === 0}
                   onClick={() => setContext((c) => (c === 0 ? 3 : 0))}
                   title="Show or hide unchanged context lines"
-                  style={{
-                    background: 'rgba(var(--ink-rgb), 0.05)', border: 'none', borderRadius: 8, padding: '4px 10px',
-                    color: context === 0 ? 'var(--accent)' : 'var(--fg-dim)', cursor: 'pointer', fontSize: 11,
-                  }}
                 >
                   {context === 0 ? 'Changes only' : 'Context'}
-                </button>
+                </Button>
               )}
-              <button aria-label="Close"
-                onClick={onClose}
-                style={{ background: 'var(--fill)', border: 'none', borderRadius: 8, color: 'var(--fg-muted)', cursor: 'pointer', padding: '6px 8px', display: 'flex', alignItems: 'center' }}
-              >
+              <Button variant="icon" size="sm" aria-label="Close" onClick={onClose}>
                 <X size={16} />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -467,8 +446,8 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
                         const state = reviews[key];
                         return (
                           <div style={{ display: 'flex', gap: 6, padding: '2px 20px 4px', alignItems: 'center' }}>
-                            <button type="button" onClick={() => void decide(key, 'accept')} style={{ padding: '2px 10px', borderRadius: 8, border: 'none', background: state === 'accept' ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.06)', color: state === 'accept' ? 'var(--on-accent)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>Accept</button>
-                            <button type="button" onClick={() => void decide(key, 'reject')} style={{ padding: '2px 10px', borderRadius: 8, border: 'none', background: state === 'reject' ? 'var(--danger)' : 'rgba(var(--ink-rgb), 0.06)', color: state === 'reject' ? 'var(--on-accent)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>Reject</button>
+                            <Button type="button" variant={state === 'accept' ? 'primary' : 'quiet'} size="sm" aria-pressed={state === 'accept'} onClick={() => void decide(key, 'accept')}>Accept</Button>
+                            <Button type="button" variant={state === 'reject' ? 'danger' : 'quiet'} size="sm" aria-pressed={state === 'reject'} onClick={() => void decide(key, 'reject')}>Reject</Button>
                             {state && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>{state}</span>}
                           </div>
                         );

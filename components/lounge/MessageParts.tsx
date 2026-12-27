@@ -10,13 +10,17 @@ import { motion } from 'framer-motion';
 import Avatar from '@/components/ui/Avatar';
 import { IconButton } from '@/components/ui/IconButton';
 import type { Message } from '@/components/lounge/types';
+import { meetLinkIn } from '@/lib/google/meet';
+import { MeetActions } from '@/components/google/MeetActions';
 
 export const REACTION_CHOICES = ['👍', '❤️', '🔥', '🎬', '😂', '🎉', '👀', '🙏'];
 
-export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, replyCount = 0, canPin = false, onPin, onEdit, highlight = false }: {
+export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, replyCount = 0, canPin = false, onPin, onEdit, highlight = false, onPostLine }: {
   msg: Message, currentUserId?: string, onReact: (id: string, emoji: string) => void, onOpenThread?: (m: Message) => void, replyCount?: number,
   /** Whoever runs the channel (or either side of a DM) pins. */
   canPin?: boolean, onPin?: (m: Message) => void,
+  /** Posts a line into the channel this message is in (a Meet's attendance). */
+  onPostLine?: (text: string) => Promise<void>,
   /** Saves new wording for your own message; resolves false when it didn't save. */
   onEdit?: (m: Message, text: string) => Promise<boolean>,
   /** Just jumped to (from search or the pinned list). */
@@ -101,6 +105,9 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
               {msg.edited && <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', marginLeft: 6 }}>(edited)</span>}
             </p>
           )}
+          {!editing && !msg.hidden && meetLinkIn(msg.text) && (
+            <div style={{ marginTop: 6 }}><MeetActions link={meetLinkIn(msg.text)!} mine={!!currentUserId && msg.sender_id === currentUserId} onPostAttendance={onPostLine} /></div>
+          )}
         </div>
 
         <div style={{ position: 'relative' }}>
@@ -139,9 +146,9 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
       </div>
 
       {replyCount > 0 && onOpenThread && (
-        <button onClick={() => onOpenThread(msg)} style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(var(--ok-rgb), 0.08)', border: '1px solid rgba(var(--ok-rgb), 0.25)', borderRadius: 9999, padding: '2px 10px', cursor: 'pointer', color: 'var(--ok)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
-          <MessageSquare size={12} /> {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
-        </button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => onOpenThread(msg)} leftIcon={<MessageSquare size={14} aria-hidden />} style={{ marginTop: 6, alignSelf: isMe ? 'flex-end' : 'flex-start' }}>
+          {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
+        </Button>
       )}
 
       {reactions.length > 0 && (
@@ -149,10 +156,9 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
           {reactions.map(([emoji, users]) => {
             const reacted = !!currentUserId && users.includes(currentUserId);
             return (
-              <button key={emoji} onClick={() => onReact(msg.id, emoji)}
-                style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 9999, cursor: 'pointer', fontSize: 11, fontFamily: 'var(--mono)', background: reacted ? 'rgba(var(--accent-rgb), 0.16)' : 'rgba(var(--ink-rgb), 0.05)', border: `1px solid ${reacted ? 'rgba(var(--accent-rgb), 0.4)' : 'rgba(var(--ink-rgb), 0.08)'}`, color: reacted ? 'var(--fg-strong)' : 'var(--fg-muted)' }}>
-                <span>{emoji}</span><span>{users.length}</span>
-              </button>
+              <Button key={emoji} type="button" variant={reacted ? 'primary' : 'quiet'} size="sm" aria-pressed={reacted} aria-label={`${emoji} ${users.length}, ${reacted ? 'remove your reaction' : 'react too'}`} onClick={() => onReact(msg.id, emoji)}>
+                <span aria-hidden>{emoji}</span><span>{users.length}</span>
+              </Button>
             );
           })}
         </div>

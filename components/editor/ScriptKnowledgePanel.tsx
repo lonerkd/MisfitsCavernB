@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/Button';
 import React from 'react';
 import { UserCheck, UserX } from 'lucide-react';
 import type { ScriptKnowledge } from '@/lib/scriptos/knowledge';
@@ -14,7 +15,6 @@ const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-betwe
 const dim: React.CSSProperties = { color: 'var(--fg-muted)', fontSize: 11 };
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const btn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 32, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.14)', color: 'var(--fg)', fontSize: 12 };
 const formatLabel = (f: string) => (isScriptFormat(f) ? SCRIPT_FORMAT_REGISTRY[f].label : f);
 
 /**
@@ -59,7 +59,7 @@ function FromTheProject({ suite, projectId, onCorrected, format }: { suite?: Sui
           <span>{h.name} <span style={dim}>· {h.category} in the breakdown, so not read as a speaker</span></span>
           <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
             <span style={dim}>{plural(h.lines, 'line')}</span>
-            {projectId && <button type="button" style={btn} disabled={saving === h.name} onClick={() => void settle(h.name, 'character')}><UserCheck size={12} aria-hidden /> It’s a character</button>}
+            {projectId && <Button type="button" variant="quiet" size="sm" disabled={saving === h.name} onClick={() => void settle(h.name, 'character')}><UserCheck size={12} aria-hidden /> It’s a character</Button>}
           </span>
         </div>
       ))}
@@ -68,8 +68,8 @@ function FromTheProject({ suite, projectId, onCorrected, format }: { suite?: Sui
           <span>{d.name} <span style={dim}>· {d.category} in the breakdown, but the script has it speak: which is it?</span></span>
           <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={dim}>{plural(d.cues, 'cue')}</span>
-            {projectId && <button type="button" style={btn} disabled={saving === d.name} onClick={() => void settle(d.name, 'character')}><UserCheck size={12} aria-hidden /> A character</button>}
-            {projectId && <button type="button" style={btn} disabled={saving === d.name} onClick={() => void settle(d.name, 'not_character')}><UserX size={12} aria-hidden /> Not a character</button>}
+            {projectId && <Button type="button" variant="quiet" size="sm" disabled={saving === d.name} onClick={() => void settle(d.name, 'character')}><UserCheck size={12} aria-hidden /> A character</Button>}
+            {projectId && <Button type="button" variant="quiet" size="sm" disabled={saving === d.name} onClick={() => void settle(d.name, 'not_character')}><UserX size={12} aria-hidden /> Not a character</Button>}
           </span>
         </div>
       ))}
@@ -134,6 +134,9 @@ export function ScriptKnowledgePanel({ knowledge: k, previousDraft, suite, proje
                 <span style={dim}>{plural(l.speeches, 'speech', 'speeches')}{l.carriedSpeeches > 0 ? ` (${l.carriedSpeeches} carried on from an earlier tag)` : ''}, {plural(l.scenes.length, 'scene')}</span>
               </div>
             ))}
+            {k.translation.length > 0 && (
+              <div style={{ ...row, ...dim }}>To translate: {k.translation.map((t) => `${t.toTranslate.toLocaleString('en-US')} words into ${t.target}`).join(', ')} (dialogue and action only)</div>
+            )}
             {k.untaggedSpeeches > 0 && <div style={{ ...row, ...dim }}>{plural(k.untaggedSpeeches, 'speech', 'speeches')} in the script’s own language</div>}
           </section>
         )}

@@ -1,0 +1,5 @@
+# 2026-12-27: a part first opened offline no longer errors when the signal returns (BACKLOG 4.13)
+
+`e2e/editor-offline-parts.spec.ts` failed 3 of 3 on `main` (b69345a1) on a local production build: after reconnecting, the Compare click hit "This panel hit an error and had to close". Cause: `lazyPanel` threw any missing-file error to the page when the browser said it was online, but for a moment after the signal returns the network still refuses requests, so the retry on the `online` event (and a part opened right after) failed once more and was treated as a deploy fault. Now a part that failed with no signal tries again, a few times, 0.7 s apart, for 30 s after the signal returns (however long it was gone); a missing file with no earlier offline failure still throws at once (a new deploy), and so does any other fault.
+
+**Verified:** `lazyPanel.test.tsx` (the new case fails without the change); `editor-offline-parts.spec.ts` 5 of 5 (0 of 3 on main) and the other nine offline specs (13 tests) pass on a fresh production build; typecheck.

@@ -23,16 +23,16 @@ describe('the packs by name', () => {
       expect(packOf(PACK_FORMATS[id])).toBe(id);
       const kinds = packKinds(PACK_FORMATS[id]).map((k) => k.kind);
       expect(kinds.length, id).toBeGreaterThan(2);
-      expect(kinds.at(-1)).toBe('idea');
+      expect(kinds.slice(-2)).toEqual(['idea', 'meeting']);
     }
-    expect(packKinds('Music').map((k) => k.kind)).toEqual(['track', 'session', 'collaborator', 'release', 'idea']);
-    expect(packKinds('Book').map((k) => k.kind)).toEqual(['chapter', 'comic_page', 'reader', 'submission', 'idea']);
-    expect(packKinds('Design').map((k) => k.kind)).toEqual(['concept', 'round', 'asset', 'idea']);
+    expect(packKinds('Music').map((k) => k.kind)).toEqual(['track', 'session', 'collaborator', 'release', 'idea', 'meeting']);
+    expect(packKinds('Book').map((k) => k.kind)).toEqual(['chapter', 'comic_page', 'reader', 'submission', 'idea', 'meeting']);
+    expect(packKinds('Design').map((k) => k.kind)).toEqual(['concept', 'round', 'asset', 'idea', 'meeting']);
   });
 
   it('every pack kind survives being stored and read back (the same rules as an owner’s own kinds)', () => {
     for (const id of NEW) {
-      const kinds = packKinds(PACK_FORMATS[id]).filter((k) => k.kind !== 'idea');
+      const kinds = packKinds(PACK_FORMATS[id]).filter((k) => k.kind !== 'idea' && k.kind !== 'meeting');
       expect(toCustomKinds(JSON.parse(JSON.stringify(kinds))), id).toEqual(kinds);
     }
   });

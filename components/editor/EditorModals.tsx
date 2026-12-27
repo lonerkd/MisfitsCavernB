@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import React from 'react';
@@ -27,9 +28,9 @@ export function FindReplaceBar({
   return (
     <motion.div initial={{ y: -32, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -32, opacity: 0 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={{ background: 'var(--surface)', backdropFilter: 'var(--blur-md)', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
       <Search size={14} style={{ color: 'var(--fg-muted)' }} />
-      <input value={findText} onChange={e => setFindText(e.target.value)} placeholder="Find..." style={{ flex: 1, maxWidth: 240, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', borderRadius: 4, padding: '6px 10px', color: 'var(--fg-strong)', fontSize: 12, outline: 'none' }} />
-      <input value={replaceText} onChange={e => setReplaceText(e.target.value)} placeholder="Replace..." style={{ flex: 1, maxWidth: 240, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid var(--line)', borderRadius: 4, padding: '6px 10px', color: 'var(--fg-strong)', fontSize: 12, outline: 'none' }} />
-      <button type="button" aria-pressed={matchCase} title="Match case" onClick={() => setMatchCase(!matchCase)} style={{ background: matchCase ? 'rgba(var(--ink-rgb), 0.14)' : 'rgba(var(--ink-rgb), 0.05)', border: 'none', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-strong)', fontSize: 11, cursor: 'pointer' }}>Aa</button>
+      <Input size="sm" aria-label="Find" value={findText} onChange={e => setFindText(e.target.value)} placeholder="Find..." style={{ flex: 1, maxWidth: 240 }} />
+      <Input size="sm" aria-label="Replace with" value={replaceText} onChange={e => setReplaceText(e.target.value)} placeholder="Replace..." style={{ flex: 1, maxWidth: 240 }} />
+      <Button variant={matchCase ? 'primary' : 'quiet'} size="sm" aria-pressed={matchCase} title="Match case" aria-label="Match case" onClick={() => setMatchCase(!matchCase)}>Aa</Button>
       <span style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)' }}>{findCount} found</span>
       <Button onClick={onReplaceOne} variant="quiet" size="sm">Replace</Button>
       <Button onClick={onReplaceAll} variant="quiet" size="sm">All</Button>
@@ -59,10 +60,10 @@ export function GoToSceneModal({
   return (
     <motion.div initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={{ position: 'fixed', top: 'calc(72px + var(--mc-safe-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 1000, background: 'var(--surface)', backdropFilter: 'var(--blur-lg)', border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: '16px 20px', width: 320, boxShadow: '0 20px 60px rgba(var(--scrim-rgb), 0.6)' }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-strong)', marginBottom: 8 }}>Go to</div>
-      <input autoFocus type="text" aria-label="Scene, page or character" aria-describedby="go-to-hint" aria-invalid={typed && !ok} value={value} onChange={e => onChange(e.target.value)} onKeyDown={e => {
+      <Input autoFocus type="text" aria-label="Scene, page or character" aria-describedby="go-to-hint" aria-invalid={typed && !ok} value={value} onChange={e => onChange(e.target.value)} onKeyDown={e => {
         if (e.key === 'Enter' && ok) onJump(resolved.target);
         if (e.key === 'Escape') onClose();
-      }} placeholder="12 · p12 · 50% · a name" style={{ width: '100%', background: 'rgba(var(--ink-rgb), 0.05)', border: `1px solid ${typed && !ok ? 'var(--danger)' : 'rgba(var(--ink-rgb), 0.1)'}`, borderRadius: 8, padding: '8px 12px', color: 'var(--fg-strong)', fontSize: 14, outline: 'none', fontFamily: 'var(--mono)' }} />
+      }} placeholder="12 · p12 · 50% · a name" style={{ width: '100%' }} />
       {/* What Enter would land on, before it does. */}
       <div id="go-to-hint" role="status" style={{ fontSize: 11, color: typed && !ok ? 'var(--danger)' : 'var(--fg-muted)', marginTop: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {ok ? resolved.label : resolved.problem}

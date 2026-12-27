@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { useCallback, useEffect, useEffectEvent, useState, type CSSProperties } from 'react';
 import { Link2, Copy, RefreshCw } from 'lucide-react';
@@ -126,7 +127,7 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
           <div role="dialog" aria-label="Share this script" style={{
             // Fixed to the screen's top-right, under the header: the header scrolls sideways on a phone (overflow-x), which clips
             // an absolutely positioned popdown at its own edge.
-            position: 'fixed', top: 'calc(64px + env(safe-area-inset-top))', right: 'max(12px, env(safe-area-inset-right))', zIndex: 200,
+            position: 'fixed', top: 'calc(64px + var(--mc-safe-top))', right: 'max(12px, var(--mc-safe-right))', zIndex: 200,
             width: 'min(340px, calc(100vw - 24px))', padding: 16,
             background: 'var(--surface)', backdropFilter: 'var(--blur-md)',
             border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14,
@@ -144,18 +145,18 @@ export function ShareScriptButton({ script, projectCreatorId }: { script: Stored
             {url && (
               <>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <input
-                    readOnly value={url} aria-label="Share link"
+                  <Input
+                    readOnly value={url} aria-label="Share link" size="sm"
                     onFocus={(e) => e.currentTarget.select()}
-                    style={{ flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'rgba(var(--ink-rgb), 0.04)', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 12 }}
+                    style={{ flex: 1, minWidth: 0 }}
                   />
                   <Button type="button" onClick={copy} aria-label="Copy link" title="Copy link" variant="ghost" size="sm">
                     <Copy size={14} />
                   </Button>
                 </div>
-                <button type="button" onClick={newLink} disabled={busy} style={{ ...label, alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer' }}>
-                  <RefreshCw size={12} /> New link (closes the old one)
-                </button>
+                <Button type="button" variant="quiet" size="sm" onClick={newLink} disabled={busy} leftIcon={<RefreshCw size={12} aria-hidden />} style={{ alignSelf: 'flex-start' }}>
+                  New link (closes the old one)
+                </Button>
               </>
             )}
           </div>

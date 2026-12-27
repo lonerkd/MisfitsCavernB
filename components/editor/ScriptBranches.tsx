@@ -20,8 +20,6 @@ import { createBranch, markMerged, readBranchFamily, readMergeSides, type Branch
 import { mergeScripts, resolveMerge, takenFromTheirs, unresolvedClashes, type MergeChoice, type MergeResult } from '@/lib/scriptos/merge';
 import { ChunkCard } from './MergeChunks';
 
-const BTN: React.CSSProperties = { fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer', minHeight: 28 };
-const BIG: React.CSSProperties = { fontSize: 12, background: 'color-mix(in srgb, var(--fg) 6%, transparent)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '6px 12px', color: 'var(--fg-strong)', cursor: 'pointer', minHeight: 32 };
 const when = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -136,8 +134,8 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
                   </>}
               {result.clashes > 1 && (
                 <span style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
-                  <button style={BTN} onClick={() => pickAll('ours')}>Keep mine in every clash</button>
-                  <button style={BTN} onClick={() => pickAll('theirs')}>Take theirs in every clash</button>
+                  <Button variant="quiet" size="sm" onClick={() => pickAll('ours')}>Keep mine in every clash</Button>
+                  <Button variant="quiet" size="sm" onClick={() => pickAll('theirs')}>Take theirs in every clash</Button>
                 </span>
               )}
             </div>
@@ -150,11 +148,11 @@ function MergeDialog({ other, direction, mine, onClose, onApply, onMerged, toast
               <span style={{ fontSize: 12, color: open ? 'var(--warn)' : 'var(--fg-muted)', flex: 1 }}>
                 {open ? `Pick a side in ${open} clash${open === 1 ? '' : 'es'} to merge.` : result.upToDate ? '' : 'The merged text replaces what is on screen; Undo merge, under Branches, takes it back.'}
               </span>
-              <button style={BIG} onClick={onClose}>Cancel</button>
+              <Button variant="quiet" onClick={onClose}>Cancel</Button>
               {!result.upToDate && (
-                <button onClick={apply} disabled={open > 0 || applying} style={{ ...BIG, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none', fontWeight: 600, opacity: open > 0 || applying ? 0.5 : 1 }}>
+                <Button onClick={apply} disabled={open > 0 || applying}>
                   {applying ? 'Merging…' : 'Merge'}
-                </button>
+                </Button>
               )}
             </div>
           </>
@@ -246,18 +244,18 @@ export function ScriptBranches({ script, content, onApply, onOpen, toast }: Prop
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <GitBranch size={14} aria-hidden style={{ color: 'var(--fg-muted)' }} />
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)', flex: 1 }}>Branches</span>
-        <button style={{ ...BTN, color: 'var(--fg-strong)' }} onClick={branch} disabled={busy}>{busy ? 'Branching…' : 'Branch this script'}</button>
+        <Button variant="quiet" size="sm" onClick={branch} disabled={busy}>{busy ? 'Branching…' : 'Branch this script'}</Button>
       </div>
       {undoable && (
-        <button style={{ ...BTN, alignSelf: 'flex-start', color: 'var(--fg-strong)' }} onClick={undoMerge}>Undo merge of “{undoable.title}”</button>
+        <Button variant="quiet" size="sm" style={{ alignSelf: 'flex-start' }} onClick={undoMerge}>Undo merge of “{undoable.title}”</Button>
       )}
       {failed && <div role="status" style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Branches could not be read. Check your connection.</div>}
       {family?.source && (
         <div style={{ fontSize: 12, color: 'var(--fg-muted)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <span>A branch of <Button onClick={() => onOpen(family.source!.id)} variant="ghost" size="sm">{family.source.title}</Button></span>
-          <button style={{ ...BTN, alignSelf: 'flex-start' }} onClick={() => setMerging({ other: family.source!, direction: 'from-source' })}>
+          <Button variant="quiet" size="sm" style={{ alignSelf: 'flex-start' }} onClick={() => setMerging({ other: family.source!, direction: 'from-source' })}>
             <GitMerge size={12} aria-hidden style={{ verticalAlign: -2, marginRight: 4 }} />Bring in its changes
-          </button>
+          </Button>
         </div>
       )}
       {family && items.length === 0 && !family.source && (
@@ -267,8 +265,8 @@ export function ScriptBranches({ script, content, onApply, onOpen, toast }: Prop
         <div key={b.id} style={{ display: 'flex', alignItems: 'center', gap: 6, border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '8px 10px' }}>
           <span style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={b.title}>{b.title}</span>
           <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{when(b.updatedAt)}</span>
-          <button style={BTN} onClick={() => onOpen(b.id)}>Open</button>
-          <button style={BTN} onClick={() => setMerging({ other: b, direction: 'in' })} aria-label={`Merge ${b.title} into this script`}>Merge</button>
+          <Button variant="quiet" size="sm" onClick={() => onOpen(b.id)}>Open</Button>
+          <Button variant="quiet" size="sm" onClick={() => setMerging({ other: b, direction: 'in' })} aria-label={`Merge ${b.title} into this script`}>Merge</Button>
         </div>
       ))}
       {merging && (
