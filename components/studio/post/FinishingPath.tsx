@@ -9,6 +9,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Award, CheckCircle2, Circle, CircleDashed, AlertTriangle, Link2, ListChecks, Paperclip, Plus, Route, Trash2, X } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import { useConfirm } from '@/components/ui/Confirm';
 import { PlaceLink } from '@/components/progress/Bricks';
 import { useProgressContext } from '@/components/progress/LockedTool';
@@ -131,9 +134,9 @@ export function FinishingPath({ items, people, onNavigate }: {
         title={`The ${format ?? 'film'} path`}
         subtitle={`${path.filter((x) => x.kind === 'stage').map((x) => x.label).join(', ')}; then ${path.filter((x) => x.kind === 'deliverable').length} deliverables. Each step ticks only when the work behind it is real.`}
         action={canAddSteps(items.rows, isOwner, setUpBefore)
-          ? <button type="button" className={s.btnPrimary} onClick={() => void seed()} disabled={seeding}><Plus size={12} /> {seeding ? 'Setting up…' : 'Set up the path'}</button>
+          ? <Button type="button" variant="primary" size="sm" onClick={() => void seed()} disabled={seeding}><Plus size={12} /> {seeding ? 'Setting up…' : 'Set up the path'}</Button>
           : setUpBefore ? <p className={s.hint}>This path was set up before and its steps were removed. Only the project owner can set it up again.</p>
-          : answer === 'failed' ? <p className={s.hint}>Could not check whether you can set this path up. <button type="button" className={cx(s.btn, s.small)} onClick={() => setAttempt((n) => n + 1)}>Try again</button></p>
+          : answer === 'failed' ? <p className={s.hint}>Could not check whether you can set this path up. <Button type="button" variant="quiet" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try again</Button></p>
           : undefined}
       />
     );
@@ -171,9 +174,9 @@ export function FinishingPath({ items, people, onNavigate }: {
             <DiscSwitch compact hideState label="Only mine" text="Only mine" on={onlyMine} onChange={setOnlyMine} />
           )}
           {missing.length > 0 && canAddSteps(items.rows, isOwner, setUpBefore) && (
-            <button type="button" className={cx(s.btn, s.small)} onClick={() => void seed()} disabled={seeding}>
+            <Button type="button" variant="quiet" size="sm" onClick={() => void seed()} disabled={seeding}>
               <Plus size={12} /> Add {missing.length} missing step{missing.length === 1 ? '' : 's'}
-            </button>
+            </Button>
           )}
         </div>
         {badges.length > 0 && (
@@ -322,11 +325,11 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
             </span>
           ) : (
             <div className={s.row} style={{ gap: 6, flexWrap: 'wrap' }}>
-              <button type="button" className={cx(s.btn, s.small)} onClick={() => setPicking(true)}><Paperclip size={12} /> From the library</button>
+              <Button type="button" variant="quiet" size="sm" onClick={() => setPicking(true)}><Paperclip size={12} /> From the library</Button>
               <label className={s.srOnly} htmlFor={`asset-${row.id}`}>Link to {FILE_WORD(step)}</label>
-              <input id={`asset-${row.id}`} className={s.input} style={{ flex: 1, minWidth: 160, height: 30 }} placeholder="…or an https link" value={link} maxLength={2000}
+              <Input id={`asset-${row.id}`} size="sm" style={{ flex: 1, minWidth: 160 }} placeholder="…or an https link" value={link} maxLength={2000}
                 onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void attachLink(); }} />
-              <button type="button" className={cx(s.btn, s.small)} onClick={() => void attachLink()} disabled={!link.trim() || linking} aria-label={`Attach the link to ${step.label}`}><Link2 size={12} /></button>
+              <Button type="button" variant="quiet" size="sm" onClick={() => void attachLink()} disabled={!link.trim() || linking} aria-label={`Attach the link to ${step.label}`}><Link2 size={12} /></Button>
             </div>
           )}
         </div>
@@ -348,10 +351,10 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
         <input type="date" className={s.input} aria-label={`Due date for ${step.label}`} value={row.due_date ?? ''}
           style={{ color: row.status !== 'done' && row.due_date && row.due_date < today ? 'var(--danger)' : undefined }}
           onChange={(e) => void save({ due_date: e.target.value || null })} />
-        <select className={s.select} aria-label={`Owner of ${step.label}`} value={row.assigned_to ?? ''} onChange={(e) => void save({ assigned_to: e.target.value || null })}>
+        <Select size="sm" style={{ width: 'auto' }} aria-label={`Owner of ${step.label}`} value={row.assigned_to ?? ''} onChange={(e) => void save({ assigned_to: e.target.value || null })}>
           <option value="">No owner</option>
           {people.map((p) => <option key={p.id} value={p.id}>{p.username}</option>)}
-        </select>
+        </Select>
         <span className={s.hint}>Usually: {step.roles.join(', ')}</span>
       </div>
       {picking && (

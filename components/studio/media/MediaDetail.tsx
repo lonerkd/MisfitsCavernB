@@ -5,6 +5,10 @@ import { ExternalLink, Globe, Trash2, X } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { ReportButton } from '@/components/ui/ReportButton';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
+import { Select } from '@/components/ui/Select';
 import { studio, useSignedUrls, mediaSrc, MEDIA_BUCKET, type Media } from '@/lib/studio';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { useStudio } from '../StudioContext';
@@ -149,9 +153,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
       actions={
         <>
           {saving && <span className={cx(s.hint)} aria-live="polite">Saving…</span>}
-          <button type="button" className={cx(s.btn, s.small)} onClick={() => { onClose(); openCard(item.id); }}>
-            Card
-          </button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => { onClose(); openCard(item.id); }}>Card</Button>
           {src && (
             <a className={cx(s.btn, s.small)} href={src} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={12} /> Open original
@@ -170,16 +172,16 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
         <div className={s.stack}>
           <label className={s.field}>
             <span className={s.label}>Title</span>
-            <input name="title" className={s.input} value={title} maxLength={200} onChange={(e) => edit('title', e.target.value)} onBlur={() => { if (title.trim() !== item.title) void save({ title }).then(() => settle('title')); else settle('title'); }} />
+            <Input name="title" value={title} maxLength={200} onChange={(e) => edit('title', e.target.value)} onBlur={() => { if (title.trim() !== item.title) void save({ title }).then(() => settle('title')); else settle('title'); }} />
           </label>
           <label className={s.field}>
             <span className={s.label}>Board</span>
-            <input name="board" className={s.input} value={board} maxLength={60} placeholder="e.g. Lighting, Wardrobe, Locations" list="studio-boards" onChange={(e) => edit('board', e.target.value)} onBlur={() => { if ((board.trim() || null) !== item.board) void save({ board }).then(() => settle('board')); else settle('board'); }} />
+            <Input name="board" value={board} maxLength={60} placeholder="e.g. Lighting, Wardrobe, Locations" list="studio-boards" onChange={(e) => edit('board', e.target.value)} onBlur={() => { if ((board.trim() || null) !== item.board) void save({ board }).then(() => settle('board')); else settle('board'); }} />
             <datalist id="studio-boards">{boards.map((b) => <option key={b} value={b} />)}</datalist>
           </label>
           <label className={s.field}>
             <span className={s.label}>{item.kind === 'note' ? 'The note · team only' : 'Notes · team only'}</span>
-            <textarea name="notes" className={s.textarea} value={notes} maxLength={5000} rows={item.kind === 'note' ? 8 : undefined} placeholder={item.kind === 'note' ? 'A line, an idea, what someone said' : 'Why this reference — what to take from it'} onChange={(e) => edit('notes', e.target.value)} onBlur={() => { if ((notes || null) !== (item.notes || null)) void save({ notes: notes || null }).then(() => settle('notes')); else settle('notes'); }} />
+            <Textarea name="notes" value={notes} maxLength={5000} rows={item.kind === 'note' ? 8 : undefined} placeholder={item.kind === 'note' ? 'A line, an idea, what someone said' : 'Why this reference — what to take from it'} onChange={(e) => edit('notes', e.target.value)} onBlur={() => { if ((notes || null) !== (item.notes || null)) void save({ notes: notes || null }).then(() => settle('notes')); else settle('notes'); }} />
           </label>
 
           <div className={s.divider} />
@@ -193,17 +195,17 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
                 return (
                   <div key={sid} className={s.linkedItem}>
                     <span>{sc ? `${sceneLabel(sc)}. ${sc.heading ?? sc.title}` : 'A scene in another script'}</span>
-                    <button type="button" className={s.iconBtn} onClick={() => unlink(sid)} aria-label="Unlink from scene"><X size={14} /></button>
+                    <Button type="button" variant="icon" size="sm" onClick={() => unlink(sid)} aria-label="Unlink from scene"><X size={14} /></Button>
                   </div>
                 );
               })}
             </div>
             {linkable.length > 0 && (
               <div className={s.row} style={{ marginTop: 8 }}>
-                <select className={s.select} value={linkTo} onChange={(e) => { setLinkTo(e.target.value); void link(e.target.value); }} aria-label="Link to a scene">
+                <Select value={linkTo} onChange={(e) => { setLinkTo(e.target.value); void link(e.target.value); }} aria-label="Link to a scene">
                   <option value="">Link to a scene…</option>
                   {linkable.map((sc) => <option key={sc.id} value={sc.id}>{sceneLabel(sc)}. {sc.heading ?? sc.title}</option>)}
-                </select>
+                </Select>
               </div>
             )}
           </div>
@@ -229,10 +231,10 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
                   <div className={s.optionName}>{item.lifecycle === 'archived' ? 'Archived' : 'Archive'}</div>
                   <div className={s.hint}>{item.lifecycle === 'archived' ? 'Kept, hidden from the library until shown. Restore it to bring it back.' : 'Keeps it, hides it from the library and takes it off the share link. You can restore it.'}</div>
                 </div>
-                <button type="button" className={s.btn} disabled={saving}
+                <Button type="button" variant="quiet" size="sm" disabled={saving}
                   onClick={() => void save(item.lifecycle === 'archived' ? { lifecycle: 'working' } : { lifecycle: 'archived', shared: false })}>
                   {item.lifecycle === 'archived' ? 'Restore' : 'Archive'}
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -253,7 +255,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
           {canDelete && (
             <>
               <div className={s.divider} />
-              <button type="button" className={s.btnDanger} onClick={remove}><Trash2 size={12} /> Delete from library</button>
+              <Button type="button" variant="danger" size="sm" onClick={remove}><Trash2 size={12} /> Delete from library</Button>
             </>
           )}
         </div>
