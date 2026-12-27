@@ -19,6 +19,9 @@ export function lazyPanel<C extends (props: never) => React.ReactNode>(load: () 
   // request for a moment, so a missing file within this window is tried again a few times before it counts as a fault.
   let offlineAt = 0;
   const SETTLE_MS = 30_000;
+  // The window runs from when the signal comes back, however long it was gone: registered when the part is declared, so it
+  // is already set when a retry (or a part opened at that moment) fails.
+  if (typeof window !== 'undefined') window.addEventListener('online', () => { if (!loaded) offlineAt = Date.now(); });
   function LazyPanel(props: object) {
     const [state, setState] = useState<{ Part?: ComponentType<object>; offline?: boolean; error?: unknown }>(() => ({ Part: loaded }));
     useEffect(() => {
