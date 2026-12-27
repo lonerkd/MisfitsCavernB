@@ -247,9 +247,6 @@
     "button": 3,
     "textarea": 1
   },
-  "components/editor/ScriptBranches.tsx": {
-    "button": 9
-  },
   "components/editor/ScriptKnowledgePanel.tsx": {
     "button": 3
   },
