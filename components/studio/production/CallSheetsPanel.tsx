@@ -279,7 +279,7 @@ function IssueBar({ sheet, state, crew, acks, onIssued }: {
       {canIssue && needsIssue && (
         <div className={c.issueRow}>
           <input placeholder="Note to the crew" aria-label="Note to the crew" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
-          <Button type="button" variant="primary" size="sm" leftIcon={<Send size={12} aria-hidden />} onClick={() => void issue()} disabled={busy || !dated || !sheet} title={dated ? undefined : 'Set the date first'}>
+          <Button type="button" variant="primary" size="sm" className={c.solid} leftIcon={<Send size={12} aria-hidden />} onClick={() => void issue()} disabled={busy || !dated || !sheet} title={dated ? undefined : 'Set the date first'}>
             {busy ? 'Sending…' : state.status === 'draft' ? 'Send to crew' : `Send revision v${version + 1}`}
           </Button>
         </div>
@@ -486,10 +486,10 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
       <Paper underSky>
         <div className={c.toolbar}>
           {state.status !== 'draft' && sheet && <Link href={`/call/${sheet.id}`} className={c.ghost}><ExternalLink size={12} aria-hidden /> Crew view</Link>}
-          <Button variant="ghost" size="sm" onClick={onPrint} aria-label="Print / PDF: the call sheet" leftIcon={<Printer size={12} aria-hidden />}>Print / PDF</Button>
-          <Button variant="ghost" size="sm" onClick={onCsv} aria-label="CSV: the call sheet"><Download aria-hidden /> CSV</Button>
-          <Button variant="ghost" size="sm" onClick={onPrintSides} leftIcon={<Printer size={12} aria-hidden />}>Sides</Button>
-          <Button variant="ghost" size="sm" onClick={onClose} aria-expanded>Close</Button>
+          <Button variant="ghost" size="sm" className={c.ghost} onClick={onPrint} aria-label="Print / PDF: the call sheet" leftIcon={<Printer size={12} aria-hidden />}>Print / PDF</Button>
+          <Button variant="ghost" size="sm" className={c.ghost} onClick={onCsv} aria-label="CSV: the call sheet"><Download aria-hidden /> CSV</Button>
+          <Button variant="ghost" size="sm" className={c.ghost} onClick={onPrintSides} leftIcon={<Printer size={12} aria-hidden />}>Sides</Button>
+          <Button variant="ghost" size="sm" className={c.ghost} onClick={onClose} aria-expanded>Close</Button>
         </div>
 
         {!sheet && facts.dayScenes.length > 0 && (
@@ -536,7 +536,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
         {addresses.filter((a) => a.address !== sheet?.location_address).map((a) => (
           <div key={a.name} className={c.suggest}>
             <span>{a.name} is at {a.address}</span>
-            <Button variant="quiet" size="sm" onClick={() => void saveSheet({ location_address: a.address })}>Use this address</Button>
+            <Button variant="quiet" size="sm" className={c.ghost} onClick={() => void saveSheet({ location_address: a.address })}>Use this address</Button>
           </div>
         ))}
         {textField('weather', 'Weather')}
