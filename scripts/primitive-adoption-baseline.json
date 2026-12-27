@@ -263,12 +263,6 @@
   "components/film/EntityCard.tsx": {
     "button": 2
   },
-  "components/film/ItemEditor.tsx": {
-    "button": 5,
-    "input": 4,
-    "select": 1,
-    "textarea": 1
-  },
   "components/film/Mentions.tsx": {
     "button": 2,
     "input": 1
