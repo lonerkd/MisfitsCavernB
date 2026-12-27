@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { DiscSwitch, SteppedDisc } from '@/components/ui/DiscSwitch';
@@ -16,7 +18,6 @@ import { TapeRequests } from './TapeRequests';
 const MAX_COMPARE = 3;
 
 const label = (s: CandidateStatus) => (s === 'shortlisted' ? 'Shortlisted' : s === 'callback' ? 'Callback' : 'Passed');
-const field = { background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontSize: 12 } as const;
 
 /** The shortlist for one role, side by side: who, their reel, a note and where they stand. Crew read; deciders write. */
 // A candidate's photo or tape is one link row with no id of its own.
@@ -139,9 +140,9 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
       {rows.length > 1 && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, fontSize: 11, color: 'var(--fg-muted)' }}>
           <span>{compared.length < 2 ? `Tick two or three to compare them side by side.` : `${compared.length} picked.`}</span>
-          <button type="button" disabled={compared.length < 2} onClick={() => setComparing(true)} style={{ ...field, cursor: compared.length < 2 ? 'default' : 'pointer', opacity: compared.length < 2 ? 0.5 : 1 }}>
+          <Button type="button" variant="quiet" size="sm" disabled={compared.length < 2} onClick={() => setComparing(true)}>
             Compare {compared.length >= 2 ? compared.length : ''}
-          </button>
+          </Button>
           {picked.length > 0 && <Button type="button" onClick={() => { setPicked([]); setComparing(false); }} variant="ghost" size="sm">Clear</Button>}
         </div>
       )}
@@ -173,10 +174,10 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
                 </div>
               )}
               {canEdit && (
-                <select value="" onChange={(e) => void attach(c, e.target.value)} aria-label={`Add a photo to ${c.name}`} style={field}>
+                <Select size="sm" value="" onChange={(e) => void attach(c, e.target.value)} aria-label={`Add a photo to ${c.name}`}>
                   <option value="">{library.length ? 'Add photo from library…' : imagesFailed ? 'The library could not be read' : 'No images in the library'}</option>
                   {library.filter((l) => !(photos[c.id] ?? []).some((x) => x.media_id === l.id)).map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled image'}</option>)}
-                </select>
+                </Select>
               )}
               {(tapes[c.id]?.length ?? 0) > 0 && (
                 <ul data-testid="candidate-tapes" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -189,10 +190,10 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
                 </ul>
               )}
               {canEdit && (
-                <select value="" onChange={(e) => void attachTape(c, e.target.value)} aria-label={`Add a self-tape to ${c.name}`} style={field}>
+                <Select size="sm" value="" onChange={(e) => void attachTape(c, e.target.value)} aria-label={`Add a self-tape to ${c.name}`}>
                   <option value="">{libraryTapes.length ? 'Add self-tape from library…' : videosFailed ? 'The library could not be read' : 'No videos or links in the library'}</option>
                   {libraryTapes.filter((l) => !(tapes[c.id] ?? []).some((x) => x.media_id === l.id)).map((l) => <option key={l.id} value={l.id}>{l.title || 'Untitled video'}</option>)}
-                </select>
+                </Select>
               )}
               {c.reel_url && <a href={c.reel_url} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--accent)' }}>Watch reel ↗</a>}
               {c.note && <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{c.note}</div>}
@@ -203,8 +204,8 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
               ) : <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>{label(c.status)}</div>}
               {canEdit && (
                 <div style={{ display: 'flex', gap: 6 }}>
-                  {c.user_id && onCast && <button type="button" onClick={() => onCast(c.user_id!)} style={{ ...field, cursor: 'pointer', flex: 1 }}>Cast</button>}
-                  <button type="button" onClick={() => void remove(c)} aria-label={`Remove ${c.name}`} style={{ ...field, cursor: 'pointer' }}>×</button>
+                  {c.user_id && onCast && <Button type="button" variant="quiet" size="sm" onClick={() => onCast(c.user_id!)} style={{ flex: 1 }}>Cast</Button>}
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void remove(c)} aria-label={`Remove ${c.name}`}>×</Button>
                 </div>
               )}
             </div>
@@ -213,9 +214,9 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
       )}
       {canEdit && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Candidate name" aria-label="Candidate name" style={{ ...field, flex: '1 1 140px' }} />
-          <input value={reel} onChange={(e) => setReel(e.target.value)} placeholder="Reel link" aria-label="Reel link" style={{ ...field, flex: '1 1 140px' }} />
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" aria-label="Candidate note" style={{ ...field, flex: '2 1 180px' }} />
+          <Input size="sm" value={name} onChange={(e) => setName(e.target.value)} placeholder="Candidate name" aria-label="Candidate name" style={{ flex: '1 1 140px', minWidth: 0 }} />
+          <Input size="sm" value={reel} onChange={(e) => setReel(e.target.value)} placeholder="Reel link" aria-label="Reel link" style={{ flex: '1 1 140px', minWidth: 0 }} />
+          <Input size="sm" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" aria-label="Candidate note" style={{ flex: '2 1 180px', minWidth: 0 }} />
           <Button type="button" onClick={() => void add()} disabled={busy || !name.trim()} variant="primary" size="sm">Shortlist</Button>
         </div>
       )}

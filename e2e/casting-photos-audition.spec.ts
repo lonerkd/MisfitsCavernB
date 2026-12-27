@@ -31,6 +31,7 @@ test.describe('Casting photos and audition days (local Supabase)', () => {
     // A self-tape from the Library sits on the candidate and opens its link.
     await page.getByLabel('Add a self-tape to Ana Reyes').selectOption({ label: 'ana-selftape' });
     await expect(card.getByTestId('candidate-tapes')).toContainText('Tape: ana-selftape');
+    if (process.env.SHOTS) await card.screenshot({ path: `${process.env.SHOTS}/candidate-card.png` });
     await expect.poll(async () => (await stack.admin.from('casting_candidate_tapes').select('media_id').eq('project_id', project.id)).data?.length).toBe(1);
 
     await page.getByLabel('Audition date').fill('2027-01-12');
