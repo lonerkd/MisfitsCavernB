@@ -120,6 +120,13 @@ describe('apply', () => {
     expect(await labelOf(target)).toBe('Theirs');
     const leaked = await db.query("select count(*)::int as n from public.project_items where label = 'Should not land'");
     expect(leaked.rows[0].n).toBe(0);
+
+    // Read again and staged again, the change replaces the conflicted one and applies; the sandbox is then closed.
+    const again = await version(cast.sam, t.id, target);
+    await stage(cast.sam, t.id, [{ table: 'project_items', op: 'update', row_id: target, base_event: again, patch: { label: 'Mine after all' } }]);
+    expect((await submit(cast.sam, t.id, 'apply')).data).toMatchObject({ ok: true, state: 'merged' });
+    expect(await labelOf(target)).toBe('Mine after all');
+    expect((await cast.sam.client.rpc('sandbox_abandon', { p_sandbox: t.id })).error?.message).toBe('bad_state');
   });
 
   it('writes nothing when a row is refused, and names it', async () => {

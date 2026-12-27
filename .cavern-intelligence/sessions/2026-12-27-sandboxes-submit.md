@@ -12,3 +12,5 @@
 **Review:** a fresh reviewer found one blocking fault (the invoker functions could not reach `internal`) and four should-fix items (no lock on submit or decide, a person could not submit their agent's sandbox yet `mark` refused it, an unbounded `base_event`, lock order); all fixed as above.
 
 **Next:** rebase, jsonb three-way merge, script proposals, links to staged items (backlog 3.88).
+
+A second fresh review found nothing blocking; four of its points went in before the first apply: unstage and abandon lock the sandbox and re-check its state (an abandon racing a submit no longer overwrites `merged`), the apply loop deletes only on a `delete` change, an agent's writes are logged as the API whatever source it passes, and restaging a conflicted change replaces it whole so it can apply. Left as noted: `sandbox_rt.apply` and `mark` are callable directly by SQL but not through the API (PostgREST exposes `public` and `graphql_public` only); a deadlock while `check` takes its locks surfaces as a raw `40P01`.

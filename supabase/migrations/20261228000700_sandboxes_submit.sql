@@ -2,12 +2,34 @@
 -- owner submits it for review, or applies it straight away where they could make every change directly; a person who
 -- shapes the project applies or rejects one that waits in review. Applying writes as the caller, under their own row
 -- security and the per-table agent rules, in one transaction: a conflict or a refused row writes nothing. Also the five
--- tightenings from part one's review: caps hold under concurrent calls, `base` is bounded and only names patched
+-- tightenings from part one's review: caps hold under concurrent calls, unstage and abandon wait for a submit, `base` is bounded and only names patched
 -- columns, two folded updates keep the earliest version, a revoked or expired agent can no longer touch its sandboxes.
 -- Adds and replaces functions and adds one CHECK; drops nothing.
 
 ALTER TABLE public.sandbox_changes ADD CONSTRAINT sandbox_changes_base_check
   CHECK (base IS NULL OR (jsonb_typeof(base) = 'object' AND octet_length(base::text) <= 65536));
+
+-- Part one's unstage and abandon, now waiting for a submit or decide in flight and checking the state after it.
+CREATE OR REPLACE FUNCTION public.sandbox_unstage(p_change bigint) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+declare sid uuid; s public.sandboxes;
+begin
+  select x.sandbox_id into sid from public.sandbox_changes x where x.id = p_change;
+  if sid is null then raise exception 'not_found' using errcode = 'P0002'; end if;
+  s := internal.sandbox_load(sid);
+  select * into s from public.sandboxes x where x.id = s.id for update;
+  if s.state <> 'open' then raise exception 'bad_state' using errcode = 'P0001'; end if;
+  delete from public.sandbox_changes where id = p_change;
+end $$;
+
+CREATE OR REPLACE FUNCTION public.sandbox_abandon(p_sandbox uuid) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+declare s public.sandboxes := internal.sandbox_load(p_sandbox, true);
+begin
+  select * into s from public.sandboxes x where x.id = s.id for update;
+  if s.state not in ('open', 'in_review') then raise exception 'bad_state' using errcode = 'P0001'; end if;
+  update public.sandboxes set state = 'abandoned' where id = s.id;
+end $$;
 
 -- A sandbox for a change to it: its owner, from the same live agent (or the owner as a person, where `owner_may_act`).
 CREATE OR REPLACE FUNCTION internal.sandbox_load(p_sandbox uuid, owner_may_act boolean DEFAULT false) RETURNS public.sandboxes
@@ -133,13 +155,19 @@ begin
       insert into public.sandbox_changes (sandbox_id, table_name, row_id, op, base_event, base, patch)
       values (s.id, a.table_name, v_row, v_op, v_base, v_read, v_patch)
       returning id into out_id;
+    elsif prev.status = 'conflict' and prev.op <> 'insert' and v_op <> 'insert' then
+      -- Staged again after a conflict: the new read replaces the old one whole (the caller restages what it means).
+      update public.sandbox_changes
+         set op = v_op, patch = v_patch, base_event = v_base, base = v_read, status = 'staged', conflict = null
+       where id = prev.id returning id into out_id;
     elsif prev.op = 'insert' and v_op = 'update' then
       -- Only columns that may be inserted fold into a staged insert.
       if exists (select 1 from jsonb_object_keys(v_patch) k where not exists (
         select 1 from internal.api_columns col where col.table_name = a.table_name and col.column_name = k and col.insertable)) then
         raise exception 'bad_column' using errcode = 'P0001';
       end if;
-      update public.sandbox_changes set patch = prev.patch || v_patch where id = prev.id returning id into out_id;
+      update public.sandbox_changes set patch = prev.patch || v_patch, status = 'staged', conflict = null
+       where id = prev.id returning id into out_id;
     elsif prev.op = 'insert' and v_op = 'delete' then
       delete from public.sandbox_changes where id = prev.id;
       out_id := null;
@@ -310,6 +338,8 @@ CREATE FUNCTION sandbox_rt.hold(p_sandbox uuid, p_for text) RETURNS public.sandb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
 declare s public.sandboxes;
 begin
+  -- An agent's writes are logged as the API whatever source it passes; `apply` may narrow that to 'mcp'.
+  if internal.current_agent() is not null then perform set_config('cavern.source', 'api', true); end if;
   if p_for = 'submit' then
     s := internal.sandbox_load(p_sandbox);
     select * into s from public.sandboxes x where x.id = s.id for update;
@@ -407,10 +437,12 @@ begin
                        ch.table_name, cols, rcols, ch.table_name)
           using ch.patch, ch.row_id, s.project_id;
         get diagnostics n = row_count;
-      else
+      elsif ch.op = 'delete' then
         execute format('delete from public.%I t where t.id = $1 and t.project_id = $2', ch.table_name)
           using ch.row_id, s.project_id;
         get diagnostics n = row_count;
+      else
+        raise exception 'not_permitted' using errcode = 'P0001';
       end if;
       if n <> 1 then raise exception 'not_permitted' using errcode = 'P0001'; end if;
       applied := applied || jsonb_build_array(jsonb_build_object(
