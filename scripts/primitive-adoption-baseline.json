@@ -18,22 +18,14 @@
     "input": 2,
     "textarea": 1
   },
-  "app/(suite)/admin/channel-presets/page.tsx": {
-    "input": 2
-  },
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
   },
   "app/(suite)/admin/errors/page.tsx": {
-    "button": 2
-  },
-  "app/(suite)/admin/formats/page.tsx": {
-    "input": 2,
-    "textarea": 1
+    "button": 1
   },
   "app/(suite)/admin/hub/page.tsx": {
-    "button": 3,
-    "textarea": 1
+    "button": 3
   },
   "app/(suite)/admin/path/page.tsx": {
     "button": 1
@@ -99,12 +91,6 @@
   },
   "components/ad/CopyEditor.tsx": {
     "textarea": 1
-  },
-  "components/admin/ConditionEditor.tsx": {
-    "textarea": 1
-  },
-  "components/admin/PathRuleRow.tsx": {
-    "input": 1
   },
   "components/audio/ListenWithoutPremium.tsx": {
     "button": 1
