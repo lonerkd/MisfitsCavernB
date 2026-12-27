@@ -332,7 +332,10 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
             catch (error) { console.warn('[Script Sync] Ignored invalid stored Yjs state:', error); }
           }
         }
-      } else if (!savedState && text.toString() !== localContentRef.current) {
+      } else if (!savedState && text.toString() !== localContentRef.current && localContentRef.current === openedContent) {
+        // Nothing typed since the script opened: the screen is a copy this device held, so it goes into the document.
+        // Words typed while the document was still loading are NOT written over it here (that deleted a collaborator's
+        // words the stored state already held): the three-way merge below keeps both sides.
         applyScriptText(text, localContentRef.current, REMOTE_EDIT_ORIGIN);
       }
       // Words that reached the script's plain-text column without reaching its shared document — a beat
