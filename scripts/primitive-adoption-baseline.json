@@ -131,9 +131,7 @@
     "button": 1
   },
   "components/breakdown/ElementCard.tsx": {
-    "button": 7,
-    "input": 2,
-    "textarea": 1
+    "button": 2
   },
   "components/brief/BriefHints.tsx": {
     "button": 1
@@ -162,8 +160,7 @@
     "input": 1
   },
   "components/editor/breakdown/BreakdownPanel.tsx": {
-    "button": 6,
-    "input": 1
+    "button": 2
   },
   "components/editor/breakdown/TagBar.tsx": {
     "button": 5
