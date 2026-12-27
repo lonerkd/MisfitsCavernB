@@ -127,14 +127,14 @@ export function PhoneToolStrip(p: PhoneToolStripProps) {
   const bar: CSSProperties = {
     position: 'fixed', left: 0, right: 0, top: p.edge, transform: 'translateY(-100%)', zIndex: 150,
     background: 'var(--surface)', borderTop: '1px solid var(--hairline)',
-    paddingBottom: p.resting ? 'env(safe-area-inset-bottom)' : 0,
+    paddingBottom: p.resting ? 'var(--mc-safe-bottom)' : 0,
   };
   return (
     <div ref={box} data-testid="phone-writing-bar" style={bar}>
       {p.above}
       <div role="toolbar" aria-label="Writing tools" onTouchStartCapture={remember} onPointerDownCapture={() => { if (!held.current) remember(); }}
         style={{ display: 'flex', flexDirection: c ? 'row' : 'column', alignItems: 'stretch', gap: c ? 6 : 4,
-          padding: c ? '3px 12px' : '6px 10px 4px', paddingLeft: 'max(10px, env(safe-area-inset-left))', paddingRight: 'max(10px, env(safe-area-inset-right))' }}>
+          padding: c ? '3px 12px' : '6px 10px 4px', paddingLeft: 'max(10px, var(--mc-safe-left))', paddingRight: 'max(10px, var(--mc-safe-right))' }}>
         {elements}
         {/* A row that never needs scrolling: every key shares the width. Overflow only as a last resort on the narrowest screens. */}
         <div style={{ display: 'flex', alignItems: 'center', gap: c ? 2 : 0, minWidth: 0 }}>

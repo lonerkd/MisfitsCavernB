@@ -25,6 +25,10 @@ import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
 import { shouldDismiss } from './sheetDrag';
 import { IconButton } from '@/components/ui/IconButton';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 
 type Mode = 'pick' | 'voice' | 'note' | 'link';
 
@@ -47,7 +51,7 @@ export function OutboxFlusher() {
   const { userId, status } = useSession();
   useEffect(() => {
     if (status !== 'authed' || !userId) return;
-    const go = () => { if (navigator.onLine) void flush(userId); };
+    const go = () => { if (navigator.onLine) void flush(userId, false, true); };
     const front = () => { if (document.visibilityState === 'visible') go(); };
     go();
     window.addEventListener('online', go);
@@ -97,7 +101,7 @@ function Recorder({ onCancel }: { onCancel: () => void }) {
           {snap.interim && <p className={m.interim}>{snap.interim}</p>}
         </div>
       )}
-      {snap.state === 'idle' && <button type="button" className={m.captureGhost} onClick={onCancel}>Back</button>}
+      {snap.state === 'idle' && <Button variant="quiet" size="lg" onClick={onCancel}>Back</Button>}
     </div>
   );
 }
@@ -273,9 +277,9 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
           <>
             <label className={m.captureField}>
               <span className={m.section}>Into</span>
-              <select value={projectId} onChange={(e) => { setPicked(e.target.value); setDone([]); }} className={m.captureInput} aria-label="Project to capture into">
+              <Select size="lg" value={projectId} onChange={(e) => { setPicked(e.target.value); setDone([]); }} aria-label="Project to capture into">
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-              </select>
+              </Select>
             </label>
 
             {mode === 'pick' && (
@@ -298,11 +302,11 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
 
             {mode === 'note' && (
               <form className={m.captureForm} onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'note', title: title.trim() || null, text }, 'The note').then((kept) => { if (!kept) return; setText(''); setTitle(''); setMode('pick'); }); }}>
-                <input className={m.captureInput} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" aria-label="Note title" maxLength={80} />
-                <textarea className={m.captureInput} value={text} onChange={(e) => setText(e.target.value)} placeholder="A line, an idea, what the location manager said…" aria-label="Note" rows={5} maxLength={5000} autoFocus />
+                <Input size="lg" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" aria-label="Note title" maxLength={80} />
+                <Textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="A line, an idea, what the location manager said…" aria-label="Note" rows={5} maxLength={5000} autoFocus />
                 <div className={m.captureRow}>
-                  <button type="button" className={m.captureGhost} onClick={() => setMode('pick')}>Back</button>
-                  <button type="submit" className={m.capturePrimary} disabled={busy || !text.trim()}>Save note</button>
+                  <Button variant="quiet" size="lg" onClick={() => setMode('pick')}>Back</Button>
+                  <Button type="submit" variant="primary" size="lg" disabled={busy || !text.trim()}>Save note</Button>
                 </div>
               </form>
             )}
@@ -316,10 +320,10 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
                 if (!link) { toast('That doesn’t look like a web address.', 'error'); return; }
                 void keep({ id: newId(), projectId, createdAt: nowIso(), kind: 'link', url: link.url }, 'The link').then((kept) => { if (!kept) return; setUrl(''); setMode('pick'); });
               }}>
-                <input className={m.captureInput} type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a link — a video, a board, a place" aria-label="Web address" autoFocus />
+                <Input size="lg" type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Paste a link — a video, a board, a place" aria-label="Web address" autoFocus />
                 <div className={m.captureRow}>
-                  <button type="button" className={m.captureGhost} onClick={() => setMode('pick')}>Back</button>
-                  <button type="submit" className={m.capturePrimary} disabled={busy || !url.trim()}>Add link</button>
+                  <Button variant="quiet" size="lg" onClick={() => setMode('pick')}>Back</Button>
+                  <Button type="submit" variant="primary" size="lg" disabled={busy || !url.trim()}>Add link</Button>
                 </div>
               </form>
             )}

@@ -20,6 +20,19 @@ async function axeViolations(page: Page): Promise<string[]> {
   });
 }
 
+// Before and after looks: SHOTS=<dir> SHOT_LABEL=before|after writes the board and the camera dialog at 1440 and 390.
+async function look(page: Page, name: string): Promise<void> {
+  const dir = process.env.SHOTS;
+  if (!dir) return;
+  const label = process.env.SHOT_LABEL ?? 'after';
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${dir}/shotdesigner-${label}-${name}-${w}.png` });
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
 test.describe('Shot designer (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
 
@@ -73,6 +86,7 @@ test.describe('Shot designer (local Supabase)', () => {
     await dialog.getByRole('button', { name: '35mm', exact: true }).click();
     await expect.poll(async () => (await admin.from('shots').select('shot_size, angle, movement, lens').eq('scene_id', sceneId).eq('shot_number', '1').single()).data)
       .toEqual({ shot_size: 'CU', angle: 'low', movement: 'dolly', lens: '35mm' });
+    await look(page, 'camera');
     expect(await axeViolations(page)).toEqual([]);
     await page.keyboard.press('Escape');
     await expect(first.getByRole('button', { name: /^Camera for shot 1\.1: CU · Low · Dolly · 35mm/ })).toBeVisible();
@@ -82,6 +96,7 @@ test.describe('Shot designer (local Supabase)', () => {
     await second.getByRole('button', { name: 'Move shot 1.2 earlier' }).click();
     await expect.poll(async () => (await admin.from('shots').select('shot_number').eq('scene_id', sceneId).order('order_index')).data?.map((x) => x.shot_number))
       .toEqual(['2', '1']);
+    await look(page, 'board');
     expect(await axeViolations(page)).toEqual([]);
   });
 });

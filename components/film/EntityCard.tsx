@@ -12,6 +12,7 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 import { ArrowLeft, GitBranch, X } from 'lucide-react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { useStudio } from '@/components/studio/StudioContext';
+import { MeetingMeet } from '@/components/google/MeetingMeet';
 import { useCharacters, useSceneCharacters, useProjectLocations, useShootDays } from '@/lib/studio';
 import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
 import { undoableDelete } from '@/lib/os/undo-rows';
@@ -160,6 +161,7 @@ export function EntityCardHost() {
             <Button variant="quiet" size="sm" leftIcon={<GitBranch aria-hidden />} onClick={() => void branch()}>Branch from here</Button>
             <UnstuckPanel projectId={project.id} format={project.type} entity={{ id: card.id, kind: card.kind, label: card.title }} status={typeof currentItem?.fields.status === 'string' ? currentItem.fields.status : null} entities={entities.rows} links={links.rows} scenes={scenes.rows} onOpen={(id) => setTrail((t) => [...t, id])} />
           </div>
+          {currentItem?.kind === 'meeting' && !editing && <div style={{ marginTop: 10 }}><MeetingMeet item={currentItem} userId={userId} /></div>}
           {currentItem && (editing
             ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />
             : <Button type="button" onClick={() => setEditing(true)} variant="ghost" size="sm" style={{ marginTop: 10 }}>Edit details</Button>)}

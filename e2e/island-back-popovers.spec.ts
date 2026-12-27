@@ -54,7 +54,9 @@ test.describe('The island: back, popovers, icon row (local Supabase)', () => {
     await surface(page).hover();
     await expect(back(page)).toHaveAttribute('aria-label', /Back to Studio/i);
     await back(page).click();
-    await page.waitForURL(/\/studio/);
+    // The address is what the press changes: wait for it to commit, not for the whole Studio to finish loading (CI's load event came late).
+    await page.waitForURL(/\/studio/, { waitUntil: 'commit' });
+    await expect(page.locator('[data-taskbar]')).toBeVisible({ timeout: 30_000 });
     expect(new URL(page.url()).pathname).not.toBe('/projects');
 
     // A fresh load has no earlier page: back climbs to the parent.
