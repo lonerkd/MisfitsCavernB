@@ -1,0 +1,3 @@
+# 2026-12-26 — The sound library's filters on the shared Select and Input (3.73)
+
+`components/audio/SoundLibrary.tsx`: the search box and the Kind, Role and Scene filters (one raw input, three raw selects sharing a private class string) now use the shared `Input` and `Select` at the small size; the private `select` class is gone. `components/audio/SoundLibrary.test.tsx` (8 tests) still passes. `e2e/sound-desktop.spec.ts` now asserts the search box and the three comboboxes on the Library room; the desktop and phone Sound specs pass on the local stack (8 passed), and the filter row was looked at: one even row, the search field filling the space beside three compact selects.
