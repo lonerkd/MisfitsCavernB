@@ -10,7 +10,8 @@ import { useScriptSync } from './sync';
 const SCREEN = 'A\n';
 const COLUMN = 'A\nMaya waits. (written by a collaborator while no editor was open)\n';
 
-vi.mock('idb-keyval', () => ({ get: async () => undefined, set: async () => {} }));
+const h = vi.hoisted(() => ({ pending: false }));
+vi.mock('idb-keyval', () => ({ get: async (key: string) => (h.pending && key.startsWith('script_') ? { syncPending: true } : undefined), set: async () => {} }));
 vi.mock('@/lib/os', () => ({ awaitOSUser: async () => ({ id: 'u1', email: 'jor@x.test' }) }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('./storage', () => ({ markScriptPending: async () => {}, markScriptSynced: async () => {} }));
@@ -36,10 +37,23 @@ vi.mock('@/lib/supabase/client', () => {
 
 describe('useScriptSync: opening with no stored shared document', () => {
   it('keeps the column\'s newer words when the screen is only an older copy', async () => {
+    h.pending = false;
     const seen: string[] = [];
     const view = renderHook(({ content }) => useScriptSync('s1', content, (c: string) => seen.push(c)), { initialProps: { content: SCREEN } });
     await waitFor(() => expect(seen.length).toBeGreaterThan(0), { timeout: 3000 });
     expect(seen[seen.length - 1]).toContain('written by a collaborator');
+    view.unmount();
+  });
+
+  it('keeps both sides when the older copy is waiting to sync: the device\'s words and the column\'s', async () => {
+    h.pending = true;
+    const seen: string[] = [];
+    const device = 'A\nMaya checks the door. (typed offline)\n';
+    const view = renderHook(({ content }) => useScriptSync('s1', content, (c: string) => seen.push(c)), { initialProps: { content: device } });
+    await waitFor(() => expect(seen.length).toBeGreaterThan(0), { timeout: 3000 });
+    const last = seen[seen.length - 1];
+    expect(last).toContain('written by a collaborator');
+    expect(last).toContain('typed offline');
     view.unmount();
   });
 });

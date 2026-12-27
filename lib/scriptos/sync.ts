@@ -15,6 +15,7 @@ import {
   LOCAL_EDIT_ORIGIN,
   mapThroughDelta,
   mergeScriptTexts,
+  unionWithoutBase,
   rebaseSeededDoc,
   reconcileOpenedScript,
   REMOTE_EDIT_ORIGIN,
@@ -306,7 +307,8 @@ export function useScriptSync(scriptId: string, localContent: string, onRemoteCh
         // The screen shows the column itself (or the column's words the state lacks): it is the newest copy, it goes in.
         if (localContentRef.current === scriptResult.data?.content) { applyScriptText(text!, localContentRef.current, REMOTE_EDIT_ORIGIN); return; }
         const stored = await get<{ syncPending?: boolean }>(`script_${scriptId}`).catch(() => undefined);
-        if (stored?.syncPending) applyScriptText(text!, localContentRef.current, REMOTE_EDIT_ORIGIN);
+        // No base text to compare the device's copy with: keep both sides' words, never the one over the other.
+        if (stored?.syncPending) applyScriptText(text!, unionWithoutBase(localContentRef.current, text!.toString()), REMOTE_EDIT_ORIGIN);
       };
       const initialServerContent = scriptResult.data?.content ?? localContentRef.current;
       baseContent = savedState?.baseContent ?? initialServerContent;
