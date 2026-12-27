@@ -187,7 +187,7 @@
     "select": 1
   },
   "components/editor/CompareVersions.tsx": {
-    "button": 7,
+    "button": 3,
     "select": 1
   },
   "components/editor/CutNoteMarkers.tsx": {
