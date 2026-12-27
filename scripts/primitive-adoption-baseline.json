@@ -480,7 +480,7 @@
     "button": 1
   },
   "components/studio/production/CallSheetsPanel.tsx": {
-    "button": 7,
+    "button": 3,
     "input": 4,
     "textarea": 1
   },
@@ -491,7 +491,7 @@
     "button": 1
   },
   "components/studio/production/OnSetView.tsx": {
-    "button": 10,
+    "button": 5,
     "input": 3
   },
   "components/studio/production/PaperworkView.tsx": {
@@ -504,7 +504,7 @@
     "button": 1
   },
   "components/studio/production/StripboardView.tsx": {
-    "button": 6,
+    "button": 2,
     "input": 1
   },
   "components/studio/shots/ShotDesigner.tsx": {
