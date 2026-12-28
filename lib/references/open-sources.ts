@@ -38,8 +38,8 @@ const text = (v: unknown, n = 200): string | null => {
 
 export const PAGE_SIZE = 18;
 
-export function openLibraryUrl(q: string): string {
-  return `https://openlibrary.org/search.json?${new URLSearchParams({ q, limit: String(PAGE_SIZE), fields: 'key,title,author_name,first_publish_year,cover_i' })}`;
+export function openLibraryUrl(q: string, page = 1): string {
+  return `https://openlibrary.org/search.json?${new URLSearchParams({ q, page: String(page), limit: String(PAGE_SIZE), fields: 'key,title,author_name,first_publish_year,cover_i' })}`;
 }
 
 export function readOpenLibrary(json: unknown): OpenResult[] {
@@ -55,9 +55,9 @@ export function readOpenLibrary(json: unknown): OpenResult[] {
   });
 }
 
-export function articUrl(q: string): string {
+export function articUrl(q: string, page = 1): string {
   return `https://api.artic.edu/api/v1/artworks/search?${new URLSearchParams({
-    q, limit: String(PAGE_SIZE), fields: 'id,title,artist_title,date_display,image_id,is_public_domain',
+    q, page: String(page), limit: String(PAGE_SIZE), fields: 'id,title,artist_title,date_display,image_id,is_public_domain',
     'query[term][is_public_domain]': 'true',
   })}`;
 }
@@ -82,11 +82,11 @@ export function openNotes(r: OpenResult): string {
   return [by ? `By ${by}` : null, `From ${r.source}${licence}: ${r.url}`].filter(Boolean).join('\n');
 }
 
-export async function searchOpen(source: OpenSource, q: string): Promise<OpenSearchResponse> {
+export async function searchOpen(source: OpenSource, q: string, page = 1): Promise<OpenSearchResponse> {
   const term = q.trim();
   if (!term) return { results: [], source };
   try {
-    const res = await fetch(`/api/references/open?source=${source}&q=${encodeURIComponent(term)}`);
+    const res = await fetch(`/api/references/open?source=${source}&q=${encodeURIComponent(term)}${page > 1 ? `&page=${page}` : ''}`);
     if (!res.ok) return { results: [], source, unavailable: true };
     return (await res.json()) as OpenSearchResponse;
   } catch {

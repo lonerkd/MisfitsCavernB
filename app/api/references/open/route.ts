@@ -14,12 +14,13 @@ export async function GET(req: NextRequest) {
   if (!source) return NextResponse.json({ results: [], source: 'books' } satisfies OpenSearchResponse, { status: 400 });
   const limit = checkRateLimit(getClientIp(req), { maxRequests: 40, windowMs: 60_000, scope: 'open-refs' });
   if (!limit.allowed) return NextResponse.json({ results: [], source, unavailable: true } satisfies OpenSearchResponse, { status: 429, headers: { 'X-RateLimit-Reset': limit.resetAt.toString() } });
-  const parsed = referenceSearchQuerySchema.safeParse({ q: searchParams.get('q') ?? undefined });
+  const parsed = referenceSearchQuerySchema.safeParse({ q: searchParams.get('q') ?? undefined, page: searchParams.get('page') ?? undefined });
   if (!parsed.success) return NextResponse.json({ results: [], source } satisfies OpenSearchResponse, { status: 400 });
   const q = parsed.data.q;
   if (!q) return NextResponse.json({ results: [], source } satisfies OpenSearchResponse);
   try {
-    const url = source === 'books' ? openLibraryUrl(q) : articUrl(q);
+    const page = parsed.data.page;
+    const url = source === 'books' ? openLibraryUrl(q, page) : articUrl(q, page);
     const res = await fetch(url, { headers: { 'User-Agent': UA, 'AIC-User-Agent': UA }, signal: AbortSignal.timeout(9000), next: { revalidate: 3600 } });
     if (!res.ok) return NextResponse.json({ results: [], source, unavailable: true } satisfies OpenSearchResponse);
     const json = await res.json();

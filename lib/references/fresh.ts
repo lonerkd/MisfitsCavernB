@@ -8,6 +8,8 @@
 export interface SearchMemory {
   /** Where the next page starts, in the provider's own units (an offset or a page number). */
   next: number;
+  /** Where the next page starts when the provider pages by token (YouTube) instead of by number; null when there is no next page. */
+  cursor?: string | null;
   /** The keys of every result this search has shown. */
   seen: Set<string>;
 }
@@ -26,10 +28,11 @@ export function recall(key: string, start = 0): SearchMemory {
 }
 
 /** Record what a search just showed and where its next page starts. */
-export function remember(key: string, shown: Iterable<string>, next: number): void {
+export function remember(key: string, shown: Iterable<string>, next: number, cursor?: string | null): void {
   const m = recall(key);
   for (const k of shown) m.seen.add(k);
   m.next = next;
+  if (cursor !== undefined) m.cursor = cursor;
 }
 
 /** Start a search over: every result may show again, from the first page. */

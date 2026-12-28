@@ -3,6 +3,7 @@ import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
 import { referenceSearchQuerySchema } from '@/lib/validation';
 import { commonsSearchUrl, readCommons } from '@/lib/references/wiki';
 import type { ReferenceResult, ReferenceSearchResponse } from '@/lib/references/search';
+import { rankReferences } from '@/lib/references/look-search';
 
 // Openly licensed images for a reference search. Openverse answers first;
 // when it refuses (its anonymous rate limit), fails or finds nothing,
@@ -12,10 +13,15 @@ const UA = 'MisfitsCavern/1.0 (reference search; https://misfitscavern.com)';
 
 type Openverse = { results?: Record<string, unknown>[]; page_count?: number };
 
-async function openverse(q: string, page: number): Promise<ReferenceSearchResponse | null> {
+// Logos, diagrams, maps and text are not reference frames; the same picture twice shows once.
+const frames = (results: ReferenceResult[], stills: boolean) => rankReferences(stills ? 'stills' : 'images', results, (r) => ({ key: r.url, title: r.title }));
+
+async function openverse(q: string, page: number, stills: boolean): Promise<ReferenceSearchResponse | null> {
   try {
+    // A scene's stills want photographs in a wide frame, the shape of a film still.
+    const shape = stills ? '&category=photograph&aspect_ratio=wide' : '';
     const res = await fetch(
-      `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page=${page}&page_size=24&mature=false`,
+      `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page=${page}&page_size=24&mature=false${shape}`,
       { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(8000), next: { revalidate: 300 } },
     );
     if (!res.ok) return null;
@@ -31,18 +37,18 @@ async function openverse(q: string, page: number): Promise<ReferenceSearchRespon
         sourceUrl: String(r.foreign_landing_url || r.url),
         creator: r.creator ? String(r.creator) : undefined,
       }));
-    return { results, totalPages: data.page_count || 1, page, provider: 'openverse' };
+    return { results: frames(results, stills), totalPages: data.page_count || 1, page, provider: 'openverse' };
   } catch {
     return null;
   }
 }
 
-async function commons(q: string, page: number): Promise<ReferenceSearchResponse | null> {
+async function commons(q: string, page: number, stills: boolean): Promise<ReferenceSearchResponse | null> {
   try {
     const res = await fetch(commonsSearchUrl(q, page), { headers: { 'User-Agent': UA, 'Api-User-Agent': UA }, signal: AbortSignal.timeout(8000), next: { revalidate: 300 } });
     if (!res.ok) return null;
     const { results, more } = readCommons(await res.json());
-    return { results, totalPages: more ? page + 1 : page, page, provider: 'commons' };
+    return { results: frames(results, stills), totalPages: more ? page + 1 : page, page, provider: 'commons' };
   } catch {
     return null;
   }
@@ -72,12 +78,13 @@ export async function GET(req: NextRequest) {
 
   // Paging stays with the source that answered the first page.
   const from = searchParams.get('from');
+  const stills = searchParams.get('kind') === 'stills';
   if (from === 'commons') {
-    return NextResponse.json((await commons(q, page)) ?? { results: [], totalPages: 0, page, unavailable: true });
+    return NextResponse.json((await commons(q, page, stills)) ?? { results: [], totalPages: 0, page, unavailable: true });
   }
-  const first = await openverse(q, page);
+  const first = await openverse(q, page, stills);
   if (first && (first.results.length || from === 'openverse')) return NextResponse.json(first);
-  const fallback = await commons(q, page);
+  const fallback = await commons(q, page, stills);
   if (fallback) return NextResponse.json(fallback);
   // Unavailable is not "nothing found": the UI says which one happened.
   return NextResponse.json(first ?? { results: [], totalPages: 0, page, unavailable: true });
