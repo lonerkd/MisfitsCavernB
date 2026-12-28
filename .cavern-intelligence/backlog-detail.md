@@ -20,7 +20,6 @@ Last audited: 2026-11-23 (every item checked against `main` by file, migration a
 
 - **Moved from 3.57, 3.79 and 3.18 on 2026-12-26 (none closed; each is yours to decide, with a recommendation):**
   - **Drop `guide_progress.done` (3.57).** It destroys the old per-person ticks (already carried into `project_guide_ticks`). Recommend: yes, in its own gated migration after one more check that nothing reads it.
-  - **The Path's hidden Next card (3.57).** It only ever says "every step is done" because the guide's own step replaces it. Recommend: remove the card and show one quiet line when the path is complete.
   - **Contract-line mapping (3.79).** Which contract lines file to which chart account is a product call. Recommend: a small per-project table (line → account number) with the chart's own default for unmapped lines.
   - **`character_id` on castings and candidates (3.18).** Both key on the character's name today (the Casting board and call sheets prefer the id and fall back to the name). Recommend: a nullable `character_id` backfilled by name, the name kept for display, then the readers move to the id.
 - **Provenance (was 3.90; plans/2026-12-25-provenance.md).** Two calls: (P1) what "came from" counts as (recommend: a branch, promote or "use this as" press); (P2) the names ("Came from", "Went into").

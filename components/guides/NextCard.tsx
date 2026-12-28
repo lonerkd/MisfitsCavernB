@@ -38,6 +38,9 @@ export function NextCard({ projectId, signals, isOwner, format, structure, accen
     finally { setBusy(false); }
   };
 
+  // Inside the Path a finished path is one quiet line, not a card of its own (3.57).
+  if (!next && bare) return <p className={g.pace} data-testid="next-card" style={{ margin: 0 }}>Every step is done.</p>;
+
   const body = (
     <>
       <p className={g.eyebrow}>Next · {view.totals.done} of {view.totals.total} steps</p>
