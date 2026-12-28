@@ -11,3 +11,5 @@
 **Verified:** `npm run typecheck`, `npm run lint` (0 errors, no new warnings), `npm run test` (988 files pass; new: `AgentsSection.test.tsx` with `token_dialog_clears_on_close`, `no_toast_contains_the_token`, `disabled_scope_shows_its_reason`, revoke and the error state; `ProjectAgentsPanel.test.tsx` with the default mark, Off, and Remove as one call per scope). **Not verified:** `e2e/agents.spec.ts` is written for the local stack and was not run; neither screen was looked at in a browser (Paper and Slate, 1280 and 390 px), which RULES 2 needs before the merge.
 
 **Next:** run the spec and look at both screens; then slice 12 (MCP).
+
+Merged unchecked at the owner's word (2026-12-28): this container had no web browser, so neither screen was looked at and `e2e/agents.spec.ts` did not run. Both are due before the `agents` flag is turned on (BACKLOG 3.88).
