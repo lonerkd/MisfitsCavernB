@@ -137,5 +137,7 @@ export function expiryWords(at: string, now: Date): string {
 
 /** The one line that connects Claude Code to the Cavern's MCP endpoint with this token. */
 export function connectLine(origin: string, token: string): string {
-  return `claude mcp add --transport http cavern ${origin}/api/mcp --header "Authorization: Bearer ${token}"`;
+  // The API's own "who am I" call: the one line that works today. The MCP server (slice 12) is not built yet, so no
+  // `claude mcp add` line is offered until it is.
+  return `curl -H "Authorization: Bearer ${token}" ${origin}/api/v1/me`;
 }

@@ -74,7 +74,7 @@ function TokenDialog({ name, token, onClose }: { name: string; token: string; on
           <Button size="sm" variant="quiet" leftIcon={<Copy aria-hidden />} onClick={() => void copyOrSelect(token, () => field.current?.select(), toast, 'Token')}>Copy</Button>
         </div>
         <div style={{ display: 'grid', gap: 6 }}>
-          <span style={label}>Connect from Claude Code</span>
+          <span style={label}>Try it from a script</span>
           <pre style={{ margin: 0, padding: 12, borderRadius: 'var(--r-sm)', background: 'var(--bg-3)', border: '1px solid var(--border)', overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
             <code ref={block} style={mono}>{line}</code>
           </pre>
