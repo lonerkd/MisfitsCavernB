@@ -12,4 +12,4 @@
 
 **Not in this PR:** Story and Post open with one tab header and a smaller tool header, not three bands; they were left as they are. Deleting old branches is the owner's (a session gets 403; list in `branches-to-delete.md`).
 
-Merged unchecked at the owner's word (2026-12-28). The look is in BACKLOG §2, To verify.
+Merged unchecked at the owner's word (2026-12-28). The look is in BACKLOG §2, To verify (browser looks owed).
