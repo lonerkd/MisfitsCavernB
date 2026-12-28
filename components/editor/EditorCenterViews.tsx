@@ -39,7 +39,7 @@ export function sceneLineRanges(lines: ScriptLine[], scenesList: ScriptLine[]): 
 
 // ── BOARD: drag-and-drop scene cards ────────────────────────────────────────
 export function BoardView({
-  scenesList, lines, sceneColors, sceneNotes, sceneWordCounts, sceneRuntimes,
+  scenesList, lines, sceneColors, sceneNotes, sceneWordCounts, sceneLabels, sceneRuntimes,
   dragSceneIdx, setDragSceneIdx, dropSceneIdx, setDropSceneIdx,
   jumpToScene, setSceneNote, reorderScenes,
 }: {
@@ -49,6 +49,7 @@ export function BoardView({
   sceneColors: Array<string | null>;
   sceneNotes: string[];
   sceneWordCounts: number[];
+  sceneLabels?: string[];
   /** Per scene, by index in scenesList: the timing module's runtime in seconds — the one time estimate, as everywhere else. */
   sceneRuntimes: number[];
   dragSceneIdx: number | null;
@@ -82,7 +83,7 @@ export function BoardView({
     <div style={{ flex: 1, overflowY: 'auto', padding: '40px', display: 'flex', flexWrap: 'wrap', gap: 20, alignContent: 'flex-start' }}>
       {scenesList.map((scene, i) => (
         <SceneBoardCard
-          key={i} scene={scene} index={i} cast={cardData[i]?.cast ?? []} preview={cardData[i]?.preview ?? ''}
+          key={i} scene={scene} index={i} label={sceneLabels?.[i]} cast={cardData[i]?.cast ?? []} preview={cardData[i]?.preview ?? ''}
           cardColor={sceneColors[i] || CARD_COLORS[i % CARD_COLORS.length]}
           wordCount={sceneWordCounts[i] || 0}
           runtime={sceneRuntimes[i] ?? 0}
@@ -104,11 +105,12 @@ export function BoardView({
 }
 
 function SceneBoardCard({
-  scene, index, cast: sceneCast, preview, cardColor, wordCount, runtime, note, isDragging, isDropTarget,
+  scene, index, label, cast: sceneCast, preview, cardColor, wordCount, runtime, note, isDragging, isDropTarget,
   onJump, onMove, count, onSetNote, onDragStart, onDragOver, onDragEnd, onDrop,
 }: {
   scene: ScriptLine;
   index: number;
+  label?: string;
   cast: string[];
   preview: string;
   cardColor: string;
@@ -147,7 +149,7 @@ function SceneBoardCard({
     <div
       onClick={() => { onJump(); zoneHandlers.onClick(); }}
       role="group" tabIndex={0} data-reorder="board" data-index={index}
-      aria-label={`Scene ${index + 1}: ${scene.text}. Enter opens it in the script. Alt and the arrow keys move it.`}
+      aria-label={`Scene ${label ?? index + 1}: ${scene.text}. Enter opens it in the script. Alt and the arrow keys move it.`}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter') { e.preventDefault(); onJump(); return; }
@@ -184,7 +186,7 @@ function SceneBoardCard({
         transition: 'box-shadow 0.35s, border-color 0.2s, opacity 0.2s', cursor: 'grab',
       }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' }}>
-        <span style={{ fontSize: 11, color: 'var(--fg-muted)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>Scene {index + 1}</span>
+        <span style={{ fontSize: 11, color: 'var(--fg-muted)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>Scene {label ?? index + 1}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           {activeUsers.length > 0 && (
             <div style={{ display: 'flex', marginRight: 4 }}>
