@@ -6,7 +6,7 @@
 
 ## Areas with no stage
 
-`/auth` · `/call` · `/cavern` · `/community` · `/hub` · `/showcase` · `/split` · `/today` · `/welcome`
+`/auth` · `/call` · `/cavern` · `/community` · `/help` · `/hub` · `/showcase` · `/split` · `/today` · `/welcome`
 
 ## Registrations
 
