@@ -1,6 +1,7 @@
 // Request schemas for the product API (build pack slice 2, 2.6). Query strings are read as plain records first, so an
 // unknown key is refused with its name rather than silently ignored.
 import { z } from 'zod';
+import { AGENT_POLICIES } from './agent-scopes';
 import { ApiError } from './errors';
 
 export const UuidParam = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
@@ -155,3 +156,50 @@ export function parseIntakePromote(text: string): IntakePromoteBody {
 }
 
 export const ProvenanceQuery = z.strictObject({ depth: z.string().regex(/^[1-6]$/).optional() });
+
+/** Parse a JSON body against a strict schema: not JSON, an unknown field or a bad value is a 400 naming it. */
+function parseBody<T extends z.ZodType>(schema: T, text: string, reasons: Record<string, string>): z.infer<T> {
+  let json: unknown;
+  try { json = JSON.parse(text); } catch { throw new ApiError('invalid', { reason: 'not_json' }); }
+  const out = schema.safeParse(json);
+  if (out.success) return out.data;
+  const issue = out.error.issues[0];
+  if (issue?.code === 'unrecognized_keys') {
+    throw new ApiError('invalid', { reason: 'unknown_field', path: String((issue as { keys: string[] }).keys[0] ?? '') });
+  }
+  const path = issue?.path.map(String).join('.') ?? '';
+  throw new ApiError('invalid', { reason: reasons[path] ?? 'invalid', path });
+}
+
+/** A new agent (build pack 10-13, 1.5): a name of 1 to 60 characters after trimming, where it is used, and 1 to 90 days (30). */
+export const AGENT_KINDS = ['mcp', 'api'] as const;
+export const AgentCreateBody = z.strictObject({
+  name: z.string().trim().min(1).max(60),
+  kind: z.enum(AGENT_KINDS),
+  days: z.number().int().min(1).max(90).default(30),
+});
+export type AgentCreateBody = z.infer<typeof AgentCreateBody>;
+export function parseAgentCreate(text: string): AgentCreateBody {
+  return parseBody(AgentCreateBody, text, { name: 'bad_name', kind: 'bad_kind', days: 'bad_days' });
+}
+
+/** One scope on one project for an agent; `apply_mode` defaults to review (agent_grant's own default). */
+export const AgentGrantBody = z.strictObject({
+  project_id: UuidParam.transform((s) => s.toLowerCase()),
+  scope: z.string().regex(/^[a-z]+\.(read|write)$/),
+  apply_mode: z.enum(['review', 'direct']).optional(),
+});
+export type AgentGrantBody = z.infer<typeof AgentGrantBody>;
+export function parseAgentGrant(text: string): AgentGrantBody {
+  return parseBody(AgentGrantBody, text, { project_id: 'bad_id', scope: 'unknown_scope', apply_mode: 'bad_apply_mode' });
+}
+
+export const AgentUngrantQuery = z.strictObject({ project: UuidParam, scope: z.string().regex(/^[a-z]+\.(read|write)$/) });
+export const AGENT_UNGRANT_REASONS = { project: 'bad_id', scope: 'unknown_scope' };
+
+/** Who may bring agents onto a project: the project setting `agents`. */
+export const AgentPolicyBody = z.strictObject({ policy: z.enum(AGENT_POLICIES) });
+export type AgentPolicyBody = z.infer<typeof AgentPolicyBody>;
+export function parseAgentPolicy(text: string): AgentPolicyBody {
+  return parseBody(AgentPolicyBody, text, { policy: 'bad_policy' });
+}

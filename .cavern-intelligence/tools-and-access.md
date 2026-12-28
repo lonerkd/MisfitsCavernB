@@ -357,7 +357,9 @@ Vercel previews talk to staging (`adr/0006`), so a build thread that wants to lo
 `PATCH` and `DELETE /api/v1/projects/{pid}/intake/{id}` (a person's own intake; `GET …?view=sparks` is the Sparks list,
 which leaves out Capture's bookkeeping rows by `intake_gate`, and `PATCH { state: 'kept' | 'dismissed' }` dismisses or
 restores one), `POST /api/v1/projects/{pid}/intake/{id}/promote` (a kept item becomes a Spark, a Library link or a Library
-note; people only, never an agent) and `GET /api/v1/projects/{pid}/provenance/{eid}` (where a thing came from). Every API
+note; people only, never an agent), `GET /api/v1/projects/{pid}/provenance/{eid}` (where a thing came from), and the
+person-only agent routes (`/api/v1/agents`: list, make with the token shown once, revoke, grant and take back a scope;
+`/api/v1/projects/{pid}/agents` and its `policy` for the project's creator; `lib/api/handlers/agents.ts`). Every API
 request sends its `X-Request-Id` to the database as `x-cavern-request`, so the event log names the request behind a change.
 **People, and agents once switched on.** A person's call runs under their Supabase session cookie, with RLS, never the
 service role. An agent's call carries `Authorization: Bearer cav_…` (BACKLOG 3.88 slice 10b, `lib/api/session.ts` and
