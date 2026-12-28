@@ -505,7 +505,7 @@ export default function EcosystemTaskbar() {
       if (h.state() === 'peek' && deckKeyForEvent(e)) return; // a key the layer owns, with the hold key still down: not an ordinary shortcut
       h.keydown(e);
     };
-    const up = (e: KeyboardEvent) => h.keyup(e);
+    const up = (e: KeyboardEvent) => { if (h.state() === 'peek' && e.key === 'Alt') e.preventDefault(); /* a held Alt let go would focus the browser menu */ h.keyup(e); };
     const interrupt = () => h.interrupt();
     const focusIn = (e: FocusEvent) => { if (isTypingTarget(e.target)) h.release(); };
     window.addEventListener('keydown', down, true);

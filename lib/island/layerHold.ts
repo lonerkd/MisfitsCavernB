@@ -1,6 +1,6 @@
 // The keys layer without Caps Lock (owner, 2026-12-19: "if someone doesn't
 // want to use that, is there an alternative… like a hold"). Hold one key on
-// its own — Ctrl by default, chosen in Settings › Island — for HOLD_MS and
+// its own — Alt (Option on a Mac) by default, chosen in Settings › Island — for HOLD_MS and
 // the deck comes up with its keycaps showing; let go and the layer stays on
 // (latched), so Tab, Q–P, 1–9, 0, ~ and the rest work exactly as they do
 // with Caps Lock on, with no key held. It ends on Escape, on a second tap
@@ -23,7 +23,7 @@ export const LAYER_HOLD_KEYS: ReadonlyArray<{ id: LayerHoldKey; label: string }>
   { id: 'off', label: 'No hold' },
 ];
 
-export const DEFAULT_LAYER_HOLD: LayerHoldKey = 'control';
+export const DEFAULT_LAYER_HOLD: LayerHoldKey = 'alt'; // Ctrl+1–8, W, T, N belong to the browser and cannot be taken (2026-12-28)
 export const HOLD_MS = 500;
 /** Momentary mode (owner, 2026-12-28): the layer shows only while the key is held, so it comes up sooner and never latches. */
 export const MOMENTARY_HOLD_MS = 220;
