@@ -4434,6 +4434,7 @@ policy public.tax_profiles "tax profiles admin add" PERMISSIVE INSERT to authent
 policy public.tax_profiles "tax profiles admin change" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.tax_profiles "tax profiles admin remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.tax_profiles "tax profiles view" PERMISSIVE SELECT to authenticated using true check -
+policy public.tier_capabilities "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.tier_capabilities "tier capabilities admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.tier_capabilities "tier capabilities admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
 policy public.tier_capabilities "tier capabilities view" PERMISSIVE SELECT to anon,authenticated using true check -
