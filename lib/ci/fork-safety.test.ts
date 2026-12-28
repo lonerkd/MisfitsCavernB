@@ -17,7 +17,7 @@ const on = (event: string) => workflows.filter((w) => new RegExp(`^  ${event}:`,
 describe('fork pull requests', () => {
   it('finds the workflows it is judging', () => {
     expect(on('pull_request').length).toBeGreaterThan(0);
-    expect(on('pull_request_target').map((w) => w.name)).toEqual(['claude-review.yml']);
+    expect(on('pull_request_target')).toEqual([]); // dropped 2026-12-28: blocked by default on public repositories
     expect(on('workflow_run')).toEqual([]);
   });
 
