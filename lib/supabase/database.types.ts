@@ -1043,6 +1043,7 @@ export type Database = {
           edits: boolean;
           key: string;
           label: string;
+          live: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1050,12 +1051,14 @@ export type Database = {
           edits: boolean;
           key: string;
           label: string;
+          live?: boolean;
         };
         Update: {
           area?: string;
           edits?: boolean;
           key?: string;
           label?: string;
+          live?: boolean;
         };
         Relationships: [];
       };
@@ -7274,6 +7277,30 @@ export type Database = {
           percent?: number;
         };
         Relationships: [];
+      };
+      tier_capabilities: {
+        Row: {
+          capability: string;
+          tier: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          capability: string;
+          tier: string;
+        };
+        Update: {
+          capability?: string;
+          tier?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tier_capabilities_capability_fkey";
+            columns: ["capability"];
+            isOneToOne: false;
+            referencedRelation: "capabilities";
+            referencedColumns: ["key"];
+          },
+        ];
       };
       timeline_items: {
         Row: {

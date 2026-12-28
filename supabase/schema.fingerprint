@@ -195,6 +195,7 @@ column capabilities.area text not null
 column capabilities.edits boolean not null
 column capabilities.key text not null
 column capabilities.label text not null
+column capabilities.live boolean default true not null
 column casting_audition_days.created_at timestamp with time zone default now() not null
 column casting_audition_days.created_by uuid default auth.uid()
 column casting_audition_days.day_date date not null
@@ -1269,6 +1270,8 @@ column tax_profiles.jurisdiction text not null
 column tax_profiles.kind text not null
 column tax_profiles.name text not null
 column tax_profiles.percent numeric(7,3) not null
+column tier_capabilities.capability text not null
+column tier_capabilities.tier text not null
 column timeline_items.assigned_to uuid
 column timeline_items.created_at timestamp with time zone default now()
 column timeline_items.created_by uuid
@@ -2235,6 +2238,9 @@ constraint tax_profiles.tax_profiles_name_key UNIQUE (name)
 constraint tax_profiles.tax_profiles_name_len CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 60)))
 constraint tax_profiles.tax_profiles_percent_check CHECK (((percent >= (0)::numeric) AND (percent <= (100)::numeric)))
 constraint tax_profiles.tax_profiles_pkey PRIMARY KEY (id)
+constraint tier_capabilities.tier_capabilities_capability_fkey FOREIGN KEY (capability) REFERENCES capabilities(key) ON UPDATE CASCADE ON DELETE CASCADE
+constraint tier_capabilities.tier_capabilities_pkey PRIMARY KEY (tier, capability)
+constraint tier_capabilities.tier_capabilities_tier_check CHECK ((tier = ANY (ARRAY['lead'::text, 'contributor'::text, 'viewer'::text])))
 constraint timeline_items.timeline_items_assigned_to_fkey FOREIGN KEY (assigned_to) REFERENCES profiles(id) ON DELETE SET NULL
 constraint timeline_items.timeline_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint timeline_items.timeline_items_pkey PRIMARY KEY (id)
@@ -2317,6 +2323,7 @@ function internal.can_read_paper(object_name text) body=e50aab81750cf0c53c7d4a93
 function internal.can_shape_project(pid uuid) body=ba331449795455856618ec3944851cf7
 function internal.can_view_channel(cid uuid) body=cbd4f321ab3a9a63cdae281362452785
 function internal.can_write_record(pid uuid, p_kind text) body=476fb86ec1a8dfe4970572b3b93893d9
+function internal.can_write_script(sid uuid) body=a8b75daff350d0499eaede6898d0a1f9
 function internal.casting_audition_days_keep_author() body=cf898e40406f9062b1f57bef055d4cff
 function internal.casting_audition_slots_keep_author() body=f50e5fbfa29d06a73c1662641442aead
 function internal.casting_auditions_keep_author() body=58996f40d570b492680ac9ee0d4219e7
@@ -2345,7 +2352,7 @@ function internal.discord_resolve(p_discord_user text, p_discord_channel text) b
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
-function internal.has_capability(pid uuid, cap text) body=bf3d934ac7d4f15fd5023ef8e6dfeedb
+function internal.has_capability(pid uuid, cap text) body=0de913938b12e1f16c988d8d5b6c2d2f
 function internal.hub_posts_announce() body=7d0397cd28d479e3406649839a993fe2
 function internal.hub_posts_announce_scheduled() body=aa8aeef07e7fce52094f4238f5a78d51
 function internal.hub_posts_check_consent() body=627e8ed75a5d3f2bf1eadc5d338453ee
@@ -2375,6 +2382,7 @@ function internal.media_lifecycle_guard() body=3e399863bb6be99f8cecb601a5858d2d
 function internal.media_moderation_guard() body=cee35b4f7a86acef8a71a34014794229
 function internal.media_object_hidden_from_me(object_name text) body=015e836afea61fc524b6c1957102e5c9
 function internal.media_versions_stamp() body=2314ba29831ef781e56ddfb9c4725b94
+function internal.member_has_capability(pid uuid, uid uuid, cap text) body=f5605c6e686b0e32f529044d11348d89
 function internal.messages_delete_guard() body=0daf185c8fe7170640c124fd694841d1
 function internal.messages_insert_guard() body=a199ce816b7e724611389a9fd7731c13
 function internal.moderation_write_guard() body=26df82ce85c49e34f0e42174464af10d
@@ -2427,6 +2435,7 @@ function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
 function internal.request_header(name text) body=fba996859bb0d1f9c6f2564b0c51efe8
+function internal.require_capability(pid uuid, cap text) body=b33edac6c927931c29ca410c583cfc48
 function internal.review_links_check() body=d2baf09f6943b7bb93c0d71868d648b3
 function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57c0e
 function internal.sandbox_actor(p_sandbox uuid) body=9adc301c84da920fd1a1be66ba00aead
@@ -2528,7 +2537,7 @@ function public.log_writing(p_day date, p_words integer, p_sprint boolean) body=
 function public.lounge_unread() body=899c63983f2e7e2d42741fa50e07e9f1
 function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548b93389ff29027e6e7dba3d
 function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=c22b5386318855b8d952da68ba86c929
-function public.my_capabilities(pid uuid) body=631c2a58e495b45c74ad057fed46f411
+function public.my_capabilities(pid uuid) body=c93a3a94184d4354d8aa9003c0c73d63
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
 function public.my_latest_script_preview() body=7c0266c03b4fecf781c1a829c202d81d
 function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
@@ -2710,6 +2719,7 @@ grant function internal.can_read_paper(object_name text) authenticated,postgres
 grant function internal.can_shape_project(pid uuid) authenticated,postgres
 grant function internal.can_view_channel(cid uuid) authenticated,postgres,service_role
 grant function internal.can_write_record(pid uuid, p_kind text) authenticated,postgres,service_role
+grant function internal.can_write_script(sid uuid) authenticated,postgres,service_role
 grant function internal.casting_audition_days_keep_author() postgres
 grant function internal.casting_audition_slots_keep_author() postgres
 grant function internal.casting_auditions_keep_author() postgres
@@ -2768,6 +2778,7 @@ grant function internal.media_lifecycle_guard() postgres
 grant function internal.media_moderation_guard() postgres,service_role
 grant function internal.media_object_hidden_from_me(object_name text) authenticated,postgres,service_role
 grant function internal.media_versions_stamp() postgres
+grant function internal.member_has_capability(pid uuid, uid uuid, cap text) postgres,service_role
 grant function internal.messages_delete_guard() postgres
 grant function internal.messages_insert_guard() postgres
 grant function internal.moderation_write_guard() postgres,service_role
@@ -2820,6 +2831,7 @@ grant function internal.reading_memory_forget_correction() postgres
 grant function internal.reading_memory_from_correction() postgres
 grant function internal.reports_notify_outcome() postgres
 grant function internal.request_header(name text) postgres
+grant function internal.require_capability(pid uuid, cap text) authenticated,postgres,service_role
 grant function internal.review_links_check() postgres
 grant function internal.review_links_stay_revoked() postgres
 grant function internal.sandbox_actor(p_sandbox uuid) postgres
@@ -3190,6 +3202,8 @@ grant table support_case_messages authenticated DELETE,INSERT,REFERENCES,SELECT,
 grant table support_cases authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table tax_profiles anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table tax_profiles authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table tier_capabilities anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table tier_capabilities authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table timeline_items anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table timeline_items authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table timesheets authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3553,6 +3567,7 @@ index CREATE INDEX support_case_messages_author_idx ON public.support_case_messa
 index CREATE INDEX support_case_messages_case_idx ON public.support_case_messages USING btree (case_id, created_at)
 index CREATE INDEX support_cases_opened_by_idx ON public.support_cases USING btree (opened_by, updated_at DESC)
 index CREATE INDEX support_cases_status_idx ON public.support_cases USING btree (status, updated_at DESC)
+index CREATE INDEX tier_capabilities_capability_idx ON public.tier_capabilities USING btree (capability)
 index CREATE INDEX timesheets_decided_by_fkey_idx ON public.timesheets USING btree (decided_by)
 index CREATE INDEX timesheets_project_idx ON public.timesheets USING btree (project_id)
 index CREATE INDEX timesheets_user_idx ON public.timesheets USING btree (user_id)
@@ -3784,6 +3799,7 @@ index CREATE UNIQUE INDEX support_case_messages_pkey ON public.support_case_mess
 index CREATE UNIQUE INDEX support_cases_pkey ON public.support_cases USING btree (id)
 index CREATE UNIQUE INDEX tax_profiles_name_key ON public.tax_profiles USING btree (name)
 index CREATE UNIQUE INDEX tax_profiles_pkey ON public.tax_profiles USING btree (id)
+index CREATE UNIQUE INDEX tier_capabilities_pkey ON public.tier_capabilities USING btree (tier, capability)
 index CREATE UNIQUE INDEX timeline_items_pkey ON public.timeline_items USING btree (id)
 index CREATE UNIQUE INDEX timesheets_day_key ON public.timesheets USING btree (project_id, user_id, work_date)
 index CREATE UNIQUE INDEX timesheets_pkey ON public.timesheets USING btree (id)
@@ -4418,6 +4434,10 @@ policy public.tax_profiles "tax profiles admin add" PERMISSIVE INSERT to authent
 policy public.tax_profiles "tax profiles admin change" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.tax_profiles "tax profiles admin remove" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.tax_profiles "tax profiles view" PERMISSIVE SELECT to authenticated using true check -
+policy public.tier_capabilities "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.tier_capabilities "tier capabilities admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
+policy public.tier_capabilities "tier capabilities admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
+policy public.tier_capabilities "tier capabilities view" PERMISSIVE SELECT to anon,authenticated using true check -
 policy public.timeline_items "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.timeline_items "timeline_items access" PERMISSIVE ALL to authenticated using internal.can_access_project(project_id) check internal.can_access_project(project_id)
 policy public.timesheets "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
@@ -4644,6 +4664,7 @@ rls story_interviews enabled=true forced=false
 rls support_case_messages enabled=true forced=false
 rls support_cases enabled=true forced=false
 rls tax_profiles enabled=true forced=false
+rls tier_capabilities enabled=true forced=false
 rls timeline_items enabled=true forced=false
 rls timesheets enabled=true forced=false
 rls transcript_lines enabled=true forced=false

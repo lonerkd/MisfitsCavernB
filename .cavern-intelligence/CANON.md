@@ -165,6 +165,7 @@ Each file below now opens with a pointer to this one. "Record" = kept as the des
 | `plans/2026-11-13-reveal-gate.md`, `2026-12-05-film-launch-checklist.md`, `2026-12-23-reveal-evidence.md` | the gate, its film line and its dated evidence; direction here | §1.18, §4.3 |
 | `plans/2026-12-05-project-os.md`, `2026-12-04-one-path-brief-and-guide.md`, `2026-10-17-dynamic-step-config.md`, `2026-10-12-the-deep-brain.md` | design records under the Project OS | §1.6, §1.7 |
 | `plans/2026-12-19-creative-core.md`, `2026-11-22-competitor-parity.md`, `2026-11-22-notification-system.md`, `2026-11-13-role-model.md`, `2026-11-15-role-suites-audit.md`, `2026-11-08-portfolio-upgrade.md`, `2026-10-25-lounge-overhaul.md` | design records; direction here | §1, §4 |
+| `plans/2026-11-30-permissions-redesign.md` | design record, being ported (owner, 2026-12-28); §10 is the port order | §1, §5 |
 | `plans/2026-12-24-agent-sandbox-layers.md`, `2026-12-25-provenance.md` | superseded in detail by the packs (C11); direction here | §1.17, §5, §7 |
 | `adr/` | decisions of record; ADRs stand | — |
 | Project folder `specs/*.md` (thread-1 spec, seven build packs) | build detail under this file; stays out of the repository (U2) | §2, §5, §7 |

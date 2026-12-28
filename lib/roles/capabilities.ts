@@ -22,11 +22,13 @@ export function loadCapabilityCatalog(force = false): Promise<CapabilityCatalog>
   if (!catalogCache || force) {
     catalogCache = (async () => {
       const [defs, tpl] = await Promise.all([
-        supabase.from('capabilities').select('key, label, area, edits').order('area').order('key'),
+        // Only live keys: a key no rule reads yet stays out of every list and switch.
+        supabase.from('capabilities').select('key, label, area, edits').eq('live', true).order('area').order('key'),
         supabase.from('craft_capabilities').select('craft, capability'),
       ]);
       if (defs.error || tpl.error) { catalogCache = null; throw new Error((defs.error ?? tpl.error)?.message || 'Could not load what roles can do'); }
-      return { defs: defs.data, templates: templatesFrom(tpl.data) };
+      const live = new Set(defs.data.map((d) => d.key));
+      return { defs: defs.data, templates: templatesFrom(tpl.data.filter((t) => live.has(t.capability))) };
     })();
   }
   return catalogCache;

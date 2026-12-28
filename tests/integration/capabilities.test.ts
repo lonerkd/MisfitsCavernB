@@ -37,7 +37,7 @@ beforeEach(async () => { await setJordan('Production designer'); });
 
 describe('the list and the templates are reference data', () => {
   it('anyone may read them; nobody but an admin changes them', async () => {
-    expect((await cast.riley.client.from('capabilities').select('key')).data).toHaveLength(ALL.length);
+    expect((await cast.riley.client.from('capabilities').select('key').eq('live', true)).data).toHaveLength(ALL.length);
     expect(((await cast.riley.client.from('craft_capabilities').select('craft').eq('craft', 'Producer')).data ?? []).length).toBeGreaterThan(5);
     for (const who of ['sam', 'jordan', 'riley'] as const) {
       const add = await cast[who].client.from('craft_capabilities').insert({ craft: 'Actor', capability: 'budget.write' });
