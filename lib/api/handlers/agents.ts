@@ -181,7 +181,15 @@ export async function grantAgent(client: Client, principal: Principal, rawAid: s
   if (!isAgentScope(body.scope)) throw new ApiError('invalid', { reason: 'unknown_scope', path: 'scope' });
   await requireAgentsOn(client, principal, deps);
   await take(client, body.project_id, 'agents.grant');
-  const r = await client.rpc('agent_grant', { p_agent: aid, p_project: body.project_id, p_scope: body.scope, p_apply_mode: body.apply_mode ?? 'review' });
+  // With no apply_mode, an existing grant keeps its own (a re-grant must not quietly turn 'direct' back to 'review').
+  let mode = body.apply_mode;
+  if (!mode) {
+    const cur = await client.from('agent_grants').select('apply_mode')
+      .eq('agent_id', aid).eq('project_id', body.project_id).eq('scope', body.scope).maybeSingle();
+    if (cur.error) throw fromPostgres(cur.error);
+    mode = cur.data?.apply_mode === 'direct' ? 'direct' : 'review';
+  }
+  const r = await client.rpc('agent_grant', { p_agent: aid, p_project: body.project_id, p_scope: body.scope, p_apply_mode: mode });
   if (r.error) throw agentsDbError(r.error, body.scope);
   const g = await client.from('agent_grants').select('scope, apply_mode').eq('agent_id', aid).eq('project_id', body.project_id).order('scope');
   if (g.error) throw fromPostgres(g.error);
