@@ -4,22 +4,12 @@
 
 const API = 'https://discord.com/api/v10';
 export const INTENTS = (1 << 9) | (1 << 15); // GUILD_MESSAGES, MESSAGE_CONTENT
-const DEFAULT_GATEWAY = 'wss://gateway.discord.gg';
-
-/** A gateway address Discord gave, kept only when it is Discord's own (wss, on discord.gg); otherwise the default. */
-export function gatewayUrl(given) {
-  try {
-    const u = new URL(String(given ?? ''));
-    if (u.protocol === 'wss:' && (u.hostname === 'gateway.discord.gg' || u.hostname.endsWith('.discord.gg'))) return `wss://${u.hostname}`;
-  } catch { /* fall through */ }
-  return DEFAULT_GATEWAY;
-}
-
-/** The heartbeat interval Discord asked for, held to a sane range (1 s to 2 min). */
-export function heartbeatMs(given) {
-  const n = Number(given);
-  return Number.isFinite(n) ? Math.min(Math.max(Math.floor(n), 1_000), 120_000) : 41_250;
-}
+// Always Discord's main gateway: an address taken from a message would let whatever sent it choose where the bot
+// connects with its token. (Resuming there works; when Discord says otherwise, the bot identifies again.)
+export const GATEWAY = 'wss://gateway.discord.gg/?v=10&encoding=json';
+// Discord asks for a heartbeat about every 41 s; beating every 30 s is always in time, and a fixed beat means nothing
+// a message says can set the bot's timers.
+export const HEARTBEAT_MS = 30_000;
 
 // Close codes after which reconnecting cannot help (bad token, intents not allowed, and so on).
 const FATAL = new Set([4004, 4010, 4011, 4012, 4013, 4014]);
@@ -28,7 +18,6 @@ export function connectGateway({ token, onMessage, onReady, log = console }) {
   let ws = null;
   let seq = null;
   let sessionId = null;
-  let resumeUrl = null;
   let beat = null;
   let acked = true;
   let stopped = false;
@@ -39,27 +28,24 @@ export function connectGateway({ token, onMessage, onReady, log = console }) {
   const stopBeat = () => { if (beat) clearInterval(beat); beat = null; };
 
   async function open(resume) {
-    let url = resume && resumeUrl ? gatewayUrl(resumeUrl) : null;
-    if (!url) {
+    if (!resume) {
       const res = await fetch(`${API}/gateway/bot`, { headers: { Authorization: `Bot ${token}` } });
       if (res.status === 401) throw Object.assign(new Error('Discord refused the bot token (401). Reset it in the developer portal and set DISCORD_BOT_TOKEN again.'), { fatal: true });
-      if (!res.ok) throw new Error(`Discord did not give a gateway address (${res.status}); trying again.`);
-      url = gatewayUrl((await res.json()).url);
+      if (!res.ok) throw new Error(`Discord did not answer the bot (${res.status}); trying again.`);
     }
-    ws = new WebSocket(`${url}/?v=10&encoding=json`);
+    ws = new WebSocket(GATEWAY);
     ws.onmessage = (ev) => {
       const { op, d, s, t } = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString());
       if (s != null) seq = s;
       if (op === 10) {
         stopBeat();
         acked = true;
-        const interval = heartbeatMs(d?.heartbeat_interval);
-        setTimeout(() => send(1, seq), Math.floor(interval * Math.random()));
+        setTimeout(() => send(1, seq), Math.floor(HEARTBEAT_MS * Math.random()));
         beat = setInterval(() => {
           if (!acked) { log.warn('No heartbeat answer; reconnecting.'); ws.close(4000); return; }
           acked = false;
           send(1, seq);
-        }, interval);
+        }, HEARTBEAT_MS);
         if (resume && sessionId) send(6, { token, session_id: sessionId, seq });
         else identify();
       } else if (op === 11) {
@@ -74,7 +60,6 @@ export function connectGateway({ token, onMessage, onReady, log = console }) {
       } else if (op === 0) {
         if (t === 'READY') {
           sessionId = d.session_id;
-          resumeUrl = d.resume_gateway_url;
           backoff = 1_000;
           onReady?.(d.user);
         } else if (t === 'RESUMED') {

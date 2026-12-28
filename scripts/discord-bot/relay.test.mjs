@@ -42,17 +42,9 @@ describe('relayBody', () => {
 });
 
 describe('the gateway client', async () => {
-  const { gatewayUrl, heartbeatMs } = await import('./gateway.mjs');
-  it('connects only to Discord’s own gateway', () => {
-    expect(gatewayUrl('wss://gateway-us-east1-b.discord.gg')).toBe('wss://gateway-us-east1-b.discord.gg');
-    expect(gatewayUrl('wss://evil.example/x')).toBe('wss://gateway.discord.gg');
-    expect(gatewayUrl('https://gateway.discord.gg')).toBe('wss://gateway.discord.gg');
-    expect(gatewayUrl(undefined)).toBe('wss://gateway.discord.gg');
-  });
-  it('keeps the heartbeat between a second and two minutes', () => {
-    expect(heartbeatMs(41250)).toBe(41250);
-    expect(heartbeatMs(1e12)).toBe(120000);
-    expect(heartbeatMs(-5)).toBe(1000);
-    expect(heartbeatMs('x')).toBe(41250);
+  const { GATEWAY, HEARTBEAT_MS } = await import('./gateway.mjs');
+  it('connects only to Discord’s own gateway, with a beat that is always in time', () => {
+    expect(new URL(GATEWAY).hostname).toBe('gateway.discord.gg');
+    expect(HEARTBEAT_MS).toBeLessThan(41_250);
   });
 });
