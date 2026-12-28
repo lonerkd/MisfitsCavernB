@@ -116,7 +116,7 @@ import { useMultiCursor } from '@/components/editor/useMultiCursor';
 import { type Range } from '@/lib/scriptos/multicursor';
 import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
 import EditorLoading from './loading';
-import { ownNumber, withoutNumber } from '@/lib/scriptos/scene-numbers';
+import { ownNumber, sceneNumbers, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import {
   TEMPLATES, 
@@ -419,6 +419,9 @@ export default function EditorPage() {
   // The headings, shown without a locked number's #12# (the number is drawn where numbers go); same ids as `lines`.
   const scenesList = useMemo(() => lines.filter(l => l.type === 'slug').map((l) => (ownNumber(l.text) === null ? l : { ...l, text: withoutNumber(l.text) })), [lines]);
 
+  // What each scene is called: 1, 2, 3, or the locked numbers (12A). Positions stay what storage and links use.
+  const sceneLabels = useMemo(() => [...sceneNumbers(lines).values()], [lines]);
+
   const currentSceneIdx = useMemo(() => sceneAtCaret(lines, scenesList, cursorLine), [lines, scenesList, cursorLine]);
   const sceneHeading = scenesList[currentSceneIdx]?.text;
 
@@ -619,7 +622,7 @@ export default function EditorPage() {
       onTitlePage={() => setShowTitleEditor(true)}
       templateChoices={templateChoices}
       fileInputRef={fileInputRef} handleImportFile={handleImportFile}
-      scenesList={scenesList} sceneWordCounts={sceneWordCounts}
+      scenesList={scenesList} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels}
       sceneRuntimes={timing.scenes.map((x) => x.runtime)} sceneEighths={timing.scenes.map((x) => x.eighths)}
       currentSceneIdx={currentSceneIdx}
       sceneTypeColor={sceneTypeColor} sceneCharMap={sceneCharMap}
@@ -646,7 +649,7 @@ export default function EditorPage() {
         rightPanel={rightPanel} setRightPanel={setRightPanel}
         activeView={activeView} currentSceneIdx={currentSceneIdx} scenesList={scenesList}
         getSceneType={getSceneType} sceneTypeColor={sceneTypeColor}
-        sceneWordCounts={sceneWordCounts} sceneRuntimes={timing.scenes.map((s) => s.runtime)} sceneCharMap={sceneCharMap}
+        sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} sceneRuntimes={timing.scenes.map((s) => s.runtime)} sceneCharMap={sceneCharMap}
         insertElement={insertElement}
         writingPanel={<WritingLoopPanel loop={writing} sprint={sprint} toast={toast} />}
         typewriterMode={typewriterMode} setTypewriterMode={setTypewriterMode}
@@ -715,7 +718,7 @@ export default function EditorPage() {
               sceneStartLine: currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.startIndex ?? null : null,
               start: startTableRead, looping: tableSceneLoop, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead,
             }}
-            sceneLabel={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${currentSceneIdx + 1}` : null}
+            sceneLabel={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${sceneLabels[currentSceneIdx]}` : null}
             sceneBody={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? lines.slice(parsedScenes[currentSceneIdx].startIndex + 1, parsedScenes[currentSceneIdx].endIndex + 1).map((l) => l.text).join('\n') : ''}
             timeOfDay={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.timeOfDay ?? '' : ''}
             projectId={activeProject?.id ?? null} userId={sessionUser?.id ?? null}
@@ -736,7 +739,7 @@ export default function EditorPage() {
             userId={sessionUser?.id ?? null}
             isProjectOwner={!!sessionUser?.id && activeProject?.id === currentScript?.project_id && activeProject?.creator_id === sessionUser.id}
             sceneId={currentSceneIdx >= 0 ? sceneIndex.rows[currentSceneIdx]?.id ?? null : null}
-            context={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${currentSceneIdx + 1} · ${parsedScenes[currentSceneIdx].heading}`.slice(0, 200) : null}
+            context={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${sceneLabels[currentSceneIdx]} · ${parsedScenes[currentSceneIdx].heading}`.slice(0, 200) : null}
           />
         }
         referencesPanel={
@@ -839,7 +842,7 @@ export default function EditorPage() {
           {activeView === 'board' && (
             <BoardView
               scenesList={scenesList} lines={lines} sceneColors={sceneIndex.colors} sceneNotes={sceneIndex.notes}
-              sceneWordCounts={sceneWordCounts} sceneRuntimes={timing.scenes.map((s) => s.runtime)} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
+              sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} sceneRuntimes={timing.scenes.map((s) => s.runtime)} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
               dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} jumpToScene={jumpToScene}
               setSceneNote={sceneIndex.setNote} reorderScenes={reorderScenes}
             />
@@ -931,6 +934,7 @@ export default function EditorPage() {
             <GoToSceneModal
               sceneCount={scenesList.length}
               headings={scenesList.map((s) => s.text)}
+              labels={sceneLabels}
               pages={scriptPages}
               perScene={sceneCharMap}
               currentScene={currentSceneIdx}

@@ -20,6 +20,8 @@ export interface EditorLeftNavProps {
   handleImportFile: (e: React.ChangeEvent<HTMLInputElement>) => void;
   scenesList: ScriptLine[];
   sceneWordCounts: number[];
+  /** The number each scene carries (12A on a locked script); 1, 2, 3 when not given. */
+  sceneLabels?: string[];
   sceneRuntimes?: number[];
   sceneEighths?: number[];
   currentSceneIdx: number;
@@ -44,7 +46,7 @@ export interface EditorLeftNavProps {
 export function EditorLeftNav({
   onCreateScript, onImportScript, onTitlePage, templateChoices,
   fileInputRef, handleImportFile,
-  scenesList, sceneWordCounts, sceneRuntimes = [], sceneEighths = [], currentSceneIdx, sceneTypeColor,
+  scenesList, sceneWordCounts, sceneLabels, sceneRuntimes = [], sceneEighths = [], currentSceneIdx, sceneTypeColor,
   sceneCharMap, actStructure,
   jumpToScene, reorderScenes, dragSceneIdx, setDragSceneIdx, dropSceneIdx, setDropSceneIdx,
 }: EditorLeftNavProps) {
@@ -71,7 +73,7 @@ export function EditorLeftNav({
     return (!typeFilter || label.startsWith(typeFilter)) && (!timeFilter || label.endsWith(timeFilter));
   };
   const sceneMatches = (scene: ScriptLine, i: number) =>
-    passesFilter(scene, i) && (!jumpQ || String(i + 1) === jumpQ || scene.text.toLowerCase().includes(jumpQ)
+    passesFilter(scene, i) && (!jumpQ || (sceneLabels?.[i] ?? String(i + 1)).toLowerCase() === jumpQ || scene.text.toLowerCase().includes(jumpQ)
     || (sceneCharMap[i] || []).some((c) => c.toLowerCase().includes(jumpQ))
     || sceneTypeLabel(scene, types[i]).toLowerCase().includes(jumpQ));
   const matchCount = jumpQ || filtering ? scenesList.filter(sceneMatches).length : scenesList.length;
@@ -279,7 +281,7 @@ export function EditorLeftNav({
                 <span style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
                   {/* The button's name is its own content (no aria-label to disagree with it): "Scene 1: <heading> …". */}
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700, color: readable(color), flexShrink: 0, minWidth: 22 }}>
-                    <span className="sr-only">Scene</span>{' '}{i + 1}<span className="sr-only">:</span>{' '}
+                    <span className="sr-only">Scene</span>{' '}{sceneLabels?.[i] ?? i + 1}<span className="sr-only">:</span>{' '}
                   </span>
                   <span style={{
                     fontFamily: 'var(--mono)', fontSize: 11, lineHeight: 1.45,
