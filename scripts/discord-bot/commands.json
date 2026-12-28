@@ -1,0 +1,23 @@
+[
+  {
+    "name": "post",
+    "description": "Post a message into this channel's Lounge channel in the Cavern, as you",
+    "type": 1,
+    "contexts": [0],
+    "options": [
+      { "name": "text", "description": "What to post", "type": 3, "required": true, "max_length": 2000 }
+    ]
+  },
+  {
+    "name": "meet",
+    "description": "Start a Google Meet from your Google account and share it here and in the Lounge",
+    "type": 1,
+    "contexts": [0]
+  },
+  {
+    "name": "link",
+    "description": "Link your Discord account to your Cavern account",
+    "type": 1,
+    "contexts": [0]
+  }
+]

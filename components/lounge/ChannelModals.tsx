@@ -229,7 +229,7 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
         <div style={{ marginBottom: 20 }}>
           <span style={label}>Discord bridge</span>
           <div style={{ fontSize: 11, color: 'var(--fg-muted)', marginBottom: 8 }}>
-            One-way: messages posted here also get sent to a Discord channel via webhook. The webhook URL is write-only once set — it can be replaced but never viewed again.
+            Messages posted here also go to a Discord channel through its webhook. Once it is connected, people with a linked Discord account can post back from Discord with /post and /meet, and with the Cavern’s bot, by typing there. The webhook URL is write-only once set: it can be replaced but never viewed again.
           </div>
           {discordConnected ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, background: 'color-mix(in srgb, var(--ok) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 25%, transparent)' }}>

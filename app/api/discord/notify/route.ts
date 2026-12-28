@@ -4,6 +4,7 @@ import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
 import type { Database } from '@/lib/supabase/database.types';
 import { canPostChannel, isSuspended, getChannelWebhookUrl, getUsername } from '@/lib/supabase/discord';
 import { discordNotifyBodySchema, discordWebhookUrlSchema, parseJsonBody } from '@/lib/validation';
+import { discordIdsFrom } from '@/lib/discord/lounge';
 
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -72,7 +73,9 @@ export async function POST(req: NextRequest) {
   const senderName = (await getUsername(supabaseAdmin, user.id)) || 'The Cavern';
 
   try {
-    const discordRes = await fetch(storedUrl.data, {
+    // wait=true: Discord answers with the message it posted, which names the
+    // Discord channel, so messages typed there can find their way back here.
+    const discordRes = await fetch(`${storedUrl.data}?wait=true`, {
       method: 'POST',
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
@@ -85,6 +88,15 @@ export async function POST(req: NextRequest) {
     });
 
     if (!discordRes.ok) console.error('Discord webhook post failed:', discordRes.status);
+    else {
+      const ids = discordIdsFrom(await discordRes.json().catch(() => null));
+      if (ids) {
+        // Only fills a gap: a known channel is left alone (the update matches no row).
+        await Promise.resolve(supabaseAdmin.from('discord_integrations')
+          .update({ discord_channel_id: ids.channelId, discord_guild_id: ids.guildId })
+          .eq('channel_id', channelId).is('discord_channel_id', null)).catch(() => undefined);
+      }
+    }
     return NextResponse.json({ ok: true, bridged: discordRes.ok });
   } catch (err) {
     console.error('Discord webhook post error:', err);

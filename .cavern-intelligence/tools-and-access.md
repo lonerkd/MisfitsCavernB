@@ -120,6 +120,11 @@ The service role also reaches `google_tokens` for `app/api/google/*`
 (`plans/2026-12-12-google-in-the-cavern.md`). Server-only too: `GEOAPIFY_API_KEY`, place search in Locations on
 OpenStreetMap data through `app/api/places` (`lib/places/search.ts`; Geoapify's free plan, no card, owner's choice
 2026-12-19 over Google, which needs billing).
+Server-only too, for two-way Discord (`20261228010000`, `scripts/discord-bot/README.md`): `DISCORD_PUBLIC_KEY`
+(the Discord application's public key; `app/api/discord/interactions` refuses any slash command it does not verify, so
+without it no command is answered), `DISCORD_RELAY_SECRET` (32+ characters; the only key the always-on bot holds for
+`app/api/discord/relay`) and, optionally, `DISCORD_LINK_SECRET` (signs `/link` codes; derived from the service-role key
+when unset). The bot token is not a site variable: it is set only where the bot runs.
 
 CI (`.github/workflows/ci.yml`) reads `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Actions **variables** (`vars.*`) — they are

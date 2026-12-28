@@ -702,6 +702,12 @@ export default function SettingsPage() {
 
         <GoogleSection frame={(body) => <Section icon={<Link2 />} title="Google">{body}</Section>} />
 
+        <Section icon={<Link2 />} title="Discord" keywords="discord bot lounge post meet link">
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>
+            Link your Discord account so /post, /meet and the Cavern’s bot post into the Lounge as you. <Link href="/settings/discord">Discord and the Lounge</Link>
+          </p>
+        </Section>
+
         <Section icon={<ShieldCheck />} title="Data & Privacy" keywords="export password breach download">
           <Row label="Leaked-password detection" hint="Checks passwords against known data breaches (only part of a scrambled copy leaves your device)." control={<Toggle on={leakCheck} onChange={v => savePrefs({ leak_check: v }, setLeakCheck, v)} />} />
           <Row label="Export my data" hint="Download your profile, projects, scripts and jobs as JSON." control={

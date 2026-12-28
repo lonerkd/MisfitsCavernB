@@ -125,6 +125,34 @@ export async function setDiscordWebhook(channelId: string, webhookUrl: string): 
   const { error } = await supabase.from('discord_integrations').insert({
     channel_id: channelId, webhook_url: webhookUrl, created_by: user?.id,
   });
+  if (!error) void learnDiscordChannel(channelId);
+  return error?.message || null;
+}
+
+/** Has the server ask Discord which Discord channel the new webhook posts into, so Discord can post back here. Best effort: the next message sent out learns it too. */
+async function learnDiscordChannel(channelId: string): Promise<void> {
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return;
+    await fetch('/api/discord/channel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify({ channelId }),
+    });
+  } catch { /* learned on the next message instead */ }
+}
+
+/** The Discord account linked to the signed-in person, or null. */
+export async function myDiscordLink(): Promise<{ discord_user_id: string; linked_at: string } | null> {
+  const { data } = await supabase.from('discord_links').select('discord_user_id, linked_at').maybeSingle();
+  return data ?? null;
+}
+
+/** Removes the signed-in person's Discord link; the error's message, or null. */
+export async function unlinkDiscord(): Promise<string | null> {
+  const user = await awaitOSUser();
+  if (!user) return 'Sign in first.';
+  const { error } = await supabase.from('discord_links').delete().eq('user_id', user.id);
   return error?.message || null;
 }
 export async function removeDiscordWebhook(channelId: string): Promise<string | null> {

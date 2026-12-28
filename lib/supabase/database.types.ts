@@ -2442,6 +2442,8 @@ export type Database = {
           channel_id: string;
           created_at: string | null;
           created_by: string | null;
+          discord_channel_id: string | null;
+          discord_guild_id: string | null;
           updated_at: string | null;
           webhook_url: string;
         };
@@ -2450,6 +2452,8 @@ export type Database = {
           channel_id: string;
           created_at?: string | null;
           created_by?: string | null;
+          discord_channel_id?: string | null;
+          discord_guild_id?: string | null;
           updated_at?: string | null;
           webhook_url: string;
         };
@@ -2457,6 +2461,8 @@ export type Database = {
           channel_id?: string;
           created_at?: string | null;
           created_by?: string | null;
+          discord_channel_id?: string | null;
+          discord_guild_id?: string | null;
           updated_at?: string | null;
           webhook_url?: string;
         };
@@ -2472,6 +2478,33 @@ export type Database = {
             foreignKeyName: "discord_integrations_created_by_fkey";
             columns: ["created_by"];
             isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      discord_links: {
+        Row: {
+          discord_user_id: string;
+          linked_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          discord_user_id: string;
+          linked_at?: string;
+          user_id: string;
+        };
+        Update: {
+          discord_user_id?: string;
+          linked_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discord_links_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },
@@ -7854,6 +7887,22 @@ export type Database = {
         Returns: boolean;
       };
       delete_my_account: { Args: { p_confirm: string }; Returns: undefined };
+      discord_link_account: {
+        Args: { p_discord_user: string; p_user: string };
+        Returns: undefined;
+      };
+      discord_post: {
+        Args: {
+          p_content: string;
+          p_discord_channel: string;
+          p_discord_user: string;
+        };
+        Returns: Json;
+      };
+      discord_resolve: {
+        Args: { p_discord_channel: string; p_discord_user: string };
+        Returns: Json;
+      };
       edit_message: {
         Args: { p_content: string; p_message: string };
         Returns: {

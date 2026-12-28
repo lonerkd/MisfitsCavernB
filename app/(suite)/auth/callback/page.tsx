@@ -50,6 +50,10 @@ export default function AuthCallback() {
       (async () => {
         if (session) {
           try { await ensureProfile(session); } catch (e) { console.error('Failed to ensure profile:', e); }
+          // Signed in with Discord: link that Discord account, so Discord can post into the Lounge as this person.
+          if (session.user.identities?.some((i) => i.provider === 'discord')) {
+            void fetch('/api/discord/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => undefined);
+          }
         }
         leaveAfterAuth(router, session && isFirstSignIn(session) && !path.startsWith('/settings') ? '/welcome' : path);
       })();
