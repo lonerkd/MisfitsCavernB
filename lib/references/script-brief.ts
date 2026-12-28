@@ -12,6 +12,7 @@ import { parseScript, type ParseContext } from '../scriptos/parser';
 import { sceneMood } from '../spotify/moods';
 import type { Answers } from '../brief/core';
 import { musicQuery, projectSound, type ProjectSound } from './music-search';
+import { genreWord, projectLook, type ProjectLook } from './look-search';
 
 export type ReferenceKind = 'music' | 'stills' | 'clips' | 'films' | 'music-videos';
 export const REFERENCE_KINDS: ReferenceKind[] = ['music', 'stills', 'clips', 'films', 'music-videos'];
@@ -40,6 +41,8 @@ export interface ScriptBrief {
   queries: Record<ReferenceKind, string> | null;
   /** What the whole project sounds like: every scene's music search starts from it (lib/references/music-search). */
   sound: ProjectSound;
+  /** What the whole project looks like: every scene's stills, clips and films start from it (lib/references/look-search). */
+  look: ProjectLook;
 }
 
 /** How a mood looks, and the film shelf it lives on. Keyed by lib/spotify/moods names. */
@@ -86,15 +89,19 @@ const timeWord = (timeOfDay: string): string => {
 
 const tidy = (parts: string[]): string => [...new Set(parts.join(' ').split(/\s+/).filter(Boolean))].join(' ');
 
-function queriesFor(mood: string, sound: ProjectSound, place: string, time: string, people: number): Record<ReferenceKind, string> {
-  const look = LOOK[mood] ?? LOOK.Quiet;
+function queriesFor(mood: string, sound: ProjectSound, look: ProjectLook, place: string, time: string, people: number): Record<ReferenceKind, string> {
+  const shot = LOOK[mood] ?? LOOK.Quiet;
+  // The project's genre and look come first, then this scene's mood, place and time: one scene of one film.
+  const style = [genreWord(look), ...look.look];
+  const visual = shot.visual.split(' ').slice(0, 3).join(' ');
   return {
     // Music is one cue in the project's score: the project's sound, then this mood (never place, time or sound effects, which find songs named after them).
     music: musicQuery(sound, mood),
-    stills: tidy([look.visual, place, time, ensembleWords(people), 'film still']),
-    clips: tidy([look.visual, place, time, 'film scene']),
-    films: tidy([look.genre, place || look.visual.split(' ').slice(0, 2).join(' ')]),
-    'music-videos': tidy([look.visual, place, time, 'music video']),
+    stills: tidy([...style, visual, place, time, ensembleWords(people), 'film still']),
+    clips: tidy([...style, visual, place, time, 'film scene']),
+    // A film reference is a film like this project, not like this one scene's mood.
+    films: tidy([look.genre ?? shot.genre, ...look.look, place || visual]),
+    'music-videos': tidy([visual, ...look.look, place, time, 'music video']),
   };
 }
 
@@ -116,6 +123,7 @@ export function scriptBrief(text: string, context?: ParseContext, answers?: Answ
   for (const r of read) moodCount.set(r.mood.mood, (moodCount.get(r.mood.mood) ?? 0) + 1);
   const firstMood = [...moodCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
   const sound = projectSound(answers, firstMood);
+  const look = projectLook(answers, firstMood ? (LOOK[firstMood] ?? LOOK.Quiet).genre : null);
   const scenes: SceneBrief[] = read.map(({ sc, mood }, i) => {
     const place = placeWords(sc.location ?? '', allCharacters);
     return {
@@ -126,7 +134,7 @@ export function scriptBrief(text: string, context?: ParseContext, answers?: Answ
       characters: sc.characters,
       mood: mood.mood,
       moodColor: mood.color,
-      queries: queriesFor(mood.mood, sound, place, timeWord(sc.timeOfDay ?? ''), sc.characters.length),
+      queries: queriesFor(mood.mood, sound, look, place, timeWord(sc.timeOfDay ?? ''), sc.characters.length),
     };
   });
 
@@ -145,7 +153,7 @@ export function scriptBrief(text: string, context?: ParseContext, answers?: Answ
   if (topMood && scenes.length) {
     const lead = scenes.find((s) => s.mood === topMood) ?? scenes[0];
     const place = placeWords(locations[0]?.name ?? '', characters.map((c) => c.name));
-    queries = queriesFor(topMood, sound, place, timeWord(lead.timeOfDay), Math.min(3, characters.length));
+    queries = queriesFor(topMood, sound, look, place, timeWord(lead.timeOfDay), Math.min(3, characters.length));
   }
-  return { scenes, topMood, locations, characters, queries, sound };
+  return { scenes, topMood, locations, characters, queries, sound, look };
 }

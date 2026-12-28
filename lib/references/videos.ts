@@ -24,7 +24,23 @@ export interface VideoSearchResponse {
   kind: VideoKind;
   /** Which source answered, so the UI can say where these came from. */
   provider: 'youtube' | 'archive' | null;
+  /** Where the next page starts, to ask again for new results: an Archive page number or a YouTube page token. */
+  next?: string | null;
   unavailable?: boolean;
+}
+
+/** The query again with fewer words, for a source that finds nothing when every word must match ("a b c d" → "a b c" → "a b"). */
+export function looser(q: string): string[] {
+  const all = words(q);
+  const out: string[] = [];
+  for (let n = all.length - 1; n >= 2; n--) out.push(all.slice(0, n).join(' '));
+  return out.slice(0, 2);
+}
+
+/** A page cursor from the address: an Archive page (1 to 50) or a YouTube page token; anything else is the first page. */
+export function readCursor(v: string | null): string | null {
+  if (!v) return null;
+  return /^([1-9]\d?|[A-Za-z0-9_-]{4,64})$/.test(v) ? v : null;
 }
 
 const words = (q: string): string[] => q.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1).slice(0, 8);
@@ -69,10 +85,11 @@ export function parseArchive(json: unknown, limit = 18): VideoResult[] {
 }
 
 /** The YouTube Data API search for a kind (music videos and films have their own categories). */
-export function youtubeSearchParams(kind: VideoKind, q: string): Record<string, string> {
+export function youtubeSearchParams(kind: VideoKind, q: string, pageToken?: string | null): Record<string, string> {
   return {
     part: 'snippet', type: 'video', maxResults: '18', safeSearch: 'moderate',
     q: q.trim().slice(0, 160),
+    ...(pageToken && !/^\d+$/.test(pageToken) ? { pageToken } : {}),
     ...(kind === 'music-videos' ? { videoCategoryId: '10' } : kind === 'films' ? { videoCategoryId: '1' } : {}),
   };
 }
@@ -114,11 +131,11 @@ export function videoNotes(v: VideoResult, kind: VideoKind): string {
   ].filter(Boolean).join('\n');
 }
 
-export async function searchVideos(query: string, kind: VideoKind): Promise<VideoSearchResponse> {
+export async function searchVideos(query: string, kind: VideoKind, cursor?: string | null): Promise<VideoSearchResponse> {
   const q = query.trim();
   if (!q) return { results: [], kind, provider: null };
   try {
-    const res = await fetch(`/api/references/videos?q=${encodeURIComponent(q)}&kind=${kind}`);
+    const res = await fetch(`/api/references/videos?q=${encodeURIComponent(q)}&kind=${kind}${cursor ? `&next=${encodeURIComponent(cursor)}` : ''}`);
     if (!res.ok) return { results: [], kind, provider: null, unavailable: true };
     return res.json();
   } catch {

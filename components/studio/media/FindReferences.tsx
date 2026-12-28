@@ -12,6 +12,7 @@ import { studio, type Media } from '@/lib/studio';
 import { REFERENCE_KIND_LABEL } from '@/lib/references/script-brief';
 import { FromYourScript, type BriefSearch } from './FromYourScript';
 import { searchVideos, videoNotes, type VideoKind, type VideoResult } from '@/lib/references/videos';
+import { recall, remember, restart, searchKey } from '@/lib/references/fresh';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -88,6 +89,13 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const [videoQuery, setVideoQuery] = useState('');
   const [videoProvider, setVideoProvider] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Said when a repeated search has shown every result for its words and begins again from the top.
+  const [notice, setNotice] = useState<string | null>(null);
+  // A scene's stills ask for wide photographs; a search typed in the box asks for any image.
+  const [imageKind, setImageKind] = useState<'stills' | undefined>(undefined);
+  /** What a search should leave out: what the project already holds and what these words already showed. */
+  const without = (key: string) => new Set([...recall(key).seen, ...existingUrls]);
+  const ALL_SHOWN = 'That was every result for these words, so they start again from the top. Change a word for new ones.';
   // Paging: which page of images is showing, how many there are, and which source answered (paging stays with it).
   const [imagePage, setImagePage] = useState(1);
   const [imagePages, setImagePages] = useState(0);
@@ -118,23 +126,45 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     }
   };
 
-  /** Runs each search in turn until one finds something; the box shows the one that did. */
-  const runImages = async (queries: string[], film: FilmResult | null) => {
+  /**
+   * Runs each search in turn until one finds something; the box shows the one that did. Asking the same words again
+   * starts where they last stopped and leaves out what they showed and what the project holds (lib/references/fresh).
+   */
+  const runImages = async (queries: string[], film: FilmResult | null, kind?: 'stills') => {
     const qs = queries.map((q) => q.trim()).filter(Boolean);
     if (!qs.length) return;
     setStillsOf(film);
+    setImageKind(kind);
     setImageState('loading');
     setError(null);
+    setNotice(null);
     try {
       let found: ReferenceSearchResponse | null = null;
+      let shown: ReferenceResult[] = [];
       for (const q of qs) {
-        const answer = await searchReferences(q, 1);
-        if (answer.unavailable) { setImageState('error'); return; }
-        found = answer;
-        if (answer.results.length) { setImageQuery(q); setImageRan(q); break; }
+        const key = searchKey(`images:${kind ?? 'any'}`, q);
+        let page = recall(key, 1).next;
+        for (let tries = 0; tries < 2 && !shown.length; tries++) {
+          const answer = await searchReferences(q, page, undefined, kind);
+          if (answer.unavailable) { setImageState('error'); return; }
+          found = answer;
+          const skip = without(key);
+          shown = answer.results.filter((r) => !skip.has(r.url));
+          if (shown.length) { remember(key, shown.map((r) => r.url), answer.page + 1); break; }
+          if (answer.page < answer.totalPages) { page = answer.page + 1; continue; }
+          if (recall(key).seen.size && page > 1) {
+            // Every page shown: begin again, still without what the project holds.
+            restart(key, 1);
+            setNotice(ALL_SHOWN);
+            page = 1;
+            continue;
+          }
+          break;
+        }
+        if (shown.length) { setImageQuery(q); setImageRan(q); break; }
       }
-      setResults(found?.results ?? []);
-      setImagePage(1);
+      setResults(shown);
+      setImagePage(found?.page ?? 1);
       setImagePages(found?.totalPages ?? 0);
       setImageProvider(found?.provider);
       setImageState('done');
@@ -147,10 +177,15 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
   const moreImages = async () => {
     if (imageMore || imagePage >= imagePages) return;
     setImageMore(true);
-    const answer = await searchReferences(imageRan || imageQuery, imagePage + 1, imageProvider);
+    const q = imageRan || imageQuery;
+    const answer = await searchReferences(q, imagePage + 1, imageProvider, imageKind);
     setImageMore(false);
     if (answer.unavailable) { setError('More images couldn’t be loaded just now. Try again shortly.'); return; }
-    setResults((prev) => [...prev, ...answer.results.filter((r) => !prev.some((p) => p.url === r.url))]);
+    const key = searchKey(`images:${imageKind ?? 'any'}`, q);
+    const skip = without(key);
+    const fresh = answer.results.filter((r) => !skip.has(r.url) && !results.some((p) => p.url === r.url));
+    remember(key, fresh.map((r) => r.url), answer.page + 1);
+    setResults((prev) => [...prev, ...fresh.filter((r) => !prev.some((p) => p.url === r.url))]);
     setImagePage(answer.page);
     setImagePages(answer.results.length ? answer.totalPages : answer.page);
   };
@@ -159,10 +194,23 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     if (!q.trim()) return;
     setWikiState('loading');
     setError(null);
-    const answer = await searchWiki(q, 1);
+    setNotice(null);
+    // The same words again: the next page, without the articles they showed or the project holds.
+    const key = searchKey('wiki', q);
+    let page = recall(key, 1).next;
+    let answer = await searchWiki(q, page);
+    let shown = answer.results.filter((a) => !without(key).has(a.url));
+    if (!answer.unavailable && !shown.length && page > 1) {
+      restart(key, 1);
+      setNotice(ALL_SHOWN);
+      page = 1;
+      answer = await searchWiki(q, 1);
+      shown = answer.results.filter((a) => !existingUrls.has(a.url));
+    }
+    remember(key, shown.map((a) => a.url), answer.more ? page + 1 : page);
     setWikiRan(q);
-    setArticles(answer.results);
-    setWikiPage(1);
+    setArticles(shown);
+    setWikiPage(page);
     setWikiMore(answer.more);
     setWikiState(answer.unavailable ? 'error' : 'done');
   };
@@ -172,7 +220,11 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     const answer = await searchWiki(wikiRan || wikiQuery, wikiPage + 1);
     setWikiMoreBusy(false);
     if (answer.unavailable) { setError('More articles couldn’t be loaded just now. Try again shortly.'); return; }
-    setArticles((prev) => [...prev, ...answer.results.filter((a) => !prev.some((p) => p.id === a.id))]);
+    const key = searchKey('wiki', wikiRan || wikiQuery);
+    const skip = without(key);
+    const fresh = answer.results.filter((a) => !skip.has(a.url));
+    remember(key, fresh.map((a) => a.url), wikiPage + 2);
+    setArticles((prev) => [...prev, ...fresh.filter((a) => !prev.some((p) => p.id === a.id))]);
     setWikiPage(wikiPage + 1);
     setWikiMore(answer.more && answer.results.length > 0);
   };
@@ -184,9 +236,22 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     const ask = ++openAsk.current[source];
     setOpenState((st) => ({ ...st, [source]: 'loading' }));
     setError(null);
-    const answer = await searchOpen(source, q);
+    setNotice(null);
+    // The same words again: the next page, without what they showed or the project holds.
+    const key = searchKey(source, q);
+    let page = recall(key, 1).next;
+    let answer = await searchOpen(source, q, page);
+    let shown = answer.results.filter((r) => !without(key).has(keptUrlOf(r)));
+    if (!answer.unavailable && !shown.length && page > 1) {
+      restart(key, 1);
+      setNotice(ALL_SHOWN);
+      page = 1;
+      answer = await searchOpen(source, q, 1);
+      shown = answer.results.filter((r) => !existingUrls.has(keptUrlOf(r)));
+    }
     if (ask !== openAsk.current[source]) return;
-    setOpenResults((r) => ({ ...r, [source]: answer.results }));
+    remember(key, shown.map(keptUrlOf), page + 1);
+    setOpenResults((r) => ({ ...r, [source]: shown }));
     setOpenState((st) => ({ ...st, [source]: answer.unavailable ? 'error' : 'done' }));
   };
 
@@ -197,15 +262,27 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     setMode('videos');
     setVideoState('loading');
     setError(null);
-    const answer = await searchVideos(q, kind);
-    setVideos(answer.results);
+    setNotice(null);
+    // The same words again: from where they stopped (an Archive page or a YouTube token), without what they showed or the project holds.
+    const key = searchKey(`videos:${kind}`, q);
+    const mem = recall(key);
+    let answer = await searchVideos(q, kind, mem.cursor ?? null);
+    let shown = answer.results.filter((v) => !without(key).has(v.url));
+    if (!answer.unavailable && !shown.length && mem.seen.size) {
+      restart(key);
+      setNotice(ALL_SHOWN);
+      answer = await searchVideos(q, kind, null);
+      shown = answer.results.filter((v) => !existingUrls.has(v.url));
+    }
+    remember(key, shown.map((v) => v.url), 0, answer.next ?? null);
+    setVideos(shown);
     setVideoProvider(answer.provider === 'youtube' ? 'YouTube' : answer.provider === 'archive' ? 'Internet Archive' : null);
     setVideoState(answer.unavailable ? 'error' : 'done');
   };
 
   /** One of the scene's searches, run where it belongs. Music lives in Sound, with the query in the address. */
   const briefSearch = ({ kind, query }: BriefSearch) => {
-    if (kind === 'stills') { setMode('images'); void runImages([query], null); }
+    if (kind === 'stills') { setMode('images'); setImageQuery(query); void runImages([query], null, 'stills'); }
     else void runVideos(query, kind);
   };
   // A search chosen on References runs once, when Find opens on it.
@@ -248,7 +325,8 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
     else if (mode === 'videos') void runVideos(videoQuery, videoKind);
     else if (mode === 'wiki') void runWiki(wikiQuery);
     else if (mode === 'books' || mode === 'art') void runOpen(mode, openQuery[mode]);
-    else void runImages([imageQuery], null);
+    // The scene's stills search asked again keeps asking for stills; other words are any image.
+    else void runImages([imageQuery], null, imageKind && imageQuery.trim() === imageRan ? imageKind : undefined);
   };
 
   const findStills = (f: FilmResult) => {
@@ -417,6 +495,7 @@ export function FindReferences({ projectId, userId, existingUrls, board, onAdded
       </form>
 
       {error && <p className={cx(s.hint, s.queueError)} role="alert" style={{ marginBottom: 12 }}>{error}</p>}
+      {notice && <p className={s.hint} role="status" style={{ marginBottom: 12 }}>{notice}</p>}
       {state === 'idle' && mode === 'images' && <p className={s.hint}>Openly licensed images from Openverse, or Wikimedia Commons when Openverse can&rsquo;t answer. Kept images keep their creator and source in the notes, for credit.</p>}
       {state === 'idle' && mode === 'books' && <p className={s.hint}>Books from Open Library: comparables, a period&rsquo;s reading, a subject. A kept book lands in References as a link with its author and year.</p>}
       {state === 'idle' && mode === 'art' && <p className={s.hint}>Public-domain art from the Art Institute of Chicago (free to use, CC0). A kept artwork lands in References as its picture, with the artist and date for credit.</p>}

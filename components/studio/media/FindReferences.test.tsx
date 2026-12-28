@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { forgetSearches } from '@/lib/references/fresh';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 // Find references, script-first: the project's script briefs each scene's
@@ -29,7 +30,7 @@ vi.mock('@/lib/os/facts', () => ({ readAnswers: vi.fn(async () => ({ genre: ['ho
 
 import { FindReferences } from './FindReferences';
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); forgetSearches(); });
 
 describe('FindReferences from the script', () => {
   it('shows the scene, its mood and people, and the five searches with their exact words', async () => {
@@ -45,7 +46,7 @@ describe('FindReferences from the script', () => {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
     // Clips and Films also name the manual modes; the brief's buttons carry their query as the title.
-    expect(screen.getByTitle(/horror film kitchen/)).toBeTruthy();
+    expect(screen.getByTitle(/horror film low key kitchen/)).toBeTruthy();
     expect(screen.getByTitle(/film scene/)).toBeTruthy();
     expect(screen.getByText(/Dialogue and names never leave the page/)).toBeTruthy();
   });
@@ -53,9 +54,9 @@ describe('FindReferences from the script', () => {
   it('Films runs the scene search and a kept film lands with its source', async () => {
     const onAdded = vi.fn();
     render(<FindReferences projectId="p1" userId="u1" existingUrls={new Set()} onAdded={onAdded} />);
-    fireEvent.click(await screen.findByTitle(/horror film kitchen/));
+    fireEvent.click(await screen.findByTitle(/horror film low key kitchen/));
     expect(await screen.findByText('Nosferatu')).toBeTruthy();
-    expect(mocks.searchVideos).toHaveBeenCalledWith(expect.stringContaining('horror film'), 'films');
+    expect(mocks.searchVideos).toHaveBeenCalledWith(expect.stringContaining('horror film'), 'films', null);
     expect(screen.getByText(/from Internet Archive/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Keep/ }));
     expect(await screen.findByText(/In library/)).toBeTruthy();
@@ -69,7 +70,7 @@ describe('FindReferences from the script', () => {
       initialSearch={{ kind: 'films', query: 'horror film kitchen night', scene: 1 }} />);
     expect(await screen.findByText('Nosferatu')).toBeTruthy();
     expect(mocks.searchVideos).toHaveBeenCalledTimes(1);
-    expect(mocks.searchVideos).toHaveBeenCalledWith('horror film kitchen night', 'films');
+    expect(mocks.searchVideos).toHaveBeenCalledWith('horror film kitchen night', 'films', null);
     // The shared panel still leads Find, in the same words as References.
     expect(await screen.findByText('From your script')).toBeTruthy();
     expect(screen.getByText(/What you keep lands in References/)).toBeTruthy();
@@ -78,7 +79,32 @@ describe('FindReferences from the script', () => {
   it('Stills runs the image search on the scene words', async () => {
     render(<FindReferences projectId="p1" userId="u1" existingUrls={new Set()} onAdded={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: /Stills/ }));
-    expect(mocks.searchReferences).toHaveBeenCalledWith(expect.stringContaining('kitchen'), 1);
-    expect(mocks.searchReferences).toHaveBeenCalledWith(expect.not.stringContaining('maya'), 1);
+    expect(mocks.searchReferences).toHaveBeenCalledWith(expect.stringContaining('kitchen'), 1, undefined, 'stills');
+    expect(mocks.searchReferences).toHaveBeenCalledWith(expect.not.stringContaining('maya'), 1, undefined, 'stills');
+  });
+});
+
+describe('FindReferences, asked again', () => {
+  it('the same video words a second time ask for the next page and leave out what was shown and what the project holds', async () => {
+    mocks.searchVideos
+      .mockResolvedValueOnce(({ results: [
+        { id: 'a', title: 'Cellar scene', url: 'https://archive.org/details/a', thumbnail: null, source: 'Internet Archive', creator: null, year: null },
+        { id: 'k', title: 'Kept clip', url: 'https://archive.org/details/kept', thumbnail: null, source: 'Internet Archive', creator: null, year: null },
+      ], kind: 'films', provider: 'archive', next: '2' }) as never)
+      .mockResolvedValueOnce(({ results: [
+        { id: 'a', title: 'Cellar scene', url: 'https://archive.org/details/a', thumbnail: null, source: 'Internet Archive', creator: null, year: null },
+        { id: 'b', title: 'Stairwell', url: 'https://archive.org/details/b', thumbnail: null, source: 'Internet Archive', creator: null, year: null },
+      ], kind: 'films', provider: 'archive', next: null }) as never);
+    render(<FindReferences projectId="p1" userId="u1" existingUrls={new Set(['https://archive.org/details/kept'])} onAdded={vi.fn()}
+      initialSearch={{ kind: 'films', query: 'thriller film cellar', scene: 1 }} />);
+    expect(await screen.findByText('Cellar scene')).toBeTruthy();
+    expect(screen.queryByText('Kept clip')).toBeNull();
+    // Find opened again on the same scene search.
+    cleanup();
+    render(<FindReferences projectId="p1" userId="u1" existingUrls={new Set(['https://archive.org/details/kept'])} onAdded={vi.fn()}
+      initialSearch={{ kind: 'films', query: 'thriller film cellar', scene: 1 }} />);
+    expect(await screen.findByText('Stairwell')).toBeTruthy();
+    expect(screen.queryByText('Cellar scene')).toBeNull();
+    expect(mocks.searchVideos).toHaveBeenLastCalledWith('thriller film cellar', 'films', '2');
   });
 });
