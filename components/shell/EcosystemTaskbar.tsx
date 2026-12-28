@@ -443,6 +443,8 @@ export default function EcosystemTaskbar() {
   // and the deck takes keys as it does with Caps Lock on. `latchRef` is the event-time truth, like kbActiveRef.
   const [holdState, setHoldState] = useState<LayerHoldState>('idle');
   const latchRef = useRef(false);
+  /** The hold key is down and the layer is up (momentary): its keys are heard with the hold key still held. */
+  const peekRef = useRef(false);
   const holdRef = useRef<LayerHold | null>(null);
   // Caps Lock is the layer's key unless the person gave it back to capitals (Settings › Island).
   const capsLayer = kbActive && keymap.capsLock;
@@ -488,8 +490,10 @@ export default function EcosystemTaskbar() {
   useEffect(() => {
     if (noDock || !statePrefs.caps || keymap.layerHold === 'off') { holdRef.current = null; return; }
     const h = createLayerHold(keymap.layerHold, {
+      momentary: true,
       onChange: (st) => {
         latchRef.current = st === 'latched';
+        peekRef.current = st === 'peek';
         setHoldState(st);
         if (st === 'peek') setCapsDismissed(false);
       },
@@ -498,6 +502,7 @@ export default function EcosystemTaskbar() {
     const down = (e: KeyboardEvent) => {
       if (isEditable(e.target)) { h.release(); return; }
       if (keymap.capsLock && capsLockOn(kbActiveRef.current, e)) { h.interrupt(); return; }
+      if (h.state() === 'peek' && deckKeyForEvent(e)) return; // a key the layer owns, with the hold key still down: not an ordinary shortcut
       h.keydown(e);
     };
     const up = (e: KeyboardEvent) => h.keyup(e);
@@ -690,8 +695,10 @@ export default function EcosystemTaskbar() {
     // Caps Lock changed: the tracked state is written synchronously by the pill context's own listener,
     // so the first key after Caps Lock engages is heard — it cannot fall between the deck showing
     // (a render) and its keys being heard (what used to be a separate effect's subscription).
-    if (noDock || capsDismissed || !statePrefs.caps || !(latchRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e)))) return;
-    if (e.ctrlKey || e.metaKey || e.altKey || isEditable(e.target)) return;
+    if (noDock || capsDismissed || !statePrefs.caps || !(latchRef.current || peekRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e)))) return;
+    // While the hold key is down (momentary), its own modifier is the layer, not a different shortcut.
+    const hk = keymap.layerHold;
+    if ((e.ctrlKey && !(peekRef.current && hk === 'control')) || (e.metaKey && !(peekRef.current && hk === 'meta')) || (e.altKey && !(peekRef.current && hk === 'alt')) || isEditable(e.target)) return;
     holdRef.current?.touch(); // a key on the held layer keeps it on
     // A focused disc owns the digit row and arrows (the disc layer): its own
     // key handler runs, the deck does not also fire a zone control.
@@ -766,7 +773,7 @@ export default function EcosystemTaskbar() {
   // Alt+1–9 runs the hovered/selected thing's digit control outside the
   // editor, whose Alt row is tag mode. Neither fires while typing.
   const onLayerKey = useEffectEvent((e: KeyboardEvent) => {
-    if (noDock || !statePrefs.caps || isEditable(e.target) || latchRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e))) return;
+    if (noDock || !statePrefs.caps || isEditable(e.target) || latchRef.current || peekRef.current || (keymap.capsLock && capsLockOn(kbActiveRef.current, e))) return;
     const key = deckKeyForEvent(e);
     if (e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey) {
       const app = SUITE_APPS.find((a) => keymap.appKeys[a.id] === key);
@@ -1219,7 +1226,7 @@ export default function EcosystemTaskbar() {
               move the deck out from under that pointer. */}
           {keys && statePrefs.hints && (
             <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.hints}>
-              {holdState === 'peek' && <span role="status"><b>Let go of {holdLabel}</b>, then press a key</span>}
+              {holdState === 'peek' && <span role="status">Keys work while <Key>{holdLabel}</Key> is held; let go to put it away</span>}
               {holdState === 'latched' && !capsLayer && <span role="status"><Key>{holdLabel}</Key> or <Key>Esc</Key> to stop</span>}
               <span><Key>Tab</Key> project</span>
               <span><Key>Q</Key>–<Key>P</Key> apps</span>

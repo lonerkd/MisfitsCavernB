@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createLayerHold, HOLD_MS, LATCH_IDLE_MS, resolveLayerHold, type LayerHoldState } from './layerHold';
+import { createLayerHold, HOLD_MS, LATCH_IDLE_MS, MOMENTARY_HOLD_MS, resolveLayerHold, type LayerHoldState } from './layerHold';
 
 afterEach(() => { vi.useRealTimers(); });
 
@@ -109,5 +109,17 @@ describe('the way in follows the keymap (Settings › Island)', () => {
     expect(resolveKeymap({ island: { hold: 'space', caps: 'maybe' } })).toMatchObject({ capsLock: true, layerHold: 'control' });
     // Neither choice can take an island verb's key or raise a conflict.
     expect(resolveKeymap({ island: { caps: 'off', hold: 'shift' } }).conflicts).toEqual([]);
+  });
+  it('momentary: up at the short threshold, gone the moment the key is let go, never latched', () => {
+    vi.useFakeTimers();
+    const seen: LayerHoldState[] = [];
+    const h = createLayerHold('control', { momentary: true, onChange: (s) => seen.push(s) });
+    h.keydown({ key: 'Control' });
+    vi.advanceTimersByTime(MOMENTARY_HOLD_MS);
+    expect(h.state()).toBe('peek');
+    h.keyup({ key: 'Control' });
+    expect(h.state()).toBe('idle');
+    vi.advanceTimersByTime(LATCH_IDLE_MS);
+    expect(seen).toEqual(['arming', 'peek', 'idle']);
   });
 });
