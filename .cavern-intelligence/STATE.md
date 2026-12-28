@@ -4,7 +4,9 @@
 > session only. Every open task, scoped: [BACKLOG.md](BACKLOG.md). Older
 > sessions: [STATE-history.md](STATE-history.md).
 
-## Resume here (handoff, 2026-12-24)
+## Resume here (handoff, 2026-12-28)
+
+00000. **Handoff, 2026-12-28 (main `375ccce`, #1879).** Production matches `main` through `20261228010000` (drift run 52263989477 green on `375ccce`), so #1775 and the other migrations of 2026-12-26 to 28 are applied there; on staging only the sandboxes (`20261228000600`, `20261228000700`) were checked against the fingerprint. Items 0000 and 2 below are older than this. Lane B (3.88, agents): sandboxes parts one and two are live; the agent management routes are PR #1882 (no migration); next the Settings › Agents and Project › Agents screens. **Open pull requests:** #1882, draft #1216 (owner). **Open issues:** nightly review #1855 comes before the backlog; no `e2e-red` issue is open.
 
 000. **The canon, 2026-12-26:** [`CANON.md`](CANON.md) is the one source of truth for direction, the owner's locked rulings and the build queue (§5); every plan now points to it. The owner settled its three open contradictions the same day (§8).
 
