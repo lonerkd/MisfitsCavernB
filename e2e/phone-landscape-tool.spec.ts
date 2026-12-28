@@ -26,11 +26,12 @@ test.describe('A Studio tool on a phone held sideways (local Supabase)', () => {
         await page.goto(`/studio?project=${projectId}&tab=production&view=${view}`);
         // The one-time intro line is read once; the tool is what is measured.
         const got = page.getByRole('button', { name: /Got it/ });
-        const heading = page.getByRole('heading', { name: title });
+        // The page's one header names the tool; a tool header with the same name keeps it for screen readers only.
+        const heading = page.getByRole('heading', { name: title }).first();
         await expect(heading).toBeVisible({ timeout: 40_000 });
         if (await got.count()) await got.first().click();
         await expect.poll(async () => (await heading.boundingBox())!.y, { message: `${title} starts on the first screen` }).toBeLessThan(290);
-        await expect(page.getByRole('heading', { level: 2, name: 'Office' })).toHaveCount(1);
+        await expect(page.getByRole('heading', { level: 2 })).toHaveCount(1);
       }
     } finally { await ctx.close(); }
   });
