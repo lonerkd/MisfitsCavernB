@@ -201,5 +201,3 @@ end;
 $function$;
 REVOKE ALL ON FUNCTION internal.require_capability(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION internal.require_capability(uuid, text) TO authenticated, service_role;
-
--- The over-budget alert asks the one implementation for each crew member instead of copying it.
