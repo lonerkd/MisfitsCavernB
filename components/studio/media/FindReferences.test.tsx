@@ -25,6 +25,7 @@ vi.mock('@/lib/references/videos', async (orig) => ({ ...(await orig<typeof impo
 vi.mock('@/lib/references/search', () => ({ searchReferences: mocks.searchReferences }));
 vi.mock('@/lib/studio', () => ({ studio: { addLink: mocks.addLink, updateMedia: mocks.updateMedia } }));
 vi.mock('@/lib/hooks/useSearchParam', () => ({ useSearchParam: () => null }));
+vi.mock('@/lib/os/facts', () => ({ readAnswers: vi.fn(async () => ({ genre: ['horror'], tone: 'dark' })) }));
 
 import { FindReferences } from './FindReferences';
 
@@ -38,7 +39,7 @@ describe('FindReferences from the script', () => {
     expect(screen.getAllByText(/MAYA/).length).toBeGreaterThan(0);
     const music = screen.getByRole('link', { name: /Music/ });
     expect(music.getAttribute('href')).toContain('section=sound');
-    expect(decodeURIComponent(music.getAttribute('href') ?? '')).toContain('dark ambient horror');
+    expect(decodeURIComponent(music.getAttribute('href') ?? '')).toContain('dark ambient drones eerie film score');
     expect(decodeURIComponent(music.getAttribute('href') ?? '')).not.toContain('maya');
     for (const name of [/Stills/, /Music videos/]) {
       expect(screen.getByRole('button', { name })).toBeTruthy();

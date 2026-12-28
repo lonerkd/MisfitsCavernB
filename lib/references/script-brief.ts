@@ -10,6 +10,8 @@
 
 import { parseScript, type ParseContext } from '../scriptos/parser';
 import { sceneMood } from '../spotify/moods';
+import type { Answers } from '../brief/core';
+import { musicQuery, projectSound, type ProjectSound } from './music-search';
 
 export type ReferenceKind = 'music' | 'stills' | 'clips' | 'films' | 'music-videos';
 export const REFERENCE_KINDS: ReferenceKind[] = ['music', 'stills', 'clips', 'films', 'music-videos'];
@@ -36,6 +38,8 @@ export interface ScriptBrief {
   locations: Array<{ name: string; scenes: number }>;
   characters: Array<{ name: string; scenes: number }>;
   queries: Record<ReferenceKind, string> | null;
+  /** What the whole project sounds like: every scene's music search starts from it (lib/references/music-search). */
+  sound: ProjectSound;
 }
 
 /** How a mood looks, and the film shelf it lives on. Keyed by lib/spotify/moods names. */
@@ -82,10 +86,11 @@ const timeWord = (timeOfDay: string): string => {
 
 const tidy = (parts: string[]): string => [...new Set(parts.join(' ').split(/\s+/).filter(Boolean))].join(' ');
 
-function queriesFor(mood: string, musicQuery: string, place: string, time: string, people: number, sfx: string[]): Record<ReferenceKind, string> {
+function queriesFor(mood: string, sound: ProjectSound, place: string, time: string, people: number): Record<ReferenceKind, string> {
   const look = LOOK[mood] ?? LOOK.Quiet;
   return {
-    music: tidy([musicQuery, time, sfx[0]?.toLowerCase() ?? '']),
+    // Music is one cue in the project's score: the project's sound, then this mood (never place, time or sound effects, which find songs named after them).
+    music: musicQuery(sound, mood),
     stills: tidy([look.visual, place, time, ensembleWords(people), 'film still']),
     clips: tidy([look.visual, place, time, 'film scene']),
     films: tidy([look.genre, place || look.visual.split(' ').slice(0, 2).join(' ')]),
@@ -93,15 +98,25 @@ function queriesFor(mood: string, musicQuery: string, place: string, time: strin
   };
 }
 
-/** Read a script into its reference brief. An empty or sceneless script briefs nothing. */
-export function scriptBrief(text: string, context?: ParseContext): ScriptBrief {
+/**
+ * Read a script into its reference brief. An empty or sceneless script briefs
+ * nothing. `answers` are the project's brief answers (genre, tone, era,
+ * music): with them every scene's music search starts from the project.
+ */
+export function scriptBrief(text: string, context?: ParseContext, answers?: Answers | null): ScriptBrief {
   const parsed = parseScript(text ?? '', 'screenplay', undefined, context ? { context } : undefined);
   // Every name the script speaks with, so a place like "MAYA'S KITCHEN" is
   // stripped even in a scene where Maya never speaks.
   const allCharacters = [...new Set(parsed.scenes.flatMap((sc) => sc.characters))];
-  const scenes: SceneBrief[] = parsed.scenes.map((sc, i) => {
+  const read = parsed.scenes.map((sc) => {
     const body = parsed.lines.slice(sc.startIndex + 1, sc.endIndex + 1).map((l) => l.text).join('\n');
-    const mood = sceneMood(body, sc.timeOfDay);
+    return { sc, mood: sceneMood(body, sc.timeOfDay) };
+  });
+  const moodCount = new Map<string, number>();
+  for (const r of read) moodCount.set(r.mood.mood, (moodCount.get(r.mood.mood) ?? 0) + 1);
+  const firstMood = [...moodCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+  const sound = projectSound(answers, firstMood);
+  const scenes: SceneBrief[] = read.map(({ sc, mood }, i) => {
     const place = placeWords(sc.location ?? '', allCharacters);
     return {
       number: i + 1,
@@ -111,7 +126,7 @@ export function scriptBrief(text: string, context?: ParseContext): ScriptBrief {
       characters: sc.characters,
       mood: mood.mood,
       moodColor: mood.color,
-      queries: queriesFor(mood.mood, mood.query, place, timeWord(sc.timeOfDay ?? ''), sc.characters.length, sc.elements?.sfx ?? []),
+      queries: queriesFor(mood.mood, sound, place, timeWord(sc.timeOfDay ?? ''), sc.characters.length),
     };
   });
 
@@ -130,7 +145,7 @@ export function scriptBrief(text: string, context?: ParseContext): ScriptBrief {
   if (topMood && scenes.length) {
     const lead = scenes.find((s) => s.mood === topMood) ?? scenes[0];
     const place = placeWords(locations[0]?.name ?? '', characters.map((c) => c.name));
-    queries = queriesFor(topMood, lead.queries.music, place, timeWord(lead.timeOfDay), Math.min(3, characters.length), []);
+    queries = queriesFor(topMood, sound, place, timeWord(lead.timeOfDay), Math.min(3, characters.length));
   }
-  return { scenes, topMood, locations, characters, queries };
+  return { scenes, topMood, locations, characters, queries, sound };
 }

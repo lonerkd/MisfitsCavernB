@@ -15,6 +15,7 @@ vi.mock('@/lib/supabase/audio', async (orig) => ({ ...(await orig<typeof import(
 vi.mock('@/lib/os/undo', async (orig) => ({ ...(await orig<typeof import('@/lib/os/undo')>()), ...undo }));
 vi.mock('@/lib/os/usePhone', () => ({ usePhoneLayout: () => ({ phone: false, landscape: false, keyboard: 0, typing: false, height: 800, offset: 0 }) }));
 vi.mock('@/lib/os/PillContext', () => ({ usePillStage: () => {} }));
+vi.mock('@/lib/os/facts', () => ({ readAnswers: vi.fn(async () => ({})) }));
 import { SceneTimeline } from './SceneTimeline';
 
 const script = 'INT. KITCHEN - DAY\n\nHe runs. Guns fire. A chase.\n\nEXT. GARDEN - NIGHT\n\nShe waits in silence.\n';
@@ -52,7 +53,7 @@ describe('SceneTimeline', () => {
     expect(detail.getByText('Chase Theme')).toBeTruthy();
     expect(detail.getByText(/Length estimated from page length/)).toBeTruthy();
     fireEvent.click(detail.getByRole('button', { name: /Find music for this scene/ }));
-    expect(onFind).toHaveBeenCalledWith('action chase film score', 's1');
+    expect(onFind).toHaveBeenCalledWith('driving percussion film score', 's1');
   });
 
   it('links a scene’s detail to that scene in the script editor', async () => {
@@ -181,7 +182,7 @@ describe('SceneTimeline', () => {
     const onFind = await open();
     const s2 = screen.getByRole('button', { name: /^Scene 2,/ });
     fireEvent.keyDown(s2, { key: 't' });
-    expect(onFind).toHaveBeenCalledWith('suspense thriller score night', 's2');
+    expect(onFind).toHaveBeenCalledWith('tense pulsing strings film score', 's2');
   });
 
   it('says how to move between scenes, for a screen reader', async () => {

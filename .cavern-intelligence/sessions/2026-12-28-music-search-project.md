@@ -1,0 +1,9 @@
+# 2026-12-28: music search starts from the project, filters spoken word, and is fresh on every ask (3.93)
+
+Peter (2026-12-28): search "searches off of each scene like its a new film", results are not filtered, and the same results come back on every repeat search; the screenshot was a comedy scene's "quirky comedy score dawn" returning stand-up and radio-story albums from Spotify.
+
+- **Queries from the project outward** (`lib/references/music-search.ts`): `projectSound` reads the brief's genre, tone, era and music use plus the script's main mood; `musicQueries` builds several short phrasings per scene in words that describe music (a comedy scene asks for "whimsical playful pizzicato", never "comedy"; place, time of day and sound effects no longer go into a music search). `scriptBrief(text, context, answers)` takes the brief's answers and exposes `sound`; the Sound room, the scenes timeline and Find's "From your script" pass them (`readAnswers`).
+- **Filtered and ranked** (`lib/music/rank.ts`): spoken word (stand-up, comedy specials, podcasts, audiobooks, radio shows, long tracks with no sign of music, Apple's Comedy / Spoken Word genres) is dropped unless the album says it is a score; scores and soundtracks rank first; the same song twice shows once. Used by Spotify search and the Apple / Deezer catalogue (`rankCatalogue`, Apple's `primaryGenreName` now read).
+- **Fresh** (`lib/spotify/fresh-tracks.ts`, `lib/references/fresh.ts`): the Sound room pages Spotify up to three pages per ask to fill the grid after filtering, leaves out what the project saved and what these words already showed; the same words asked again page on, and when every page has been shown it starts over and says so. "Find for scene N" and "Refresh from the script" move to the next phrasing each time they are pressed.
+
+Left: pictures, clips, films and music videos (3.93).

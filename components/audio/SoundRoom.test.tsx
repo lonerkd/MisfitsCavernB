@@ -17,7 +17,9 @@ vi.mock('@/lib/supabase/audio', () => ({
   addAudioRef: vi.fn(async () => {}),
   getLatestScript: vi.fn(async () => null),
   listSceneChoices: vi.fn(async () => []),
+  listAudioRefs: vi.fn(async () => []),
 }));
+vi.mock('@/lib/os/facts', () => ({ readAnswers: vi.fn(async () => ({})) }));
 vi.mock('@/lib/spotify/auth', () => ({
   redirectToSpotifyAuth: vi.fn(async () => null),
   get SPOTIFY_CONFIGURED() { return state.configured; },
@@ -107,6 +109,6 @@ describe('SoundRoom', () => {
     state.authed = true;
     render(<SoundRoom project={project} userId="u1" />);
     expect(await screen.findByDisplayValue('dark ambient horror score night')).toBeTruthy();
-    expect(spotifySearch).toHaveBeenCalledWith('dark ambient horror score night', 'track');
+    expect(spotifySearch).toHaveBeenCalledWith('dark ambient horror score night', 'track', 0);
   });
 });
