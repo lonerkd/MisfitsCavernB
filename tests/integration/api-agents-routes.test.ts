@@ -71,8 +71,16 @@ describe('a person\'s agents', () => {
 
   it('a grant says why it is refused', async () => {
     const j = await make(cast.jordan, 'Jordan\'s');
-    expect((await refused(grant(cast.jordan, j.id, 'events.read'))).details.reason).toBe('needs_shaping');
     expect((await refused(grant(cast.jordan, j.id, 'items.read', { apply_mode: 'direct' }))).details.reason).toBe('direct_needs_owner');
+    // A contributor shapes the project; as a viewer Jordan does not, so a shaper-only scope says why.
+    const setRole = async (role: 'contributor' | 'viewer') => expect((await cast.sam.client.from('project_crew').update({ role })
+      .eq('project_id', pid).eq('user_id', cast.jordan.id)).error).toBeNull();
+    await setRole('viewer');
+    try {
+      expect((await refused(grant(cast.jordan, j.id, 'events.read'))).details.reason).toBe('needs_shaping');
+    } finally {
+      await setRole('contributor');
+    }
     const r = await make(cast.riley, 'Riley\'s');
     expect((await refused(grant(cast.riley, r.id, 'items.read'))).status).toBe(404);
     expect((await refused(grant(cast.jordan, r.id, 'items.read'))).status).toBe(404);
