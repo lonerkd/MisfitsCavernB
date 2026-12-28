@@ -114,6 +114,7 @@ export default function Home() {
         <div style={{ marginTop: 10, display: 'flex', justifyContent: 'center', gap: 16 }}>
           <Link href="/privacy" style={{ color: 'inherit' }}>Privacy</Link>
           <Link href="/terms" style={{ color: 'inherit' }}>Terms</Link>
+          <Link href="/help" style={{ color: 'inherit' }}>Help</Link>
         </div>
       </footer>
     </div>
