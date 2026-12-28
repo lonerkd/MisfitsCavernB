@@ -289,7 +289,7 @@ describe('the checks', () => {
     const { ENDPOINT_SCOPES } = await import('@/lib/api/scopes');
     const rows = await db.query(`select scope from internal.api_scopes`);
     const known = new Set(rows.rows.map((r) => r.scope as string));
-    const person = new Set(['me', 'projects.list']);
+    const person = new Set(['me', 'projects.list', 'person']);
     for (const scope of new Set(Object.values(ENDPOINT_SCOPES) as string[])) {
       if (!person.has(scope)) expect(known.has(scope), scope).toBe(true);
     }

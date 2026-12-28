@@ -28,12 +28,27 @@ export const ENDPOINT_SCOPES = {
   'breakdown.list': 'breakdown.read',
   'schedule.day': 'schedule.read',
   'budget.summary': 'budget.read',
+  // Managing agents is a person's own work: no agent may list, make, revoke or grant agents, or read or set a project's
+  // agent policy (build pack 10-13, 1.5). The scope named is never checked: these are all PERSON_ONLY below.
+  'agents.list': 'person',
+  'agents.create': 'person',
+  'agents.revoke': 'person',
+  'agents.grant': 'person',
+  'agents.ungrant': 'person',
+  'project.agents': 'person',
+  'project.agents.policy': 'person',
 } as const;
 
 export type Endpoint = keyof typeof ENDPOINT_SCOPES;
 
-/** Endpoints no agent may call, whatever it holds: promoting a spark and dismissing or restoring one are a person's own presses. */
-export const PERSON_ONLY: ReadonlySet<Endpoint> = new Set<Endpoint>(['intake.promote', 'intake.state']);
+/**
+ * Endpoints no agent may call, whatever it holds: promoting a spark and dismissing or restoring one are a person's own
+ * presses, and so is everything about agents themselves.
+ */
+export const PERSON_ONLY: ReadonlySet<Endpoint> = new Set<Endpoint>([
+  'intake.promote', 'intake.state',
+  'agents.list', 'agents.create', 'agents.revoke', 'agents.grant', 'agents.ungrant', 'project.agents', 'project.agents.policy',
+]);
 
 /**
  * A person passes every scope: what they reach is decided by RLS on their own session. An agent is refused a person-only

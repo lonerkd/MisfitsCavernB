@@ -9,6 +9,13 @@ export const METER = {
   'intake.promote': { calls: 1, writes: 2 },
   'provenance.get': { calls: 1, writes: 0 },
   'events.list': { calls: 1, writes: 0 },
+  'agents.list': { calls: 1, writes: 0 },
+  'agents.create': { calls: 1, writes: 1 },
+  'agents.revoke': { calls: 1, writes: 1 },
+  'agents.grant': { calls: 1, writes: 1 },
+  'agents.ungrant': { calls: 1, writes: 1 },
+  'project.agents': { calls: 1, writes: 0 },
+  'project.agents.policy': { calls: 1, writes: 1 },
 } as const;
 
 /** The largest request body any endpoint reads (a list's page limit is PAGE_BYTES in list.ts). */

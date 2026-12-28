@@ -4,11 +4,11 @@
 // sentence for a person.
 
 export type ApiCode =
-  | 'invalid' | 'unauthenticated' | 'forbidden' | 'not_found' | 'stale_cursor' | 'too_large' | 'rate_limited'
-  | 'internal' | 'paused';
+  | 'invalid' | 'unauthenticated' | 'forbidden' | 'not_found' | 'conflict' | 'stale_cursor' | 'too_large'
+  | 'rate_limited' | 'internal' | 'paused';
 
 export const STATUS: Record<ApiCode, number> = {
-  invalid: 400, unauthenticated: 401, forbidden: 403, not_found: 404, stale_cursor: 410, too_large: 413,
+  invalid: 400, unauthenticated: 401, forbidden: 403, not_found: 404, conflict: 409, stale_cursor: 410, too_large: 413,
   rate_limited: 429, internal: 500, paused: 503,
 };
 
@@ -17,6 +17,7 @@ const MESSAGE: Record<ApiCode, string> = {
   unauthenticated: 'Sign in first.',
   forbidden: 'You can open this project but cannot do this here.',
   not_found: 'Nothing was found here.',
+  conflict: 'That cannot be done as things stand.',
   stale_cursor: 'That place in the history has been cleared. Start again from the beginning.',
   too_large: 'The request is too large.',
   rate_limited: 'Too many requests. Try again in a moment.',

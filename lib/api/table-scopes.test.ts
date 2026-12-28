@@ -65,13 +65,17 @@ describe('the agent scope map', () => {
   });
 
   it('covers every table the API handlers read', () => {
-    expect([...tablesTheApiReads()].filter((t) => !tableScope(t)).sort()).toEqual([]);
+    // agents and agent_grants are read only by the person-only agent routes (lib/api/handlers/agents.ts), which refuse
+    // an agent before any read; they stay closed to agents (below).
+    const personOnly = new Set(['agents', 'agent_grants']);
+    expect([...tablesTheApiReads()].filter((t) => !tableScope(t) && !personOnly.has(t)).sort()).toEqual([]);
   });
 
-  it('gives every endpoint scope a row an agent can hold (me and projects.list need no scope of their own)', () => {
+  it('gives every endpoint scope a row an agent can hold (me, projects.list and the person-only agent routes need none)', () => {
     const named = new Set<string>(Object.values(ENDPOINT_SCOPES));
     named.delete('me');
     named.delete('projects.list');
+    named.delete('person');
     expect([...named].filter((s) => !(AGENT_SCOPES as readonly string[]).includes(s)).sort()).toEqual([]);
   });
 
