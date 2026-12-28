@@ -32,6 +32,13 @@ describe('the tool header leads its page', () => {
     expect(production.indexOf('<ToolIntro')).toBeLessThan(production.indexOf('Find a production tool'));
   });
 
+  it('Production: one header names the section and the tool, above Next up, and the tool drops its repeated name', () => {
+    expect(production.indexOf('id="production-title"')).toBeGreaterThan(-1);
+    expect(production.indexOf('id="production-title"')).toBeLessThan(production.indexOf('<ProductionLead'));
+    expect(production).not.toContain('<SectionHeader');
+    expect(production.indexOf('<ShownToolTitleContext.Provider value={toolName}>')).toBeGreaterThan(production.indexOf('<ProductionLead'));
+  });
+
   it('Post: the header still leads its view chips', () => {
     expect(post.indexOf('<TabHeader')).toBeLessThan(post.indexOf('Post views'));
   });

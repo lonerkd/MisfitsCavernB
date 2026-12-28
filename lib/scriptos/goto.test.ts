@@ -123,3 +123,17 @@ describe('go to: a percentage of the script', () => {
     expect(resolveGoTo('10%', ctx({ pages: [] }))).toEqual({ problem: 'No pages to go through yet' });
   });
 });
+
+describe('resolveGoTo with locked scene numbers', () => {
+  const locked = ctx({ labels: ['A1', '1', '1A'] });
+
+  it('jumps by the number on the page, whatever its case', () => {
+    expect(resolveGoTo('1a', locked)).toMatchObject({ target: { kind: 'scene', scene: 3 } });
+    expect(resolveGoTo('A1', locked)).toMatchObject({ target: { kind: 'scene', scene: 1 } });
+    expect(resolveGoTo('1', locked)).toMatchObject({ target: { kind: 'scene', scene: 2 } });
+  });
+
+  it('refuses a number no scene carries', () => {
+    expect(resolveGoTo('3', locked)).toEqual({ problem: 'No scene 3' });
+  });
+});

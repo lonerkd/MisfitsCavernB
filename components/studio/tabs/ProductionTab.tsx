@@ -17,9 +17,9 @@ import { ToolGuidance } from '@/components/guides/ToolGuidance';
 import { useProjectCrew } from '../production/useProjectCrew';
 import { recordKindOfView } from '@/lib/studio/records-print';
 import { useStudio } from '../StudioContext';
-import { ErrorBar, SectionHeader } from '../ui';
+import { ErrorBar } from '../ui';
 import { StaleCopyBanner } from '../StaleCopyBanner';
-import { ToolHeader, ToolActionsContext } from '../ToolHeader';
+import { ToolHeader, ToolActionsContext, UnderTabHeaderContext, ShownToolTitleContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { usePresence } from '@/lib/os/PresenceContext';
 import type { CrewRow } from '../production/CrewView';
@@ -187,21 +187,28 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
   const crewRead = useProjectCrew(project.id, crewSignature);
   const crew = crewRead.rows as unknown as CrewRow[];
 
+  // One header names where you are and which tool, above Next up (owner, Dec 28): the section and group sit in its
+  // eyebrow, the tool's own header below drops its repeated name and keeps its purpose, counts, search and actions.
+  const openView = VIEWS.find((x) => x.id === view && inPack(x.id));
+  const toolName = openView ? nameOf(openView.id, openView.label) : title;
   return (
     <section aria-labelledby="production-title">
-      <SectionHeader id="production-title" title={title} />
+      <div style={{ marginBottom: 12 }}>
+        <ToolHeader as="h2" id="production-title"
+          icon={openView ? React.cloneElement(openView.icon as React.ReactElement<{ size?: number }>, { size: 16 }) : undefined}
+          eyebrow={openView ? `${title} · ${openView.group}` : title} title={toolName}
+          purpose={!lock && TAB_HEADED[view] ? TAB_HEADED[view] : undefined} />
+      </div>
       <StaleCopyBanner />
       <ProductionLead onView={onView} />
+      <UnderTabHeaderContext.Provider value={true}>
+      <ShownToolTitleContext.Provider value={toolName}>
       <ToolHereContext.Provider value={`production:${view}`}>
       <ToolFindProvider key={view}>
       {!lock && PRODUCTION_VIEW_TOOL[view] && <ToolIntro tool={toolState(progress, PRODUCTION_VIEW_TOOL[view]!)} />}
       {!lock && <ToolGuidance key={view} view={view} />}
       {lock && <LockedTool tool={lock} accent={project.accent_color} projectId={project.id} isOwner={project.creator_id === userId} onNavigate={onNavigate} onOpen={() => setPeeked((prev) => new Set(prev).add(view))} />}
       <ToolActionsContext.Provider value={!lock && recordKindOfView(view) ? <PrintRecordsButton kind={recordKindOfView(view)!} /> : null}>
-      {!lock && TAB_HEADED[view] && (() => {
-        const v = VIEWS.find((x) => x.id === view)!;
-        return <div style={{ marginBottom: 14 }}><ToolHeader icon={React.cloneElement(v.icon as React.ReactElement<{ size?: number }>, { size: 16 })} eyebrow={v.group} title={nameOf(v.id, v.label)} purpose={TAB_HEADED[view]} /></div>;
-      })()}
       {!lock && crewRead.failed && CREW_VIEWS.has(view) && <div style={{ marginBottom: 12 }}><ErrorBar message="Could not read the project’s crew. Names and people below may be missing." onRetry={crewRead.reload} /></div>}
       {!lock && view === 'breakdown' && <BreakdownView crew={crew.map((c) => ({ user_id: c.user_id, username: c.profiles?.username ?? 'Crew' }))} onNavigate={(v) => onView(v as View)} />}
       {!lock && view === 'readiness' && <ReadinessView onNavigate={onNavigate ?? ((p) => { if (p.kind === 'studio' && p.tab === 'production' && p.view) { onView(p.view); return true; } return false; })} />}
@@ -242,6 +249,8 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       </ToolActionsContext.Provider>
       </ToolFindProvider>
       </ToolHereContext.Provider>
+      </ShownToolTitleContext.Provider>
+      </UnderTabHeaderContext.Provider>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <input type="search" aria-label="Find a production tool" placeholder="Find a tool…" value={find} onChange={(e) => setFind(e.target.value)}
