@@ -133,6 +133,7 @@ export const PAGE_CONTEXTS: readonly PageContext[] = [
   { area: '', label: 'Home', digits: 'Your-day zones: invites (1 accept), shoot days (8 on set), tasks (1 done), unread (5), updates (2)', status: 'live' },
   { area: 'community', label: 'Home (community)', digits: 'Redirects to Home — its zones', status: 'live' },
   { area: 'hub', label: 'Hub', digits: 'Next-up jumps from the project brain', status: 'live' },
+  { area: 'help', label: 'Help', digits: 'Support cases and the new-case form; no zone of its own', status: 'live' },
   { area: 'projects', label: 'Projects / project hub', digits: 'Project-card zone (2 open, 3 write, 9 archive); stage + hub jumps', status: 'live' },
   { area: 'editor', label: 'ScriptOS editor', digits: 'Scene-card zone (2 = jump to scene); stage save/scene fields', status: 'live' },
   { area: 'studio', label: 'Studio (all sections)', digits: 'Section + tool rail zones (2 open) in every section; crew-member zone (5 message)', status: 'live' },

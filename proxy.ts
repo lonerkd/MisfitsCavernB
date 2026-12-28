@@ -64,6 +64,7 @@ export async function proxy(request: NextRequest) {
     '/welcome',
     '/today',
     '/hub',
+    '/help',
     '/community',
     '/call',
     '/direct',

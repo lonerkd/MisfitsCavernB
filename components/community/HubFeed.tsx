@@ -70,7 +70,7 @@ export function HubFeed() {
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => choose(k, audience)} style={pill(kind === k)}>{KIND_LABEL[k]}</button>
             ))}
           </div>
-          <Link href="/hub/help" style={{ ...pill(false), textDecoration: 'none' }}>Help</Link>
+          <Link href="/help" style={{ ...pill(false), textDecoration: 'none' }}>Help</Link>
         </div>
         {kind !== 'incident' && <div role="group" aria-label="Audience" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
           {HUB_AUDIENCES.map((a) => (
