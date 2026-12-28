@@ -15,7 +15,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Card } from '@/components/ui/Card';
 import { supabase } from '@/lib/supabase/client';
 import { findPeopleByName } from '@/lib/supabase/profiles';
-import { listChannelMembers, addChannelMember, removeChannelMember, updateChannel, deleteChannel, hasDiscordWebhook, setDiscordWebhook, removeDiscordWebhook, setChannelMemberRights, type Channel, type ChannelMember } from '@/lib/supabase/channels';
+import { listChannelMembers, addChannelMember, removeChannelMember, updateChannel, deleteChannel, hasDiscordWebhook, setDiscordWebhook, removeDiscordWebhook, learnDiscordChannel, setChannelMemberRights, type Channel, type ChannelMember } from '@/lib/supabase/channels';
 import { useConfirm } from '@/components/ui/Confirm';
 import { LoadingText } from '@/components/ui/Skeleton';
 
@@ -177,9 +177,11 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
       setErr('Could not reach the server to verify that webhook.'); setDiscordBusy(false); return;
     }
     const e = await setDiscordWebhook(channel.id, url);
+    if (e) { setDiscordBusy(false); setErr(e); return; }
+    const learned = await learnDiscordChannel(channel.id);
     setDiscordBusy(false);
-    if (e) { setErr(e); return; }
     setDiscordInput(''); setDiscordConnected(true);
+    if (learned === 'taken') setErr('Connected: messages go out to Discord. That Discord channel is already connected to another Lounge channel, so /post and the bot keep posting there, not here.');
   };
   const clearDiscordWebhook = async () => {
     setDiscordBusy(true);

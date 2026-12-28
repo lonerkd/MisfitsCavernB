@@ -40,3 +40,19 @@ describe('relayBody', () => {
     expect(relayBody(msg())).toEqual({ discordUserId: '100001', discordChannelId: '200001', content: 'hello' });
   });
 });
+
+describe('the gateway client', async () => {
+  const { gatewayUrl, heartbeatMs } = await import('./gateway.mjs');
+  it('connects only to Discord’s own gateway', () => {
+    expect(gatewayUrl('wss://gateway-us-east1-b.discord.gg')).toBe('wss://gateway-us-east1-b.discord.gg');
+    expect(gatewayUrl('wss://evil.example/x')).toBe('wss://gateway.discord.gg');
+    expect(gatewayUrl('https://gateway.discord.gg')).toBe('wss://gateway.discord.gg');
+    expect(gatewayUrl(undefined)).toBe('wss://gateway.discord.gg');
+  });
+  it('keeps the heartbeat between a second and two minutes', () => {
+    expect(heartbeatMs(41250)).toBe(41250);
+    expect(heartbeatMs(1e12)).toBe(120000);
+    expect(heartbeatMs(-5)).toBe(1000);
+    expect(heartbeatMs('x')).toBe(41250);
+  });
+});

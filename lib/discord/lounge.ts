@@ -38,7 +38,7 @@ export async function resolveFromDiscord(admin: Admin, discordUserId: string, di
 /** What to tell the person in Discord when a post could not go through. */
 export function reasonText(reason: DiscordPostReason, channelName?: string): string {
   switch (reason) {
-    case 'not-linked': return 'Your Discord account isn’t linked to the Cavern yet. Type /link and open the link while signed in.';
+    case 'not-linked': return 'Your Discord account isn’t linked to the Cavern yet. Get a code in the Cavern’s Settings › Discord, then type /link with it here.';
     case 'no-channel': return 'This Discord channel isn’t connected to a Lounge channel. A channel manager connects it in the Lounge: Manage channel › Discord bridge.';
     case 'ambiguous': return 'This Discord channel is connected to more than one Lounge channel, so nothing was posted. Keep one connection in the Lounge.';
     case 'suspended': return 'Your Cavern account is suspended, so it can’t post.';
@@ -57,25 +57,37 @@ export function discordIdsFrom(body: unknown): { channelId: string; guildId: str
   return { channelId: b.channel_id, guildId: typeof b.guild_id === 'string' && SNOWFLAKE.test(b.guild_id) ? b.guild_id : null };
 }
 
-/** Save which Discord channel a Lounge channel's webhook posts into, as Discord itself said. */
-export async function recordDiscordChannel(admin: Admin, channelId: string, ids: { channelId: string; guildId: string | null }): Promise<boolean> {
-  const { error } = await admin.from('discord_integrations')
+export type LearnResult = 'recorded' | 'taken' | 'none';
+
+/**
+ * Save which Discord channel a Lounge channel's webhook posts into, as Discord itself said. A Discord channel already
+ * connected to another Lounge channel stays with that one ('taken'), so a second webhook never silences the first.
+ * With onlyIfUnknown, a channel whose Discord channel is already known is left alone.
+ */
+export async function recordDiscordChannel(admin: Admin, channelId: string, ids: { channelId: string; guildId: string | null }, onlyIfUnknown = false): Promise<LearnResult> {
+  const { data: other, error } = await admin.from('discord_integrations').select('channel_id')
+    .eq('discord_channel_id', ids.channelId).neq('channel_id', channelId).limit(1);
+  if (error) return 'none';
+  if (other && other.length > 0) return 'taken';
+  let update = admin.from('discord_integrations')
     .update({ discord_channel_id: ids.channelId, discord_guild_id: ids.guildId })
     .eq('channel_id', channelId);
-  return !error;
+  if (onlyIfUnknown) update = update.is('discord_channel_id', null);
+  const { error: writeError } = await update;
+  return writeError ? 'none' : 'recorded';
 }
 
-/** Ask Discord where a channel's stored webhook posts, and save it. False when there is no webhook or Discord did not say. */
-export async function learnDiscordChannel(admin: Admin, channelId: string): Promise<boolean> {
+/** Ask Discord where a channel's stored webhook posts, and save it. */
+export async function learnDiscordChannel(admin: Admin, channelId: string): Promise<LearnResult> {
   const { data } = await admin.from('discord_integrations').select('webhook_url').eq('channel_id', channelId).maybeSingle();
   const url = discordWebhookUrlSchema.safeParse(data?.webhook_url);
-  if (!url.success) return false;
+  if (!url.success) return 'none';
   try {
     const res = await fetch(url.data, { method: 'GET', redirect: 'error', signal: AbortSignal.timeout(8_000) });
-    if (!res.ok) return false;
+    if (!res.ok) return 'none';
     const ids = discordIdsFrom(await res.json());
-    return ids ? recordDiscordChannel(admin, channelId, ids) : false;
+    return ids ? recordDiscordChannel(admin, channelId, ids) : 'none';
   } catch {
-    return false;
+    return 'none';
   }
 }

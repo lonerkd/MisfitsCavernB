@@ -35,5 +35,5 @@ export async function POST(req: NextRequest) {
   const asUser = createClient<Database>(url, anon, { auth: { autoRefreshToken: false, persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
   const { data: manages } = await asUser.rpc('has_discord_webhook', { cid: parsed.data.channelId });
   if (manages !== true) return NextResponse.json({ ok: false, error: 'Forbidden' }, { status: 403 });
-  return NextResponse.json({ ok: true, learned: await learnDiscordChannel(admin, parsed.data.channelId) });
+  return NextResponse.json({ ok: true, result: await learnDiscordChannel(admin, parsed.data.channelId) });
 }

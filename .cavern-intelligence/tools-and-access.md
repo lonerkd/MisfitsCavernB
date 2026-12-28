@@ -124,7 +124,7 @@ Server-only too, for two-way Discord (`20261228010000`, `scripts/discord-bot/REA
 (the Discord application's public key; `app/api/discord/interactions` refuses any slash command it does not verify, so
 without it no command is answered), `DISCORD_RELAY_SECRET` (32+ characters; the only key the always-on bot holds for
 `app/api/discord/relay`) and, optionally, `DISCORD_LINK_SECRET` (signs `/link` codes; derived from the service-role key
-when unset). The bot token is not a site variable: it is set only where the bot runs.
+when unset) and `DISCORD_APPLICATION_ID` (optional; when set, `/meet` edits only that application's answers). The bot token is not a site variable: it is set only where the bot runs.
 
 CI (`.github/workflows/ci.yml`) reads `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Actions **variables** (`vars.*`) — they are

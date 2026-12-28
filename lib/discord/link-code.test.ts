@@ -3,17 +3,20 @@ import { LINK_CODE_TTL_MS, linkSecret, makeLinkCode, readLinkCode } from './link
 
 const secret = 'a-test-secret-long-enough';
 const now = 1_766_000_000_000;
+const user = '11111111-2222-4333-8444-555555555555';
 
 describe('link codes', () => {
-  it('give back the Discord account they were made for, until they run out', () => {
-    const code = makeLinkCode('123456789012345678', secret, now);
-    expect(readLinkCode(code, secret, now + 1000)).toBe('123456789012345678');
+  it('give back the Cavern account they were made for, until they run out', () => {
+    const code = makeLinkCode(user, secret, now);
+    expect(code.length).toBeLessThan(70);
+    expect(readLinkCode(code, secret, now + 1000)).toBe(user);
+    expect(readLinkCode(` ${code} `, secret, now)).toBe(user);
     expect(readLinkCode(code, secret, now + LINK_CODE_TTL_MS + 1)).toBeNull();
   });
 
   it('refuse a code that was changed, signed with another key, or malformed', () => {
-    const code = makeLinkCode('123456789012345678', secret, now);
-    expect(readLinkCode(code.replace('123456789012345678', '123456789012345679'), secret, now)).toBeNull();
+    const code = makeLinkCode(user, secret, now);
+    expect(readLinkCode(code.replace('1111', '1112'), secret, now)).toBeNull();
     expect(readLinkCode(code, 'another-secret-entirely', now)).toBeNull();
     expect(readLinkCode('', secret, now)).toBeNull();
     expect(readLinkCode('nope', secret, now)).toBeNull();

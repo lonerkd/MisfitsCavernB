@@ -4,6 +4,23 @@
 
 const API = 'https://discord.com/api/v10';
 export const INTENTS = (1 << 9) | (1 << 15); // GUILD_MESSAGES, MESSAGE_CONTENT
+const DEFAULT_GATEWAY = 'wss://gateway.discord.gg';
+
+/** A gateway address Discord gave, kept only when it is Discord's own (wss, on discord.gg); otherwise the default. */
+export function gatewayUrl(given) {
+  try {
+    const u = new URL(String(given ?? ''));
+    if (u.protocol === 'wss:' && (u.hostname === 'gateway.discord.gg' || u.hostname.endsWith('.discord.gg'))) return `wss://${u.hostname}`;
+  } catch { /* fall through */ }
+  return DEFAULT_GATEWAY;
+}
+
+/** The heartbeat interval Discord asked for, held to a sane range (1 s to 2 min). */
+export function heartbeatMs(given) {
+  const n = Number(given);
+  return Number.isFinite(n) ? Math.min(Math.max(Math.floor(n), 1_000), 120_000) : 41_250;
+}
+
 // Close codes after which reconnecting cannot help (bad token, intents not allowed, and so on).
 const FATAL = new Set([4004, 4010, 4011, 4012, 4013, 4014]);
 
@@ -22,11 +39,12 @@ export function connectGateway({ token, onMessage, onReady, log = console }) {
   const stopBeat = () => { if (beat) clearInterval(beat); beat = null; };
 
   async function open(resume) {
-    let url = resume && resumeUrl;
+    let url = resume && resumeUrl ? gatewayUrl(resumeUrl) : null;
     if (!url) {
       const res = await fetch(`${API}/gateway/bot`, { headers: { Authorization: `Bot ${token}` } });
-      if (res.status === 401) throw new Error('Discord refused the bot token (401). Reset it in the developer portal and set DISCORD_BOT_TOKEN again.');
-      url = (await res.json()).url ?? 'wss://gateway.discord.gg';
+      if (res.status === 401) throw Object.assign(new Error('Discord refused the bot token (401). Reset it in the developer portal and set DISCORD_BOT_TOKEN again.'), { fatal: true });
+      if (!res.ok) throw new Error(`Discord did not give a gateway address (${res.status}); trying again.`);
+      url = gatewayUrl((await res.json()).url);
     }
     ws = new WebSocket(`${url}/?v=10&encoding=json`);
     ws.onmessage = (ev) => {
@@ -35,12 +53,13 @@ export function connectGateway({ token, onMessage, onReady, log = console }) {
       if (op === 10) {
         stopBeat();
         acked = true;
-        setTimeout(() => send(1, seq), Math.floor(d.heartbeat_interval * Math.random()));
+        const interval = heartbeatMs(d?.heartbeat_interval);
+        setTimeout(() => send(1, seq), Math.floor(interval * Math.random()));
         beat = setInterval(() => {
           if (!acked) { log.warn('No heartbeat answer; reconnecting.'); ws.close(4000); return; }
           acked = false;
           send(1, seq);
-        }, d.heartbeat_interval);
+        }, interval);
         if (resume && sessionId) send(6, { token, session_id: sessionId, seq });
         else identify();
       } else if (op === 11) {
@@ -72,17 +91,28 @@ export function connectGateway({ token, onMessage, onReady, log = console }) {
         log.error(ev.code === 4014
           ? 'Discord refused the Message Content intent (4014). Turn on "Message Content Intent" under Bot in the developer portal.'
           : `Discord closed the connection for good (${ev.code} ${ev.reason}). Check the bot token and its settings.`);
-        process.exitCode = 1;
-        return;
+        // Exit, so the host shows the bot as stopped (and can restart it once the setting is fixed) rather than idling.
+        process.exit(1);
       }
-      const wait = backoff;
-      backoff = Math.min(backoff * 2, 60_000);
-      setTimeout(() => open(!!sessionId).catch((e) => { log.error(e.message); ws?.onclose?.({ code: 1006 }); }), wait);
+      retry();
     };
     ws.onerror = () => { /* onclose follows and reconnects */ };
   }
 
-  open(false).catch((e) => { log.error(e.message); process.exitCode = 1; });
+  // Any failure to connect, the first one included, waits and tries again, longer each time (at most a minute).
+  function retry() {
+    if (stopped) return;
+    const wait = backoff;
+    backoff = Math.min(backoff * 2, 60_000);
+    setTimeout(() => open(!!sessionId).catch(fail), wait);
+  }
+  function fail(e) {
+    log.error(e?.message ?? e);
+    if (e?.fatal) process.exit(1);
+    retry();
+  }
+
+  open(false).catch(fail);
   return { stop: () => { stopped = true; stopBeat(); ws?.close(1000); } };
 }
 

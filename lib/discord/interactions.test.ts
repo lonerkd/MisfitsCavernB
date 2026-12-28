@@ -5,7 +5,8 @@ const ok = { ok: true as const, userId: 'u1', channelId: 'c1', channelName: 'gen
 const deps = (over: Partial<InteractionDeps> = {}): InteractionDeps => ({
   post: vi.fn(async () => ok),
   resolve: vi.fn(async () => ok),
-  linkUrl: vi.fn(() => 'https://misfitscavern.com/settings/discord?code=abc'),
+  link: vi.fn(async () => 'linked' as const),
+  settingsUrl: 'https://misfitscavern.com/settings/discord',
   startMeet: vi.fn(async () => ({ ok: true as const, link: 'https://meet.google.com/abc-defg-hij' })),
   editOriginal: vi.fn(async () => undefined),
   ...over,
@@ -20,12 +21,18 @@ describe('handleInteraction', () => {
     expect((await handleInteraction({ type: 1 }, deps())).response).toEqual({ type: 1 });
   });
 
-  it('/link gives only the person who asked their own link', async () => {
+  it('/link with a code links the Discord account that typed it, and tells only that person', async () => {
     const d = deps();
-    const a = await handleInteraction(command('link'), d);
-    expect(d.linkUrl).toHaveBeenCalledWith('100001');
+    const a = await handleInteraction(command('link', [{ name: 'code', value: ' abc ' }]), d);
+    expect(d.link).toHaveBeenCalledWith('abc', '100001');
     expect(data(a).flags).toBe(EPHEMERAL);
-    expect(data(a).content).toContain('https://misfitscavern.com/settings/discord?code=abc');
+    expect(data(a).content).toContain('is linked');
+  });
+
+  it('/link without a code, or with a bad one, points to Settings › Discord', async () => {
+    expect(data(await handleInteraction(command('link'), deps())).content).toContain('https://misfitscavern.com/settings/discord');
+    const bad = await handleInteraction(command('link', [{ name: 'code', value: 'x' }]), deps({ link: vi.fn(async () => 'bad-code' as const) }));
+    expect(data(bad).content).toContain('run out');
   });
 
   it('/post posts as the person and shows it in Discord, pinging nobody', async () => {
@@ -35,6 +42,9 @@ describe('handleInteraction', () => {
     expect(data(a).flags).toBeUndefined();
     expect(data(a).allowed_mentions).toEqual({ parse: [] });
     expect(data(a).content).toContain('Posted to #general in the Lounge');
+    const long = await handleInteraction(command('post', [{ name: 'text', value: 'y'.repeat(2000) }]), deps());
+    expect(data(long).content).toHaveLength(2000);
+    expect(data(long).content).toContain('Posted to #general in the Lounge');
   });
 
   it('/post tells only the person why it did not post', async () => {

@@ -3,7 +3,7 @@
 Two-way Discord (migration `20261228010000`, `.cavern-intelligence/lounge-and-audio.md`):
 
 - **Out to Discord** (built before): a Lounge channel's messages go to its Discord channel through the webhook a channel manager sets in the Lounge (Manage channel › Discord bridge).
-- **Slash commands** (on the site, free, no host): `/post`, `/meet` and `/link`, answered by `app/api/discord/interactions` on Vercel.
+- **Slash commands** (on the site, free, no host): `/post`, `/meet` and `/link code:…`, answered by `app/api/discord/interactions` on Vercel.
 - **Back into the Lounge** (this folder): an always-on process that listens to the Discord Gateway and sends what linked people type in a connected Discord channel to `app/api/discord/relay`, which posts it into the Lounge as them.
 
 Vercel cannot hold the Gateway's always-open connection, so the bot runs somewhere else. It needs nothing installed: Node 22 and the four files here.
@@ -25,7 +25,7 @@ In the [Discord developer portal](https://discord.com/developers/applications), 
 5. **Installation** (or OAuth2 › URL Generator): scopes `bot` and `applications.commands`; permissions View Channels, Send Messages, Read Message History. Open the link and add the bot to the server.
 6. On the host, set `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `DISCORD_RELAY_SECRET` (the same string as in Vercel) and `CAVERN_URL=https://misfitscavern.com`, then run `node bot.mjs`. Its first act is to register the three slash commands. (`node bot.mjs --commands` registers them and exits, for using the commands before the bot is hosted.)
 
-Each person then types `/link` in the server once (a Discord sign-in to the Cavern links itself). A Lounge channel is connected by its webhook as before; the site learns the Discord channel from the webhook, so there is nothing else to set.
+Each person links once: Settings › Discord in the Cavern gives a code, and they type `/link code:…` in the server (a Discord sign-in to the Cavern links itself). A Lounge channel is connected by its webhook as before; the site learns the Discord channel from the webhook, so there is nothing else to set.
 
 ## Hosting
 

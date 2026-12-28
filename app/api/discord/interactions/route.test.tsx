@@ -8,10 +8,10 @@ vi.mock('@/lib/google/server', () => ({ adminClient: () => ({ rpc: async () => (
 const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const publicHex = (publicKey.export({ format: 'der', type: 'spki' }) as Buffer).subarray(12).toString('hex');
 
-const send = async (body: object, { forge = false } = {}) => {
+const send = async (body: object, { forge = false, age = 0 } = {}) => {
   const { POST } = await import('./route');
   const raw = JSON.stringify(body);
-  const ts = '1766000000';
+  const ts = String(Math.floor(Date.now() / 1000) - age);
   const sig = sign(null, Buffer.from(ts + (forge ? '{}' : raw)), privateKey).toString('hex');
   return POST(new NextRequest('https://misfitscavern.com/api/discord/interactions', { method: 'POST', body: raw, headers: { 'x-signature-ed25519': sig, 'x-signature-timestamp': ts } }));
 };
@@ -21,6 +21,10 @@ describe('discord interactions', () => {
 
   it('refuses anything Discord did not sign', async () => {
     expect((await send({ type: 1 }, { forge: true })).status).toBe(401);
+  });
+
+  it('refuses a signed request older than five minutes', async () => {
+    expect((await send({ type: 1 }, { age: 600 })).status).toBe(401);
   });
 
   it('answers Discord’s ping', async () => {

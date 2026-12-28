@@ -44,13 +44,26 @@ describe('the Discord channel a webhook posts into', () => {
     expect((await ids()).discord_channel_id).toBeNull();
   });
 
-  it('is kept when the webhook stays and cleared when it changes', async () => {
+  it('cannot be changed by a manager, and is cleared when the webhook is replaced', async () => {
     expect((await admin.from('discord_integrations').update({ discord_channel_id: discordChannel, discord_guild_id: '300000001' }).eq('channel_id', channelId)).error).toBeNull();
-    expect((await cast.sam.client.from('discord_integrations').update({ discord_channel_id: '99999' } as never).eq('channel_id', channelId)).error).toBeNull();
+    // A client cannot see the row (the URL is a secret), so its update reaches nothing.
+    await cast.sam.client.from('discord_integrations').update({ discord_channel_id: '99999' } as never).eq('channel_id', channelId);
     expect((await ids()).discord_channel_id).toBe(discordChannel);
-    expect((await cast.sam.client.from('discord_integrations').update({ webhook_url: 'https://discord.com/api/webhooks/2/y' }).eq('channel_id', channelId)).error).toBeNull();
+    // Replacing the webhook, as the manage-channel dialog does: remove, then insert.
+    expect((await cast.sam.client.rpc('remove_discord_webhook', { cid: channelId })).data).toBe(true);
+    expect((await cast.sam.client.from('discord_integrations')
+      .insert({ channel_id: channelId, webhook_url: 'https://discord.com/api/webhooks/2/y', created_by: cast.sam.id, discord_channel_id: discordChannel } as never)).error).toBeNull();
     expect(await ids()).toEqual({ discord_channel_id: null, discord_guild_id: null });
     expect((await admin.from('discord_integrations').update({ discord_channel_id: discordChannel }).eq('channel_id', channelId)).error).toBeNull();
+  });
+});
+
+describe('remove_discord_webhook', () => {
+  it('is refused to crew who do not manage the channel, to outsiders and to the signed out', async () => {
+    for (const client of [cast.jordan.client, cast.riley.client, anonClient()]) {
+      expect((await client.rpc('remove_discord_webhook', { cid: channelId })).error).not.toBeNull();
+    }
+    expect((await ids()).discord_channel_id).toBe(discordChannel);
   });
 });
 

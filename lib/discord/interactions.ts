@@ -21,8 +21,10 @@ export interface Interaction {
 export interface InteractionDeps {
   post: (discordUserId: string, discordChannelId: string, text: string) => Promise<DiscordPostResult>;
   resolve: (discordUserId: string, discordChannelId: string) => Promise<DiscordPostResult>;
-  /** The page that links this Discord account, or null when the site cannot sign link codes. */
-  linkUrl: (discordUserId: string) => string | null;
+  /** Link the Cavern account a code from Settings › Discord names to this Discord account. */
+  link: (code: string, discordUserId: string) => Promise<'linked' | 'bad-code' | 'off' | 'failed'>;
+  /** Where a person gets a code: Settings › Discord. */
+  settingsUrl: string;
   /** A new Meet link from the person's own Google account. */
   startMeet: (userId: string) => Promise<{ ok: true; link: string } | { ok: false; error: string }>;
   /** Replace the deferred answer in Discord. */
@@ -52,16 +54,21 @@ export async function handleInteraction(i: Interaction, deps: InteractionDeps): 
 
   switch (i.data?.name) {
     case 'link': {
-      const url = deps.linkUrl(who);
-      if (!url) return say('Linking isn’t set up on the Cavern yet.');
-      return say(`Open this while signed in to the Cavern to link your Discord account. It works for 15 minutes and only for you:\n${url}`);
+      const code = option(i, 'code').trim();
+      if (!code) return say(`Get a code in the Cavern (Settings › Discord), then type /link with it here:\n${deps.settingsUrl}`);
+      const r = await deps.link(code, who);
+      if (r === 'linked') return say('Your Discord account is linked to your Cavern account. /post, /meet and what you type in connected channels now post into the Lounge as you.');
+      if (r === 'bad-code') return say(`That code has run out or isn’t right. Get a new one in Settings › Discord:\n${deps.settingsUrl}`);
+      if (r === 'off') return say('Linking isn’t set up on the Cavern yet.');
+      return say('The link couldn’t be saved just now. Try again in a moment.');
     }
     case 'post': {
       const text = option(i, 'text').trim();
       if (!text) return say(reasonText('empty'));
       const r = await deps.post(who, where, text);
       if (!r.ok) return say(reasonText(r.reason, r.channelName));
-      return say(`${text}\n-# Posted to #${r.channelName} in the Lounge`, false);
+      const note = `\n-# Posted to #${r.channelName} in the Lounge`;
+      return say(`${text.slice(0, 2000 - note.length)}${note}`, false);
     }
     case 'meet': {
       const r = await deps.resolve(who, where);

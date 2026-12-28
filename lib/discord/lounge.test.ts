@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { discordIdsFrom, postFromDiscord, reasonText, resolveFromDiscord } from './lounge';
+import { discordIdsFrom, postFromDiscord, reasonText, recordDiscordChannel, resolveFromDiscord } from './lounge';
 
 const db = (data: unknown, error: unknown = null) => ({ rpc: vi.fn(async () => ({ data, error })) });
 
@@ -39,5 +39,36 @@ describe('discordIdsFrom', () => {
     expect(discordIdsFrom({ channel_id: '200001' })).toEqual({ channelId: '200001', guildId: null });
     expect(discordIdsFrom({ channel_id: 'x' })).toBeNull();
     expect(discordIdsFrom(null)).toBeNull();
+  });
+});
+
+describe('recordDiscordChannel', () => {
+  const admin = (others: unknown[]) => {
+    const updates: unknown[] = [];
+    const chain = (result: unknown) => {
+      const c: Record<string, unknown> = {};
+      for (const k of ['select', 'eq', 'neq', 'is', 'limit']) c[k] = () => c;
+      c.then = (ok: (v: unknown) => unknown) => Promise.resolve(result).then(ok);
+      return c;
+    };
+    return {
+      updates,
+      from: () => ({
+        select: () => chain({ data: others, error: null }),
+        update: (u: unknown) => { updates.push(u); return chain({ error: null }); },
+      }),
+    };
+  };
+
+  it('saves the Discord channel when no other Lounge channel has it', async () => {
+    const a = admin([]);
+    expect(await recordDiscordChannel(a as never, 'c1', { channelId: '200001', guildId: null })).toBe('recorded');
+    expect(a.updates).toEqual([{ discord_channel_id: '200001', discord_guild_id: null }]);
+  });
+
+  it('leaves a Discord channel with the Lounge channel that has it', async () => {
+    const a = admin([{ channel_id: 'c0' }]);
+    expect(await recordDiscordChannel(a as never, 'c1', { channelId: '200001', guildId: null })).toBe('taken');
+    expect(a.updates).toEqual([]);
   });
 });

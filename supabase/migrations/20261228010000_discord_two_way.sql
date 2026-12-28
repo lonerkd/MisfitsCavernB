@@ -193,3 +193,25 @@ end;
 $function$;
 REVOKE ALL ON FUNCTION public.discord_post(text, text, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.discord_post(text, text, text) TO service_role;
+
+-- ── 4. Removing a webhook ─────────────────────────────────────────────────
+-- A DELETE has to see the row it removes, and no client can see this table
+-- (the URL is a secret), so the manage-channel dialog's Disconnect, and the
+-- delete before replacing a webhook, removed nothing. This removes it for
+-- whoever manages the channel. Agents never do.
+CREATE OR REPLACE FUNCTION public.remove_discord_webhook(cid uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if (select internal.current_agent()) is not null or not coalesce(public.can_manage_channel(cid), false) then
+    raise exception 'Only someone who manages the channel can do that' using errcode = '42501';
+  end if;
+  delete from public.discord_integrations where channel_id = cid;
+  return found;
+end;
+$function$;
+REVOKE ALL ON FUNCTION public.remove_discord_webhook(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.remove_discord_webhook(uuid) TO authenticated, service_role;

@@ -121,30 +121,40 @@ export async function hasDiscordWebhook(channelId: string): Promise<boolean> {
 export async function setDiscordWebhook(channelId: string, webhookUrl: string): Promise<string | null> {
   const user = await awaitOSUser();
 
-  await supabase.from('discord_integrations').delete().eq('channel_id', channelId);
+  // The old webhook goes first (a client cannot see the row, so a plain delete would remove nothing).
+  const removed = await supabase.rpc('remove_discord_webhook', { cid: channelId });
+  if (removed.error) return removed.error.message;
   const { error } = await supabase.from('discord_integrations').insert({
     channel_id: channelId, webhook_url: webhookUrl, created_by: user?.id,
   });
-  if (!error) void learnDiscordChannel(channelId);
   return error?.message || null;
 }
 
-/** Has the server ask Discord which Discord channel the new webhook posts into, so Discord can post back here. Best effort: the next message sent out learns it too. */
-async function learnDiscordChannel(channelId: string): Promise<void> {
+/**
+ * Has the server ask Discord which Discord channel the new webhook posts into, so Discord can post back here.
+ * 'taken' when that Discord channel is already connected to another Lounge channel (it stays there); 'none' when
+ * nothing was learned (the next message sent out tries again).
+ */
+export async function learnDiscordChannel(channelId: string): Promise<'recorded' | 'taken' | 'none'> {
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) return;
-    await fetch('/api/discord/channel', {
+    if (!session?.access_token) return 'none';
+    const res = await fetch('/api/discord/channel', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ channelId }),
     });
-  } catch { /* learned on the next message instead */ }
+    const body = await res.json().catch(() => ({})) as { result?: string };
+    return body.result === 'recorded' || body.result === 'taken' ? body.result : 'none';
+  } catch {
+    return 'none';
+  }
 }
 
-/** The Discord account linked to the signed-in person, or null. */
+/** The Discord account linked to the signed-in person, or null. Throws when the read fails, so a failure is never shown as "not linked". */
 export async function myDiscordLink(): Promise<{ discord_user_id: string; linked_at: string } | null> {
-  const { data } = await supabase.from('discord_links').select('discord_user_id, linked_at').maybeSingle();
+  const { data, error } = await supabase.from('discord_links').select('discord_user_id, linked_at').maybeSingle();
+  if (error) throw error;
   return data ?? null;
 }
 
@@ -156,7 +166,7 @@ export async function unlinkDiscord(): Promise<string | null> {
   return error?.message || null;
 }
 export async function removeDiscordWebhook(channelId: string): Promise<string | null> {
-  const { error } = await supabase.from('discord_integrations').delete().eq('channel_id', channelId);
+  const { error } = await supabase.rpc('remove_discord_webhook', { cid: channelId });
   return error?.message || null;
 }
 

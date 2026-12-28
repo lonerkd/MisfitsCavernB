@@ -8291,6 +8291,7 @@ export type Database = {
           name: string;
         }[];
       };
+      remove_discord_webhook: { Args: { cid: string }; Returns: boolean };
       report_client_error: {
         Args: {
           p_digest: string;
