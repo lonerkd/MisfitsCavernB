@@ -68,7 +68,7 @@ hide nav, ⌘K and island entries. Environment: `VERCEL_ENV` /
 | `/crew`, `/crew/[id]` | protected | Crew directory | `lib/supabase/crew-management.ts`, `CrewManagementModal` |
 | `/portfolio`, `/portfolio/manage` | protected | Portfolio | `lib/supabase/portfolio.ts` |
 | `/profile` | protected | Profile | `lib/supabase/profiles.ts`, `stats.ts` |
-| `/settings` | protected | Settings | `profiles.notification_prefs`, leaked-password toggle, data export, **Delete account** (`components/settings/DeleteAccount.tsx`, `lib/account/deletion.ts`: hand shared projects over, then delete) |
+| `/settings` | protected | Settings | `profiles.notification_prefs`, leaked-password toggle, data export, **Delete account** (`components/settings/DeleteAccount.tsx`, `lib/account/deletion.ts`: hand shared projects over, then delete), **Agents** behind the `agents` flag (`components/settings/AgentsSection.tsx`, `/api/v1/agents`) |
 | `/showcase` | public | Showcase | public filmmaker directory |
 | `/privacy`, `/terms` | public | Legal | `app/(public)/privacy`, `app/(public)/terms`, `components/legal/LegalPage`, `lib/legal/legal.ts` (operator, province, contact, effective date) — linked from the landing footer, sign-up and Settings; no dock or tab bar |
 | `/u/[handle]` | **public** | A person's portfolio page | `app/(public)/u/[handle]`; private by default, RLS-gated |

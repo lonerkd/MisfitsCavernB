@@ -63,6 +63,7 @@ the work — §7), stats. "View public profile" opens `/crew/<you>`.
 | Workspace | Show every tool (`ui_prefs.show_all_tools`), Project guides (depth / reset) |
 | Appearance | theme picker (§1), custom cursor, island size (per device), motion |
 | Notifications | comment replies, job & casting alerts, product updates, leaked-password detection |
+| Agents | behind the `agents` flag (`AgentsSection.tsx`): make an agent (name, Used from, Expires after), its token shown once in a dialog with the Claude Code connect line, the list (prefix, last used, expiry, Live / Expired / Revoked, Revoke), per project one switch per scope, disabled with its reason (capability, shapers only); Apply directly only on projects the person made; routes `/api/v1/agents` |
 | Data & Privacy | Export my data (profile, projects, scripts, jobs as JSON) |
 | Sessions | sign out here · sign out everywhere |
 | Delete account | `DeleteAccount.tsx` + `lib/account/deletion.ts`: hand each crewed project to a crew member (`transfer_project`), then `delete_my_account(username)` — solo projects go, shared work stays as "Deleted account" |

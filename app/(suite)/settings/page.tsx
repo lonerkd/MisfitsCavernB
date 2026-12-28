@@ -7,7 +7,7 @@ import { Select } from '@/components/ui/Select';
 import { useToast } from '@/components/ui/Toast';
 import { Input } from '@/components/ui/Input';
 import React, { useState, useEffect } from 'react';
-import { User, Bell, Palette, ShieldCheck, LogOut, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass, KeyRound } from 'lucide-react';
+import { User, Bell, Palette, ShieldCheck, LogOut, MonitorSmartphone, AlertTriangle, LayoutGrid, CalendarDays, Link2, Compass, KeyRound, Bot } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase/client';
@@ -68,6 +68,7 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 // Lazy, with its flag check inside: the flag and the Google code stay out of the chunks other pages share.
 const SignInMethods = lazyPanel(() => import('@/components/settings/SignInMethods').then((m) => m.SignInMethods));
 const GoogleSection = lazyPanel(() => import('@/components/settings/GoogleSection').then((m) => m.GoogleSection));
+const AgentsSection = lazyPanel(() => import('@/components/settings/AgentsSection').then((m) => m.AgentsSection));
 
 function Section({ icon, title, keywords, children }: { icon: React.ReactNode; title: string; keywords?: string; children: React.ReactNode }) {
   const id = `settings-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -701,6 +702,8 @@ export default function SettingsPage() {
         </Section>
 
         <GoogleSection frame={(body) => <Section icon={<Link2 />} title="Google">{body}</Section>} />
+
+        <AgentsSection frame={(body) => <Section icon={<Bot />} title="Agents" keywords="agents mcp claude code token api">{body}</Section>} />
 
         <Section icon={<Link2 />} title="Discord" keywords="discord bot lounge post meet link">
           <p style={{ margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>
