@@ -8318,6 +8318,10 @@ export type Database = {
       };
       restore_draft_version: { Args: { p_version: string }; Returns: string };
       sandbox_abandon: { Args: { p_sandbox: string }; Returns: undefined };
+      sandbox_decide: {
+        Args: { p_decision: string; p_note?: string; p_sandbox: string };
+        Returns: Json;
+      };
       sandbox_open: {
         Args: { p_name: string; p_project: string; p_tools: string[] };
         Returns: {
@@ -8371,6 +8375,10 @@ export type Database = {
           isOneToOne: false;
           isSetofReturn: true;
         };
+      };
+      sandbox_submit: {
+        Args: { p_mode: string; p_sandbox: string; p_source?: string };
+        Returns: Json;
       };
       sandbox_unstage: { Args: { p_change: number }; Returns: undefined };
       sandbox_versions: {
