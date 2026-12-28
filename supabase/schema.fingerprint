@@ -413,8 +413,13 @@ column deliverables.words_per_second numeric(4,2) default 2.5 not null
 column discord_integrations.channel_id uuid not null
 column discord_integrations.created_at timestamp with time zone default now()
 column discord_integrations.created_by uuid
+column discord_integrations.discord_channel_id text
+column discord_integrations.discord_guild_id text
 column discord_integrations.updated_at timestamp with time zone default now()
 column discord_integrations.webhook_url text not null
+column discord_links.discord_user_id text not null
+column discord_links.linked_at timestamp with time zone default now() not null
+column discord_links.user_id uuid not null
 column entities.id uuid not null
 column entities.kind text not null
 column entities.label text default ''::text not null
@@ -1627,7 +1632,13 @@ constraint deliverables.deliverables_title_check CHECK (((char_length(btrim(titl
 constraint deliverables.deliverables_words_per_second_check CHECK (((words_per_second >= 0.5) AND (words_per_second <= (5)::numeric)))
 constraint discord_integrations.discord_integrations_channel_id_fkey FOREIGN KEY (channel_id) REFERENCES channels(id) ON DELETE CASCADE
 constraint discord_integrations.discord_integrations_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint discord_integrations.discord_integrations_discord_channel_id_check CHECK (((discord_channel_id IS NULL) OR (discord_channel_id ~ '^[0-9]{5,25}$'::text)))
+constraint discord_integrations.discord_integrations_discord_guild_id_check CHECK (((discord_guild_id IS NULL) OR (discord_guild_id ~ '^[0-9]{5,25}$'::text)))
 constraint discord_integrations.discord_integrations_pkey PRIMARY KEY (channel_id)
+constraint discord_links.discord_links_discord_user_id_check CHECK ((discord_user_id ~ '^[0-9]{5,25}$'::text))
+constraint discord_links.discord_links_discord_user_id_key UNIQUE (discord_user_id)
+constraint discord_links.discord_links_pkey PRIMARY KEY (user_id)
+constraint discord_links.discord_links_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint entities.entities_id_project_id_key UNIQUE (id, project_id)
 constraint entities.entities_kind_check CHECK ((kind ~ '^[a-z][a-z0-9_]{1,31}$'::text))
 constraint entities.entities_pkey PRIMARY KEY (id)
@@ -2284,7 +2295,7 @@ function internal.approval_pending_for(p_project uuid, p_pack text, p_main boole
 function internal.audio_refs_guard() body=ef569694d0c3833691dde513cf4baecd
 function internal.brief_question_edit_log() body=607c8ae87e85630f59aad42a03eeb964
 function internal.brief_question_guard() body=b1fe0fda5aa5f679ae8c969ec4f29a72
-function internal.budget_check_over(p_project uuid) body=268905067f3a72f7ea17905d0ed83ef8
+function internal.budget_check_over(p_project uuid) body=5beda3d0e098dc59ab73d5917d3b6343
 function internal.budget_fringe_for(p_item uuid, p_amount numeric) body=a2564ab440c7ad47b5f9fca1342b2cd9
 function internal.budget_fringes_retouch() body=11d6a98925cfd11438c52bc6758f376a
 function internal.budget_item_fringes_touch() body=81ecd69ed106c7fc45eaf64fd7c40821
@@ -2329,6 +2340,8 @@ function internal.current_request() body=d8dea5b132a92b543bf188d1d186fb4d
 function internal.current_setting_uuid(name text) body=8d04f58ae47654df975ecf70225045e1
 function internal.current_source() body=2932ca3977af541a73373d403b4bae08
 function internal.current_surface() body=c928a01f52efc8e0e852460b572460c3
+function internal.discord_integrations_ids_guard() body=c839a9c561475335efc25b7f05d8a881
+function internal.discord_resolve(p_discord_user text, p_discord_channel text) body=cf7b272ccc1e6b8baa4a5cb5d8f224ca
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
@@ -2478,6 +2491,9 @@ function public.can_post_channel(cid uuid) body=106059039179454d7e17568b42fac9ca
 function public.decide_review(p_token text, p_version uuid, p_decision text, p_name text, p_note text) body=f56bc6bce319c5103fd9ec40f4e68179
 function public.decline_signing(p_token text, p_reason text) body=1c8db71b29bc26f3ec24cc6092288e74
 function public.delete_my_account(p_confirm text) body=8ef9379ae7b3335ec94b05c3aa743bbb
+function public.discord_link_account(p_user uuid, p_discord_user text) body=c2a56bf2346e133a133e5b611bc8978d
+function public.discord_post(p_discord_user text, p_discord_channel text, p_content text) body=3944a214ffb5d34ec1c5ae0e82ca5ba7
+function public.discord_resolve(p_discord_user text, p_discord_channel text) body=290f27c3533bf8b879dd1a21d78d883d
 function public.edit_message(p_message uuid, p_content text) body=7fec8e3c17540291a72437ae7c83598c
 function public.get_casting_tape_request(p_token text) body=bf7d9aeee0869bd150adc05c1d316194
 function public.get_my_account() body=cf0d46c5bc28d66b3ac22ce525fab001
@@ -2526,10 +2542,11 @@ function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2e
 function public.project_event_access(p_project uuid) body=a5dd3893fe07481d7ed44b39d1ffad62
 function public.project_events_since(p_project uuid, p_after_txid xid8, p_after_id bigint, p_limit integer) body=ed36bba4f234b3a70406046aaf14f7bc
 function public.project_progress(p_project uuid) body=2c7b35db45e36a3b965a709165a42c50
-function public.project_state(p_project uuid) body=67cabc742a3f28cd5b8d9b10b9fb52d4
-function public.projects_over_budget(p_projects uuid[]) body=c5e1bd8d9eeea0453236b6221c6b9f8a
+function public.project_state(p_project uuid) body=d04614a7f6d10dd4e5e26612c1369106
+function public.projects_over_budget(p_projects uuid[]) body=35e6a7a55b2e1d4623f7593e2aba05cc
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
 function public.reading_memory_for_user(p_user_id uuid, p_format text) body=2a66ee1818dfad753f1ee9a348cafd3d
+function public.remove_discord_webhook(cid uuid) body=56c1516856716d560905bc1365d7dc1d
 function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) body=9d773b68d457256987f6e4dbd800b270
 function public.request_capability(p_project uuid, p_capability text) body=6eb97fe811e6be17226694990bc75853
 function public.respond_to_application(p_application uuid, p_status text, p_close boolean) body=9ebf4ce019e4068e892c89fa924e25f0
@@ -2716,6 +2733,8 @@ grant function internal.current_request() postgres
 grant function internal.current_setting_uuid(name text) postgres
 grant function internal.current_source() postgres
 grant function internal.current_surface() postgres
+grant function internal.discord_integrations_ids_guard() postgres
+grant function internal.discord_resolve(p_discord_user text, p_discord_channel text) postgres
 grant function internal.entity_sync() postgres
 grant function internal.expenses_guard() postgres
 grant function internal.expenses_sync_actuals() postgres
@@ -2865,6 +2884,9 @@ grant function public.can_post_channel(cid uuid) authenticated,postgres,service_
 grant function public.decide_review(p_token text, p_version uuid, p_decision text, p_name text, p_note text) anon,authenticated,postgres,service_role
 grant function public.decline_signing(p_token text, p_reason text) anon,authenticated,postgres,service_role
 grant function public.delete_my_account(p_confirm text) authenticated,postgres,service_role
+grant function public.discord_link_account(p_user uuid, p_discord_user text) postgres,service_role
+grant function public.discord_post(p_discord_user text, p_discord_channel text, p_content text) postgres,service_role
+grant function public.discord_resolve(p_discord_user text, p_discord_channel text) postgres,service_role
 grant function public.edit_message(p_message uuid, p_content text) authenticated,postgres,service_role
 grant function public.get_casting_tape_request(p_token text) authenticated,postgres,service_role
 grant function public.get_my_account() authenticated,postgres,service_role
@@ -2917,6 +2939,7 @@ grant function public.project_state(p_project uuid) authenticated,postgres,servi
 grant function public.projects_over_budget(p_projects uuid[]) authenticated,postgres,service_role
 grant function public.projects_progress(p_projects uuid[]) authenticated,postgres,service_role
 grant function public.reading_memory_for_user(p_user_id uuid, p_format text) authenticated,postgres,service_role
+grant function public.remove_discord_webhook(cid uuid) authenticated,postgres,service_role
 grant function public.report_client_error(p_kind text, p_message text, p_stack text, p_path text, p_digest text, p_release text, p_user_agent text) anon,authenticated,postgres,service_role
 grant function public.request_capability(p_project uuid, p_capability text) authenticated,postgres,service_role
 grant function public.respond_to_application(p_application uuid, p_status text, p_close boolean) authenticated,postgres,service_role
@@ -3041,6 +3064,7 @@ grant table crew_capability_overrides authenticated DELETE,INSERT,REFERENCES,SEL
 grant table deliverables authenticated INSERT,SELECT
 grant table discord_integrations anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table discord_integrations authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table discord_links authenticated DELETE,SELECT
 grant table entities authenticated SELECT
 grant table expenses authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table film_graph_ambiguous_names authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3272,6 +3296,7 @@ index CREATE INDEX credit_requests_requester_idx ON public.credit_requests USING
 index CREATE INDEX crew_capability_overrides_capability_idx ON public.crew_capability_overrides USING btree (capability)
 index CREATE INDEX deliverables_project_idx ON public.deliverables USING btree (project_id)
 index CREATE INDEX discord_integrations_created_by_fkey_idx ON public.discord_integrations USING btree (created_by)
+index CREATE INDEX discord_integrations_discord_channel_id_idx ON public.discord_integrations USING btree (discord_channel_id) WHERE (discord_channel_id IS NOT NULL)
 index CREATE INDEX entities_project_idx ON public.entities USING btree (project_id, kind)
 index CREATE INDEX expenses_budget_item_fkey_idx ON public.expenses USING btree (budget_item_id, project_id)
 index CREATE INDEX expenses_created_by_fkey_idx ON public.expenses USING btree (created_by)
@@ -3623,6 +3648,8 @@ index CREATE UNIQUE INDEX crew_capability_overrides_pkey ON public.crew_capabili
 index CREATE UNIQUE INDEX deliverables_pkey ON public.deliverables USING btree (script_id)
 index CREATE UNIQUE INDEX deliverables_script_id_project_id_key ON public.deliverables USING btree (script_id, project_id)
 index CREATE UNIQUE INDEX discord_integrations_pkey ON public.discord_integrations USING btree (channel_id)
+index CREATE UNIQUE INDEX discord_links_discord_user_id_key ON public.discord_links USING btree (discord_user_id)
+index CREATE UNIQUE INDEX discord_links_pkey ON public.discord_links USING btree (user_id)
 index CREATE UNIQUE INDEX entities_id_project_id_key ON public.entities USING btree (id, project_id)
 index CREATE UNIQUE INDEX entities_pkey ON public.entities USING btree (id)
 index CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)
@@ -3988,6 +4015,9 @@ policy public.discord_integrations "agent scope" RESTRICTIVE ALL to authenticate
 policy public.discord_integrations "discord webhook removed by channel managers" PERMISSIVE DELETE to authenticated using can_manage_channel(channel_id) check -
 policy public.discord_integrations "discord webhook set by channel managers" PERMISSIVE INSERT to authenticated using - check (can_manage_channel(channel_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.discord_integrations "discord webhook updated by channel managers" PERMISSIVE UPDATE to authenticated using can_manage_channel(channel_id) check can_manage_channel(channel_id)
+policy public.discord_links "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.discord_links "discord link read by its owner" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.discord_links "discord link removed by its owner" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.entities "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.entities "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.entities "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
@@ -4528,6 +4558,7 @@ rls credit_requests enabled=true forced=false
 rls crew_capability_overrides enabled=true forced=false
 rls deliverables enabled=true forced=false
 rls discord_integrations enabled=true forced=false
+rls discord_links enabled=true forced=false
 rls entities enabled=true forced=false
 rls expenses enabled=true forced=false
 rls google_accounts enabled=true forced=false
@@ -4675,6 +4706,7 @@ trigger CREATE TRIGGER characters_rename AFTER UPDATE OF name ON public.characte
 trigger CREATE TRIGGER crafts_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.crafts FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('name')
 trigger CREATE TRIGGER credit_requests_guard BEFORE UPDATE ON public.credit_requests FOR EACH ROW EXECUTE FUNCTION internal.credit_requests_guard()
 trigger CREATE TRIGGER deliverables_touch_updated_at BEFORE UPDATE ON public.deliverables FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
+trigger CREATE TRIGGER discord_integrations_ids_guard BEFORE INSERT OR UPDATE ON public.discord_integrations FOR EACH ROW EXECUTE FUNCTION internal.discord_integrations_ids_guard()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF day_number ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF label ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF name ON public.characters FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
@@ -4887,6 +4919,8 @@ trigger CREATE TRIGGER support_cases_touch BEFORE INSERT OR UPDATE ON public.sup
 trigger CREATE TRIGGER support_messages_route AFTER INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.support_messages_route()
 trigger CREATE TRIGGER support_messages_stamp BEFORE INSERT ON public.support_case_messages FOR EACH ROW EXECUTE FUNCTION internal.support_messages_stamp()
 trigger CREATE TRIGGER timeline_items_updated_at BEFORE UPDATE ON public.timeline_items FOR EACH ROW EXECUTE FUNCTION update_updated_at()
+trigger CREATE TRIGGER timesheets_budget_over AFTER INSERT OR DELETE ON public.timesheets FOR EACH ROW EXECUTE FUNCTION internal.budget_over_trigger()
+trigger CREATE TRIGGER timesheets_budget_over_upd AFTER UPDATE OF hours, rate, status, project_id ON public.timesheets FOR EACH ROW EXECUTE FUNCTION internal.budget_over_trigger()
 trigger CREATE TRIGGER timesheets_guard BEFORE INSERT OR UPDATE ON public.timesheets FOR EACH ROW EXECUTE FUNCTION internal.timesheets_guard()
 trigger CREATE TRIGGER transcript_lines_touch BEFORE INSERT OR UPDATE ON public.transcript_lines FOR EACH ROW EXECUTE FUNCTION internal.transcript_lines_touch()
 trigger CREATE TRIGGER worlds_touch_updated_at BEFORE UPDATE ON public.worlds FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()

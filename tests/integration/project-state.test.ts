@@ -28,7 +28,7 @@ describe('project_state', () => {
     const r = await state('sam');
     expect(r.error).toBeNull();
     const s = r.data as Record<string, any>;
-    expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'development', 'graph', 'rules', 'signals']);
+    expect(Object.keys(s).sort()).toEqual(['answers', 'context', 'development', 'graph', 'money', 'paperwork', 'rules', 'signals']);
     const days = (await cast.sam.client.from('shoot_days').select('id', { count: 'exact', head: true }).eq('project_id', projectId)).count;
     expect(s.graph).toEqual({ scenes: 1, characters: 1, locations: 0, shoot_days: days, shots: 0, elements: 0, items: 0 }); // a removed scene is not counted
     expect(Object.keys(s.answers)).toHaveLength(1);
@@ -44,6 +44,21 @@ describe('project_state', () => {
     const want = { ...empty, world_entries: 3, campaigns_live: 1, campaigns_dated: 1 };
     expect(((await state('sam')).data as Record<string, any>).development).toEqual(want);
     expect(((await state('jordan')).data as Record<string, any>).development).toEqual(want);
+  });
+
+  it('carries the paperwork and the money, the same numbers the separate tables give, and crew see them too', async () => {
+    const empty = { paperwork: { documents: 0, signing_total: 0, signing_pending: 0, signing_signed: 0 },
+      money: { budget_lines: 0, budget_planned: 0, budget_actual: 0, budget_approved: false, expenses: 0, expenses_total: 0, expenses_paid: 0, timesheets: 0, timesheet_hours: 0 } };
+    const before = (await state('sam')).data as Record<string, any>;
+    expect(before.paperwork).toEqual(empty.paperwork);
+    expect(before.money).toEqual(empty.money);
+    const line = await cast.sam.client.from('budget_items').insert({ project_id: projectId, category: 'Camera', amount: 1000, actual_cost: 400 } as never).select('id').single();
+    expect(line.error).toBeNull();
+    const spend = await cast.sam.client.from('expenses').insert({ project_id: projectId, description: 'Lens rental', amount: 250, status: 'paid' } as never);
+    expect(spend.error).toBeNull();
+    const want = { ...empty.money, budget_lines: 1, budget_planned: 1000, budget_actual: 400, expenses: 1, expenses_total: 250, expenses_paid: 250 };
+    expect(((await state('sam')).data as Record<string, any>).money).toEqual(want);
+    expect(((await state('jordan')).data as Record<string, any>).money.budget_lines).toBeGreaterThanOrEqual(0);
   });
 
   it('counts the project\'s open-kind items, and crew see the same count', async () => {

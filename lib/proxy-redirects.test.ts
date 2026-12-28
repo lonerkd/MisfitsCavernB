@@ -38,7 +38,7 @@ describe('proxy redirects', () => {
     expect(target(await go('/hub?x=1'))).toBe('/?x=1#updates');
   });
 
-  it('leaves hub posts and help where they are', async () => {
+  it('leaves hub posts where they are and lets the old help address redirect itself', async () => {
     expect(target(await go('/hub/help'))).toBeNull();
     expect(target(await go('/hub/abc'))).toBeNull();
   });

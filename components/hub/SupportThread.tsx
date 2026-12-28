@@ -1,7 +1,7 @@
 'use client';
 
 // A support case's conversation and a reply box — the same for the person who
-// opened it (/hub/help/[id]) and for admins (/admin/support). The database
+// opened it (/help/[id]) and for admins (/admin/support). The database
 // moves the case's status and notifies the other side on each message.
 
 import { useState } from 'react';

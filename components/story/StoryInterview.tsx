@@ -9,10 +9,9 @@ import { getInterview, saveInterview } from '@/lib/supabase/story';
 import type { StoryChoice } from '@/lib/story/useStoryChoice';
 import { useToast } from '@/components/ui/Toast';
 import { ProgressBar } from '@/components/ui/ProgressBar';
+import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 
-const field: React.CSSProperties = { background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: 10, width: '100%', font: 'inherit' };
-const primary: React.CSSProperties = { padding: '8px 14px', borderRadius: 8, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', cursor: 'pointer', fontWeight: 600 };
-const quiet: React.CSSProperties = { padding: '8px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', cursor: 'pointer' };
 
 type Saved = 'idle' | 'saving' | 'saved';
 
@@ -82,7 +81,7 @@ export function StoryInterview({ projectId, choice, onApply, scriptFormat }: { p
     return (
       <div role="alert" style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
         <p style={{ margin: 0, color: 'var(--fg-muted)' }}>Could not load the interview: {loadError ?? choice.error}</p>
-        <button type="button" style={quiet} onClick={() => { setLoadError(null); setAttempt((n) => n + 1); choice.retry(); }}>Retry</button>
+        <Button variant="quiet" onClick={() => { setLoadError(null); setAttempt((n) => n + 1); choice.retry(); }}>Retry</Button>
       </div>
     );
   }
@@ -112,16 +111,16 @@ export function StoryInterview({ projectId, choice, onApply, scriptFormat }: { p
           <label style={{ display: 'grid', gap: 6 }}>
             <span style={{ fontWeight: 600 }}>{q.question}</span>
             {q.id === 'turningPoints' ? (
-              <textarea
+              <Textarea
                 value={(answers.turningPoints ?? []).join('\n')}
                 onChange={(e) => change({ turningPoints: e.target.value.split('\n') })}
-                rows={6} placeholder={q.placeholder} readOnly={readOnly} style={field}
+                rows={6} placeholder={q.placeholder} readOnly={readOnly}
               />
             ) : (
-              <textarea
+              <Textarea
                 value={(answers[q.id] as string | undefined) ?? ''}
                 onChange={(e) => change({ [q.id]: e.target.value } as Partial<InterviewAnswers>)}
-                rows={3} placeholder={q.placeholder} readOnly={readOnly} style={field}
+                rows={3} placeholder={q.placeholder} readOnly={readOnly}
               />
             )}
           </label>
@@ -145,7 +144,7 @@ export function StoryInterview({ projectId, choice, onApply, scriptFormat }: { p
                   : <>Each becomes a {words.unit} heading in your script with its beat in a note.</>}
                 {' '}Nothing you have written is changed, and a beat already in the script is skipped.
               </p>
-              <div><button type="button" style={primary} onClick={() => onApply(skeleton)}>Add {skeleton.length} {skeleton.length === 1 ? words.unit : words.units} to the script</button></div>
+              <div><Button variant="primary" onClick={() => onApply(skeleton)}>Add {skeleton.length} {skeleton.length === 1 ? words.unit : words.units} to the script</Button></div>
             </>
           ) : (
             <p style={{ margin: 0, color: 'var(--fg-muted)' }}>Answer every question to build the skeleton ({last - done} left).</p>
@@ -154,8 +153,8 @@ export function StoryInterview({ projectId, choice, onApply, scriptFormat }: { p
       )}
 
       <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
-        <button type="button" style={quiet} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>Back</button>
-        {step < last && <button type="button" style={primary} onClick={() => setStep((s) => s + 1)}>{step === last - 1 ? 'Review' : 'Next'}</button>}
+        <Button variant="quiet" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>Back</Button>
+        {step < last && <Button variant="primary" onClick={() => setStep((s) => s + 1)}>{step === last - 1 ? 'Review' : 'Next'}</Button>}
       </div>
     </div>
   );
