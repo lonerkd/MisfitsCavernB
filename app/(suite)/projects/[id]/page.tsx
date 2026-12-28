@@ -60,6 +60,8 @@ const HubIslandControls = lazyPanel(() => import('@/components/projects/hub/HubI
 // loads on demand behind a frosted placeholder in its own shape, so the
 // hub's first paint carries the project, not its office.
 // The map (creative core F) sits below the fold, after the Path, so it loads on its own and adds nothing to the first paint.
+// Lazy, with its flag check inside: the agents code stays out of the hub's first load.
+const ProjectAgentsPanel = lazyPanel(() => import('@/components/projects/hub/ProjectAgentsPanel').then((m) => m.ProjectAgentsPanel));
 const ProjectPathMap = lazyPanel(() => import('@/components/path/ProjectPathMap').then((m) => m.ProjectPathMap));
 
 const ProductionManager = lazyPanel(() => import('@/components/projects/hub/ProductionManager').then((m) => m.ProductionManager), {
@@ -430,6 +432,7 @@ export default function ProjectHubPage() {
               value={project.logoUrl ?? null}
               onSaved={(logoUrl) => { setRealProject(p => p ? { ...p, logoUrl } : p); refreshProject(id); }}
             />
+            <ProjectAgentsPanel projectId={id} />
             {me?.id && <AnnouncementBox projectId={id} projectTitle={project.title} userId={me.id} />}
             <Link href={`/projects/${id}/changes`} style={{ fontSize: 13, color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3, alignSelf: 'flex-start' }}>
               See what changed in this project

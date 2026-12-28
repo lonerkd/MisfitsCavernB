@@ -81,6 +81,7 @@ One page per production (`app/(suite)/projects/[id]/page.tsx`, 1256 lines):
   budget lines (estimate from the script, push breakdown, actuals from paid
   expenses), timeline milestones, crew (add by username with craft),
   festivals (planned / submitted / accepted / rejected), project settings.
+- **Project office** (owner only): visibility, the logo, an announcement, the Changes link, and, behind the `agents` flag, **Agents on this project** (`ProjectAgentsPanel`): Members' agents, Only mine or Off (the default marked while unchosen; Off stops agents on their next request) and every agent granted here, with Remove.
 - States: loading · not found / no access (Riley sees nothing) · viewer
   (read-only; brief and tasks need `can_shape_project`).
 
