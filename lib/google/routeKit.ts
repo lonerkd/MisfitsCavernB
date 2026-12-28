@@ -26,3 +26,11 @@ export async function withGoogle(req: NextRequest, feature: GoogleFeature, run: 
 
 export const googleFetch = (url: string, token: string, init: RequestInit = {}) =>
   fetch(url, { ...init, headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
+
+/** Make a Meet meeting the person owns; its https link, or null when Google said no. */
+export async function createMeetLink(token: string): Promise<string | null> {
+  const r = await googleFetch('https://meet.googleapis.com/v2/spaces', token, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  if (!r.ok) return null;
+  const link = (await r.json() as { meetingUri?: string }).meetingUri;
+  return link && /^https:\/\/meet\.google\.com\//.test(link) ? link : null;
+}

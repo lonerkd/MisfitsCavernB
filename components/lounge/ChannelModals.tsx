@@ -15,7 +15,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Card } from '@/components/ui/Card';
 import { supabase } from '@/lib/supabase/client';
 import { findPeopleByName } from '@/lib/supabase/profiles';
-import { listChannelMembers, addChannelMember, removeChannelMember, updateChannel, deleteChannel, hasDiscordWebhook, setDiscordWebhook, removeDiscordWebhook, setChannelMemberRights, type Channel, type ChannelMember } from '@/lib/supabase/channels';
+import { listChannelMembers, addChannelMember, removeChannelMember, updateChannel, deleteChannel, hasDiscordWebhook, setDiscordWebhook, removeDiscordWebhook, learnDiscordChannel, setChannelMemberRights, type Channel, type ChannelMember } from '@/lib/supabase/channels';
 import { useConfirm } from '@/components/ui/Confirm';
 import { LoadingText } from '@/components/ui/Skeleton';
 
@@ -177,9 +177,11 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
       setErr('Could not reach the server to verify that webhook.'); setDiscordBusy(false); return;
     }
     const e = await setDiscordWebhook(channel.id, url);
+    if (e) { setDiscordBusy(false); setErr(e); return; }
+    const learned = await learnDiscordChannel(channel.id);
     setDiscordBusy(false);
-    if (e) { setErr(e); return; }
     setDiscordInput(''); setDiscordConnected(true);
+    if (learned === 'taken') setErr('Connected: messages go out to Discord. That Discord channel is already connected to another Lounge channel, so /post and the bot keep posting there, not here.');
   };
   const clearDiscordWebhook = async () => {
     setDiscordBusy(true);
@@ -229,7 +231,7 @@ export function ManageChannelModal({ channel, meId, onClose, onChanged }: { chan
         <div style={{ marginBottom: 20 }}>
           <span style={label}>Discord bridge</span>
           <div style={{ fontSize: 11, color: 'var(--fg-muted)', marginBottom: 8 }}>
-            One-way: messages posted here also get sent to a Discord channel via webhook. The webhook URL is write-only once set — it can be replaced but never viewed again.
+            Messages posted here also go to a Discord channel through its webhook. Once it is connected, people with a linked Discord account can post back from Discord with /post and /meet, and with the Cavern’s bot, by typing there. The webhook URL is write-only once set: it can be replaced but never viewed again.
           </div>
           {discordConnected ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8, background: 'color-mix(in srgb, var(--ok) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--ok) 25%, transparent)' }}>
