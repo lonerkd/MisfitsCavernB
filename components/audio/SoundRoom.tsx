@@ -14,8 +14,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Disc, Search, ShieldAlert, Play, Plus, Wand2 } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { redirectToSpotifyAuth, SPOTIFY_CONFIGURED, SPOTIFY_SETUP_GUIDANCE } from '@/lib/spotify/auth';
-import { searchSpotify } from '@/lib/spotify/search';
+import { freshTracks } from '@/lib/spotify/fresh-tracks';
 import { scriptBrief, type ScriptBrief } from '@/lib/references/script-brief';
+import { musicQuery } from '@/lib/references/music-search';
+import { nextAttempt } from '@/lib/references/fresh';
+import { readAnswers } from '@/lib/os/facts';
 import { SpotifyPreview } from '@/components/audio/SpotifyPreview';
 import { loadReadingContext } from '@/lib/studio/reading-context';
 import { CatalogueSearch } from '@/components/audio/CatalogueSearch';
@@ -23,7 +26,7 @@ import type { CatalogueTrack } from '@/lib/music/catalogue';
 import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useCanShape } from '@/lib/brief';
 import { lazyPanel } from '@/components/ui/lazyPanel';
-import { addAudioRef, getLatestScript, listSceneChoices } from '@/lib/supabase/audio';
+import { addAudioRef, getLatestScript, listAudioRefs, listSceneChoices } from '@/lib/supabase/audio';
 import { ProjectMatches } from '@/components/audio/ProjectMatches';
 import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
 import { Button } from '@/components/ui/Button';
@@ -46,7 +49,8 @@ interface SpotifyItem {
   uri: string;
   type: string;
   artists?: { name: string }[];
-  album?: { images?: { url: string }[] };
+  album?: { name?: string; images?: { url: string }[] };
+  duration_ms?: number;
   images?: { url: string }[];
   owner?: { display_name?: string };
 }
@@ -88,19 +92,39 @@ export function SoundRoom({ project, userId }: {
   const [searchResults, setSearchResults] = useState<SpotifyItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!searchQuery.trim()) return;
+  // What the project already saved stays out of the results (by Spotify uri); loaded once a project's search is open.
+  const [saved, setSaved] = useState<{ projectId: string; uris: Set<string> } | null>(null);
+  useEffect(() => {
+    const pid = project?.id;
+    if (activeTab !== 'search' || !isAuthenticated || !pid || saved?.projectId === pid) return;
+    let live = true;
+    listAudioRefs(pid)
+      .then((refs) => { if (live) setSaved({ projectId: pid, uris: new Set(refs.map((r) => r.uri).filter((u): u is string => !!u)) }); })
+      .catch(() => { if (live) setSaved({ projectId: pid, uris: new Set() }); });
+    return () => { live = false; };
+  }, [activeTab, isAuthenticated, project?.id, saved?.projectId]);
+  const savedUris = saved && saved.projectId === project?.id ? saved.uris : null;
+
+  // Every search runs here: filtered (no spoken word), without what the project saved, and fresh when asked again
+  // (lib/spotify/fresh-tracks). `quiet` keeps the empty-result note for searches the person typed.
+  const runMusicSearch = useCallback(async (query: string, quiet = false) => {
     setIsSearching(true);
     try {
-      const results = await searchSpotify<SpotifyItem>(searchQuery, 'track');
-      setSearchResults((results || []) as SpotifyItem[]);
-      if (!results?.length) toast(`Spotify found nothing for “${searchQuery.trim()}”. Try the artist’s name, or fewer words.`, 'info');
+      const { items, startedOver } = await freshTracks<SpotifyItem>(query, savedUris ?? undefined);
+      setSearchResults(items);
+      if (startedOver) toast('That was every result for these words, so they start again from the top. Change a word for new ones.', 'info');
+      else if (!items.length && !quiet) toast(`Spotify found no music for “${query.trim()}”. Try the artist’s name, or fewer words.`, 'info');
     } catch (err) {
       toast('Search failed: ' + messageOf(err), 'error');
     } finally {
       setIsSearching(false);
     }
+  }, [savedUris, toast]);
+
+  const handleSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!searchQuery.trim()) return;
+    await runMusicSearch(searchQuery);
   };
 
   // "Find music for this scene": the scene's mood becomes the search, and Find opens with its tracks.
@@ -110,14 +134,7 @@ export function SoundRoom({ project, userId }: {
     selectTab('search');
     setSearchQuery(query);
     if (!isAuthenticated) return; // the Find tab asks to connect Spotify
-    setIsSearching(true);
-    try {
-      setSearchResults((await searchSpotify<SpotifyItem>(query, 'track')) as SpotifyItem[]);
-    } catch (err) {
-      toast('Search failed: ' + messageOf(err), 'error');
-    } finally {
-      setIsSearching(false);
-    }
+    await runMusicSearch(query);
   };
 
   // The script's own mood fills the search: its words become the query and the tracks load, with nothing to press. Done once a
@@ -130,28 +147,28 @@ export function SoundRoom({ project, userId }: {
       const content = latest?.content;
       const context = latest?.id ? await loadReadingContext(latest.id).catch(() => undefined) : undefined;
       if (!content || !content.trim()) { if (!quiet) toast('This project has no script content yet to read mood from', 'error'); return; }
-      const query = scriptBrief(content, context).queries?.music;
-      if (!query) { if (!quiet) toast('This script has no scenes to read mood from yet', 'error'); return; }
+      const answers = await readAnswers(projectId).catch(() => null);
+      const read = scriptBrief(content, context, answers);
+      if (!read.topMood) { if (!quiet) toast('This script has no scenes to read mood from yet', 'error'); return; }
+      // Asking again moves to the next phrasing of the project's music.
+      const query = musicQuery(read.sound, read.topMood, nextAttempt(`script:${projectId}`));
       setSearchQuery(query);
-      setSearchResults(((await searchSpotify<SpotifyItem>(query, 'track')) || []) as SpotifyItem[]);
+      const { items } = await freshTracks<SpotifyItem>(query, savedUris ?? undefined);
+      setSearchResults(items);
       setFilledFor(projectId);
     } catch (err) {
       if (!quiet) toast('Could not search from the script: ' + messageOf(err), 'error');
     } finally {
       setIsSearching(false);
     }
-  }, [toast]);
+  }, [toast, savedUris]);
   useEffect(() => {
     if (activeTab !== 'search' || !isAuthenticated || !qParam || ranQ === qParam) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- runs the linked search once Spotify connects
     setRanQ(qParam);
     setSearchQuery(qParam);
-    setIsSearching(true);
-    searchSpotify<SpotifyItem>(qParam, 'track')
-      .then((results) => setSearchResults((results || []) as SpotifyItem[]))
-      .catch((err) => toast('Search failed: ' + messageOf(err), 'error'))
-      .finally(() => setIsSearching(false));
-  }, [activeTab, isAuthenticated, qParam, ranQ, toast]);
+    void runMusicSearch(qParam);
+  }, [activeTab, isAuthenticated, qParam, ranQ, runMusicSearch]);
   useEffect(() => {
     if (qParam) return; // a linked search is the person's; do not overwrite it from the script
     if (activeTab !== 'search' || !isAuthenticated || !project?.id || filledFor === project.id) return;
@@ -184,7 +201,8 @@ export function SoundRoom({ project, userId }: {
       .then(async (script) => {
         if (!script?.content?.trim()) return;
         const context = script.id ? await loadReadingContext(script.id).catch(() => undefined) : undefined;
-        if (live) setBrief({ projectId: pid, read: scriptBrief(script.content!, context) });
+        const answers = await readAnswers(pid).catch(() => null);
+        if (live) setBrief({ projectId: pid, read: scriptBrief(script.content!, context, answers) });
       })
       .catch(() => { /* the picker just stays away; search by hand still works */ });
     return () => { live = false; };
@@ -207,6 +225,7 @@ export function SoundRoom({ project, userId }: {
         title: item.name,
         description: item.artists?.[0]?.name || (item.type === 'playlist' ? 'Spotify playlist' : 'Spotify'),
       });
+      setSaved((prev) => (prev && prev.projectId === project.id ? { projectId: prev.projectId, uris: new Set([...prev.uris, item.uri]) } : prev));
       toast('Saved to the library', 'success');
     } catch (err) {
       toast('Failed to save to project: ' + messageOf(err), 'error');
@@ -314,7 +333,12 @@ export function SoundRoom({ project, userId }: {
                     ))}
                   </Select>
                   <Button type="button" variant="outline" className="min-h-[44px] px-5" title={briefPick.queries.music}
-                    onClick={() => void findForScene(briefPick.queries.music, sceneList[briefPick.number - 1]?.id ?? null)}>
+                    onClick={() => {
+                      // The first ask is the scene's own query; each ask after it tries the next phrasing of the project's music for this mood.
+                      const n = nextAttempt(`scene:${project?.id}:${briefPick.number}`);
+                      const query = n === 0 || !brief ? briefPick.queries.music : musicQuery(brief.read.sound, briefPick.mood, n);
+                      void findForScene(query, sceneList[briefPick.number - 1]?.id ?? null);
+                    }}>
                     <Wand2 size={16} className="mr-2" /> Find for scene {briefPick.number}
                   </Button>
                   <span className="mc-text text-xs text-[var(--fg-dim)]">

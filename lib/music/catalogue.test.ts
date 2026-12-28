@@ -39,3 +39,16 @@ describe('the rest', () => {
     expect(spotifySearchLink({ title: 'Song', artist: 'X Y' })).toBe('https://open.spotify.com/search/Song%20X%20Y');
   });
 });
+
+describe('rankCatalogue', () => {
+  it('reads Apple’s genre, drops comedy and spoken word, and puts soundtracks first', async () => {
+    const { rankCatalogue } = await import('./catalogue');
+    const tracks = readApple({ results: [
+      { kind: 'song', trackId: 1, trackName: 'The News', artistName: 'Comic', collectionName: 'Live', primaryGenreName: 'Comedy' },
+      { kind: 'song', trackId: 2, trackName: 'Pop', artistName: 'P', collectionName: 'Hits', primaryGenreName: 'Pop' },
+      { kind: 'song', trackId: 3, trackName: 'Cue', artistName: 'C', collectionName: 'Film', primaryGenreName: 'Soundtrack' },
+    ] });
+    expect(tracks[0].genre).toBe('Comedy');
+    expect(rankCatalogue(tracks).map((t) => t.id)).toEqual(['apple:3', 'apple:2']);
+  });
+});

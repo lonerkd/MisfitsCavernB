@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Image as ImageIcon, Music, Video } from 'lucide-react';
 import { getLatestScript } from '@/lib/supabase/audio';
 import { loadReadingContext } from '@/lib/studio/reading-context';
+import { readAnswers } from '@/lib/os/facts';
 import { scriptBrief, REFERENCE_KIND_LABEL, type ReferenceKind, type SceneBrief, type ScriptBrief } from '@/lib/references/script-brief';
 import { soundHref } from '@/lib/audio/links';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
@@ -44,8 +45,9 @@ export function FromYourScript({ projectId, onSearch }: {
     getLatestScript(projectId)
       .then(async (script) => {
         const context = script?.id ? await loadReadingContext(script.id).catch(() => undefined) : undefined;
+        const answers = await readAnswers(projectId).catch(() => null);
         if (!live) return;
-        const read = script?.content?.trim() ? scriptBrief(script.content, context) : null;
+        const read = script?.content?.trim() ? scriptBrief(script.content, context, answers) : null;
         if (!read || read.scenes.length === 0) { setBriefState('none'); return; }
         setBrief(read);
         setBriefState('ready');

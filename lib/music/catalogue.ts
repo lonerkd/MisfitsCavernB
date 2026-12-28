@@ -5,6 +5,8 @@
 // one tap from its Spotify search. Pure: app/api/music/search does the
 // fetching, only ever to these two hosts.
 
+import { rankMusic } from './rank';
+
 export interface CatalogueTrack {
   id: string;
   title: string;
@@ -16,6 +18,8 @@ export interface CatalogueTrack {
   /** The song's own page at the catalogue that found it. */
   pageUrl: string | null;
   durationMs: number | null;
+  /** The catalogue's own genre, where it gives one (Apple's primaryGenreName); lib/music/rank drops spoken word by it. */
+  genre?: string | null;
   source: 'apple' | 'deezer';
 }
 
@@ -68,6 +72,7 @@ export function readApple(json: unknown): CatalogueTrack[] {
       previewUrl: https(r.previewUrl, APPLE_HOSTS),
       pageUrl: https(r.trackViewUrl, APPLE_HOSTS),
       durationMs: num(r.trackTimeMillis),
+      genre: text(r.primaryGenreName, 60),
       source: 'apple',
     });
   }
@@ -98,6 +103,11 @@ export function readDeezer(json: unknown): CatalogueTrack[] {
     });
   }
   return out;
+}
+
+/** Music for a scene, best fit first: spoken word (stand-up, podcasts, audiobooks) out, scores and soundtracks first (lib/music/rank). */
+export function rankCatalogue(tracks: CatalogueTrack[]): CatalogueTrack[] {
+  return rankMusic(tracks, (t) => ({ key: t.id, title: t.title, album: t.album, artist: t.artist, genre: t.genre ?? null, durationMs: t.durationMs }));
 }
 
 /** The same song twice (another release, a remaster) shows once. */

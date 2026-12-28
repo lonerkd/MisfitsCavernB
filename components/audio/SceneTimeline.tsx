@@ -23,6 +23,8 @@ import {
 } from '@/lib/audio/timeline';
 import { parseScript, type ParseContext } from '@/lib/scriptos/parser';
 import { loadReadingContext } from '@/lib/studio/reading-context';
+import { readAnswers } from '@/lib/os/facts';
+import type { Answers } from '@/lib/brief/core';
 import { moodQuery, sceneMood } from '@/lib/spotify/moods';
 import { scriptBrief } from '@/lib/references/script-brief';
 import { IconButton } from '@/components/ui/IconButton';
@@ -42,7 +44,7 @@ const LANE_H_PHONE = 56; // a bar is a thumb target on a phone: 44 pt tall
 // Tracks that share a song share a colour; the hue is spread so neighbours differ.
 const swatch = (n: number) => `hsl(${(n * 67) % 360} 50% 52%)`;
 
-type Loaded = { key: string; scenes: Awaited<ReturnType<typeof loadScriptForTimeline>>['scenes']; content: string | null; context: ParseContext; refs: AudioReference[]; scripts: { id: string; title: string | null }[]; scriptId: string | null };
+type Loaded = { key: string; scenes: Awaited<ReturnType<typeof loadScriptForTimeline>>['scenes']; content: string | null; context: ParseContext; answers?: Answers | null; refs: AudioReference[]; scripts: { id: string; title: string | null }[]; scriptId: string | null };
 
 /**
  * The Sound page's Scenes room: the film's scenes left to right (width by length, colour by mood), a lane per role with each
@@ -74,8 +76,9 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     try {
       const scripts = await listProjectScripts(projectId);
       const id = scriptId && scripts.some((s) => s.id === scriptId) ? scriptId : scripts[0]?.id ?? null;
-      const [refs, script, context] = await Promise.all([listAudioRefs(projectId), id ? loadScriptForTimeline(id) : Promise.resolve({ content: null, scenes: [] }), id ? loadReadingContext(id) : Promise.resolve({} as ParseContext)]);
-      setData({ key: `${projectId}:${scriptId ?? ''}`, scenes: script.scenes, content: script.content, context, refs, scripts, scriptId: id });
+      // The brief's answers (genre, tone, era) make every scene's music search start from the project; a failed read just leaves them out.
+      const [refs, script, context, answers] = await Promise.all([listAudioRefs(projectId), id ? loadScriptForTimeline(id) : Promise.resolve({ content: null, scenes: [] }), id ? loadReadingContext(id) : Promise.resolve({} as ParseContext), readAnswers(projectId).catch(() => null)]);
+      setData({ key: `${projectId}:${scriptId ?? ''}`, scenes: script.scenes, content: script.content, context, answers, refs, scripts, scriptId: id });
     } catch {
       toast('Could not load the scenes timeline.', 'error');
       setData({ key: `${projectId}:${scriptId ?? ''}`, scenes: [], content: null, context: {}, refs: [], scripts: [], scriptId: null });
@@ -120,7 +123,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
   // Find-music searches the scene's brief (mood, place, time, people), not the mood alone.
   const briefQueries = useMemo(() => {
     const map = new Map<number, string>();
-    if (ready?.content) for (const sc of scriptBrief(ready.content, ready.context).scenes) map.set(sc.number, sc.queries.music);
+    if (ready?.content) for (const sc of scriptBrief(ready.content, ready.context, ready.answers).scenes) map.set(sc.number, sc.queries.music);
     return map;
   }, [ready]);
   const findMusic = (query: string, sceneId: string) => {

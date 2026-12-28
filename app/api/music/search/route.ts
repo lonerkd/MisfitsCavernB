@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
 import { referenceSearchQuerySchema } from '@/lib/validation';
-import { appleSearchUrl, dedupeTracks, deezerSearchUrl, readApple, readDeezer, type CatalogueResponse } from '@/lib/music/catalogue';
+import { appleSearchUrl, dedupeTracks, deezerSearchUrl, rankCatalogue, readApple, readDeezer, type CatalogueResponse } from '@/lib/music/catalogue';
 
 // Song search for people without a Spotify connection (lib/music/catalogue).
 // Apple's search answers first; when it refuses or finds nothing, Deezer's
@@ -30,11 +30,11 @@ export async function GET(req: NextRequest) {
   if (!q) return NextResponse.json({ tracks: [], source: null } satisfies CatalogueResponse);
 
   const apple = await getJson(appleSearchUrl(q));
-  const fromApple = apple ? dedupeTracks(readApple(apple)) : [];
+  const fromApple = apple ? rankCatalogue(dedupeTracks(readApple(apple))) : [];
   if (fromApple.length) return NextResponse.json({ tracks: fromApple, source: 'apple' } satisfies CatalogueResponse);
 
   const deezer = await getJson(deezerSearchUrl(q));
-  const fromDeezer = deezer ? dedupeTracks(readDeezer(deezer)) : [];
+  const fromDeezer = deezer ? rankCatalogue(dedupeTracks(readDeezer(deezer))) : [];
   if (fromDeezer.length || deezer || apple) return NextResponse.json({ tracks: fromDeezer, source: fromDeezer.length ? 'deezer' : null } satisfies CatalogueResponse);
   return NextResponse.json({ tracks: [], source: null, unavailable: true } satisfies CatalogueResponse);
 }

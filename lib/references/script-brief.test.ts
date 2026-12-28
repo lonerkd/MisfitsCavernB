@@ -28,7 +28,7 @@ describe('scriptBrief', () => {
     const first = brief.scenes[0];
     expect(first.mood).toBe('Dread');
     expect(first.characters).toContain('MAYA');
-    expect(first.queries.music).toMatch(/dark ambient horror/);
+    expect(first.queries.music).toMatch(/dark ambient drones film score/);
     expect(first.queries.stills).toMatch(/kitchen/);
     expect(first.queries.stills).toMatch(/film still/);
     expect(first.queries.clips).toMatch(/film scene/);

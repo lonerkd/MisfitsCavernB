@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 const SCRIPT = `INT. MAYA'S KITCHEN - NIGHT\n\nBlood on the floor. Maya screams in the shadow.\n\nMAYA\nWho is there?\n`;
 vi.mock('@/lib/supabase/audio', () => ({ getLatestScript: vi.fn(async () => ({ title: 'Night Shift', content: SCRIPT })) }));
 vi.mock('@/lib/hooks/useSearchParam', () => ({ useSearchParam: () => null }));
+vi.mock('@/lib/os/facts', () => ({ readAnswers: vi.fn(async () => ({})) }));
 
 import { FromYourScript } from './FromYourScript';
 
