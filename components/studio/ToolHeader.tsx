@@ -15,6 +15,11 @@ export const ToolActionsContext = createContext<React.ReactNode>(null);
 /** True inside a tab that already opened with its own header (Story, Post): a tool's header there is the second level, so it renders smaller and as an h3, never a second header of the same weight (owner, Dec 12). */
 export const UnderTabHeaderContext = createContext(false);
 
+/** The tool name the page's own header already shows (Production's one header: where you are and which tool). A nested
+ * tool header with that same title keeps its heading for screen readers only, so the name is on screen once (owner, Dec 28:
+ * "we dont need three different things all taking up huge screen real estate"). */
+export const ShownToolTitleContext = createContext<string | null>(null);
+
 export interface ToolHeaderProps {
   icon?: React.ReactNode;
   /** The heading's id (for aria-labelledby) and level; a tab's title is an h2, a tool inside a tab an h3. */
@@ -42,6 +47,8 @@ export interface ToolHeaderProps {
 export function ToolHeader({ icon, id, as = 'h3', eyebrow, title, purpose, summary, progress, stats, next, actions }: ToolHeaderProps) {
   const nested = useContext(UnderTabHeaderContext);
   const Heading = nested ? 'h3' : as;
+  const shownTitle = useContext(ShownToolTitleContext);
+  const titleShownAbove = nested && shownTitle != null && shownTitle === title;
   const extra = useContext(ToolActionsContext);
   const find = useToolFind();
   const tool = useContext(ToolHereContext);
@@ -56,7 +63,7 @@ export function ToolHeader({ icon, id, as = 'h3', eyebrow, title, purpose, summa
         {icon && !nested && <span className={h.icon} aria-hidden>{icon}</span>}
         <div className={h.text}>
           {eyebrow && !nested && <div className={h.eyebrow}>{eyebrow}</div>}
-          <Heading id={id} className={h.title}>{title}</Heading>
+          <Heading id={id} className={titleShownAbove ? 'sr-only' : h.title}>{title}</Heading>
           {purpose && <p className={h.purpose}>{purpose}</p>}
           {summary != null && <div className={h.summary}>{summary}</div>}
         </div>
