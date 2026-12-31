@@ -63,10 +63,10 @@ export function SparksPanel() {
         <p className={s.hint}>Loading your sparks…</p>
       ) : items.length === 0 ? (
         <p className={s.hint}>{tab === 'kept'
-          ? 'Nothing kept yet. Paste something into the project or capture it from your phone, and it lands here first — then you make it a spark, a reference or a note.'
+          ? 'Nothing kept yet. Paste something into the project or capture it from your phone, and it lands here first, then you make it a spark, a reference or a note.'
           : 'Nothing dismissed.'}</p>
       ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 14 }}>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12 }}>
           {items.map((item) => {
             const busy = busyId === item.id;
             const firstLine = item.raw.split('\n').find((l) => l.trim()) ?? item.raw;
@@ -85,11 +85,11 @@ export function SparksPanel() {
                 )}
                 {tab === 'kept' ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    <Button type="button" size="sm" disabled={busy} onClick={() => void promote(item, 'spark')}><Sparkles size={13} /> Make spark</Button>
+                    <Button type="button" size="sm" disabled={busy} onClick={() => void promote(item, 'spark')}><Sparkles size={14} /> Make spark</Button>
                     {item.kind === 'url' && (
-                      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'reference')}><Link2 size={13} /> Reference</Button>
+                      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'reference')}><Link2 size={14} /> Reference</Button>
                     )}
-                    <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'note')}><StickyNote size={13} /> Note</Button>
+                    <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'note')}><StickyNote size={14} /> Note</Button>
                     {!item.was_promoted && (
                       <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void dismiss(item)}>Dismiss</Button>
                     )}
