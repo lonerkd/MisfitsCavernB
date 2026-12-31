@@ -4,9 +4,8 @@ import { Button } from '@/components/ui/Button';
 import { useSearchParams } from 'next/navigation';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
-import { matchChord } from '@/lib/os/chords';
 import { flushSync } from 'react-dom';
-import React, { useCallback, useDeferredValue, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Minimize } from 'lucide-react';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,7 +18,7 @@ import { useScriptReading } from '@/components/editor/useScriptReading';
 import { reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
 import { type GoToTarget } from '@/lib/scriptos/goto';
 import { useScriptStash } from '@/lib/scriptos/stash';
-import { getRevisions, createRevision, fetchRevisionsDB, createRevisionDB, type Revision } from '@/lib/scriptos/revisions';
+import { createRevision, createRevisionDB } from '@/lib/scriptos/revisions';
 import { saveTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
 import { useToast } from '@/components/ui/Toast';
 import { useScriptSync } from '@/lib/scriptos/sync';
@@ -41,6 +40,8 @@ const CharacterWarnings = lazyPanel(() => import('@/components/editor/CharacterW
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { useEditorPanels } from '@/components/editor/useEditorPanels';
+import { useScriptRevisions } from '@/components/editor/useScriptRevisions';
+import { useEditorChords } from '@/components/editor/useEditorChords';
 import { useFilm } from '@/components/editor/useFilm';
 import { useScriptDocument } from '@/components/editor/useScriptDocument';
 import { useScriptSelection } from '@/components/editor/useScriptSelection';
@@ -205,7 +206,8 @@ export default function EditorPage() {
   const { corrections, locations, lineOverrides, writerMemory, refreshWriterMemory, suitePriors, shootDays, projectCharacters, sceneStates } = useFilm({ scriptId: currentScript?.id, scriptProjectId: currentScript?.project_id, activeProjectId: activeProject?.id, userId: sessionUser?.id, toast });
   // The previous draft: the script's latest locked revision. It is read once for this context and kept (reading-context.ts), so a
   // keystroke re-reads only the text being typed; a line the earlier draft read with confidence is likelier read that way again.
-  const [revisions, setRevisions] = useState<Revision[]>([]);
+  // The saved versions of the open script (components/editor/useScriptRevisions).
+  const { revisions, setRevisions, revisionsFor } = useScriptRevisions({ currentScript, toast });
   const earlierText = useMemo(() => latestRevision(revisions)?.snapshot ?? null, [revisions]);
   const readContext = useMemo(() => withPreviousDraft(withSuitePriors(contextFromProject(
     Object.values(castings),
@@ -304,7 +306,6 @@ export default function EditorPage() {
 
 
   const [rightPanel, setRightPanel] = useState<RightPanelTab>('scene');
-  const [revisionsFor, setRevisionsFor] = useState<string | null>(null);
   const [showGoToScene, setShowGoToScene] = useState(false);
   // Which dialogs are open (components/editor/useEditorPanels).
   const { showWatermark, setShowWatermark, showTitleEditor, setShowTitleEditor, showCharBible, setShowCharBible, bibleAt, setBibleAt, showStoryInterview, setShowStoryInterview, goToSceneNum, setGoToSceneNum, showCompare, setShowCompare, showDiff, setShowDiff, diffRevisionId, setDiffRevisionId } = useEditorPanels();
@@ -353,19 +354,6 @@ export default function EditorPage() {
   }, [flushSave, createScriptHere, openScript, toast, activeProject?.title, setScripts]);
 
   useEffect(() => {
-    if (!currentScript) return;
-    let active = true;
-    (async () => {
-      // A failed fetch must not leave Compare on "Reading the versions…" forever: fall back to this device's copies and say so.
-      const remote = await fetchRevisionsDB(currentScript.id).catch(() => { if (active) toast('Could not load the saved versions from the server; showing this device’s copies.', 'error'); return [] as Awaited<ReturnType<typeof fetchRevisionsDB>>; });
-      if (!active) return;
-      setRevisions(remote.length > 0 ? remote : await getRevisions(currentScript.id));
-      if (active) setRevisionsFor(currentScript.id);
-    })();
-    return () => { active = false; };
-  }, [currentScript, toast]);
-
-  useEffect(() => {
     // Typewriter keeps the caret line near the top third, measured from the
     // highlight layer's real layout (wrapped lines and page padding counted),
     // and only while the writer holds the caret — a remote edit must not
@@ -402,7 +390,7 @@ export default function EditorPage() {
       setRevisions(prev => [...prev, revision]);
       toast(`Locked locally as ${revision.label}`, 'info');
     }
-  }, [currentScript, content, revisions.length, toast]);
+  }, [currentScript, content, revisions.length, toast, setRevisions]);
 
   const handleImportFile = useScriptImport({ setScripts, setCurrentScript, setContent, toast });
 
@@ -468,10 +456,6 @@ export default function EditorPage() {
   const { scenePositionsNow, scrollWriteToLine, jumpToScene, jumpToLine, stepToScene: stepScenes, walkHistory: walkPlaces } = useSceneNavigation({
     textareaRef, highlightRef, content, scenesList, parsedScenes, currentSceneIdx, cursorLine, setCursorLine, activeView, setActiveView,
   });
-  // Effect events, so the chord handler below is bound once and still reads the current caret and stacks.
-  const stepToScene = useEffectEvent((direction: -1 | 1) => stepScenes(direction));
-  const walkHistory = useEffectEvent((direction: -1 | 1) => walkPlaces(direction));
-
   /** Each page's first line and the scene it opens in (1-based; 0 before the first heading). */
 
   const scriptPages = useMemo(() => {
@@ -514,38 +498,8 @@ export default function EditorPage() {
 
   const sceneCharMap = useMemo(() => speakersByScene(lines, scenesList), [lines, scenesList]);
 
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      // Ctrl/⌘ chords come from the suite's table (`lib/os/chords.ts`); the global ones (search, split, help) are handled by the shell.
-      const chord = matchChord(e, 'editor')?.id;
-      if (chord === 'editor.save') { e.preventDefault(); handleSave(); }
-      else if (chord === 'editor.find') { e.preventDefault(); setShowFindReplace(prev => !prev); }
-      else if (chord === 'editor.focus') { e.preventDefault(); setFocusMode(prev => !prev); }
-      else if (chord === 'editor.goto') { e.preventDefault(); setShowGoToScene(prev => !prev); }
-      else if (chord === 'editor.next-scene') { e.preventDefault(); stepToScene(1); }
-      else if (chord === 'editor.prev-scene') { e.preventDefault(); stepToScene(-1); }
-      else if (document.activeElement === textareaRef.current && (chord === 'undo' || chord === 'redo' || chord === 'redo-y')) {
-        e.preventDefault();
-        if (chord === 'undo') undo(); else redo();
-      }
-      if (e.key === 'Escape') {
-        if (focusMode) setFocusMode(false);
-        if (showFindReplace) setShowFindReplace(false);
-        if (showFormatMenu) setShowFormatMenu(false);
-        if (showGoToScene) setShowGoToScene(false);
-      }
-      // Alt + ← / → walk back and forward through the places the editor jumped
-      // from; Ctrl/⌘ + ↓ / ↑ step scene by scene (see `stepToScene` below).
-      // Our jump history leads; a list (the scene nav, the board) that has the
-      // focus or the pointer keeps its own Alt + ↑/↓ reordering below.
-      if (e.altKey && !e.ctrlKey && !e.metaKey && document.activeElement === textareaRef.current && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        e.preventDefault();
-        walkHistory(e.key === 'ArrowLeft' ? -1 : 1);
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [handleSave, focusMode, showFindReplace, setShowFindReplace, showFormatMenu, showGoToScene, undo, redo]);
+  // The keyboard chords (components/editor/useEditorChords).
+  useEditorChords({ handleSave, setShowFindReplace, setFocusMode, setShowGoToScene, setShowFormatMenu, showFindReplace, showFormatMenu, showGoToScene, focusMode, undo, redo, stepScenes, walkPlaces, textareaRef });
 
 
 
