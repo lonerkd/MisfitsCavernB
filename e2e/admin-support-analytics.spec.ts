@@ -46,7 +46,7 @@ test.describe.serial('Admin support and numbers (local Supabase)', () => {
     const memCtx = await browser.newContext();
     const mem = await memCtx.newPage();
     await signIn(mem, member);
-    await mem.goto('/hub/help');
+    await mem.goto('/help');
     const form = mem.getByRole('form', { name: 'Open a case' });
     await expect(form).toBeVisible({ timeout: 30_000 });
     const subject = form.getByLabel('Subject');
@@ -55,8 +55,8 @@ test.describe.serial('Admin support and numbers (local Supabase)', () => {
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(mem.getByText(/Sent — we’ll answer here/)).toBeVisible({ timeout: 20_000 });
     // Sending takes them to their case; the list shows it as with us.
-    await mem.waitForURL(/\/hub\/help\/[0-9a-f-]{36}/, { timeout: 20_000 });
-    await mem.goto('/hub/help');
+    await mem.waitForURL(/\/help\/[0-9a-f-]{36}/, { timeout: 20_000 });
+    await mem.goto('/help');
     await expect(mem.getByRole('link', { name: new RegExp(SUBJECT) })).toContainText('With us', { timeout: 30_000 });
 
     const bossCtx = await browser.newContext();
@@ -78,9 +78,9 @@ test.describe.serial('Admin support and numbers (local Supabase)', () => {
     const row = await admin.from('support_cases').select('id, status').eq('subject', SUBJECT).single();
 
     // The member sees the answer, and the case now reads as answered.
-    await mem.goto(`/hub/help/${row.data!.id}`);
+    await mem.goto(`/help/${row.data!.id}`);
     await expect(mem.getByText(ANSWER)).toBeVisible({ timeout: 30_000 });
-    await mem.goto('/hub/help');
+    await mem.goto('/help');
     await expect(mem.getByRole('link', { name: new RegExp(SUBJECT) })).toContainText('Answered');
 
     // The answer already moved the case to "Waiting on them" (the database trigger), and the admin's page reads it back after
