@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, grantCapability } from './support/project';
 
 // Scene and character ids beside the text (3.79, 3.90): each must be in the record's own project, and a job read by anyone
 // gives an outsider an id and nothing behind it.
@@ -21,7 +21,9 @@ const one = async (table: 'scenes' | 'characters' | 'jobs' | 'project_beats', ro
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Ids'));
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   ({ projectId: elsewhere } = await createCrewedProject(cast, 'Elsewhere'));
+  await grantCapability(cast, elsewhere, cast.jordan.id, 'script.write');
   sceneId = await one('scenes', { project_id: projectId, scene_number: 1, title: 'KITCHEN' });
   otherSceneId = await one('scenes', { project_id: elsewhere, scene_number: 1, title: 'DOCK' });
   characterId = await one('characters', { project_id: projectId, name: 'MAYA' });

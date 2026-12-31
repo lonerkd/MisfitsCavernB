@@ -25,4 +25,20 @@ FROM unnest(ARRAY['script_characters', 'script_revisions', 'script_metadata', 's
 
 -- Rows that belong to a project's story.
 SELECT pg_temp.writers_only(t, 'internal.has_capability(project_id, ''script.write'')')
-FROM unnest(ARRAY['characters', 'character_cards', 'character_arcs', 'character_relationships', 'project_beats', 'reading_corrections', 'reading_line_overrides']) AS t;
+FROM unnest(ARRAY['character_cards', 'character_arcs', 'character_relationships', 'project_beats', 'reading_corrections', 'reading_line_overrides']) AS t;
+
+-- `characters` is written by casting (a candidate or audition for a new name) and call sheets (a call for a name) too,
+-- so whoever decides casting or issues call sheets may write it as well as the script's writers.
+SELECT pg_temp.writers_only('characters', 'internal.has_capability(project_id, ''script.write'') OR internal.has_capability(project_id, ''casting.decide'') OR internal.has_capability(project_id, ''callsheet.issue'')');
+
+-- A script's live channel carries edits to the script, so writing to it follows the same rule as writing the script
+-- (`can_write_script`, which needs `script.write`); reading it is unchanged. The other topics are as they were.
+ALTER POLICY "realtime: topic writers" ON realtime.messages WITH CHECK (
+  CASE
+    WHEN ((SELECT realtime.topic() AS topic) ~ '^script_[0-9a-f-]{36}$'::text) THEN internal.can_write_script((SUBSTRING((SELECT realtime.topic() AS topic) FROM 8))::uuid)
+    WHEN ((SELECT realtime.topic() AS topic) ~ '^(typing|voice):[0-9a-f-]{36}$'::text) THEN internal.can_view_channel((split_part((SELECT realtime.topic() AS topic), ':'::text, 2))::uuid)
+    WHEN ((SELECT realtime.topic() AS topic) ~ '^presence:project_[0-9a-f-]{36}$'::text) THEN internal.can_access_project((SUBSTRING((SELECT realtime.topic() AS topic) FROM 18))::uuid)
+    WHEN ((SELECT realtime.topic() AS topic) = 'lounge-presence'::text) THEN true
+    ELSE false
+  END
+);

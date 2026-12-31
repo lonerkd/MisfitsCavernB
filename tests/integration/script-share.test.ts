@@ -111,16 +111,18 @@ describe('script share links — the token is the only way in', () => {
     const before = await tokenOf(scriptId);
     const riley = await cast.riley.client.from('scripts').update({ share_token: 'riley-owns-this' }).eq('id', scriptId).select('id');
     expect(riley.data ?? []).toEqual([]);
-    const jordan = await cast.jordan.client.from('scripts').update({ share_token: 'jordan-rotates' }).eq('id', scriptId);
-    expect(jordan.error).not.toBeNull();
-    const jordanOff = await cast.jordan.client.from('scripts').update({ shared: false }).eq('id', scriptId);
-    expect(jordanOff.error).not.toBeNull();
+    // A viewer holds no editing capability, so the row is out of reach for an update (perms part 3): nothing changes.
+    const jordan = await cast.jordan.client.from('scripts').update({ share_token: 'jordan-rotates' }).eq('id', scriptId).select('id');
+    expect(jordan.data ?? []).toEqual([]);
+    const jordanOff = await cast.jordan.client.from('scripts').update({ shared: false }).eq('id', scriptId).select('id');
+    expect(jordanOff.data ?? []).toEqual([]);
+    expect((await cast.sam.client.from('scripts').select('shared').eq('id', scriptId).single()).data?.shared).toBe(true);
     expect(await tokenOf(scriptId)).toBe(before);
   });
 
-  it('a viewer can still edit the script’s words (sharing is guarded, not the row)', async () => {
+  it('a viewer cannot edit the script’s words either: writing a project script needs Write the script', async () => {
     const upd = await cast.jordan.client.from('scripts').update({ title: 'Shared Draft (notes)' }).eq('id', scriptId).select('title');
-    expect(upd.error).toBeNull();
+    expect(upd.data ?? []).toEqual([]);
   });
 
   it('revoking (a new token) kills the old link; the new one works', async () => {

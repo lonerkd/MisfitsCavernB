@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, grantCapability } from './support/project';
 import { createStudioApi } from '@/lib/studio/api';
 import { parseScript } from '@/lib/scriptos/parser';
 
@@ -20,6 +20,7 @@ beforeAll(async () => {
   cast = await createCast();
   holder.client = cast.sam.client;
   ({ projectId } = await createCrewedProject(cast, 'Rename across scripts'));
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
 });
 afterAll(async () => { await destroyCast(cast); });
 

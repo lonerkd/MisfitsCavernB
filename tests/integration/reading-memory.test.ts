@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, grantCapability } from './support/project';
 
 // The deep brain, B8 continued: line overrides (shared with the project) and per-writer memory (private).
 // Sam owns, Jordan is crew, Riley is outside.
@@ -13,7 +13,9 @@ let otherScriptId: string;
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Overrides'));
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   ({ projectId: otherProjectId } = await createCrewedProject(cast, 'Another film'));
+  await grantCapability(cast, otherProjectId, cast.jordan.id, 'script.write');
   scriptId = (await cast.sam.client.from('scripts').insert({ title: 'S', content: 'x', project_id: projectId, created_by: cast.sam.id, last_edited_by: cast.sam.id }).select('id').single()).data!.id;
   otherScriptId = (await cast.sam.client.from('scripts').insert({ title: 'T', content: 'y', project_id: otherProjectId, created_by: cast.sam.id, last_edited_by: cast.sam.id }).select('id').single()).data!.id;
 });

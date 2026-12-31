@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, grantCapability } from './support/project';
 
 // Casting notes (4.15): per character, per project. Owner writes, crew reads, outsiders nothing.
 let cast: Cast;
@@ -82,6 +82,8 @@ describe('a rename by crew carries the notes too', () => {
     expect(ch).not.toBeNull();
     expect((await cast.sam.client.from('casting_candidates').insert({ project_id: projectId, character_name: 'ORION', name: 'A. Actor' })).error).toBeNull();
 
+    // A rename writes the character, which needs `script.write` (perms part 3); Jordan is a Production designer.
+    await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
     const { error } = await cast.jordan.client.from('characters').update({ name: 'ORION PRIME' }).eq('id', ch!.id);
     expect(error).toBeNull();
     const renamed = await cast.sam.client.from('characters').select('name').eq('id', ch!.id).single();

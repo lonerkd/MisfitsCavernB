@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, grantCapability } from './support/project';
 
 // Snippet triggers (wishlist 4.7, 20261205000300): anyone who works on the script names a stash item's trigger; the
 // trigger is the only thing an update may change; two snippets of one script never share one; an outsider can do none of it.
@@ -12,6 +12,7 @@ let secondId: string;
 beforeAll(async () => {
   cast = await createCast();
   const { projectId } = await createCrewedProject(cast, 'Snippets');
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   scriptId = await createScript(cast, projectId, 'INT. ROOM - DAY');
   const a = await cast.sam.client.from('script_stash').insert({ script_id: scriptId, text: 'MAYA\nNot again.' }).select('id').single();
   const b = await cast.sam.client.from('script_stash').insert({ script_id: scriptId, text: 'The lights flicker.' }).select('id').single();
