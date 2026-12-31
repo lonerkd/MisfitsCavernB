@@ -5,7 +5,6 @@
 // or note) or dismiss it. The rules live in lib/api/handlers/intake.ts + promote.ts; this is only their client.
 
 import React, { useState } from 'react';
-import { Link2, Sparkles, StickyNote } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { useLoad } from '@/lib/hooks/useLoad';
@@ -51,7 +50,7 @@ export function SparksPanel() {
   return (
     <div className={s.panel} data-testid="sparks-panel">
       <div className={s.panelTitle} style={{ alignItems: 'center' }}>
-        <Sparkles size={14} /> Sparks
+        Sparks
         <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6 }}>
           <Button type="button" variant={tab === 'kept' ? undefined : 'ghost'} size="sm" onClick={() => setTab('kept')}>Kept</Button>
           <Button type="button" variant={tab === 'dismissed' ? undefined : 'ghost'} size="sm" onClick={() => setTab('dismissed')}>Dismissed</Button>
@@ -85,11 +84,11 @@ export function SparksPanel() {
                 )}
                 {tab === 'kept' ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    <Button type="button" size="sm" disabled={busy} onClick={() => void promote(item, 'spark')}><Sparkles size={14} /> Make spark</Button>
+                    <Button type="button" size="sm" disabled={busy} onClick={() => void promote(item, 'spark')}>Make spark</Button>
                     {item.kind === 'url' && (
-                      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'reference')}><Link2 size={14} /> Reference</Button>
+                      <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'reference')}>Reference</Button>
                     )}
-                    <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'note')}><StickyNote size={14} /> Note</Button>
+                    <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void promote(item, 'note')}>Note</Button>
                     {!item.was_promoted && (
                       <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void dismiss(item)}>Dismiss</Button>
                     )}
