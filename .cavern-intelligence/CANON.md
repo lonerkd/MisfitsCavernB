@@ -89,7 +89,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 | 6 | **3.51 slices 18 and 20 screens** (Your tapes, After the shoot, the two Today lists; the revision note card, the numbered package, the Assembly list) | logic merged (#1668, #1674); numbered package built 2026-12-31, editor-save proposal remains | pack 18-21 | C | local stack for the specs |
 | 7 | **3.51 slice 21 P21b** (Plan the shoot empty state) and **P21c** (the audit beyond Production, written #1692) | S; logic merged (#1689) | pack 18-21 | C | — |
 | 8 | **Done 2026-12-26 (#1659, with 8a):** P8b the tools read surface (schedule, budget, Library…) | completes the read API after #1659 | pack 7-9 §2.4 | main | — |
-| 9 | **3.92 editor split, hooks 5+** to under ~600 lines | three hooks merged, fourth open; mechanical | backlog 3.92 | unowned (Lane A's branch made hooks 1–4) | editor safety-net spec unchanged |
+| 9 | **3.92 editor split, hooks 5+** to under ~600 lines | eight hooks built (#1899, 2026-12-31 hooks 7–8); ~600 also needs the ctx/panels composition out | backlog 3.92 | unowned (Lane A's branch made hooks 1–4) | editor safety-net spec unchanged |
 | 10 | **3.79 leftovers and 3.80 D/E/H leftovers** (note cards linkable, approval gates beyond scripts, by-kind search boost) | the core the owner said to make strong first | backlog 3.79, 3.80 | unowned | a migration for any schema change |
 | 11 | **3.52 leftovers, 3.57 remainder, 3.63 slices 2+** | the Path proving itself; film complete | backlog | unowned | — |
 | 12 | **3.73 design waves 2–7, 3.72** | suite-wide degradation; one wave per PR | backlog 3.73 | unowned | browser look |
