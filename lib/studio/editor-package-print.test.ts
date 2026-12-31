@@ -37,4 +37,8 @@ describe('the editor package sheet', () => {
   it('is a table too, so it saves as a CSV', () => {
     expect(docToCsv(editorPackageDoc(pkg, { project: 'P', generated: 'd' }))).toContain('T2');
   });
+  it('names the package version when one is sent, and says so when none is', () => {
+    expect(printHtml(editorPackageDoc(pkg, { project: 'P', generated: 'd', version: 3 }))).toContain('v3');
+    expect(printHtml(editorPackageDoc(pkg, { project: 'P', generated: 'd' }))).toContain('Not sent yet');
+  });
 });

@@ -13,7 +13,8 @@ import { notify } from '@/lib/supabase/notifications';
 import { editorialRecipients, handoffMessage } from '@/lib/studio/editor-handoff';
 import { useSettingsList } from './useSettingsList';
 import { useRecordTargets } from './RecordLinks';
-import { editorPackage, type PackageInput } from '@/lib/studio/editor-package';
+import { editorPackage, nextPackageVersion, packageRecord, packageSummary, type PackageInput } from '@/lib/studio/editor-package';
+import type { Entry } from './EditorialView';
 import { editorPackageDoc } from '@/lib/studio/editor-package-print';
 import type { ScriptTake } from '@/lib/studio/lined-script';
 import { takeSpan } from '@/lib/studio/lined-script';
@@ -24,7 +25,7 @@ import { sceneLabel } from '@/lib/studio/scene-label';
 import { Button } from '@/components/ui/Button';
 import { AssemblyList } from '../post/AssemblyList';
 
-export function EditorPackagePanel() {
+export function EditorPackagePanel({ editorialItems, onSaveEditorial }: { editorialItems: ReadonlyArray<Entry>; onSaveEditorial: (next: Entry[]) => Promise<boolean> }) {
   const { project, shots, userId } = useStudio();
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -40,7 +41,7 @@ export function EditorPackagePanel() {
     takes, camera, sound, offloads, scriptNotes: takes,
   }), [t.scenes, shots.rows, takes, camera, sound, offloads]);
 
-  const doc = () => editorPackageDoc(pkg, { project: project.title, accent: project.accent_color, logo: project.logo_url, generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) });
+  const doc = () => editorPackageDoc(pkg, { project: project.title, accent: project.accent_color, logo: project.logo_url, version: nextPackageVersion(editorialItems), generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) });
 
   const send = async () => {
     if (sending) return;
@@ -49,20 +50,25 @@ export function EditorPackagePanel() {
       const [crew, crafts] = await Promise.all([getProjectCrew(project.id), loadCrafts()]);
       const to = editorialRecipients(crew.map((c) => ({ user_id: c.user_id, username: c.username, craft: c.craft, status: c.status })), crafts, userId);
       if (to.length === 0) { toast('No confirmed editor on the crew yet. Add one in Crew (an Editorial craft).', 'error'); return; }
+      const version = nextPackageVersion(editorialItems);
+      const summary = packageSummary(pkg, to.length, new Date().toISOString());
       const ok = await confirm({
         title: `Send to ${to.length} ${to.length === 1 ? 'person' : 'people'}?`,
-        message: `${to.map((r) => `${r.name} (${r.craft})`).join(', ')} get a notification with what is ready and what is not, linked to this package.${pkg.ready ? '' : ` ${pkg.attention.length} thing${pkg.attention.length === 1 ? ' is' : 's are'} not ready yet; they are told.`}`,
+        message: `${to.map((r) => `${r.name} (${r.craft})`).join(', ')} get Package v${version}: a notification with what is ready and what is not, linked to this package.${pkg.ready ? '' : ` ${pkg.attention.length} thing${pkg.attention.length === 1 ? ' is' : 's are'} not ready yet; they are told.`}`,
         confirmLabel: 'Send',
       });
       if (!ok) return;
-      const m = handoffMessage(pkg, project.title);
+      const record: Entry = { ...packageRecord({ version, summary }), version: `v${version}`, id: `ed-${Date.now()}`, due: '', notes: '' };
+      const saved = await onSaveEditorial([...editorialItems, record]);
+      if (!saved) { toast('Could not log the package. Nothing was sent. Try again.', 'error'); return; }
+      const m = handoffMessage(pkg, project.title, undefined, version);
       let sent = 0;
       let failed = 0;
       for (const r of to) {
         const err = await notify(r.user_id, { type: 'crew', title: m.title, body: m.body, link: `/studio?project=${project.id}&tab=post&view=editorial` }, userId);
         if (err) failed++; else sent++;
       }
-      toast(failed ? `Sent to ${sent}; could not reach ${failed}. Try again for the rest.` : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}.`, failed ? 'error' : 'success');
+      toast(failed ? `Sent to ${sent}; could not reach ${failed}. Package v${version} is logged; try again for the rest.` : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}. Package v${version} logged.`, failed ? 'error' : 'success');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not send the package. Try again.', 'error');
     } finally { setSending(false); }
