@@ -12,7 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { placeNames } from '@/lib/film/rename-location';
 import { useScriptRenames } from '@/components/editor/useScriptRenames';
 import { readingFormat } from '@/lib/scriptos/reading-format';
-import { saveScript, listScriptChoices, readCompareScripts, type StoredScript, type ScriptChoice } from '@/lib/scriptos/storage';
+import { saveScript, readCompareScripts, type StoredScript } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
 import { useScriptReading } from '@/components/editor/useScriptReading';
 import { reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
@@ -42,6 +42,8 @@ import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { useEditorPanels } from '@/components/editor/useEditorPanels';
 import { useScriptRevisions } from '@/components/editor/useScriptRevisions';
 import { useEditorChords } from '@/components/editor/useEditorChords';
+import { useScriptChoices } from '@/components/editor/useScriptChoices';
+import { useTypewriterScroll } from '@/components/editor/useTypewriterScroll';
 import { useFilm } from '@/components/editor/useFilm';
 import { useScriptDocument } from '@/components/editor/useScriptDocument';
 import { useScriptSelection } from '@/components/editor/useScriptSelection';
@@ -89,7 +91,7 @@ import { useElementEditing } from '@/components/editor/useElementEditing';
 import { useEditorMargins } from '@/components/editor/useEditorMargins';
 import { useEditorAddress } from '@/components/editor/useEditorAddress';
 import { useSceneNavigation } from '@/components/editor/useSceneNavigation';
-import { WriteView, lineScrollTop } from '@/components/editor/WriteView';
+import { WriteView } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
 import { PhoneSyncLine } from '@/components/editor/SyncStatusChip';
 import { PreviewView } from '@/components/editor/PreviewView';
@@ -242,8 +244,8 @@ export default function EditorPage() {
 
   // The scripts to pick from, the title page, the character profiles and the starting word count (components/editor/useScriptDocument).
   const { setScripts, titlePage, setTitlePage, charProfiles, setCharProfiles, sessionStartWords, setSessionStartWords } = useScriptDocument();
-  // The screenplays to pick from (titles only: a long script is never read to fill a list).
-  const [scriptChoices, setScriptChoices] = useState<ScriptChoice[]>([]);
+  // The screenplays to pick from (titles only: a long script is never read to fill a list) (components/editor/useScriptChoices).
+  const { scriptChoices } = useScriptChoices({ projectId: activeProject?.id, openScriptId: currentScript?.id, openScriptTitle: currentScript?.title });
 
   // Resizable rails (Dec 12): stored widths + open state per device, the pair
   // clamped so the script column keeps its floor (panelResize).
@@ -323,14 +325,6 @@ export default function EditorPage() {
   // Which script opens, and following the session's project to its script
   // (components/editor/useScriptOpening).
   const { openScriptById, openScript, openScriptFromSplit, settled: scriptSettled } = useScriptOpening({ currentScript, activeProject, setCurrentScript, setContent, setScripts, setTitlePage, setCharProfiles, setSessionStartWords, toast, toastRef, flushSave });
-  const choicesProjectId = activeProject?.id;
-  const openScriptId = currentScript?.id;
-  const openScriptTitle = currentScript?.title;
-  useEffect(() => {
-    let cancelled = false;
-    listScriptChoices(choicesProjectId).then((c) => { if (!cancelled) setScriptChoices(c); });
-    return () => { cancelled = true; };
-  }, [choicesProjectId, openScriptId, openScriptTitle]);
   // New screenplays (the nav's New Script and templates) belong to the open project, with the text they start from.
   const createScriptHere = useCallback((title: string, initialContent?: string) => saveScript({ title, content: initialContent ?? '', project_id: currentScript?.project_id ?? activeProject?.id }), [activeProject?.id, currentScript?.project_id]);
   const templateChoices = [
@@ -353,20 +347,8 @@ export default function EditorPage() {
     }
   }, [flushSave, createScriptHere, openScript, toast, activeProject?.title, setScripts]);
 
-  useEffect(() => {
-    // Typewriter keeps the caret line near the top third, measured from the
-    // highlight layer's real layout (wrapped lines and page padding counted),
-    // and only while the writer holds the caret — a remote edit must not
-    // smooth-scroll the page out from under them.
-    if (!typewriterMode || activeView !== 'write' || !textareaRef.current) return;
-    const textarea = textareaRef.current;
-    if (document.activeElement !== textarea) return;
-    const line = textarea.value.substring(0, textarea.selectionStart).split('\n').length - 1;
-    const lh = parseFloat(window.getComputedStyle(textarea).lineHeight || '25.6') || 25.6;
-    const top = lineScrollTop(highlightRef.current, line, lh, 0);
-    if (top == null) return;
-    textarea.scrollTo({ top: Math.max(0, top - textarea.clientHeight * 0.3), behavior: 'smooth' });
-  }, [content, typewriterMode, activeView]);
+  // Typewriter mode keeps the caret line near the top third while writing (components/editor/useTypewriterScroll).
+  useTypewriterScroll({ typewriterMode, activeView, content, textareaRef, highlightRef });
 
   // The writing loop: words typed today, the streak, sprints (lib/writing).
   const writing = useWritingLoop(sessionUser?.id ?? null);
