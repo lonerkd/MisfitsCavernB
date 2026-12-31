@@ -29,12 +29,17 @@ test.describe('Package for the editor (local Supabase)', () => {
   let projectId = '';
   let sceneId = '';
   let shotB = '';
+  const editor = { id: '', email: '', username: '' };
   const rec = (kind: string, item_id: string, data: Record<string, unknown>) => ({ project_id: projectId, kind, item_id, data, created_by: owner.id });
 
   test.beforeAll(async ({ stack }) => {
     admin = stack.admin;
     owner.id = (await stack.createUser({ email: owner.email, password: PASSWORD, username: `epowner${TAG}` })).id;
     projectId = (await admin.from('projects').insert({ title: `Package ${TAG}`, creator_id: owner.id, status: 'production' }).select('id').single()).data!.id;
+    editor.email = `ep-editor.${TAG}@journey.test`;
+    editor.username = `epeditor${TAG}`;
+    editor.id = (await stack.createUser({ email: editor.email, password: PASSWORD, username: editor.username })).id;
+    await admin.from('project_crew').insert({ project_id: projectId, user_id: editor.id, craft: 'Editor', status: 'confirmed' });
     const scriptId = (await admin.from('scripts').insert({ title: 'Package', content: 'INT. KITCHEN - DAY\n', project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single()).data!.id;
     sceneId = (await admin.from('scenes').insert({ project_id: projectId, script_id: scriptId, ordinal: 0, scene_number: 1, title: 'INT. KITCHEN - DAY', heading: 'INT. KITCHEN - DAY', shoot_day: 1 }).select('id').single()).data!.id;
     const shots = (await admin.from('shots').insert([{ project_id: projectId, scene_id: sceneId, shot_number: '1A' }, { project_id: projectId, scene_id: sceneId, shot_number: '1B' }]).select('id, shot_number')).data!;
@@ -51,6 +56,7 @@ test.describe('Package for the editor (local Supabase)', () => {
   test.afterAll(async () => {
     if (!admin) return;
     await admin.from('projects').delete().eq('id', projectId);
+    if (editor.id) await admin.auth.admin.deleteUser(editor.id);
   });
 
   const signIn = async (page: Page) => {
@@ -86,5 +92,38 @@ test.describe('Package for the editor (local Supabase)', () => {
     await expect(panel.getByRole('list', { name: 'Not ready' })).toHaveCount(0);
     await expect(panel).toContainText('room tone');
     expect(await axeViolations(page)).toEqual([]);
+  });
+
+  test('sending stamps numbered packages and the editor acknowledges the latest', async ({ page, browser }) => {
+    test.setTimeout(240_000);
+    await signIn(page);
+    const panel = await open(page);
+    await expect(panel).toBeVisible({ timeout: 30_000 });
+    const packages = async () => ((await admin.from('production_records').select('id, data').eq('project_id', projectId).eq('kind', 'editorial')).data ?? [])
+      .map((r) => r.data as { item?: string }).filter((d) => d?.item?.startsWith('Package v'));
+    const sendOnce = async (label: string) => {
+      await panel.getByRole('button', { name: /Send to editor/i }).click();
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect.poll(async () => (await packages()).map((p) => p.item), { timeout: 20_000 }).toContain(label);
+    };
+    await sendOnce('Package v1');
+    await expect.poll(async () => ((await admin.from('notifications').select('title').eq('user_id', editor.id)).data ?? []).map((n) => n.title),
+      { timeout: 20_000 }).toContainEqual(expect.stringContaining('package v1'));
+    await sendOnce('Package v2');
+
+    const ctx = await browser.newContext();
+    const epage = await ctx.newPage();
+    await signInAs(epage, { email: editor.email, password: PASSWORD });
+    await epage.goto('/studio?tab=post&view=editorial');
+    await chooseProject(epage, projectId, { timeout: 30_000 });
+    const row = epage.getByRole('listitem').filter({ hasText: 'Package v2' });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row).toContainText('still waiting');
+    await row.getByRole('button', { name: 'I have this package' }).click();
+    await expect.poll(async () => ((await admin.from('change_acknowledgements').select('user_id').eq('project_id', projectId).like('note_id', 'pkg:%').eq('user_id', editor.id)).data ?? []).length,
+      { timeout: 20_000 }).toBe(1);
+    await expect(row).toContainText(editor.username);
+    await expect(row).not.toContainText('still waiting');
+    await ctx.close();
   });
 });

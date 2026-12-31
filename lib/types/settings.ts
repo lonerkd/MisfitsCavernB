@@ -1,5 +1,6 @@
 import { SCRIPT_FORMAT_REGISTRY, SCRIPT_FORMATS, type ScriptFormat } from '@/lib/formats/script-formats';
 import type { PartialIndustryRules } from '@/lib/industry/rules';
+import type { PackageSummary } from '@/lib/studio/editor-package';
 
 export interface EcosystemModules {
   scriptos: boolean;
@@ -82,7 +83,7 @@ export interface ProjectSettings {
   /** Extras (background actors) booked per scene. */
   extras?: Array<{ id: string; scene_ids?: string[]; scene: string; role: string; count: string; wardrobe: string; call: string; status: 'requested' | 'booked' | 'confirmed'; notes: string }>;
   /** Editorial handoff: what goes to the editor and when. */
-  editorial?: Array<{ id: string; person_id?: string | null; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; due: string; status: 'pending' | 'sent' | 'received'; notes: string }>;
+  editorial?: Array<{ id: string; person_id?: string | null; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; due: string; status: 'pending' | 'sent' | 'received'; notes: string; package?: PackageSummary }>;
   /** The music cue sheet and licensing tracker (`lib/studio/cues.ts`). */
   cues?: Array<{ id: string; scene_ids?: string[]; character_id?: string | null; scene: string; cue: string; title: string; kind: 'score' | 'source' | 'needle drop' | 'vocal' | 'other'; use: 'background instrumental' | 'background vocal' | 'visual vocal' | 'visual instrumental' | 'main title' | 'end credits' | 'logo'; composer: string; publisher: string; pro: string; masterOwner: string; tcIn: string; tcOut: string; status: 'needed' | 'requested' | 'negotiating' | 'cleared' | 'denied' | 'original'; fee: number | null; territory: string; term: string; contact: string; notes: string }>;
   /** The sound spotting list (`lib/studio/spotting.ts`). */
