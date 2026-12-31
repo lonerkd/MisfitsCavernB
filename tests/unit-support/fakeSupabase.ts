@@ -40,7 +40,20 @@ export function createFakeSupabase(results: FakeResults = {}, rpcs: Record<strin
     return proxy;
   }
 
+  // Realtime surface (lib/scriptos/broadcast.ts, sync.ts, beats.ts): an inert channel that subscribes
+  // immediately, so offline-sync code paths settle in unit tests instead of throwing
+  // "client.channel is not a function" (nightly review #1885).
+  const fakeChannel = {
+    on() { return this; },
+    subscribe(callback?: (status: string) => void) { callback?.('SUBSCRIBED'); return this; },
+    send: async () => 'ok',
+    unsubscribe: async () => 'ok',
+  };
+
   const client = {
+    channel: () => fakeChannel,
+    removeChannel: async () => 'ok',
+    getChannels: () => [],
     from: (table: string) => builder(table),
     rpc: async (name: string, args?: unknown) => {
       calls.push({ table: `rpc:${name}`, method: 'rpc', args: [args] });

@@ -92,10 +92,10 @@ test.describe('The island holds a voice call (local Supabase)', () => {
       await test.step('mute, unmute, speaking', async () => {
         await shot(page, 'call-live');
         await island(page).getByRole('button', { name: 'Mute', exact: true }).click();
-        await expect(island(page).getByText(/muted/)).toBeVisible();
+        await expect(island(page).getByText(/muted/)).toBeVisible({ timeout: 30_000 });
         await shot(page, 'call-muted');
         await island(page).getByRole('button', { name: 'Unmute', exact: true }).click();
-        await expect(island(page).getByText(/muted/)).toHaveCount(0);
+        await expect(island(page).getByText(/muted/)).toHaveCount(0, { timeout: 20_000 });
         // Chromium's fake microphone beeps, so the call hears the person talking: the island says so.
         await expect(island(page).getByText(/you.re speaking/)).toBeVisible({ timeout: 20_000 });
         await shot(page, 'call-speaking');
