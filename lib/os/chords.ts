@@ -40,7 +40,7 @@ export interface KeyLike { key?: string; ctrlKey: boolean; metaKey: boolean; alt
 export function matchChord(e: KeyLike, scope?: ChordScope): Chord | undefined {
   if (!(e.ctrlKey || e.metaKey) || e.altKey || !e.key) return undefined;
   const key = e.key.toLowerCase();
-  return CHORDS.find((c) => (c.scope === 'global' || c.scope === scope) && c.key === key && !!c.shift === e.shiftKey);
+  return CHORDS.find((c) => (c.scope === 'global' || c.scope === scope) && c.key.toLowerCase() === key && !!c.shift === e.shiftKey);
 }
 
 /** How a chord is written for a person: ⌘K on a Mac, Ctrl K elsewhere. */
