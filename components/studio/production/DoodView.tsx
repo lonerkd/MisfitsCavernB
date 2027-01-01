@@ -9,7 +9,8 @@ import { DEFAULT_DAY_CAPACITY_EIGHTHS } from '@/lib/studio/shoot-days';
 import { buildBoard, dayOutOfDays } from '@/lib/studio/stripboard';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { useStudio } from '../StudioContext';
-import { DoodTable } from './DoodTable';
+import { DoodTable, rehearsalLabel } from './DoodTable';
+import { useRehearsalDays } from './useRehearsalDays';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { doodDoc } from '@/lib/studio/dood-print';
 import { ToolHeader } from '../ToolHeader';
@@ -18,7 +19,7 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 
 /**
  * Day out of days as its own view: the SAME engine and table as the Stripboard's "Day out of days" (`dayOutOfDays`, the
- * film graph's scene-to-character links, SW / W / WF / SWF / H), not a second calculation.
+ * film graph's scene-to-character links, SW / W / WF / SWF / H, and R from the dated rehearsals), not a second calculation.
  */
 export function DoodView() {
   const { project, scenes, castOf } = useStudio();
@@ -27,6 +28,8 @@ export function DoodView() {
   const placeOf = useMemo(() => placeResolver(places.rows), [places.rows]);
   const board = useMemo(() => buildBoard(scenes.rows, capacity, castOf, placeOf), [scenes.rows, capacity, castOf, placeOf]);
   const dood = useMemo(() => dayOutOfDays(board), [board]);
+  const cast = useMemo(() => dood.map((r) => r.name), [dood]);
+  const rehearsals = useRehearsalDays(cast);
 
   if (!scenes.rows.some((sc) => sc.shoot_day != null)) {
     return (
@@ -43,9 +46,9 @@ export function DoodView() {
         summary={<>{dood.length} cast · {board.filter((d) => d.scenes.length).length} shoot days</>}
         actions={<PrintButton label="the day out of days" build={() => {
           // The cells line up with the whole board (one per day), so the columns are the board's days, as the screen shows them.
-          return doodDoc({ project: project.title, accent: project.accent_color, logo: project.logo_url, days: board.map((d) => d.day), rows: dood.map((r) => ({ name: r.name, cells: r.cells, worked: r.worked })), generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) });
+          return doodDoc({ project: project.title, accent: project.accent_color, logo: project.logo_url, days: board.map((d) => d.day), rows: dood.map((r) => ({ name: r.name, cells: r.cells, worked: r.worked, rehearsed: (rehearsals?.dates ?? []).map((d) => !!rehearsals?.called.get(r.name)?.has(d)) })), rehearsals: (rehearsals?.dates ?? []).map(rehearsalLabel), generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) });
         }} />} />
-      <div className={s.panel}><DoodTable board={board} dood={dood} /></div>
+      <div className={s.panel}><DoodTable board={board} dood={dood} rehearsals={rehearsals} /></div>
     </div>
   );
 }
