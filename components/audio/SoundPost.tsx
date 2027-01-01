@@ -30,7 +30,7 @@ export function SoundPost({ projectId }: { projectId: string }) {
   const line = cues ? licenceLine(cues) : null;
 
   return (
-    <section aria-label="Sound in post" className="mc-card" style={{ border: '1px solid var(--hairline)', borderRadius: 'var(--r-md)', padding: 16, display: 'grid', gap: 10 }}>
+    <section aria-label="Sound in post" className="mc-card" style={{ border: '1px solid var(--hairline)', borderRadius: 'var(--r-md)', padding: 16, display: 'grid', gap: 10, marginBottom: 20 }}>
       <h3 className="mc-title text-base">Sound in post</h3>
       {steps.length > 0 && (
         <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
