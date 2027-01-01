@@ -3,6 +3,7 @@
 import { anchorOverrides } from './override-anchor';
 import { alignPreviousDraft, type PreviousDraft, type PriorType } from './previous-draft';
 import { THRESHOLDS } from './thresholds';
+import { speakerLine } from './speaker-tag';
 import type { ScriptLine, LineType, Scene, Character, ParseResult } from '@/lib/scriptos/types';
 import { headingParts, readHeading } from './heading';
 import { eighthsOf } from './timing';
@@ -651,7 +652,6 @@ export class ScriptParser {
   }
 
   private preScanSpeakers() {
-    const speakerLine = /^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*\S/;
     this.rawLines.forEach(line => {
       const trimmed = line.trim();
       // "CHAPTER 1: THE FRAME" in a video script is a section, not a speaker.
@@ -661,9 +661,9 @@ export class ScriptParser {
         this.characterStats.set('PLAYER', (this.characterStats.get('PLAYER') || 0) + 1);
         return;
       }
-      const match = trimmed.match(speakerLine);
+      const match = speakerLine(trimmed);
       if (match) {
-        const name = match[1].trim().toUpperCase();
+        const name = match.name.toUpperCase();
         this.characterStats.set(name, (this.characterStats.get(name) || 0) + 1);
       }
     });
@@ -682,12 +682,12 @@ export class ScriptParser {
         return { type: 'parenthetical', confidence: THRESHOLDS.podcastBracketCueConfidence.value, scores, reasoning, meta: {} };
       }
 
-      const speakerMatch = text.match(/^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*(.+)$/);
+      const speakerMatch = speakerLine(text);
       if (speakerMatch) {
         reasoning.push('Speaker-tagged line');
         return {
           type: 'dialogue', confidence: THRESHOLDS.podcastSpeakerConfidence.value, scores, reasoning,
-          meta: { characterName: speakerMatch[1].trim().toUpperCase() }
+          meta: { characterName: speakerMatch.name.toUpperCase(), ...(speakerMatch.tag ? { speakerTag: speakerMatch.tag, speech: speakerMatch.speech } : {}) }
         };
       }
 
@@ -714,10 +714,10 @@ export class ScriptParser {
         reasoning.push('Section marker');
         return { type: 'slug', confidence: THRESHOLDS.videoSectionMarkerConfidence.value, scores, reasoning, meta: { sceneNumber: this.extractSceneNumber(text) } };
       }
-      const speaker = text.match(/^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*(.+)$/);
+      const speaker = speakerLine(text);
       if (speaker) {
         reasoning.push('Speaker-tagged line');
-        return { type: 'dialogue', confidence: THRESHOLDS.videoSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker[1].trim().toUpperCase() } };
+        return { type: 'dialogue', confidence: THRESHOLDS.videoSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker.name.toUpperCase(), ...(speaker.tag ? { speakerTag: speaker.tag, speech: speaker.speech } : {}) } };
       }
       if (this.isCaps(text) && text.length < THRESHOLDS.capsSlugMaxLength.value) {
         reasoning.push('Section header');
@@ -751,10 +751,10 @@ export class ScriptParser {
         reasoning.push('Part of the game');
         return { type: 'slug', confidence: THRESHOLDS.gamePartConfidence.value, scores, reasoning, meta: { sceneNumber: this.extractSceneNumber(text) } };
       }
-      const speaker = text.match(/^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*(.+)$/);
+      const speaker = speakerLine(text);
       if (speaker) {
         reasoning.push('Speaker-tagged line');
-        return { type: 'dialogue', confidence: THRESHOLDS.gameSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker[1].trim().toUpperCase() } };
+        return { type: 'dialogue', confidence: THRESHOLDS.gameSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker.name.toUpperCase(), ...(speaker.tag ? { speakerTag: speaker.tag, speech: speaker.speech } : {}) } };
       }
       if (this.isCaps(text) && text.length < THRESHOLDS.capsSlugMaxLength.value) {
         reasoning.push('Part header');
