@@ -305,7 +305,7 @@ Magic Scheduling and Gorilla.
 **Built**: Locations (status, permit, address, contact, cost, notes; scenes
 link by name); scene references.
 **Built since**: world rules, lore and a timeline (`worlds`, `lib/world/world.ts`), where each location appears, the continuity checks (`components/studio/WorldInsights.tsx`) and a world bible PDF (`lib/world/print.ts`).
-**To add**: location mood boards (4.5), a map view, time period, technology level, magic system, currency/language/culture notes, weather and season, a day/night cycle, a shareable world database.
+**To add**: location mood boards (4.5), a map view, a shareable world database. (Built 2027-01-01: time period, technology level, magic system, currency and culture notes as plain text on the project's settings; owner decided no weather, season or day/night cycle.)
 
 ### 4.12 Comparing versions
 **Built**: locked revisions with coloured changed pages and a diff view

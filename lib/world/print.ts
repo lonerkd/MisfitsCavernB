@@ -1,9 +1,11 @@
 // The printed world notes (lore, rules, timeline and mapped places), on the print kit. Pure: the editor hands over what it shows.
 import type { PrintDoc } from '@/lib/print/kit';
 import type { World } from '@/lib/world/world';
+import { WORLD_BASICS, type WorldBasics } from '@/lib/world/basics';
 
 export interface WorldNotesPrintInput {
   world: World;
+  basics?: WorldBasics;
   project?: string | null;
   accent?: string | null;
   logo?: string | null;
@@ -19,6 +21,12 @@ export function worldNotesDoc(i: WorldNotesPrintInput): PrintDoc {
     accent: i.accent, logo: i.logo,
     meta: [['Places', w.locations.length], ['Lore', w.lore.length], ['Rules', w.rules.length], ['Timeline', w.timeline.length]],
     blocks: [
+      ...(i.basics && Object.keys(i.basics).length ? [{
+        type: 'table' as const, title: 'The basics',
+        columns: [{ key: 'topic', label: 'Topic', width: '24%' }, { key: 'note', label: 'Note' }],
+        rows: WORLD_BASICS.filter((b) => i.basics?.[b.key]).map((b) => ({ topic: b.label, note: i.basics![b.key] ?? '' })),
+        empty: '',
+      }] : []),
       {
         type: 'table', title: 'Places',
         columns: [{ key: 'name', label: 'Place', width: '22%' }, { key: 'description', label: 'Description' }, { key: 'mood', label: 'Mood', width: '16%' }, { key: 'lat', label: 'Lat', align: 'right', width: '8%' }, { key: 'lng', label: 'Lng', align: 'right', width: '8%' }],
