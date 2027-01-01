@@ -2385,6 +2385,31 @@ export type Database = {
           },
         ];
       };
+      csp_report_counts: {
+        Row: {
+          blocked_host: string;
+          count: number;
+          day: string;
+          directive: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_host: string;
+          count?: number;
+          day: string;
+          directive: string;
+          updated_at?: string;
+        };
+        Update: {
+          blocked_host?: string;
+          count?: number;
+          day?: string;
+          directive?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       deliverables: {
         Row: {
           created_at: string;
