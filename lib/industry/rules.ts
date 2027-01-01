@@ -13,10 +13,17 @@ export const INDUSTRY_RULES = {
   /** A penalty unit is each started period of this many minutes past the deadline (the usual half-hour). */
   mealPenaltyPeriodMinutes: 30,
   /**
-   * US dollars per unit, per person. A placeholder default (an often-quoted first half-hour figure): many agreements charge
-   * more for later half-hours or work from the hourly rate, which is not modelled.
+   * US dollars per person for the first unit. The three amounts escalate the way the often-quoted SAG-AFTRA schedule does
+   * ($25, then $35, then $50 for each unit after): placeholders a production replaces with its own terms. Agreements that
+   * work from the hourly rate instead are not modelled.
    */
   mealPenaltyAmount: 25,
+  /** US dollars per person for the second unit. */
+  mealPenaltySecondAmount: 35,
+  /** US dollars per person for each unit from the third on. */
+  mealPenaltyLaterAmount: 50,
+  /** The next meal is due no later than this many hours after the crew is back from the one before (the usual 6-hour rule). */
+  secondMealAfterHours: 6,
 } as const;
 
 /** The numeric industry rules with widened (non-literal) types, so project overrides can hold any number. */
@@ -110,14 +117,42 @@ export function hoursText(hours: number): string {
   return `${total < 0 ? '-' : ''}${h} h${m ? ` ${m} min` : ''}`;
 }
 
-export interface MealPenaltyRules { mealAfterHours: number; mealPenaltyGraceMinutes: number; mealPenaltyPeriodMinutes: number; mealPenaltyAmount: number }
+export interface MealPenaltyRules {
+  mealAfterHours: number; mealPenaltyGraceMinutes: number; mealPenaltyPeriodMinutes: number; mealPenaltyAmount: number;
+  /** Absent: the later units cost what the unit before does (rules written before the amounts escalated). */
+  mealPenaltySecondAmount?: number; mealPenaltyLaterAmount?: number;
+}
 
 export interface MealPenalty {
   minutesLate: number;
   units: number;
-  /** What the money is worked out from: per person, per unit. */
-  basis: { perUnit: number; periodMinutes: number; graceMinutes: number };
+  /** What the money is worked out from, per person: the first unit, the second, each after; the period and the grace. */
+  basis: { perUnit: number; secondUnit: number; laterUnit: number; periodMinutes: number; graceMinutes: number };
   amountPerPerson: number;
+}
+
+type PenaltyAmounts = Pick<MealPenaltyRules, 'mealPenaltyAmount' | 'mealPenaltySecondAmount' | 'mealPenaltyLaterAmount'>;
+
+/** The three unit prices, each defaulting to the one before it. */
+function tiers(rules: PenaltyAmounts): { first: number; second: number; later: number } {
+  const first = rules.mealPenaltyAmount;
+  const second = rules.mealPenaltySecondAmount ?? first;
+  return { first, second, later: rules.mealPenaltyLaterAmount ?? second };
+}
+
+/** What `units` penalty units cost one person: the first at its amount, the second at its own, every one after at the last. */
+export function penaltyAmount(units: number, rules: PenaltyAmounts): number {
+  if (units <= 0) return 0;
+  const { first, second, later } = tiers(rules);
+  return first + (units >= 2 ? second : 0) + Math.max(0, units - 2) * later;
+}
+
+/** "$25, then $35, then $50": the unit prices as a note prints them, one figure when they are all the same. */
+export function penaltyTiersText(basis: MealPenalty['basis']): string {
+  const { perUnit, secondUnit, laterUnit } = basis;
+  if (perUnit === secondUnit && secondUnit === laterUnit) return `$${perUnit}`;
+  if (secondUnit === laterUnit) return `$${perUnit}, then $${secondUnit}`;
+  return `$${perUnit}, then $${secondUnit}, then $${laterUnit}`;
 }
 
 /**
@@ -132,7 +167,17 @@ export function mealPenalty(call: string | null | undefined, end: string | null 
   const { mealAfterHours, mealPenaltyGraceMinutes: graceMinutes, mealPenaltyPeriodMinutes: periodMinutes, mealPenaltyAmount: perUnit } = rules;
   const minutesLate = Math.max(0, e + (e < c ? 1440 : 0) - (c + mealAfterHours * 60));
   const units = minutesLate > graceMinutes ? Math.ceil(minutesLate / periodMinutes) : 0;
-  return { minutesLate, units, basis: { perUnit, periodMinutes, graceMinutes }, amountPerPerson: units * perUnit };
+  const { second: secondUnit, later: laterUnit } = tiers(rules);
+  return { minutesLate, units, basis: { perUnit, secondUnit, laterUnit, periodMinutes, graceMinutes }, amountPerPerson: penaltyAmount(units, rules) };
+}
+
+/**
+ * The second meal, measured as the first is but from the return from the first meal ("HH:MM", the set log's Back stamp)
+ * with the second-meal hours. `end` is when the second meal started, or the wrap when none is logged. Null when either is
+ * missing. A back stamp earlier on the clock than the end is read as the end being after midnight, as with the first meal.
+ */
+export function secondMealPenalty(back: string | null | undefined, end: string | null | undefined, rules: MealPenaltyRules & { secondMealAfterHours: number }): MealPenalty | null {
+  return mealPenalty(back, end, { ...rules, mealAfterHours: rules.secondMealAfterHours });
 }
 
 /**

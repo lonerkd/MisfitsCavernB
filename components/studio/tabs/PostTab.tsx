@@ -43,6 +43,7 @@ import { CUT_KINDS, CUT_KIND_LABEL, cutKindOf, groupCuts, lineageLabel, type Cut
 import { DELIVERABLE_KEYS, FINISH_STEPS } from '@/lib/os/finish';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { IconButton } from '@/components/ui/IconButton';
 import { Textarea } from '@/components/ui/Textarea';
 
 type View = 'review' | 'paper' | 'pipeline';
@@ -240,10 +241,10 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
                       <span className={s.hint}>{new Date(c.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {open} open note{open === 1 ? '' : 's'}{lineage ? ` · ${lineage}` : ''}{deliverable ? ` · for ${deliverable}` : ''}</span>
                     </button>
                     {isOwner && (
-                      <button type="button" className={s.refRemoveInline} onClick={() => void toggleLock(c)} aria-label={c.locked_at ? `Unlock cut ${c.title}` : `Lock cut ${c.title}`}>{c.locked_at ? <Unlock size={12} /> : <Lock size={12} />}</button>
+                      <IconButton size="sm" onClick={() => void toggleLock(c)} label={c.locked_at ? `Unlock cut ${c.title}` : `Lock cut ${c.title}`}>{c.locked_at ? <Unlock size={12} aria-hidden /> : <Lock size={12} aria-hidden />}</IconButton>
                     )}
                     {!c.locked_at && (c.created_by === userId || isOwner) && (
-                      <button type="button" className={s.refRemoveInline} onClick={() => void removeCut(c)} aria-label={`Delete cut ${c.title}`}><Trash2 size={12} /></button>
+                      <IconButton size="sm" tone="danger" onClick={() => void removeCut(c)} label={`Delete cut ${c.title}`}><Trash2 size={12} aria-hidden /></IconButton>
                     )}
                   </div>
                 );
@@ -370,12 +371,12 @@ function NoteComposer({ cutId, live, player, scenes, picked, shownScene, onAdded
             <>
               <span className={s.hint}>On Sc {scene.scene_number} ·</span>
               <q className={s.noteLine}>{picked.text}</q>
-              <button type="button" className={s.iconBtnPlain} onClick={onUnpick} aria-label="Unpin the line"><X size={12} /></button>
+              <IconButton size="sm" onClick={onUnpick} label="Unpin the line"><X size={12} aria-hidden /></IconButton>
             </>
           ) : scene ? (
             <>
               <span className={s.hint}>About Sc {scene.scene_number} · {scene.heading ?? scene.title} — pick a line in the script to be exact</span>
-              <button type="button" className={s.iconBtnPlain} onClick={() => setLoose(true)} aria-label="Not about this scene"><X size={12} /></button>
+              <IconButton size="sm" onClick={() => setLoose(true)} label="Not about this scene"><X size={12} aria-hidden /></IconButton>
             </>
           ) : (
             <span className={s.hint}>Not tied to a scene</span>
@@ -466,11 +467,11 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
                   {n.line_text && <q className={s.noteLine}>{n.line_text}</q>}
                   <div className={s.noteBody}>{n.body}</div>
                 </div>
-                <button type="button" className={s.iconBtnPlain} onClick={() => void toggle(n)} aria-label={n.resolved_at ? 'Reopen note' : 'Resolve note'} title={n.resolved_at ? 'Reopen' : 'Resolve'}>
-                  {n.resolved_at ? <CheckCircle2 size={16} color="var(--ok)" /> : <Circle size={16} />}
-                </button>
+                <IconButton size="sm" onClick={() => void toggle(n)} label={n.resolved_at ? 'Reopen note' : 'Resolve note'} title={n.resolved_at ? 'Reopen' : 'Resolve'}>
+                  {n.resolved_at ? <CheckCircle2 size={16} color="var(--ok)" aria-hidden /> : <Circle size={16} aria-hidden />}
+                </IconButton>
                 {(n.created_by === userId || isOwner) && (
-                  <button type="button" className={s.refRemoveInline} onClick={() => void remove(n)} aria-label="Delete note"><Trash2 size={12} /></button>
+                  <IconButton size="sm" tone="danger" onClick={() => void remove(n)} label="Delete note"><Trash2 size={12} aria-hidden /></IconButton>
                 )}
               </div>
             );
@@ -546,9 +547,9 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
               onChange={(st) => void save(item, { status: st })} />
             <span className={s.itemTitle}>{item.title}</span>
             <div className={s.itemMeta}>
-            <input
-              type="date" className={s.input} aria-label={`Due date for ${item.title}`} value={item.due_date ?? ''}
-              style={{ color: item.status !== 'done' && item.due_date && item.due_date < today ? 'var(--danger)' : undefined }}
+            <Input
+              type="date" size="sm" style={{ width: 140 }} aria-label={`Due date for ${item.title}`} value={item.due_date ?? ''}
+              className={item.status !== 'done' && item.due_date && item.due_date < today ? s.overdue : undefined}
               onChange={(e) => void save(item, { due_date: e.target.value || null })}
             />
             <Select size="sm" aria-label={`Owner of ${item.title}`} value={item.assigned_to ?? ''} onChange={(e) => void save(item, { assigned_to: e.target.value || null })}>
@@ -556,7 +557,7 @@ function ItemList({ kind, title, items, people }: { kind: 'stage' | 'deliverable
               {people.map((p) => <option key={p.id} value={p.id}>{p.username}</option>)}
             </Select>
             </div>
-            <button type="button" className={s.refRemoveInline} onClick={() => void remove(item)} aria-label={`Remove ${item.title}`}><Trash2 size={12} /></button>
+            <IconButton size="sm" tone="danger" onClick={() => void remove(item)} label={`Remove ${item.title}`}><Trash2 size={12} aria-hidden /></IconButton>
           </div>
         ))}
       </div>

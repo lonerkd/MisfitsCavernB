@@ -116,5 +116,8 @@ test.describe('Scene readiness (local Supabase)', () => {
     await expect(todo.getByText('Nothing blocking — every scene left to shoot is ready.')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole('region', { name: 'Next shoot day' })).toContainText('all ready');
     await expect(page.getByRole('region', { name: 'Ready to shoot' })).toContainText(/2\s*of 2 scenes left to shoot/);
+    // The tool opens with its own header (3.72): its purpose, and the count line that follows the board.
+    await expect(page.getByText('What is ready for the next shoot day, and what unblocks the most.')).toBeVisible();
+    await expect(page.getByText('2 of 2 scenes ready to shoot', { exact: true })).toBeVisible({ timeout: 20_000 });
   });
 });

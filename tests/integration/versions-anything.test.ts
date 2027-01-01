@@ -222,6 +222,25 @@ describe('what a guest sees of a thing', () => {
     expect(JSON.stringify(review)).not.toContain('Private studio note');
   });
 
+  it('shows a media item\'s approved version to a guest in place of the original, and the original when none is approved', async () => {
+    const saved = await save(cast.sam.client, { kind: 'thing', id: cutId }, 'Cut with an approved version');
+    expect(saved.error).toBeNull();
+    expect((await db(cast.sam.client).from('item_versions').update({ status: 'sent' }).eq('id', saved.data.id)).error).toBeNull();
+    const link = await db(cast.sam.client).from('review_links').insert({ project_id: projectId, version_ids: [saved.data.id], label: 'Approved' }).select('token').single();
+    const anon = anonClient() as any;
+    const read = async () => (await anon.rpc('get_review', { p_token: link.data.token })).data.versions.find((x: any) => x.id === saved.data.id).snapshot_data.media;
+    expect(await read()).toMatchObject({ storage_path: cutPath });
+    const v = await db(cast.sam.client).from('media_versions').insert({ media_id: cutId, label: 'final', external_url: 'https://example.com/final.mp4' }).select('id').single();
+    expect(v.error).toBeNull();
+    expect(await read()).toMatchObject({ storage_path: cutPath });
+    expect((await db(cast.sam.client).from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v.data.id)).error).toBeNull();
+    const approved = await read();
+    expect(approved).toMatchObject({ kind: 'video', external_url: 'https://example.com/final.mp4' });
+    expect(approved).not.toHaveProperty('storage_path');
+    // The team's own stored version is unchanged.
+    expect((await db(cast.sam.client).from('item_versions').select('snapshot_data').eq('id', saved.data.id).single()).data.snapshot_data.media.storage_path).toBe(cutPath);
+  });
+
   it('refuses the helpers to API roles', async () => {
     for (const client of [anonClient(), cast.sam.client]) {
       expect((await (client as any).rpc('guest_thing_view', { p: {} })).error).not.toBeNull();

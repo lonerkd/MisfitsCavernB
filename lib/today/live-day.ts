@@ -5,15 +5,16 @@
 import { coverage as forecast, type Coverage } from '@/lib/studio/coverage';
 import { coverage as lineCoverage, type ScriptTake } from '@/lib/studio/lined-script';
 import { dayClock, dayStatus, eighthsOf, formatMinutes, plannedWrapAt, type DayPhase } from '@/lib/studio/onset';
+import { dayOfSheet, scenesOnShootDay } from '@/lib/film/on-day';
 
-export interface LiveSheet { id: string; shoot_day: number; shoot_date: string | null; estimated_wrap: string | null }
-export interface LiveScene { id: string; scene_number: number; heading: string | null; title: string; est_duration: string | null; status: string | null; shoot_day: number | null }
+export interface LiveSheet { id: string; shoot_day: number; shoot_day_id?: string | null; shoot_date: string | null; estimated_wrap: string | null }
+export interface LiveScene { id: string; scene_number: number; heading: string | null; title: string; est_duration: string | null; status: string | null; shoot_day: number | null; shoot_day_id?: string | null }
 export interface LiveShot { id: string; scene_id: string; shot_number: string; order_index: number | null; status: string | null }
 
 export interface LiveDayInput {
   sheet: LiveSheet;
   clockRows: Array<{ kind: string; at: string }>;
-  /** The project's scenes; the day's are those whose shoot_day is the sheet's. */
+  /** The project's scenes; the day's are those linked to the sheet's day (by number where a scene has no link). */
   scenes: LiveScene[];
   shots: LiveShot[];
   /** The script supervisor's takes (`scriptNotes` records). */
@@ -96,7 +97,7 @@ export function liveDay(i: LiveDayInput): LiveDay {
   const wrapAt = plannedWrapAt(i.sheet.shoot_date, i.sheet.estimated_wrap, clock.call);
   const status = dayStatus(clock, i.now, wrapAt);
 
-  const dayScenes = i.scenes.filter((s) => s.shoot_day === i.sheet.shoot_day).sort((a, b) => a.scene_number - b.scene_number);
+  const dayScenes = scenesOnShootDay(i.scenes, dayOfSheet(i.sheet)).sort((a, b) => a.scene_number - b.scene_number);
   const ids = new Set(dayScenes.map((s) => s.id));
   const dayShots = i.shots.filter((s) => ids.has(s.scene_id));
   const cast = forecast({

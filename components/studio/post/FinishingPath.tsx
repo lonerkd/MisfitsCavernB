@@ -11,6 +11,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { IconButton } from '@/components/ui/IconButton';
 import { Select } from '@/components/ui/Select';
 import { useConfirm } from '@/components/ui/Confirm';
 import { PlaceLink } from '@/components/progress/Bricks';
@@ -297,7 +298,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
         <span className={s.itemTitle} style={{ fontWeight: 600 }}>{step.label}</span>
         <span className={cx(s.pathState, s[`pathState_${step.state}`])}>{STATE_LABEL[step.state]}</span>
         {mine && <span className={s.pathMine}>Yours</span>}
-        {isOwner && <button type="button" className={s.refRemoveInline} onClick={() => void remove()} aria-label={`Remove ${step.label}`}><Trash2 size={12} /></button>}
+        {isOwner && <IconButton size="sm" tone="danger" onClick={() => void remove()} label={`Remove ${step.label}`}><Trash2 size={12} aria-hidden /></IconButton>}
       </div>
       {step.state !== 'done' && <p className={s.hint} style={{ margin: '2px 0 0 23px' }}>{step.hint}</p>}
       {step.state === 'lapsed' && <p className={s.hint} style={{ margin: '2px 0 0 23px', color: 'var(--warn)' }}>It was ticked, but what proved it is gone, so it does not count. Put it back, or reopen the step.</p>}
@@ -321,7 +322,7 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
             <span className={s.hint} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Paperclip size={12} aria-hidden />
               {asset ? (asset.title || 'Library file') : <a href={row.asset_url!} target="_blank" rel="noreferrer noopener" style={{ color: 'var(--fg)' }}>{row.asset_url}</a>}
-              <button type="button" className={s.refRemoveInline} onClick={() => void detach()} aria-label={`Take the file off ${step.label}`}><X size={12} /></button>
+              <IconButton size="sm" tone="danger" onClick={() => void detach()} label={`Take the file off ${step.label}`}><X size={12} aria-hidden /></IconButton>
             </span>
           ) : (
             <div className={s.row} style={{ gap: 6, flexWrap: 'wrap' }}>
@@ -348,8 +349,8 @@ function StepRow({ step, row, items, people, format, mine, onNavigate }: {
         <SteppedDisc compact label={`Status of ${step.label}`} value={row.status}
           options={POST_STATUSES.map((st) => ({ value: st, label: STATUS_LABEL[st] + (st === 'done' && !canTick ? ' (not yet)' : ''), disabled: st === 'done' && !canTick }))}
           onChange={(st) => void save({ status: st })} />
-        <input type="date" className={s.input} aria-label={`Due date for ${step.label}`} value={row.due_date ?? ''}
-          style={{ color: row.status !== 'done' && row.due_date && row.due_date < today ? 'var(--danger)' : undefined }}
+        <Input type="date" size="sm" style={{ width: 150 }} aria-label={`Due date for ${step.label}`} value={row.due_date ?? ''}
+          className={row.status !== 'done' && row.due_date && row.due_date < today ? s.overdue : undefined}
           onChange={(e) => void save({ due_date: e.target.value || null })} />
         <Select size="sm" style={{ width: 'auto' }} aria-label={`Owner of ${step.label}`} value={row.assigned_to ?? ''} onChange={(e) => void save({ assigned_to: e.target.value || null })}>
           <option value="">No owner</option>

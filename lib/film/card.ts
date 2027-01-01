@@ -5,6 +5,7 @@
 import { kindName, type Entity, type EntityKind, type Link } from './links';
 import { toFields, type KindDef } from '@/lib/os/kinds';
 import type { ProjectItem } from './items';
+import { scenesOnShootDay } from './on-day';
 
 export interface CardScene {
   id: string;
@@ -176,7 +177,7 @@ export function cardOf(id: string, input: CardInput): Card | null {
 
   if (entity.kind === 'shoot_day') {
     const day = input.days.find((d) => d.id === id);
-    const scenes = input.scenes.filter((s) => s.shoot_day_id === id || (!s.shoot_day_id && day && s.shoot_day === day.day_number));
+    const scenes = day ? scenesOnShootDay(input.scenes, day) : input.scenes.filter((s) => s.shoot_day_id === id);
     const facts: Card['facts'] = [{ label: 'Scenes', value: String(scenes.length) }];
     if (day?.shoot_date) facts.unshift({ label: 'Date', value: day.shoot_date });
     return { ...base, facts, connected: scenes.length ? [{ title: 'Scenes', items: sceneItems(scenes) }] : [] };

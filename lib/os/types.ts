@@ -24,6 +24,8 @@ export interface BudgetItem {
   amount: number;
   actual_cost?: number;
   fringe_amount?: number;
+  /** The scene the line is for, by id (budget_items.scene_id); absent until that migration is applied. */
+  scene_id?: string | null;
 }
 
 export interface TimelineItem {

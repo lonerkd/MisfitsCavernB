@@ -62,8 +62,10 @@ export const MILESTONE_RULES: MilestoneRule[] = [
     crafts: ['Director', 'Production designer', 'Director of photography'] },
 
   // Pre-production: plan the shoot.
-  { id: 'crew', stage: 'pre-production', label: 'Bring in your crew', hint: 'Invite collaborators, or post roles to the Jobs board; they count once they have accepted.',
-    place: { kind: 'hub', anchor: 'production' }, done: { op: 'gt', fact: 'crew_confirmed', value: 0 },
+  { id: 'crew', stage: 'pre-production', label: 'Bring in your crew', hint: 'Invite collaborators, or post roles to the Jobs board; they count once they have accepted. A format can ask for named roles (Admin › Formats); each must be held by someone who confirmed.',
+    place: { kind: 'hub', anchor: 'production' },
+    done: { op: 'all', of: [{ op: 'gt', fact: 'crew_confirmed', value: 0 }, { op: 'gte', fact: 'crew_roles_filled', value: 'crew_roles_required' }] },
+    progress: { value: 'crew_roles_filled', of: 'crew_roles_required' },
     crafts: ['Producer', 'Line producer', 'Production manager'] },
   { id: 'breakdown', stage: 'pre-production', label: 'Break the script down', hint: 'Tag what each scene needs: props, wardrobe, vehicles, cast.',
     place: production('breakdown'), done: { op: 'gt', fact: 'breakdown_elements', value: 0 },

@@ -118,3 +118,10 @@ describe('scriptKnowledge: what the script says about itself', () => {
     expect(k.places.find((p) => p.place === 'STUDIO')?.scenes).toBe(2);
   });
 });
+
+describe('scriptKnowledge, speaker-tagged formats', () => {
+  it('counts a tagged podcast line as speech in that language', () => {
+    const k = scriptKnowledge(parseScript('EPISODE 1\n\nMARIA (Spanish): Hola a todos amigos.\nJAN: Welcome.\n', 'podcast'));
+    expect(k.languages.map((l) => [l.language, l.speeches])).toEqual([['Spanish', 1]]);
+  });
+});

@@ -15,6 +15,8 @@ export interface TitlePage {
   notes: string;
   /** A running line at the top of every page of the PDF, empty (none) by default. `{title}`, `{author}` and `{date}` are filled in from this page. */
   header: string;
+  /** How some elements print in the PDF: `slug=bold;character=bolditalic` (`lib/scriptos/element-styles.ts`). Empty: all as before. */
+  styles: string;
   /** Set when the person clears the author on purpose, so an empty author is not filled in again. */
   noAuthor?: boolean;
 }
@@ -35,6 +37,7 @@ export function getDefaultTitlePage(): TitlePage {
     copyright: '',
     notes: '',
     header: '',
+    styles: '',
   };
 }
 

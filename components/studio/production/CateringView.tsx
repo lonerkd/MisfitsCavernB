@@ -22,6 +22,7 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { cateringDoc } from '@/lib/studio/catering-print';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
+import { sheetOfDay } from '@/lib/film/on-day';
 
 type MealStatus = 'planned' | 'ordered' | 'delivered';
 
@@ -119,7 +120,7 @@ export function CateringView() {
           generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
           days: datedDays.map((d) => {
             const plan = catering[String(d.day_number)];
-            const call = sheets.rows.find((x) => x.shoot_day === d.day_number)?.general_call;
+            const call = sheetOfDay(sheets.rows, d)?.general_call;
             return { day: d.day_number, date: d.shoot_date, plan: plan ? { ...plan, late: mealIsLate(plan.mealTime, call, mealAfterHours) } : null };
           }),
         })} /> : undefined} />
@@ -129,10 +130,10 @@ export function CateringView() {
           const key = String(day.day_number);
           const plan = catering[key];
           const isEditing = editing === key;
-          const fromSheet = mealSuggestion(day.day_number, sheets.rows, calls.rows, mealAfterHours);
+          const fromSheet = mealSuggestion(day, sheets.rows, calls.rows, mealAfterHours);
           const differs = !!fromSheet && !!plan && plan.headcount !== fromSheet.headcount;
           // The deadline stands on the sheet's call time, whether or not anyone is listed on it yet.
-          const call = sheets.rows.find((x) => x.shoot_day === day.day_number)?.general_call;
+          const call = sheetOfDay(sheets.rows, day)?.general_call;
           const late = !!plan && mealIsLate(plan.mealTime, call, mealAfterHours);
           return (
             <li key={day.id} className={s.panel} style={{ padding: 12 }}>

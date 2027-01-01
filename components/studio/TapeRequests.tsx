@@ -3,12 +3,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import {
   listTapeRequests, createTapeRequest, revokeTapeRequest, listTapeSubmissions, dismissTapeSubmission, acceptTapeSubmission, tapeRequestUrl,
   type TapeRequest, type TapeSubmission,
 } from '@/lib/supabase/casting';
 
-const btn = { padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'none', color: 'var(--fg)', cursor: 'pointer', fontSize: 12 } as const;
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 const daysLeft = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000));
 
@@ -57,15 +58,15 @@ export function TapeRequests({ projectId, character, characterId, onShortlisted 
     <div data-testid="tape-requests" style={{ display: 'grid', gap: 6, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <strong style={{ fontSize: 12 }}>Self-tapes sent to you</strong>
-        <button type="button" onClick={() => void make()} disabled={busy} style={btn}>Ask for self-tapes</button>
+        <Button type="button" variant="quiet" size="sm" onClick={() => void make()} disabled={busy}>Ask for self-tapes</Button>
       </div>
       {links.map((r) => (
         <div key={r.id} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
-          <input readOnly value={tapeRequestUrl(r.token, typeof window === 'undefined' ? '' : window.location.origin)} aria-label={`Self-tape link for ${character}`} onFocus={(e) => e.currentTarget.select()}
-            style={{ flex: '1 1 220px', background: 'var(--bg)', color: 'var(--fg)', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 8px', fontSize: 12 }} />
+          <Input readOnly size="sm" value={tapeRequestUrl(r.token, typeof window === 'undefined' ? '' : window.location.origin)} aria-label={`Self-tape link for ${character}`} onFocus={(e) => e.currentTarget.select()}
+            style={{ flex: '1 1 220px', minWidth: 0 }} />
           <span style={{ color: 'var(--fg-muted)' }}>{daysLeft(r.expires_at)} days left</span>
-          <button type="button" onClick={() => void copy(r.token)} style={btn}>Copy</button>
-          <button type="button" onClick={() => void close(r)} style={btn}>Close</button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => void copy(r.token)}>Copy</Button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => void close(r)}>Close</Button>
         </div>
       ))}
       {tapes.length === 0 && links.length > 0 && <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>No tapes yet. A performer opens the link, signs in and pastes a link to their tape.</div>}
@@ -77,8 +78,8 @@ export function TapeRequests({ projectId, character, characterId, onShortlisted 
           {t.status === 'accepted'
             ? <span style={{ color: 'var(--fg-muted)' }}>On the shortlist</span>
             : (<>
-                <button type="button" onClick={() => void accept(t)} style={btn} aria-label={`Add ${t.name} to the shortlist`}>Add to shortlist</button>
-                <button type="button" onClick={() => void dismiss(t)} style={btn} aria-label={`Dismiss ${t.name}'s tape`}>Dismiss</button>
+                <Button type="button" variant="quiet" size="sm" onClick={() => void accept(t)} aria-label={`Add ${t.name} to the shortlist`}>Add to shortlist</Button>
+                <Button type="button" variant="quiet" size="sm" onClick={() => void dismiss(t)} aria-label={`Dismiss ${t.name}'s tape`}>Dismiss</Button>
               </>)}
         </div>
       ))}

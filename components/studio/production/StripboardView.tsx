@@ -39,6 +39,7 @@ import { TabStrip } from '@/components/ui/TabStrip';
 import { LongListNav, useLongListChoice } from '@/components/ui/LongListNav';
 import { findJumpTarget } from '@/lib/ui/long-list';
 import { DoodTable } from './DoodTable';
+import { useRehearsalDays } from './useRehearsalDays';
 import { canWriteVersions, takeSnapshot } from '@/lib/studio/schedule-versions';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 
@@ -104,6 +105,8 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
   const placeOf = useMemo(() => placeResolver(places.rows), [places.rows]);
   const board = useMemo(() => buildBoard(list, capacity, castOfScene, placeOf), [list, capacity, castOfScene, placeOf]);
   const dood = useMemo(() => dayOutOfDays(board), [board]);
+  const doodCast = useMemo(() => dood.map((r) => r.name), [dood]);
+  const rehearsals = useRehearsalDays(doodCast);
   // Dispersal (D-3): while the board is still one undifferentiated day and no call sheet has
   // been sent, the script itself offers a first board — proposeBoard's packing, which on a
   // location-rich script runs far shorter than auto-schedule's one-location-per-day packing.
@@ -601,7 +604,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
           </div>
         </>
       ) : (
-        <DoodTable board={board} dood={dood} />
+        <DoodTable board={board} dood={dood} rehearsals={rehearsals} />
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBoard, dayOutOfDays, isUnsplitBoard, unsplitCallSheetNote, pages, scheduleSummary, stripKind, type StripScene } from './stripboard';
+import { buildBoard, dayOutOfDays, isUnsplitBoard, unsplitCallSheetNote, pages, rehearsalDays, scheduleSummary, stripKind, type StripScene } from './stripboard';
 
 /** Who is in each scene: the app reads this from the graph's links; here it is what the factory was given. */
 const CAST = new Map<string, string[]>();
@@ -78,5 +78,26 @@ describe('unsplitCallSheetNote', () => {
     expect(unsplitCallSheetNote([{ shoot_day: 1 }, { shoot_day: null }])).toMatch(/still on day 1/);
     expect(unsplitCallSheetNote([{ shoot_day: 1 }, { shoot_day: 2 }])).toBeNull();
     expect(unsplitCallSheetNote([{ shoot_day: 1 }])).toBeNull();
+  });
+});
+
+describe('rehearsalDays (4.10: R from rehearsals)', () => {
+  const ids = new Map([['c-juno', 'JUNO'], ['c-tom', 'TOM']]);
+  const cast = ['JUNO', 'TOM', 'ANNA'];
+  it('calls a cast member by the character link or by a whole name in the Who line, dated days only, in date order', () => {
+    const r = rehearsalDays([
+      { date: '2027-02-03', character_id: 'c-juno', participants: '' },
+      { date: '2027-02-01', participants: 'anna and Tom, the director' },
+      { date: '', participants: 'JUNO' },
+      { date: '2027-02-05', participants: 'JUNOESQUE' },
+      { date: '2027-02-06', character_id: 'c-nobody', participants: 'an extra' },
+    ], cast, ids);
+    expect(r.dates).toEqual(['2027-02-01', '2027-02-03']);
+    expect([...(r.called.get('JUNO') ?? [])]).toEqual(['2027-02-03']);
+    expect([...(r.called.get('TOM') ?? [])]).toEqual(['2027-02-01']);
+    expect([...(r.called.get('ANNA') ?? [])]).toEqual(['2027-02-01']);
+  });
+  it('gives nothing without dated rehearsals', () => {
+    expect(rehearsalDays([], cast, ids)).toEqual({ dates: [], called: new Map() });
   });
 });
