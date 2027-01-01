@@ -90,4 +90,15 @@ test.describe.serial('Sparks panel (local Supabase)', () => {
     await panel.getByRole('button', { name: 'Kept', exact: true }).click();
     await expect(panel.getByRole('listitem').filter({ hasText: SECOND })).toBeVisible({ timeout: 20_000 });
   });
+
+  test('the promoted spark\'s card traces where it came from', async ({ page }) => {
+    test.setTimeout(240_000);
+    await signInAs(page, sam);
+    await page.goto('/studio');
+    await chooseProject(page, project.id);
+    await page.getByRole('button', { name: new RegExp(NOTE) }).first().click();
+    const card = page.getByRole('dialog').filter({ hasText: NOTE });
+    await expect(card).toContainText('Where this came from', { timeout: 30_000 });
+    await expect(card).toContainText(/You kept the spark this came from/);
+  });
 });

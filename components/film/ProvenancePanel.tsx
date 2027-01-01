@@ -28,7 +28,7 @@ export function ProvenancePanel({ projectId, entityId, onOpen }: {
 
   return (
     <section aria-label="Where this came from" style={{ marginTop: 16 }}>
-      <h3 style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-muted)', margin: '0 0 8px' }}>Where this came from</h3>
+      <h3 style={{ fontSize: 12, textTransform: 'uppercase', color: 'var(--fg-muted)', margin: '0 0 8px' }}>Where this came from</h3>
       {loaded.loading ? (
         <p style={{ color: 'var(--fg-muted)', fontSize: 14, margin: 0 }}>Tracing where this came from…</p>
       ) : loaded.error ? (
