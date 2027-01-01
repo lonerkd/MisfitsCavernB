@@ -45,7 +45,7 @@ import { CastingCallLinks, useOpenCastingCalls } from './LinkedRecords';
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
 import { effectiveRules, hoursText, mealDueBy, mealPenalty, penaltyTiersText, secondMealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
 import type { ProjectSettings } from '@/lib/types/settings';
-import { dayByNumber, scenesOnShootDay, type DayRef } from '@/lib/film/on-day';
+import { dayByNumber, scenesOnShootDay, sheetOfDay, type DayRef } from '@/lib/film/on-day';
 const NearestHelp = lazyPanel(() => import('./NearestHelp').then((m) => m.NearestHelp));
 
 type CrewMember = { user_id: string; role: string; username?: string };
@@ -107,7 +107,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
     return from ? Object.fromEntries(EMERGENCY_FIELDS.filter((k) => from[k]).map((k) => [k, from[k]])) as CallSheetPatch : {};
   };
   const days = useMemo(() => Array.from(new Set(scenes.map((sc) => sc.shoot_day ?? 1))).sort((a, b) => a - b), [scenes]);
-  const sheetFor = (day: number) => sheets.rows.find((x) => x.shoot_day === day);
+  const sheetFor = (day: number) => sheetOfDay(sheets.rows, dayByNumber(shootDays.rows, day));
   /** The latest earlier day that has a date and a wrap time, which the turnaround rule measures from. */
   const previousSheet = (day: number) => sheets.rows.filter((x) => x.shoot_day < day && x.shoot_date && x.estimated_wrap).sort((a, b) => b.shoot_day - a.shoot_day)[0];
   // Who's away on a dated day — seen by those who plan the production.

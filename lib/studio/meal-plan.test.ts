@@ -56,4 +56,9 @@ describe('mealIsLate', () => {
     expect(mealIsLate('2:00 pm', '07:00', 6)).toBe(true);
     expect(mealIsLate('12:30 PM', '07:00', 6)).toBe(false);
   });
+  it('finds the day\'s sheet by its record when both carry the link', () => {
+    const sheets = [{ id: 'a', shoot_day: 1, shoot_day_id: 'day-2', general_call: '07:00' }, { id: 'b', shoot_day: 2, shoot_day_id: 'day-1', general_call: '06:00' }];
+    const calls = [{ call_sheet_id: 'b', crew_user_id: 'u1' }];
+    expect(mealSuggestion({ id: 'day-1', day_number: 1 }, sheets, calls)?.generalCall).toBe('06:00');
+  });
 });
