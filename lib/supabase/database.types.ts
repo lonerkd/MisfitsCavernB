@@ -6433,10 +6433,12 @@ export type Database = {
           status: string;
           story_confirmed: boolean;
           story_day: number | null;
+          story_layer: string | null;
           story_time: string | null;
           time_of_day: string | null;
           title: string;
           updated_at: string;
+          years: number[] | null;
         };
         ComputedFields: never;
         Insert: {
@@ -6462,10 +6464,12 @@ export type Database = {
           status?: string;
           story_confirmed?: boolean;
           story_day?: number | null;
+          story_layer?: string | null;
           story_time?: string | null;
           time_of_day?: string | null;
           title: string;
           updated_at?: string;
+          years?: number[] | null;
         };
         Update: {
           color?: string | null;
@@ -6490,10 +6494,12 @@ export type Database = {
           status?: string;
           story_confirmed?: boolean;
           story_day?: number | null;
+          story_layer?: string | null;
           story_time?: string | null;
           time_of_day?: string | null;
           title?: string;
           updated_at?: string;
+          years?: number[] | null;
         };
         Relationships: [
           {
