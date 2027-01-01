@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
+import { adminClient, anonClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
 
 // 20261205000500: move_shoot_day moves the work booked on a day (its scenes, its draft call sheet) to another
@@ -73,5 +73,16 @@ describe('move_shoot_day', () => {
 
   it('a day outside 1 to 1000 is refused', async () => {
     expect((await cast.sam.client.rpc('move_shoot_day', { p_project: projectId, p_from: 0, p_to: 2 })).error?.code).toBe('22023');
+  });
+
+  it('a viewer cannot move a day: only people who shape the project can', async () => {
+    const viewer: Persona = await createPersona('dayviewer');
+    const joined = await adminClient().from('project_crew').insert({ project_id: projectId, user_id: viewer.id, role: 'viewer', status: 'confirmed' });
+    expect(joined.error).toBeNull();
+    const before = await dayOf(sceneOn[2]);
+    const r = await viewer.client.rpc('move_shoot_day', { p_project: projectId, p_from: 2, p_to: 5 });
+    expect(r.error?.message ?? '').toContain('Only people who shape');
+    expect(await dayOf(sceneOn[2])).toBe(before);
+    await adminClient().auth.admin.deleteUser(viewer.id);
   });
 });
