@@ -70,6 +70,15 @@ describe('project_items', () => {
     expect((await cast.sam.client.from('entities').select('id').eq('id', theirs.data.id)).data).toEqual([]);
   });
 
+  it('a viewer updates only their own item (their demotion above stands)', async () => {
+    expect((await items(cast.jordan.client).update({ label: 'Pilot (viewer edit)' }).eq('id', itemId).select('id')).data ?? []).toEqual([]);
+    const own = await items(cast.jordan.client).insert({ project_id: projectId, kind: 'idea', label: 'Viewer idea' }).select('id').single();
+    expect(own.error).toBeNull();
+    const edited = await items(cast.jordan.client).update({ label: 'Viewer idea, revised' }).eq('id', own.data.id).select('id');
+    expect(edited.error).toBeNull();
+    expect(edited.data).toHaveLength(1);
+  });
+
   it('an outsider sees nothing and writes nothing; anon too', async () => {
     expect((await items(cast.riley.client).select('*').eq('project_id', projectId)).data).toEqual([]);
     expect((await items(cast.riley.client).insert({ project_id: projectId, kind: 'idea', label: 'Sneaky' })).error).not.toBeNull();
