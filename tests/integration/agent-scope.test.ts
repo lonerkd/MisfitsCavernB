@@ -58,7 +58,7 @@ afterAll(async () => {
 });
 
 describe('every table has a rule', () => {
-  it('gives every public table with RLS an agent rule, and only the mapped ones a read rule', async () => {
+  it('gives every public table with RLS an agent rule, and every mapped table but the self-keyed ones a read rule', async () => {
     const { rows } = await db.query<{ table: string; names: string[] }>(
       `select c.relname as table, array_remove(array_agg(p.policyname::text order by p.policyname::text), null) as names
          from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -69,8 +69,11 @@ describe('every table has a rule', () => {
     const bare = rows.filter((r) => r.names.length === 0).map((r) => r.table);
     expect(bare, 'tables with no agent rule: give each one in its own migration').toEqual([]);
     for (const r of rows) {
-      const want = r.table in TABLE_SCOPES
-        ? ['agent scope add', 'agent scope change', 'agent scope read', 'agent scope remove']
+      const scope = (TABLE_SCOPES as Readonly<Record<string, { key: string } | undefined>>)[r.table];
+      const want = scope
+        ? scope.key === 'self'
+          ? ['agent scope add', 'agent scope change', 'agent scope remove']
+          : ['agent scope add', 'agent scope change', 'agent scope read', 'agent scope remove']
         : ['agent scope'];
       expect(r.names, r.table).toEqual(want);
     }
