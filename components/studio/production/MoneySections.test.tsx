@@ -22,6 +22,7 @@ vi.mock('@/lib/roles/capabilities', () => ({
 vi.mock('@/lib/studio', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/studio')>()),
   useProjectLocations: () => ({ rows: [] }),
+  useCharacters: () => ({ rows: [] }),
 }));
 vi.mock('@/lib/supabase/budget-labour', () => ({
   listCrewRates: async () => [{ user_id: 'u1', craft: 'Camera', day_rate: 300, status: 'confirmed' }],

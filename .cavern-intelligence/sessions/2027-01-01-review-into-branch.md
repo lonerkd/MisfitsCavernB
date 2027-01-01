@@ -1,0 +1,5 @@
+# 2027-01-01 · Review into a branch (4.12)
+
+In Compare, with neither side the draft (two revisions, or a revision and another script), a *Review into a branch…* button opens the review with version A as the base and version B as the other side: each change is ticked or left, and the result is kept as a new branch of the open script (`createBranch`), which opens at once. The draft is never touched. `ReviewChanges` takes an optional `baseTitle` for this; `EditorDialogs` gets the new prop `openScriptById` (one attribute on its line in the editor page). No migration.
+
+Verified: unit tests in `CompareVersions.test.tsx` (the branch is offered only with `onBranch` and with no draft on a side; the review makes the branch with the chosen words and closes Compare); `e2e/editor-power.spec.ts` passes on the local stack (two locked revisions, branch made and opened with the newer wording) and the review dialog was looked at in a screenshot at 1400 px. Not verified: a phone width and a real co-writer's script.

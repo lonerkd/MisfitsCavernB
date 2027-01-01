@@ -4,7 +4,8 @@
 //   a minimum gap     two pushes are never closer than GAP_MIN_READING minutes, or GAP_MIN_AWAY minutes when it is an hour the person
 //                     does not usually read things (learned from their own read_at, in their own time zone).
 // A call sheet is never capped or spaced (URGENT_TYPES). Nothing here is shared or aggregated: it only ever reads one person's own rows.
-import { isUrgent } from './quiet';
+import type { NotificationPrefs } from './prefs';
+import { isUrgent, minutesSinceQuietEnd } from './quiet';
 
 export const DAILY_CAP = 8;
 export const GAP_MIN_READING = 5;
@@ -54,4 +55,26 @@ export function pushPacing(i: PacingInput): 'capped' | 'gap' | null {
   const reading = hours === null || hours.has(hourIn(i.tz, i.now));
   const gapMs = (reading ? GAP_MIN_READING : GAP_MIN_AWAY) * 60 * 1000;
   return i.now.getTime() - Math.max(...recent) < gapMs ? 'gap' : null;
+}
+
+/** How long, at most, what quiet hours held waits after they end for the person's usual reading hour. */
+export const RELEASE_WAIT_MAX_MIN = 120;
+
+/** Should what quiet hours held keep waiting instead of going out now (BACKLOG 3.53, the send time from the hour the person reads)?
+ *  Only just after quiet hours end, only when the person left "when I usually read" on and there are enough of their own reads to learn
+ *  from, and only when one of their reading hours comes before the wait runs out: otherwise it goes now, as before. Never more than
+ *  RELEASE_WAIT_MAX_MIN after the end. The held-push worker asks every five minutes, so the first ask inside a reading hour sends it. */
+export function releaseWaits(prefs: NotificationPrefs, readAts: readonly Date[], now: Date): boolean {
+  if (!prefs.reading_hour) return false;
+  const since = minutesSinceQuietEnd(prefs.quiet, now);
+  if (since === null || since >= RELEASE_WAIT_MAX_MIN) return false;
+  const tz = prefs.quiet.tz;
+  const hours = readingHours(readAts, tz);
+  if (!hours || hours.has(hourIn(tz, now))) return false;
+  // Is a reading hour still to come inside the wait? Looked at in five-minute steps, the worker's own (a zone may be offset by a half hour).
+  const left = RELEASE_WAIT_MAX_MIN - since;
+  for (let m = 5; m < left; m += 5) {
+    if (hours.has(hourIn(tz, new Date(now.getTime() + m * 60 * 1000)))) return true;
+  }
+  return false;
 }

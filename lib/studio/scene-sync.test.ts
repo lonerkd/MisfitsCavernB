@@ -114,8 +114,16 @@ describe('planSceneSync', () => {
 
   it('builds rows exactly as the server stores them', () => {
     expect(toPlanRow('x', { heading: '', timeOfDay: 'UNKNOWN', characters: [], eighths: 0 }, 4)).toEqual({
-      id: 'x', heading: 'Scene 5', location: null, time_of_day: 'DAY', cast_list: null, scene_label: null, est_duration: '1/8 pg',
+      id: 'x', heading: 'Scene 5', location: null, time_of_day: 'DAY', cast_list: null, scene_label: null, est_duration: '1/8 pg', years: null, story_layer: null,
     });
+  });
+
+  it('carries the heading\'s years and layer, and plans a change when they differ', () => {
+    const row = toPlanRow('x', { heading: 'INT. HOUSE - 1964', years: [1964], frame: 'FLASHBACK' }, 0);
+    expect(row.years).toEqual([1964]);
+    expect(row.story_layer).toBe('FLASHBACK');
+    const stored = [{ ...row, ordinal: 0, removed_at: null, cast: [], years: null, story_layer: null }];
+    expect(planSceneSync(stored, [{ heading: 'INT. HOUSE - 1964', years: [1964], frame: 'FLASHBACK' }], () => 'n').changed).toBe(true);
   });
 
   it('works on real parser output', () => {
