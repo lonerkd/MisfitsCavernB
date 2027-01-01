@@ -103,7 +103,7 @@ export const MILESTONE_RULES: MilestoneRule[] = [
     place: production('schedule'), done: { op: 'gt', fact: 'call_sheets', value: 0 },
     crafts: ['First assistant director', 'Production manager', 'Production coordinator'] },
   { id: 'call-sheet', stage: 'pre-production', label: 'Issue the first call sheet', hint: 'Issuing sends it to the crew and records who has seen it.',
-    place: production('schedule'), done: { op: 'gt', fact: 'call_sheets_issued', value: 0 },
+    place: { kind: 'studio', tab: 'production', view: 'schedule', anchor: 'call-sheets' }, done: { op: 'gt', fact: 'call_sheets_issued', value: 0 },
     crafts: ['First assistant director', 'Second assistant director', 'Production coordinator'] },
 
   // Production: shoot it.

@@ -2,6 +2,7 @@
 
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { useMemo, useState } from 'react';
+import { useArriveAtAnchor } from '@/lib/hooks/useArriveAtAnchor';
 import Link from 'next/link';
 import { Check, Download, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
@@ -176,8 +177,11 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
     return issueState(sh, calls.rows.filter((x) => x.call_sheet_id === sh?.id));
   }));
 
+  // "Issue the first call sheet" opens the schedule on the sheets, below a stripboard that can be long.
+  useArriveAtAnchor('call-sheets', sheets.status !== 'loading');
+
   return (
-    <div className={s.panel}>
+    <div id="call-sheets" className={s.panel} style={{ scrollMarginTop: 72 }}>
       <Section id="call-sheets" title="Call sheets">
       <StatStrip items={[
         { value: days.length, label: days.length === 1 ? 'Shoot day' : 'Shoot days' },

@@ -237,6 +237,8 @@ export function checkPatch(kind: RuleKind, raw: unknown, known: { crafts?: reado
 }
 
 export const HUB_ANCHORS = ['logline', 'production', 'brief', 'guide'] as const;
+/** The parts of a Studio page a link may open on (each is an `id` in its view). */
+export const STUDIO_ANCHORS = ['call-sheets', 'casting-board'] as const;
 export const STUDIO_TABS: readonly StudioTab[] = ['overview', 'story', 'library', 'production', 'post', 'share'];
 
 /** Where a milestone's work is done, as an admin picked it: a part of the project page, a Studio tab, or a page of the suite. */
@@ -249,12 +251,13 @@ export function checkPlace(x: unknown): Checked<Place> {
     return { ok: true, value: x.anchor === undefined ? { kind: 'hub' } : { kind: 'hub', anchor: x.anchor as (typeof HUB_ANCHORS)[number] } };
   }
   if (x.kind === 'studio') {
-    const bad = only(x, ['kind', 'tab', 'view', 'section']);
+    const bad = only(x, ['kind', 'tab', 'view', 'section', 'anchor']);
     if (bad) return fail(`Unknown field “${bad}”.`);
     if (!STUDIO_TABS.includes(x.tab as StudioTab)) return fail('That is not a Studio tab.');
     if (x.view !== undefined && (x.tab !== 'production' || !(PRODUCTION_VIEWS as readonly unknown[]).includes(x.view))) return fail('That is not a Production view.');
     if (x.section !== undefined && !(SECTIONS_BY_TAB[x.tab as StudioTab] ?? []).includes(x.section as StudioSection)) return fail('That is not a part of that Studio tab.');
-    return { ok: true, value: { kind: 'studio', tab: x.tab as StudioTab, ...(x.view !== undefined ? { view: x.view as ProductionView } : {}), ...(x.section !== undefined ? { section: x.section as StudioSection } : {}) } };
+    if (x.anchor !== undefined && !(STUDIO_ANCHORS as readonly unknown[]).includes(x.anchor)) return fail('That is not a part of that page.');
+    return { ok: true, value: { kind: 'studio', tab: x.tab as StudioTab, ...(x.anchor !== undefined ? { anchor: x.anchor as string } : {}), ...(x.view !== undefined ? { view: x.view as ProductionView } : {}), ...(x.section !== undefined ? { section: x.section as StudioSection } : {}) } };
   }
   if (x.kind === 'path') {
     const bad = only(x, ['kind', 'path']);

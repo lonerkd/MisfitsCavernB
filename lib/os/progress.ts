@@ -136,7 +136,7 @@ export const EMPTY_SIGNALS: ProjectSignals = {
 /** Where a milestone or tool is worked on. `hub` is the project page. */
 export type Place =
   | { kind: 'hub'; anchor?: 'logline' | 'production' | 'brief' | 'guide' }
-  | { kind: 'studio'; tab: StudioTab; view?: ProductionView; section?: StudioSection }
+  | { kind: 'studio'; tab: StudioTab; view?: ProductionView; section?: StudioSection; anchor?: string }
   | { kind: 'path'; path: string };
 
 /**
@@ -265,11 +265,16 @@ export function studioTabFor(tab: StudioTab, view: ProductionView | null | undef
  */
 export const VIEW_ANCHORS: Partial<Record<ProductionView, string>> = { cast: 'casting-board' };
 
+/** The part of a Studio page a place opens on: its own `anchor`, else its view's (`VIEW_ANCHORS`). */
+function studioAnchor(place: Extract<Place, { kind: 'studio' }>): string | null {
+  return place.anchor ?? (place.view ? VIEW_ANCHORS[place.view] ?? null : null);
+}
+
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
   if (place.kind === 'studio') {
     const project = projectId ? `&project=${encodeURIComponent(projectId)}` : '';
-    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}${place.view && VIEW_ANCHORS[place.view] ? `#${VIEW_ANCHORS[place.view]}` : ''}`;
+    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}${studioAnchor(place) ? `#${studioAnchor(place)}` : ''}`;
   }
   return place.path;
 }

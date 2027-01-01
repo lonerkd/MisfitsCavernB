@@ -138,6 +138,16 @@ describe('placeHref', () => {
     const sound = TOOLS.find((t) => t.id === 'soundtrack')!;
     expect(placeHref(sound.place, 'p1')).toBe('/studio?tab=library&section=sound&project=p1');
   });
+
+  it('opens on the part a place names: its own anchor, else its view\'s', () => {
+    expect(placeHref({ kind: 'studio', tab: 'production', view: 'cast' }, 'p1')).toBe('/studio?tab=production&view=cast&project=p1#casting-board');
+    expect(placeHref({ kind: 'studio', tab: 'production', view: 'schedule', anchor: 'call-sheets' }, 'p1')).toBe('/studio?tab=production&view=schedule&project=p1#call-sheets');
+    // "Issue the first call sheet" opens on the sheets, below a stripboard that can be long; "Plan the schedule" opens at the top.
+    const sheet = MILESTONES.find((m) => m.id === 'call-sheet');
+    expect(sheet ? placeHref(sheet.place, 'p1') : '').toContain('#call-sheets');
+    const plan = MILESTONES.find((m) => m.id === 'schedule');
+    expect(plan ? placeHref(plan.place, 'p1') : '#').not.toContain('#');
+  });
 });
 
 describe('unlock_all', () => {
