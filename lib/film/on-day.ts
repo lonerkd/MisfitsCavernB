@@ -33,3 +33,13 @@ export function dayByNumber(days: ReadonlyArray<{ id: string; day_number: number
 export function dayOfSheet(sheet: { shoot_day: number; shoot_day_id?: string | null }): DayRef {
   return { id: sheet.shoot_day_id ?? null, day_number: sheet.shoot_day };
 }
+
+/**
+ * The call sheet of a day: the one linked to the day's record when both sides carry the link, else the one with the day's number.
+ * A day has at most one sheet (`call_sheets_shoot_day_key`), so the first match is the sheet.
+ */
+export function sheetOfDay<T extends { shoot_day: number; shoot_day_id?: string | null }>(sheets: readonly T[], day: DayRef | number): T | undefined {
+  const ref = typeof day === 'number' ? { id: null, day_number: day } : day;
+  return (ref.id ? sheets.find((s) => s.shoot_day_id === ref.id) : undefined)
+    ?? sheets.find((s) => s.shoot_day === ref.day_number && (!ref.id || !s.shoot_day_id));
+}

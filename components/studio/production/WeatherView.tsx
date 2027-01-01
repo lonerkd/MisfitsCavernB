@@ -13,6 +13,7 @@ import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { sheetOfDay } from '@/lib/film/on-day';
 
 interface DayWeather {
   date: string;
@@ -143,7 +144,7 @@ export function WeatherView() {
   const copyToCallSheet = async (day: ShootDay, w: DayWeather) => {
     try {
       const rows = await studio.listCallSheets(project.id);
-      const sheet = rows.find((r) => r.shoot_day === day.day_number);
+      const sheet = sheetOfDay(rows, day);
       if (!sheet) { toast('No call sheet for this day yet', 'info'); return; }
       await studio.saveCallSheet(project.id, day.day_number, { weather: w.description + ', ' + w.tempMin + '\u2013' + w.tempMax + '\u00b0C, ' + w.precipitation + 'mm rain, wind ' + w.windSpeed + 'km/h' });
       toast('Weather copied to the call sheet', 'success');
