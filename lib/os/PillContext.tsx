@@ -193,43 +193,57 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => () => dropLinger(), [dropLinger]);
 
-  const pushZone = useCallback((z: PillZone) => {
-    dropLinger(); // a new thing under the pointer: the one left behind is no longer on the way anywhere
-    setZones(prev => [...prev.filter(p => p.id !== z.id), z]);
-  }, [dropLinger]);
-  // A zone's owner re-renders with a fresh descriptor object every time (its
-  // handlers are new closures), and tells the island while the zone is held.
-  // If that re-render is caused by this very state, the two feed each other
-  // without end. So a descriptor that says the same thing (JSON drops the
-  // functions) only swaps its handlers in place, which render nothing, and
-  // state changes only when what the island would show has changed.
-  const updateZone = useCallback((id: string, d: PillZoneDescriptor) => {
-    const next = JSON.stringify(d);
-    const refresh = (z: PillZone): PillZone => {
-      if (JSON.stringify(z.descriptor) === next) { z.descriptor = d; return z; }
-      return { ...z, descriptor: d };
-    };
-    setZones(prev => {
-      const mapped = prev.map(p => (p.id === id ? refresh(p) : p));
-      return mapped.every((z, i) => z === prev[i]) ? prev : mapped;
-    });
-    setPinnedZone(prev => (prev && prev.id === id ? refresh(prev) : prev));
-  }, []);
-  // The live list, for popZone's linger (it needs the zone it is popping, not a stale render's).
+  // The live list and selection, mirrored in refs so updateZone can tell what changed without
+  // a side effect (or a mutation) inside a state updater.
   const zonesRef = useRef<PillZone[]>([]);
   useLayoutEffect(() => { zonesRef.current = zones; });
+  const pinnedRef = useRef<PillZone | null>(null);
+  const pushZone = useCallback((z: PillZone) => {
+    dropLinger(); // a new thing under the pointer: the one left behind is no longer on the way anywhere
+    const nextZones = [...zonesRef.current.filter(p => p.id !== z.id), z];
+    zonesRef.current = nextZones;
+    setZones(nextZones);
+  }, [dropLinger]);
+  // A zone's owner re-renders with a fresh descriptor object every time (its handlers are new
+  // closures) and tells the island while the zone is held. If that re-render is caused by this
+  // very state, the two feed each other without end. So a descriptor that says the same thing
+  // (JSON drops the functions) only refreshes its handlers on the ref-held zone objects, which
+  // render nothing, and state changes only when what the island would show has changed. This
+  // runs outside any state updater (in an effect or event), reading the refs, never in render.
+  const updateZone = useCallback((id: string, d: PillZoneDescriptor) => {
+    const nextJson = JSON.stringify(d);
+    const refresh = (z: PillZone): PillZone => {
+      if (JSON.stringify(z.descriptor) === nextJson) { z.descriptor = d; return z; }
+      return { ...z, descriptor: d };
+    };
+    let changed = false;
+    const kept = zonesRef.current.map((z) => {
+      if (z.id !== id) return z;
+      const n = refresh(z);
+      if (n !== z) changed = true;
+      return n;
+    });
+    zonesRef.current = kept;
+    if (changed) setZones(kept);
+    const pinned = pinnedRef.current;
+    if (pinned?.id === id) {
+      const n = refresh(pinned);
+      if (n !== pinned) { pinnedRef.current = n; setPinnedZone(n); }
+    }
+  }, []);
   const popZone = useCallback((id: string, opts?: { linger?: boolean }) => {
     const leaving = zonesRef.current.find(p => p.id === id);
     if (opts?.linger && leaving) {
       dropLinger();
       linger.current = { zone: leaving, timer: setTimeout(() => { linger.current = null; }, LINGER_MS) };
     }
-    setZones(prev => prev.filter(p => p.id !== id));
+    const kept = zonesRef.current.filter(p => p.id !== id);
+    zonesRef.current = kept;
+    setZones(kept);
   }, [dropLinger]);
 
-  // The selected zone, mirrored in a ref so letting go can tell the zone
-  // itself (its outline) without a side effect inside a state updater.
-  const pinnedRef = useRef<PillZone | null>(null);
+  // The selected zone lives in pinnedRef (declared above): letting go tells the zone itself
+  // (its outline) without a side effect inside a state updater.
   const [pinHeld, setPinHeld] = useState(false);
   const setPin = useCallback((z: PillZone | null, how: PinHow = 'click') => {
     const prev = pinnedRef.current;
@@ -245,7 +259,9 @@ export function PillProvider({ children }: { children: React.ReactNode }) {
   }, [setPin]);
   const dropZone = useCallback((id: string) => {
     dropLinger(id);
-    setZones(prev => prev.filter(p => p.id !== id));
+    const kept = zonesRef.current.filter(p => p.id !== id);
+    zonesRef.current = kept;
+    setZones(kept);
     clearPin(id);
   }, [dropLinger, clearPin]);
   const adoptLinger = useCallback(() => {
