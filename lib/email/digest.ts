@@ -13,6 +13,8 @@ export const MAX_ITEMS = 30;
 export interface DigestRow { id: string; type: string; title: string; body: string | null; link: string | null; project_id?: string | null }
 export interface EmailDigestResult { emailed: number; skipped?: 'switched-off' | 'not-due' | 'nothing-new' | 'no-address' | 'failed' }
 
+/** One line: newlines and control characters in a title become single spaces (a mail subject must be one line). */
+const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /** A site-relative link made absolute on the app's own origin; anything else opens the app's home. */
@@ -25,7 +27,7 @@ export function absoluteLink(link: string | null, appUrl: string): string {
 export function toDigestEmail(rows: readonly DigestRow[], appUrl: string): Omit<MailMessage, 'to'> {
   const shown = rows.slice(0, MAX_ITEMS);
   const more = rows.length - shown.length;
-  const subject = rows.length === 1 ? rows[0].title.slice(0, 120) : `${rows.length} things you have not read in the Cavern`;
+  const subject = rows.length === 1 ? oneLine(rows[0].title).slice(0, 120) : `${rows.length} things you have not read in the Cavern`;
   const settings = absoluteLink('/settings', appUrl);
   const footer = `You get this once a day because "Email me a daily summary" is on in Settings › Notifications. Turn it off there: ${settings}`;
   const text = [
@@ -39,6 +41,12 @@ export function toDigestEmail(rows: readonly DigestRow[], appUrl: string): Omit<
     + (more > 0 ? `<p style="margin:0 0 18px">And ${more} more in <a href="${escapeHtml(absoluteLink('/', appUrl))}">the bell</a>.</p>` : '')
     + `<p style="font-size:13px;margin:0">You get this once a day because “Email me a daily summary” is on in <a href="${escapeHtml(settings)}">Settings › Notifications</a>. Turn it off there.</p></div>`;
   return { subject, text, html };
+}
+
+/** The date (YYYY-MM-DD) of `now` in `tz`, UTC when the zone cannot be read. */
+export function localDate(tz: string, now: Date): string {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); }
+  catch { return now.toISOString().slice(0, 10); }
 }
 
 /** Send one person's daily summary, when it is due and there is something new. `now` is for tests. */
@@ -76,7 +84,8 @@ export async function sendEmailDigest(db: SupabaseClient, userId: string, send: 
   const batch = wanted.filter((r) => mine.has(r.id));
   if (!batch.length) return none('nothing-new');
 
-  const res = await send({ to, ...toDigestEmail(batch, appUrl) });
+  // One key per person per day in their zone: if a timed-out send did go through, the retry below is not a second email.
+  const res = await send({ to, ...toDigestEmail(batch, appUrl), idempotencyKey: `digest-${userId}-${localDate(prefs.quiet.tz, now)}` });
   if (!res.ok) {
     // Hand them back so the next ask inside the hour can try again.
     await db.from('notifications').update({ emailed_at: null }).in('id', batch.map((r) => r.id)).eq('emailed_at', stamp);

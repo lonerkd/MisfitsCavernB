@@ -80,7 +80,7 @@ describe('the SQL due check reads a time and a zone as the app does', () => {
     await pg.connect();
     try {
       const times = ['08:00', '23:30', '00:00', '99:99'];
-      const zones = ['UTC', 'America/Edmonton', 'Asia/Kolkata', 'Pacific/Chatham', 'Nowhere/Real'];
+      const zones = ['UTC', 'America/Edmonton', 'Asia/Kolkata', 'Pacific/Chatham', 'Nowhere/Real', 'Japan'];
       const base = Date.UTC(2026, 11, 12, 0, 7);
       for (const at of times) for (const tz of zones) for (let h = 0; h < 48; h++) {
         const when = new Date(base + h * 31 * 60_000);
