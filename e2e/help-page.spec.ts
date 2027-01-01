@@ -36,8 +36,11 @@ test.describe('Help at /help (local Supabase)', () => {
       await expect(page.getByRole('heading', { name: `Where is my script ${TAG}` })).toBeVisible({ timeout: 20_000 });
       await page.goto('/hub/help');
       await expect(page).toHaveURL(/\/help$/);
+      await expect(page.getByText(`Where is my script ${TAG}`)).toBeVisible({ timeout: 20_000 });
       await page.goto(`/hub/help/${caseId}`);
       await expect(page).toHaveURL(new RegExp(`/help/${caseId}$`));
+      // Let the old-link redirect finish before leaving the page: a redirect still settling can abort the next navigation.
+      await expect(page.getByRole('heading', { name: `Where is my script ${TAG}` })).toBeVisible({ timeout: 20_000 });
       await page.goto('/');
       const help = page.locator('footer').filter({ hasText: 'Terms' }).getByRole('link', { name: 'Help' });
       await help.scrollIntoViewIfNeeded();

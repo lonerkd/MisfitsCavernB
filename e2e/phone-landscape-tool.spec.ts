@@ -22,7 +22,8 @@ test.describe('A Studio tool on a phone held sideways (local Supabase)', () => {
     const page = await ctx.newPage();
     try {
       await signInAs(page, { email, password: PASSWORD });
-      for (const [view, title] of [['money', 'Budget vs spend'], ['claims', 'Insurance claims']]) {
+      // The page's own heading is the tool's title (`progress.ts` labels: money -> "Money", claims -> "Insurance claims").
+      for (const [view, title] of [['money', 'Money'], ['claims', 'Insurance claims']]) {
         await page.goto(`/studio?project=${projectId}&tab=production&view=${view}`);
         // The one-time intro line is read once; the tool is what is measured.
         const got = page.getByRole('button', { name: /Got it/ });
