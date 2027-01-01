@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { useConfirm } from '@/components/ui/Confirm';
 import { Modal } from '@/components/ui/Modal';
+import { SkeletonList } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { dueForAutosave, listScriptVersions, saveAutosave, versionSummary, type ScriptVersion } from '@/lib/scriptos/versions';
@@ -80,7 +81,7 @@ export function ScriptHistory({ scriptId, content, restore }: { scriptId: string
         {failed ? (
           <p role="alert">Could not load the history. <Button type="button" variant="ghost" size="sm" onClick={() => void load()}>Try again</Button></p>
         ) : rows === null ? (
-          <p>Loading…</p>
+          <SkeletonList label="Loading history" rows={3} height={32} />
         ) : rows.length === 0 ? (
           <p>Nothing saved yet. The script is saved here when you leave the editor, and at most every 15 minutes while you write. Only people who can write the script have a history.</p>
         ) : (
