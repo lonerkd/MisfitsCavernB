@@ -605,10 +605,14 @@ export async function countNewTapes(projectId: string): Promise<Record<string, n
   return out;
 }
 
-export interface MyTape { id: string; character_name: string; name: string; url: string; note: string | null; status: TapeSubmission['status']; created_at: string }
+export interface MyTape {
+  id: string; character_name: string; name: string; url: string; note: string | null; status: TapeSubmission['status']; created_at: string;
+  /** The project's title while the tape's link is open (the link itself shows it); null once the link is closed or expired. */
+  project_title?: string | null;
+}
 
 /** The tapes the signed-in person sent through request links, newest first, with the character's current name (definer
- *  RPC: only the caller's own rows; no project title: a performer who is not on the project cannot read it). */
+ *  RPC: only the caller's own rows; the project's title only while the link is open, `20270101220000`). */
 export async function listMyTapes(): Promise<MyTape[]> {
   const { data: u } = await supabase.auth.getUser();
   if (!u.user?.id) return [];

@@ -98,7 +98,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 | 11 | **3.52 leftovers, 3.57 remainder, 3.63 slices 2+** | the Path proving itself; film complete | backlog | unowned | — |
 | 12 | **3.73 design waves 2–7** (3.72 folded in, 2027-01-01) | suite-wide degradation; one wave per PR | backlog 3.73 | unowned | browser look |
 | 13 | **3.53 notifications, the rest** | slices 1–2 and the digest (#1661) built | backlog 3.53 | unowned | — |
-| 14 | **Wishlist slices in the 2026-11-22 order**: Characters (4.8), Mood boards (4.5), World building (4.11), Casting (4.15) leftovers | each has a first slice built | backlog 4.x | unowned | search work is primary (owner, 2026-12-31: do not defer — SQL-level by-kind inclusion and semantic scoping enter the queue high); owner choices named in 4.9–4.11 otherwise stay parked |
+| 14 | **Wishlist slices in the 2026-11-22 order**: Characters (4.8), Mood boards (4.5), World building (4.11), Casting (4.15, closed 2027-01-01) | each has a first slice built | backlog 4.x | unowned | search work is primary (owner, 2026-12-31: do not defer — SQL-level by-kind inclusion and semantic scoping enter the queue high); owner choices named in 4.9–4.11 otherwise stay parked |
 | 15 | **3.18, 3.20, 3.21, 3.22, 3.33, 3.41, 3.42–3.44, 3.70, 3.75, 3.76, 3.81, 3.82** | real but smaller per token now; spec-first where the backlog text has no "done when" | backlog | unowned | — |
 | P | **Parked on owner calls:** 3.88 P7 (O4/D11), P9 (O5, O6), P10 (O8 key, O9 flag), P11–P14 (after P9/P10), P15 (Branch 15-A is decided; waits on P13), P16 (waits on the per-kind weighting design, §8 U3), P17; 3.91's audience; 3.14, 3.15, 3.27, 4.2–4.4 | | | none | §7 |
 
