@@ -5,7 +5,7 @@
 // two homes opened beside each other in one press. Device-local like the
 // MRU ring — where your hands live is a device fact, not account data.
 
-import { mapPlace } from './places';
+import { MAP_PLACES, mapPlace, stageGlow } from './places';
 
 export const LOADOUT_KEY = 'mc_place_loadout';
 export const DUETS_KEY = 'mc_place_duets';
@@ -80,3 +80,14 @@ export function writeDuets(list: readonly Duet[], s?: Store): Duet[] {
 
 export const duetLabel = (d: Duet): string =>
   `${mapPlace(d.a)?.label ?? d.a} + ${mapPlace(d.b)?.label ?? d.b}`;
+
+/**
+ * A stage preset (3.69): the places where the work is at this lifecycle
+ * stage, in the Map's own order, as a hot set to start from. Offered only
+ * when nothing is pinned, so it never reorders or replaces a loadout the
+ * person made; unknown stages give nothing.
+ */
+export function stagePreset(stage: string | null | undefined, max = LOADOUT_MAX): string[] {
+  const glow = stageGlow(stage);
+  return MAP_PLACES.filter((p) => glow.has(p.id)).map((p) => p.id).slice(0, max);
+}
