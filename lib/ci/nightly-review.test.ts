@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildInput, classifyFailure, cap, dayOf, issueTitle, unchecked, validateReview, windowStart } from '../../scripts/nightly-review-lib.mjs';
+import { buildInput, classifyFailure, cap, dayOf, dayWindows, issueTitle, unchecked, validateReview, windowStart, withCopilotPass } from '../../scripts/nightly-review-lib.mjs';
 
 const NOW = '2026-11-11T07:37:00.000Z';
 
@@ -89,6 +89,50 @@ describe('the review that comes back', () => {
   });
   it('does not count checked boxes', () => {
     expect(unchecked('- [x] done\n- [ ] open\n  - [ ] nested open')).toHaveLength(2);
+  });
+});
+
+describe('dayWindows', () => {
+  it('splits December into 31 daily windows that cover the month exactly', () => {
+    const w = dayWindows('2026-12-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z');
+    expect(w).toHaveLength(31);
+    expect(w[0]).toEqual({ since: '2026-12-01T00:00:00.000Z', until: '2026-12-02T00:00:00.000Z' });
+    expect(w[30]).toEqual({ since: '2026-12-31T00:00:00.000Z', until: '2027-01-01T00:00:00.000Z' });
+    expect(w.at(-1)?.until).toBe('2027-01-01T00:00:00.000Z');
+  });
+  it('keeps a partial last window', () => {
+    expect(dayWindows('2026-12-01T06:00:00.000Z', '2026-12-02T06:00:00.000Z')).toEqual([{ since: '2026-12-01T06:00:00.000Z', until: '2026-12-02T06:00:00.000Z' }]);
+    expect(dayWindows('2026-12-01T00:00:00.000Z', '2026-12-01T12:00:00.000Z')).toHaveLength(1);
+  });
+  it('is empty for an empty or unreadable range', () => {
+    expect(dayWindows('2026-12-02T00:00:00.000Z', '2026-12-01T00:00:00.000Z')).toEqual([]);
+    expect(dayWindows('2026-12-01T00:00:00.000Z', '2026-12-01T00:00:00.000Z')).toEqual([]);
+    expect(dayWindows('nope', '2026-12-01T00:00:00.000Z')).toEqual([]);
+  });
+});
+
+describe('withCopilotPass', () => {
+  const review = '# Nightly review 2026-11-11\n\n## Summary\nQuiet day.\n\n## Findings\n- [ ] **P2** `a.ts:1` — one thing\n\n## Production and checks\nall green\n';
+  it('leaves the review untouched when Copilot wrote nothing', () => {
+    expect(withCopilotPass(review, '')).toBe(review);
+    expect(withCopilotPass(review, '  \n')).toBe(review);
+  });
+  it('appends Copilot findings as their own section, as checkboxes to tick', () => {
+    const out = withCopilotPass(review, '- [ ] **P1** `b.ts:9` — broken\n');
+    expect(out.startsWith(review.trimEnd())).toBe(true);
+    expect(out).toContain("## Copilot's pass\n\n- [ ] **P1** `b.ts:9` — broken");
+    expect(unchecked(out)).toHaveLength(2);
+    expect(validateReview(out).ok).toBe(true);
+  });
+  it('marks findings as Copilot when the review has none of its own', () => {
+    const clean = review.replace('- [ ] **P2** `a.ts:1` — one thing\n', 'Nothing to fix tonight.\n');
+    expect(unchecked(withCopilotPass(clean, '- [ ] **P3** `c.ts:2` — polish\n'))).toHaveLength(1);
+  });
+  it('cuts a huge pass so it cannot flood the issue', () => {
+    const out = withCopilotPass(review, 'x'.repeat(500), 100);
+    expect(out).toContain('cut at 100 characters');
+    expect(out).toContain('full output is in the run log');
+    expect(out.length).toBeLessThan(review.length + 300);
   });
 });
 

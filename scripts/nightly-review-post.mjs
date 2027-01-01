@@ -2,11 +2,12 @@
 // unchecked items were carried into this one by the reviewer. Refuses a review that is empty or missing its sections, so a model that
 // wandered off fails the run loudly instead of posting nothing useful. Needs GH_TOKEN and GITHUB_REPOSITORY.
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { LABEL, issueTitle, validateReview } from './nightly-review-lib.mjs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { LABEL, issueTitle, validateReview, withCopilotPass } from './nightly-review-lib.mjs';
 
 const REPO = process.env.GITHUB_REPOSITORY;
 const FILE = process.env.NIGHTLY_REVIEW ?? 'nightly-review.md';
+const COPILOT = process.env.COPILOT_REVIEW ?? 'copilot-review.md';
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 let text = '';
@@ -16,6 +17,10 @@ if (!verdict.ok) {
   console.error(`::error::The nightly review was not posted: ${verdict.why}.`);
   process.exit(1);
 }
+let copilot = '';
+try { copilot = readFileSync(COPILOT, 'utf8'); } catch { /* Copilot's pass did not run or wrote nothing */ }
+const body = withCopilotPass(text, copilot);
+if (body !== text) writeFileSync(FILE, body);
 
 try { gh('label', 'create', LABEL, '--repo', REPO, '--color', '5319e7', '--description', "The day's review: fix its unchecked items first"); } catch { /* it exists */ }
 
@@ -28,4 +33,4 @@ for (const { number: n } of earlier) {
     gh('issue', 'close', String(n), '--repo', REPO, '--reason', 'not planned');
   } catch (e) { console.warn(`could not close #${n}: ${String(e.message).split('\n')[0]}`); }
 }
-console.log(`posted ${url} with ${verdict.findings} finding(s) to fix`);
+console.log(`posted ${url} with ${verdict.findings} finding(s) to fix${body !== text ? " and Copilot's pass attached" : ''}`);
