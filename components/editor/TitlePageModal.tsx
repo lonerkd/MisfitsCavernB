@@ -4,9 +4,11 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
+import { Select } from '@/components/ui/Select';
 import type { TitlePage, TitlePageField } from '@/lib/scriptos/titlepage';
+import { ELEMENT_STYLES, STYLED_ELEMENTS, fontStyleOf, parseStyles, withStyle, type ElementStyle } from '@/lib/scriptos/element-styles';
 
-const FIELDS: Array<[TitlePageField, string]> = [
+const FIELDS: Array<[Exclude<TitlePageField, 'styles'>, string]> = [
   ['title', 'Title'], ['credit', 'Credit'], ['author', 'Author'], ['source', 'Source'],
   ['draftDate', 'Draft date'], ['contact', 'Contact'], ['copyright', 'Copyright'], ['notes', 'Notes'],
   ['header', 'Page header on every PDF page (optional: {title}, {author}, {date})'],
@@ -48,6 +50,17 @@ export function TitlePageModal({ open, onClose, titlePage, onChange }: {
                 </div>
               )}
             </div>
+            <fieldset style={{ border: 'none', margin: '0 0 16px', padding: 0 }}>
+              <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 14 }}>How these print in the PDF (this script only)</legend>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
+                {STYLED_ELEMENTS.map((el) => (
+                  <Select key={el.type} size="sm" label={el.label} value={fontStyleOf(parseStyles(titlePage.styles), el.type)}
+                    onChange={(e) => onChange('styles', withStyle(titlePage.styles, el.type, e.target.value as ElementStyle))}>
+                    {ELEMENT_STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  </Select>
+                ))}
+              </div>
+            </fieldset>
             {FIELDS.map(([field, label]) => (
               <Input
                 key={field}
