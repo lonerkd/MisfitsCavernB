@@ -111,6 +111,12 @@ describe('progress', () => {
     expect(step(v, 'brief').done).toBe(false);
   });
 
+  it('a step that stands for a milestone names it, so a list can show the milestone once', () => {
+    const v = guide({ signals: sig({ logline: true }) });
+    expect(step(v, 'logline').milestone).toBeTruthy();
+    expect(step(v, 'draft').milestone).toBeUndefined();
+  });
+
   it('a step that ticks itself says what it read and the values it saw; a hand tick reads nothing', () => {
     const v = guide({ signals: sig({ logline: true, media: 2 }) });
     expect(step(v, 'references').reads).toEqual([{ fact: 'media', value: 2 }]);
