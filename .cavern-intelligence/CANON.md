@@ -44,6 +44,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 **Working rules**
 - **R-M Migrations (2026-12-26):** staging, then production, verify, drift check, then merge. Run `production-drift.yml` on the PR's branch (`gh workflow run production-drift.yml --ref <branch>`) before merging, and on `main` after. Apply the file exactly as written. One migration PR open across all lanes. A migration that drops or deletes nothing needs no per-file yes; anything that drops or deletes waits for Peter (2026-12-26, §8 U1).
 - **Destructive is Peter's (2026-12-26, RULES 7):** a drop, a delete of live data, rotating keys, auth settings.
+- **Staging is not an owner ask (owner, 2027-01-01):** do not ask the owner for staging-only setup (OAuth apps, providers, SMTP); production is what matters. R-M's migration order is unchanged until the owner says otherwise.
 - **Merge on green (2026-10-27, 2026-12-26):** an agent merges its own PR once `conventional`, `checks`, `database` and `gate` are green; a high-risk or Large PR gets the RULES 11 review first.
 - **Clean PR titles (2026-12-26):** conventional titles only; approval state goes in the body or labels, never the title.
 - **No open-PR cap (2026-12-19)**, but pushes are scarce: one push to open, at most one refresh, a redo is a push to the same branch (RULES 9). `claude/*` branches start no Vercel deployment; `preview/<name>` does.
@@ -54,6 +55,8 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 - **Work without asking what the repository answers (2026-11-21).**
 
 **Product rulings**
+- **Accounts (owner delegated, 2027-01-01):** production sign-up requires email confirmation (Supabase `mailer_autoconfirm` off) and passwords are at least 8 characters in Supabase Auth, matching the app's own complexity rules.
+- **Leaked-password protection (2027-01-01):** deferred until release; it needs a Supabase Pro account, so it is not asked again before then (the `auth_leaked_password_protection` advisor flag is a known limit).
 - **Media approval (2026-12-26, 3.91):** the owner reviews first; no auto-approve.
 - **Call sheets (2026-12-26, 3.51):** cast start on the general call; a person's earlier call overrides it (seeding on the general call built, #1665).
 - **Agents (2026-12-25, 3.88):** agents suggest; a person imports a suggestion with a click into a branch layer (script edits = pack 14-17 Branch 15-A); facts evolve, weighted per kind of thing (§8 U3); "came from / went to" provenance yes; the words on screen are Claude's to choose (no existing label renamed); agents never publish outside the suite.
