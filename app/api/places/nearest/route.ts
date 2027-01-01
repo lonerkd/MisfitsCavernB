@@ -5,8 +5,8 @@ import { session } from '@/lib/google/server';
 import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
 
 // The nearest hospital and police to a shoot's location, for the call sheet's Emergency section (lib/places/nearest.ts):
-// signed-in people only, a per-caller limit, and a week's cache per spot (hospitals rarely move), so the public map
-// service is asked as little as possible.
+// signed-in people only, a per-caller limit, and a week's cache per spot (hospitals rarely move; the limit and the
+// cache are in-memory per instance), so the public map service is asked as little as possible.
 export const dynamic = 'force-dynamic';
 
 type Answer = { hospital: NearPlace | null; police: NearPlace | null };
