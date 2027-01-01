@@ -28,6 +28,7 @@ import { StudioProvider } from '@/components/studio/StudioContext';
 // The brain's island controls load on demand: their read (assembly,
 // memory, guidance) is deck furniture, not first paint — and the Studio
 // page sits at its bundle cap, so the weight rides in its own chunk.
+import { StudioNeeds } from '@/components/studio/StudioNeeds';
 const BrainIslandControls = lazyPanel(() => import('@/components/studio/BrainIslandControls').then((m) => m.BrainIslandControls));
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
@@ -355,6 +356,7 @@ export default function StudioPage() {
             <ProgressContext.Provider value={progressState}>
               <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} project={{ id: activeProject.id, title: activeProject.title }} />
               <SectionToolStrip section={current} tools={tools} openTool={openTool} onTool={goTool} projectId={activeProject.id} />
+              {current === 'home' && !openTool && <StudioNeeds controls={brain} isOwner={activeProject.creator_id === user.id} onOpen={(c) => navigate(c.place)} />}
               <div role="tabpanel" aria-label={openTool ? `${sectionLabel(current, shape)}: ${openTool.label}` : sectionLabel(current, shape)}>
                 {tabLock && !peeked.has(tab) ? (
                   <LockedTool
