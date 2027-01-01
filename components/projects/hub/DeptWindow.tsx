@@ -136,13 +136,13 @@ export function ScriptPreview({ pages, scripts, scenes }: { pages: number; scrip
 
 // ─── Asset preview ───────────────────────────────────────────────────────────
 
-export function AssetPreview({ concepts, scenes }: { concepts: number; scenes: number }) {
-  const total = concepts + scenes;
-  const filled = Math.min(6, concepts);
+export function AssetPreview({ media, scenes }: { media: number; scenes: number }) {
+  const total = media + scenes;
+  const filled = Math.min(6, media);
   const palette = ['#6366f1', '#e8431a', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
   return (
     <div style={{ padding: '10px 12px' }}>
-      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 8 }}>{concepts} reference{concepts === 1 ? '' : 's'} · {scenes} scene{scenes === 1 ? '' : 's'}</div>
+      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', marginBottom: 8 }}>{media} reference{media === 1 ? '' : 's'} · {scenes} scene{scenes === 1 ? '' : 's'}</div>
       {total > 0 ? (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
           {Array.from({ length: 6 }).map((_, i) => (

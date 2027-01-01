@@ -33,7 +33,7 @@ describe('getProjectOverview', () => {
     expect(o.tasks).toBe(3);
     expect(o.tasksDone).toBe(2);
     expect(o.budget).toBe(350.5);
-    expect(o.concepts).toBe(7);
+    expect(o.media).toBe(7);
     expect(o.campaigns).toBe(2);
     expect(o.crew).toEqual([
       { id: 'a', name: 'maya', role: 'Lead' },
@@ -47,7 +47,7 @@ describe('getProjectOverview', () => {
   it('is empty, not broken, for a project with nothing in it', async () => {
     useFake({});
     const o = await getProjectOverview('p1', counted());
-    expect(o).toMatchObject({ scripts: 0, scenes: 0, eighths: 0, tasks: 0, budget: 0, concepts: 0, campaigns: 0, festivalsSubmitted: 0, festivalsAccepted: 0, crew: [] });
+    expect(o).toMatchObject({ scripts: 0, scenes: 0, eighths: 0, tasks: 0, budget: 0, media: 0, campaigns: 0, festivalsSubmitted: 0, festivalsAccepted: 0, crew: [] });
   });
 
   it('says so when the shared read cannot see the project', async () => {
