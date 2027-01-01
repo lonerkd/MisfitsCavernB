@@ -84,7 +84,7 @@ export function checkPost(input: HubPostInput): { ok: true; value: HubPostInput 
   if (input.kind !== 'case_study' && input.project_id) return { ok: false, error: 'Only a case study can name a production.' };
   const viewer = input.viewer ?? 'everyone';
   if (!HUB_VIEWERS.includes(viewer)) return { ok: false, error: 'Pick who may see it.' };
-  if (viewer !== 'everyone' && input.important) return { ok: false, error: 'A post for a narrower group cannot be marked important: that notifies everyone.' };
+  if (viewer !== 'everyone' && (input.important || input.kind === 'incident')) return { ok: false, error: 'A post for a narrower group cannot be important or a status incident: both notify everyone.' };
   if (!HUB_AUDIENCES.includes(input.audience)) return { ok: false, error: 'Pick an audience.' };
   return { ok: true, value: { ...input, viewer, title, cover_url: cover } };
 }

@@ -6,8 +6,8 @@
 --   hub_posts.viewer who sees a published post: everyone signed in, supporters (any badge), contributors (contributor,
 --                    owner) or admins. Admins always see everything, drafts included, as before.
 --   kind 'feature'   a post on the Features page (what the suite can do, for people signed in).
--- A post with a narrower viewer cannot be marked important: an important post notifies every account, which would leak its
--- title and first words to people who may not read it. Persona test: tests/integration/profile-badges.test.ts.
+-- A post with a narrower viewer cannot be marked important or be an incident: both notify every account (the announce
+-- functions treat an incident as loud), which would leak the title and first words to people who may not read it. Persona test: tests/integration/profile-badges.test.ts.
 
 CREATE TABLE public.profile_badges (
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -27,7 +27,7 @@ GRANT SELECT, INSERT, DELETE ON public.profile_badges TO authenticated;
 ALTER TABLE public.hub_posts DROP CONSTRAINT hub_posts_kind_check;
 ALTER TABLE public.hub_posts ADD CONSTRAINT hub_posts_kind_check CHECK (kind IN ('update', 'guide', 'incident', 'case_study', 'feature'));
 ALTER TABLE public.hub_posts ADD COLUMN viewer text NOT NULL DEFAULT 'everyone' CHECK (viewer IN ('everyone', 'supporters', 'contributors', 'admins'));
-ALTER TABLE public.hub_posts ADD CONSTRAINT hub_posts_narrow_not_important CHECK (viewer = 'everyone' OR NOT important);
+ALTER TABLE public.hub_posts ADD CONSTRAINT hub_posts_narrow_not_important CHECK (viewer = 'everyone' OR (NOT important AND kind <> 'incident'));
 
 DROP POLICY "hub posts read" ON public.hub_posts;
 CREATE POLICY "hub posts read" ON public.hub_posts FOR SELECT TO authenticated

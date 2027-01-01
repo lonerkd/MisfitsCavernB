@@ -77,6 +77,7 @@ describe('checkPost — who sees it', () => {
   it('refuses an important post for a narrower group, and an unknown viewer', () => {
     expect(checkPost({ ...base, viewer: 'admins', important: true })).toMatchObject({ ok: false });
     expect(checkPost({ ...base, viewer: 'everyone', important: true }).ok).toBe(true);
+    expect(checkPost({ ...base, kind: 'incident', severity: 'minor', viewer: 'admins' }).ok).toBe(false);
     expect(checkPost({ ...base, viewer: 'nobody' as never }).ok).toBe(false);
   });
 });

@@ -75,6 +75,8 @@ describe('who a post is shown to', () => {
   it('a narrower post cannot be important; a feature post can be written', async () => {
     const { error } = await cast.sam.client.from('hub_posts').insert({ title: 'Loud', body: 'x', viewer: 'admins', important: true });
     expect(error).not.toBeNull();
+    const incident = await cast.sam.client.from('hub_posts').insert({ title: 'Outage', body: 'x', kind: 'incident', severity: 'minor', viewer: 'admins', published_at: new Date().toISOString() });
+    expect(incident.error).not.toBeNull();
     await post('everyone', { kind: 'feature' });
   });
 });
