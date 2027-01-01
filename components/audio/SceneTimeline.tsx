@@ -280,6 +280,16 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
             {canTag ? ' Drag a bar onto another scene to move its tag.' : ''}
             {timeline.elsewhere > 0 ? ` ${timeline.elsewhere} track${timeline.elsewhere === 1 ? ' is' : 's are'} tagged to scenes in another script.` : ''}
           </p>
+          {licences.size > 0 && (
+            <ul aria-label="Track licences" className="mc-text text-xs" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              {[...licences].map(([id, l]) => (
+                <li key={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span aria-hidden style={{ width: 10, height: 10, borderRadius: 'var(--r-xs)', background: l.tone }} />
+                  {refOf(id)?.title ?? 'Track'}: {l.label}
+                </li>
+              ))}
+            </ul>
+          )}
           <p id={hintId} className="sr-only">Use the arrow keys to move between scenes. Press T to find music for the focused scene.</p>
           <div ref={box} onScroll={measure} className="overflow-x-auto pb-2" role="group" aria-label="Scenes timeline" aria-describedby={hintId}>
             <div style={{ width, minWidth: '100%', position: 'relative' }}>

@@ -38,6 +38,7 @@ test.describe('Role suites: the plan slide and Sound in post (local Supabase)', 
     await expect(post).toContainText('1 cue · 1 denied');
     await expect(post.getByRole('link', { name: 'Cue sheet' })).toHaveAttribute('href', /view=cues/);
     await expect(page.getByRole('button', { name: /Harbour Theme, in scene 1, Denied/ })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Track licences' })).toContainText('Harbour Theme: Denied');
 
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(post).toBeVisible();
