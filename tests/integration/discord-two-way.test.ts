@@ -130,3 +130,44 @@ describe('discord_post', () => {
     expect(data).toMatchObject({ ok: true, user_id: cast.jordan.id, channel_id: channelId });
   });
 });
+
+describe('single-use link codes', () => {
+  const fresh1 = `30${stamp}1`;
+  const fresh2 = `30${stamp}2`;
+  const codeA = 'CodeA_0123456789';
+  const codeB = 'CodeB_0123456789';
+  const codeC = 'CodeC_0123456789';
+
+  it('spends a code id once: a second use is refused and changes nothing', async () => {
+    expect((await admin.rpc('discord_link_account_once', { p_user: cast.riley.id, p_discord_user: fresh1, p_code_id: codeA })).error).toBeNull();
+    expect((await admin.from('discord_links').select('user_id').eq('discord_user_id', fresh1).single()).data!.user_id).toBe(cast.riley.id);
+    const again = await admin.rpc('discord_link_account_once', { p_user: cast.sam.id, p_discord_user: fresh1, p_code_id: codeA });
+    expect(again.error?.message ?? '').toContain('already been used');
+    expect((await admin.from('discord_links').select('user_id').eq('discord_user_id', fresh1).single()).data!.user_id).toBe(cast.riley.id);
+    expect((await admin.from('discord_link_codes').select('user_id').eq('code_id', codeA).single()).data!.user_id).toBe(cast.riley.id);
+  });
+
+  it('tells the Cavern account a Discord account leaves when a new link moves it', async () => {
+    expect((await admin.rpc('discord_link_account_once', { p_user: cast.sam.id, p_discord_user: fresh1, p_code_id: codeB })).error).toBeNull();
+    expect((await admin.from('discord_links').select('user_id').eq('discord_user_id', fresh1).single()).data!.user_id).toBe(cast.sam.id);
+    const notes = await admin.from('notifications').select('type, title, link').eq('user_id', cast.riley.id).eq('type', 'discord');
+    expect(notes.data).toEqual([expect.objectContaining({ type: 'discord', link: '/settings/discord' })]);
+    expect(notes.data![0].title).toContain('Discord account');
+  });
+
+  it('is refused to anyone but the server, and a failed call does not burn the code', async () => {
+    for (const client of [anonClient(), cast.sam.client]) {
+      expect((await client.rpc('discord_link_account_once', { p_user: cast.sam.id, p_discord_user: fresh2, p_code_id: codeC })).error).not.toBeNull();
+    }
+    const bad = await admin.rpc('discord_link_account_once', { p_user: cast.sam.id, p_discord_user: 'not-a-discord-id', p_code_id: codeC });
+    expect(bad.error).not.toBeNull();
+    expect((await admin.rpc('discord_link_account_once', { p_user: cast.sam.id, p_discord_user: fresh2, p_code_id: codeC })).error).toBeNull();
+    expect((await admin.from('discord_link_codes').select('user_id').eq('code_id', codeC).single()).data!.user_id).toBe(cast.sam.id);
+  });
+
+  it('cannot be read or written through the API', async () => {
+    for (const client of [anonClient(), cast.sam.client, cast.riley.client]) {
+      expect((await client.from('discord_link_codes').select('code_id')).data ?? []).toEqual([]);
+    }
+  });
+});

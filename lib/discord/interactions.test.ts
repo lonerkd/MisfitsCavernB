@@ -35,6 +35,13 @@ describe('handleInteraction', () => {
     expect(data(bad).content).toContain('run out');
   });
 
+  it('/link says when a code was already used and points to Settings for a new one', async () => {
+    const used = await handleInteraction(command('link', [{ name: 'code', value: 'x' }]), deps({ link: vi.fn(async () => 'used-code' as const) }));
+    expect(data(used).flags).toBe(EPHEMERAL);
+    expect(data(used).content).toContain('already used');
+    expect(data(used).content).toContain('https://misfitscavern.com/settings/discord');
+  });
+
   it('/post posts as the person and shows it in Discord, pinging nobody', async () => {
     const d = deps();
     const a = await handleInteraction(command('post', [{ name: 'text', value: ' Wrap at 6 @everyone ' }]), d);
