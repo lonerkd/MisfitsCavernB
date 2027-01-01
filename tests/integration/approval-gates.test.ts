@@ -238,3 +238,59 @@ describe('companion formats', () => {
     expect((await go('pre-production')).error).not.toBeNull();
   });
 });
+
+// A pack that declares its kinds in project_formats.kinds gates on those things too (2027-01-01): the latest sent
+// version of every thing of a declared kind must be approved and confirmed, as for a script; a thing of an
+// undeclared kind neither blocks nor passes; a newer sent version reopens the question.
+describe("things of a pack's declared kinds", () => {
+  const KINDS_FORMAT = 'Kinds gate format';
+  let pid = '';
+  let track = '';
+  const st = async () => (await admin().from('projects').select('status').eq('id', pid).single()).data!.status;
+  const go = (to: string) => sam().from('projects').update({ status: to }).eq('id', pid);
+  const sendThing = async (entityId: string) => {
+    const v = await sam().from('item_versions').insert({ project_id: pid, entity_id: entityId, label: 'Round' }).select('id').single();
+    expect(v.error).toBeNull();
+    expect((await sam().from('item_versions').update({ status: 'sent' }).eq('id', v.data!.id)).error).toBeNull();
+    return v.data!.id as string;
+  };
+  const confirmThing = async (versionId: string) => {
+    const link = (await sam().from('review_links').insert({ project_id: pid, version_ids: [versionId] }).select('token').single()).data!;
+    expect((await guest().rpc('decide_review', { p_token: link.token, p_version: versionId, p_decision: 'approved', p_name: 'Casey' })).data).toBe(true);
+    expect((await sam().from('item_versions').update({ confirmed_at: new Date().toISOString() }).eq('id', versionId)).error).toBeNull();
+  };
+  beforeAll(async () => {
+    await admin().from('project_formats').delete().eq('name', KINDS_FORMAT);
+    const kinds = [{ kind: 'track', label: 'Track', plural: 'Tracks', fields: [] }];
+    expect((await admin().from('project_formats').insert({ name: KINDS_FORMAT, approval_gates: ['development'], position: 97, kinds })).error).toBeNull();
+    ({ projectId: pid } = await createCrewedProject(cast, 'Kinds gated project'));
+    expect((await admin().from('projects').update({ project_type: KINDS_FORMAT, status: 'concept' }).eq('id', pid)).error).toBeNull();
+    track = (await sam().from('project_items').insert({ project_id: pid, kind: 'track', label: 'Night drive', fields: {} }).select('id').single()).data!.id as string;
+  });
+  afterAll(async () => {
+    if (pid) await admin().from('projects').delete().eq('id', pid);
+    await admin().from('project_formats').delete().eq('name', KINDS_FORMAT);
+  });
+
+  it('is refused while a thing of a declared kind has an unapproved sent version', async () => {
+    const v = await sendThing(track);
+    expect((await go('pre-production')).error?.message).toMatch(/client has not approved this yet/);
+    expect(await st()).toBe('concept');
+    await confirmThing(v);
+    expect((await go('pre-production')).error).toBeNull();
+    expect(await st()).toBe('pre-production');
+  });
+
+  it('a thing of an undeclared kind neither blocks nor passes the gate', async () => {
+    expect((await admin().from('projects').update({ status: 'concept' }).eq('id', pid)).error).toBeNull();
+    const idea = (await sam().from('project_items').insert({ project_id: pid, kind: 'idea', label: 'A loose thought', fields: {} }).select('id').single()).data!.id as string;
+    await sendThing(idea);
+    expect((await go('pre-production')).error).toBeNull();
+  });
+
+  it('a newer sent version of the thing reopens the question', async () => {
+    expect((await admin().from('projects').update({ status: 'concept' }).eq('id', pid)).error).toBeNull();
+    await sendThing(track);
+    expect((await go('pre-production')).error?.message).toMatch(/client has not approved this yet/);
+  });
+});
