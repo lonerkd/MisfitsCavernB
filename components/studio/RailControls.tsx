@@ -3,6 +3,7 @@
 import React, { useRef, useState, useSyncExternalStore } from 'react';
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { RAIL_DEFAULT, RAIL_ICONS, RAIL_MAX, clampRail, readRail, writeRail } from '@/lib/ui/rail-width';
+import { IconButton } from '@/components/ui/IconButton';
 import page from '@/app/(suite)/studio/studio-page.module.css';
 
 const listeners = new Set<() => void>();
@@ -46,9 +47,10 @@ export function RailHandle({ width, onWidth, onLive }: { width: number; onWidth:
 
 /** Close or reopen the sidebar. */
 export function RailToggle({ closed, onToggle }: { closed: boolean; onToggle: () => void }) {
+  const label = closed ? 'Open the sidebar' : 'Close the sidebar';
   return (
-    <button type="button" className={page.railToggle} onClick={onToggle} aria-label={closed ? 'Open the sidebar' : 'Close the sidebar'} title={closed ? 'Open the sidebar' : 'Close the sidebar'} data-closed={closed || undefined}>
-      {closed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-    </button>
+    <IconButton label={label} size="sm" className={page.railToggle} onClick={onToggle} data-closed={closed || undefined}>
+      {closed ? <PanelLeftOpen /> : <PanelLeftClose />}
+    </IconButton>
   );
 }

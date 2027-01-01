@@ -114,9 +114,8 @@
 .frame { position: relative; z-index: 1; }
 .rail { display: none; }
 .railStage { display: contents; }
-.railHandle, .railToggle { display: none; }
-.railToggle { align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: var(--r-sm); border: 1px solid transparent; background: transparent; color: var(--fg-dim); cursor: pointer; }
-.railToggle:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.04); }
+.railHandle, .frame .railToggle { display: none; }
+.frame .railToggle svg { width: 16px; height: 16px; }
 .railNav { display: flex; flex-direction: column; gap: 2px; }
 .railNav [role='tablist'] { display: flex; flex-direction: column; gap: 2px; }
 .rail .railItem {
@@ -206,14 +205,14 @@
     transition: opacity var(--dur);
   }
   .railHandle:hover, .railHandle:focus-visible, .railHandle[data-dragging] { opacity: 1; }
-  .railToggle {
+  .frame .railToggle {
     display: inline-flex;
     position: absolute;
     top: 24px;
     left: calc(var(--rail-w, 208px) + 24px + 2px);
     z-index: 3;
   }
-  .railToggle[data-closed] { left: 24px; top: 28px; }
+  .frame .railToggle[data-closed] { left: 24px; top: 28px; }
   .frame[data-rail-mode='closed'][data-rail] { padding-left: 64px; }
   .frame[data-rail] .content { max-width: none; margin: 0; padding: 32px 0 calc(var(--taskbar-height, 0px) + 24px); }
   .toolStrip { display: none; }
