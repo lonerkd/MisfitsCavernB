@@ -73,7 +73,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 1. **Finish the shared core and the agent foundation** (3.79, 3.88 slices 1–8, 3.87, 3.90): the event log (built), intake (built), the meter (built), endpoints, the Changes page, sparks, provenance, the v1 read surface. This is the base every later agent and every "the suite does it for you" feature reads.
 2. **Make every role whole** (3.51 slices 18–21, 3.52, 3.57, 3.63): the role-shaped Today, the director's live day, the lined script, revision impact, the department feed; film complete for the reveal.
 3. **Close the reveal gate** (3.49, 3.89 S2 flaws, 3.37, 3.41, 3.15): the quality ledger, phone, email sender, legal, the first drop. Owner-side lines are in BACKLOG §1.
-4. **Deepen the creative core** (3.80 leftovers, 3.54 play, 3.72/3.73 design waves, 3.70 ScriptOS, 3.92 editor split, 3.33 co-writing): every pack as deep as its reader needs.
+4. **Deepen the creative core** (3.80 leftovers, 3.54 play, 3.73 design waves (3.72 folded in 2027-01-01), 3.70 ScriptOS, 3.92 editor split, 3.33 co-writing): every pack as deep as its reader needs.
 5. **Agents live** (3.88 slices 9–17): grants, sessions, sandboxes, review, MCP, suggestions, facts, Drafts. Gated on owner calls (§7).
 6. **The wishlist** (§4 of the backlog, in the 2026-11-22 order) and the owner-decision items (Discord, translation, learning, open core).
 
@@ -96,7 +96,7 @@ Dated, newest first within each group. Where a plan says otherwise, the ruling s
 | 9 | **3.92 editor split, hooks 5+** to under ~600 lines | eight hooks built (#1899, 2026-12-31 hooks 7–8); ~600 also needs the ctx/panels composition out | backlog 3.92 | unowned (Lane A's branch made hooks 1–4) | editor safety-net spec unchanged |
 | 10 | **3.79 leftovers and 3.80 D/E/H leftovers** (note cards linkable; by-kind search boost browser-verified 2026-12-31; approval gates beyond scripts built 2027-01-01 (declared kinds)) | the core the owner said to make strong first | backlog 3.79, 3.80 | unowned | a migration for any schema change |
 | 11 | **3.52 leftovers, 3.57 remainder, 3.63 slices 2+** | the Path proving itself; film complete | backlog | unowned | — |
-| 12 | **3.73 design waves 2–7, 3.72** | suite-wide degradation; one wave per PR | backlog 3.73 | unowned | browser look |
+| 12 | **3.73 design waves 2–7** (3.72 folded in, 2027-01-01) | suite-wide degradation; one wave per PR | backlog 3.73 | unowned | browser look |
 | 13 | **3.53 notifications, the rest** | slices 1–2 and the digest (#1661) built | backlog 3.53 | unowned | — |
 | 14 | **Wishlist slices in the 2026-11-22 order**: Characters (4.8), Mood boards (4.5), World building (4.11), Casting (4.15) leftovers | each has a first slice built | backlog 4.x | unowned | search work is primary (owner, 2026-12-31: do not defer — SQL-level by-kind inclusion and semantic scoping enter the queue high); owner choices named in 4.9–4.11 otherwise stay parked |
 | 15 | **3.18, 3.20, 3.21, 3.22, 3.33, 3.41, 3.42–3.45, 3.69, 3.70, 3.75, 3.76, 3.81, 3.82** | real but smaller per token now; spec-first where the backlog text has no "done when" | backlog | unowned | — |

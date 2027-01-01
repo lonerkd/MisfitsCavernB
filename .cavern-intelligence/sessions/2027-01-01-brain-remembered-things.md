@@ -1,0 +1,9 @@
+# 2027-01-01 · The reader weighs your other projects' breakdowns (3.21 B7c)
+
+BACKLOG 3.21's last unowned B7c item (the `NAME:` speaker form is #1956's). `listSuitePriorRows` now also reads `breakdown_memory(p_exclude)`: what the reader tagged in their own other projects. `suitePriorsFromRows` turns the thing categories into `remembered` things (cast memory says nothing; this project's own breakdown wins a name both have; the category label is the project's own, else the default). A failed memory read is left out silently, since reading without it reads as before.
+
+The design call: other people reading the same script have other projects, and `reading-suite-priors.test.ts` pins that the scene index is one reading whoever syncs it. So the memory never reaches the decoder. It only caps a cue whose name it files as a thing at `rememberedThingCueConfidence` (70), offers action, and says "Your breakdowns in other projects list X as Props" (the Script tab's From the project and the review say it too), and only while the script has the name speak fewer than three times. `readPreviousDraft` leaves it out, because the previous draft's confident lines are evidence.
+
+Also checked: 3.21's "confirmed story time for day rollovers" is already served by `lib/film/story.ts` (`inferStory` carries the day from a confirmed scene); the reader reads no story day. Backlog corrected.
+
+Verified: not run locally (no `node_modules` here, and installing the project's packages needs the owner's yes); CI's `checks` job (typecheck, lint, the unit tests with the corpus ratchet, build) is what this relies on. New tests in `lib/scriptos/suite-priors.test.ts` and `lib/studio/api.suite-priors.test.ts`. Not looked at in a browser (owner ruling 2027-01-01: the browser gate is skipped until the `cdn.playwright.dev` allowlist fix; re-run then): the Script tab's From the project row and the review's line for a remembered thing.

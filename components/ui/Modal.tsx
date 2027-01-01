@@ -18,11 +18,14 @@ import p from './primitives.module.css';
  * invents its own veil. `sheet` is the same chrome anchored to the bottom
  * edge (the phone shape). Labelled dialog, Escape and backdrop close, focus
  * moves in on open, stays inside, and returns to the opener on close.
- * The Studio's own Modal (components/studio/ui.tsx) predates this and keeps
- * its callers for now; new dialogs use this one.
+ * `size` picks the width: `sm` (the default, a question or a short form),
+ * `md` (a list or a form with rows; `wide` is its old name) and `lg` (a
+ * library grid or a viewer beside its details). A large dialog scrolls under
+ * a title and buttons that stay in view. The Studio's own Modal folded into
+ * this one on 2027-01-01 (design upgrade 3.72): there is one dialog chrome.
  */
 export function Modal({
-  title, eyebrow, onClose, children, actions, variant = 'modal', wide, closeLabel,
+  title, eyebrow, onClose, children, actions, variant = 'modal', wide, size, closeLabel,
 }: {
   title: string;
   eyebrow?: string;
@@ -31,7 +34,9 @@ export function Modal({
   /** The dialog's buttons, right-aligned under the body. */
   actions?: React.ReactNode;
   variant?: 'modal' | 'sheet';
+  /** @deprecated The same as size="md". */
   wide?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   closeLabel?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -78,6 +83,7 @@ export function Modal({
 
   const titleId = `modal-${title.replace(/\W+/g, '-').toLowerCase()}`;
   const sheet = variant === 'sheet';
+  const width = size ?? (wide ? 'md' : 'sm');
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
@@ -92,7 +98,8 @@ export function Modal({
         animate={sheet ? { y: 0, opacity: 1 } : { scale: 1, y: 0, opacity: 1 }}
         exit={sheet ? { y: 24, opacity: 0 } : { scale: 0.97, opacity: 0 }}
         transition={{ duration: DUR.base, ease: EASE_EXPO }}
-        className={`${p.panel} ${wide ? p.panelWide : ''} ${sheet ? p.panelSheet : ''}`}
+        className={`${p.panel} ${width === 'md' ? p.panelWide : ''} ${width === 'lg' ? p.panelLarge : ''} ${sheet ? p.panelSheet : ''}`}
+        data-size={width}
         style={typing ? { maxHeight: phone.height - 16 } : undefined}
       >
         <div className={p.modalHead}>

@@ -156,4 +156,14 @@ describe('Compare with another script', () => {
     open([], V2, { readOthers: async () => { throw new Error('offline'); } });
     expect(await screen.findByText(/The other scripts could not be read/)).toBeTruthy();
   });
+
+  it('says who speaks: the top few, and the rest behind a button in a short list', () => {
+    const many = (n: number) => 'INT. ROOM - DAY\n\n' + Array.from({ length: n }, (_, k) => `CHAR ${String.fromCharCode(65 + k)}\nLine ${k}.\n`).join('\n');
+    open([rev('r1', 'First draft', '2026-10-01T10:00:00Z', many(7))], many(8));
+    const who = screen.getByRole('region', { name: 'Who speaks' });
+    expect(within(who).getAllByRole('listitem')).toHaveLength(5);
+    fireEvent.click(within(who).getByRole('button', { name: 'Show the other 3' }));
+    expect(within(screen.getByRole('list', { name: 'The other characters' })).getAllByRole('listitem')).toHaveLength(3);
+    expect(who.textContent).toContain('7 → 8 dialogue lines');
+  });
 });

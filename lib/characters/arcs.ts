@@ -33,6 +33,28 @@ export function beatsFor(beats: ArcBeat[], characterId: string): ArcBeat[] {
   return beats.filter((b) => b.character_id === characterId).sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at));
 }
 
+/**
+ * The scene a beat names, as it reads now: the linked scene's current label when the link resolves (so a renumbered scene
+ * reads right), else the text typed with the beat. Empty when the beat names no scene.
+ */
+export function arcSceneText(beat: Pick<ArcBeat, 'scene_id' | 'scene_ref'>, labels?: ReadonlyMap<string, string>): string {
+  const linked = beat.scene_id ? labels?.get(beat.scene_id) : undefined;
+  return linked ?? (beat.scene_ref ?? '').trim();
+}
+
+/**
+ * For each scene, the arc beats that name it by id, in timeline order, with the character each belongs to: what the scene's
+ * passport counts. Beats whose link was never resolved (typed text only) are left out, never guessed from the text.
+ */
+export function arcBeatsByScene<B extends Pick<ArcBeat, 'id' | 'label' | 'scene_id' | 'position'>>(beats: ReadonlyArray<B>): Map<string, B[]> {
+  const out = new Map<string, B[]>();
+  for (const b of [...beats].sort((x, y) => x.position - y.position)) {
+    if (!b.scene_id) continue;
+    out.set(b.scene_id, [...(out.get(b.scene_id) ?? []), b]);
+  }
+  return out;
+}
+
 /** The position a new beat goes at: after the last one. */
 export const nextPosition = (beats: ArcBeat[]) => (beats.length ? Math.max(...beats.map((b) => b.position)) + 1 : 0);
 
@@ -70,6 +92,7 @@ export async function addBeat(p: { projectId: string; characterId: string; userI
     .insert({ project_id: p.projectId, character_id: p.characterId, created_by: p.userId, label, note: clean(p.note ?? '', 1000), scene_ref: sceneRef, scene_id, position: p.position })
     .select('*').single();
   if (error) throw new Error(error.message || 'Could not add the beat');
+  forgetLinkedArcBeats();
   return data;
 }
 
@@ -90,6 +113,7 @@ export async function updateBeat(id: string, patch: { label?: string; note?: str
   if (patch.position !== undefined) row.position = patch.position;
   const { data, error } = await supabase.from('character_arcs').update(row).eq('id', id).select('*').single();
   if (error) throw new Error(error.message || 'Could not save the beat');
+  forgetLinkedArcBeats();
   return data;
 }
 
@@ -105,6 +129,35 @@ export async function deleteBeat(id: string): Promise<void> {
   const { data, error } = await supabase.from('character_arcs').delete().eq('id', id).select('id');
   if (error) throw new Error(error.message || 'Could not remove the beat');
   if (!data?.length) throw new Error('You cannot change the characters of this project');
+  forgetLinkedArcBeats();
+}
+
+/** An arc beat linked to a scene by id, with the name of the character whose arc it is. */
+export interface LinkedArcBeat { id: string; label: string; scene_id: string; position: number; character: string }
+
+// Every scene passport on a page asks for the same project's linked beats: one read answers them all for a few seconds, and
+// any write of a beat here forgets it, so the next passport reads the change.
+const LINKED_TTL_MS = 10_000;
+const linkedCache = new Map<string, { at: number; read: Promise<LinkedArcBeat[]> }>();
+export function forgetLinkedArcBeats(): void { linkedCache.clear(); }
+
+/** The project's arc beats that name a scene by id (`character_arcs.scene_id`), with each beat's character. */
+export function listLinkedArcBeats(projectId: string): Promise<LinkedArcBeat[]> {
+  const hit = linkedCache.get(projectId);
+  if (hit && Date.now() - hit.at < LINKED_TTL_MS) return hit.read;
+  const read = (async () => {
+    const { data, error } = await supabase.from('character_arcs').select('id, label, scene_id, position, script_characters(name)')
+      .eq('project_id', projectId).not('scene_id', 'is', null);
+    if (error) throw new Error(error.message || 'Could not load the arcs');
+    return (data ?? []).flatMap((r) => {
+      if (!r.scene_id) return [];
+      const who = Array.isArray(r.script_characters) ? r.script_characters[0] : r.script_characters;
+      return [{ id: r.id, label: r.label, scene_id: r.scene_id, position: r.position, character: who?.name ?? '' }];
+    });
+  })();
+  linkedCache.set(projectId, { at: Date.now(), read });
+  read.catch(() => { if (linkedCache.get(projectId)?.read === read) linkedCache.delete(projectId); });
+  return read;
 }
 
 export async function listRelationships(projectId: string): Promise<NamedRelationship[]> {

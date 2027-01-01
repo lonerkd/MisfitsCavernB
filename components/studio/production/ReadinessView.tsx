@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, ChevronDown, FileText, Minus, PenLine } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, FileText, ListChecks, Minus, PenLine } from 'lucide-react';
 import { useBreakdown } from '@/lib/breakdown';
 import { dateOfDayMap } from '@/lib/film/dates';
 import { placeResolver } from '@/lib/film/places';
@@ -22,6 +22,13 @@ import { sceneLabel } from '@/lib/studio/scene-label';
 import { Button } from '@/components/ui/Button';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { readinessDoc } from '@/lib/studio/readiness-print';
+import { ToolHeader } from '../ToolHeader';
+
+/** The readiness header's line of counts ("5 of 12 scenes ready to shoot · 7 blocked · 3 shot"). */
+export function readinessSummary({ ready, blocked, done, toShoot }: { ready: number; blocked: number; done: number; toShoot: number }): string {
+  if (toShoot === 0) return done ? 'Every scene is shot' : 'No scenes to shoot yet';
+  return [`${ready} of ${toShoot} scene${toShoot === 1 ? '' : 's'} ready to shoot`, blocked ? `${blocked} blocked` : null, done ? `${done} shot` : null].filter(Boolean).join(' · ');
+}
 
 type Filter = 'all' | 'blocked' | 'ready' | 'done';
 type GroupBy = 'day' | 'location' | 'order';
@@ -180,24 +187,25 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
 
   if (!loading && scenes.rows.length === 0) {
     return (
+      <>
+      <ToolHeader icon={<ListChecks size={16} />} title="Readiness" purpose="What is ready for the next shoot day, and what unblocks the most." summary="No scenes yet" />
       <div className={r.empty}>
         <p>No scenes yet. Add scene headings to the script.</p>
         {scriptId && <Link href={`/editor?script=${scriptId}`} className={s.btn}><PenLine size={12} /> Open the script</Link>}
       </div>
+      </>
     );
   }
 
   return (
     <div className={r.wrap} aria-busy={loading}>
-      {!loading && all.length > 0 && (
-        <div className={s.row} style={{ justifyContent: 'flex-end' }}>
-          <PrintButton label="the readiness board" build={() => readinessDoc({
-            project: project.title, accent: project.accent_color, logo: project.logo_url, days,
-            generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
-            sceneOf: (id) => { const sc = headingOf.get(id); return { number: sc ? sceneLabel(sc) : '', heading: sc?.heading ?? sc?.title ?? '' }; },
-          })} />
-        </div>
-      )}
+      <ToolHeader icon={<ListChecks size={16} />} title="Readiness" purpose="What is ready for the next shoot day, and what unblocks the most."
+        summary={loading ? 'Reading the scenes…' : readinessSummary({ ready, blocked, done, toShoot })}
+        actions={!loading && all.length > 0 ? <PrintButton label="the readiness board" build={() => readinessDoc({
+          project: project.title, accent: project.accent_color, logo: project.logo_url, days,
+          generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+          sceneOf: (id) => { const sc = headingOf.get(id); return { number: sc ? sceneLabel(sc) : '', heading: sc?.heading ?? sc?.title ?? '' }; },
+        })} /> : undefined} />
       <div className={r.top}>
         <section className={r.summary} aria-labelledby="readiness-summary">
           <h3 id="readiness-summary" className={r.eyebrow}>Ready to shoot</h3>

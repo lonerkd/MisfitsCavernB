@@ -214,6 +214,7 @@ The reader's own cut-off numbers: the document profile, the offer of a second re
 | `knownPlaceUnmarkedConfidence` | 60 | a caps "PLACE - TIME" line naming a place the project knows, read as action, is capped at this and offered as a scene heading missing INT./EXT. (the review asks; the reading is not changed) |
 | `suiteThingOutweighedHeads` | 3 | a name the breakdown lists as a thing (a prop, a costume, a vehicle) that heads speech at least this many times is read as a speaker after all: the script outweighs the prior, and the reading says the two disagree |
 | `suiteDisagreeConfidenceCap` | 70 | a cue whose name the breakdown lists as a thing is capped at this, so the review asks a person to settle which it is |
+| `rememberedThingCueConfidence` | 70 | a cue whose name only the reader's own breakdowns in other projects list as a thing (breakdown_memory), and that heads fewer speeches than suiteThingOutweighedHeads here, is capped at this and offered as action (a weaker prior: the review asks; the reading is not changed, so the scene index is the same whoever syncs it) |
 | `forcedActionConfidence` | 100 | a line led by "!" is forced action (the syntax spells it out, so it is never in doubt) |
 
 ## Decoder weights (`DEFAULT_PARAMS`, `lib/scriptos/decode.ts`)

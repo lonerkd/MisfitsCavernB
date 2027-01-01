@@ -255,3 +255,31 @@ describe('a line moved inside its scene', () => {
     expect(c.scenes[0].counts.added + c.scenes[0].counts.removed).toBe(2);
   });
 });
+
+describe('compareSpeech (who speaks)', () => {
+  const A = 'INT. ROOM - DAY\n\nMAYA\nOne.\nTwo.\n\nLEO\n(quiet)\nThree.\n';
+  it('counts dialogue lines per character and their share of each version', async () => {
+    const { compareSpeech } = await import('./compare');
+    const B = 'INT. ROOM - DAY\n\nMAYA\nOne.\n\nLEO\nThree.\nFour.\nFive.\n';
+    const s = compareSpeech(A, B);
+    expect(s.totals).toEqual({ before: 3, after: 4 });
+    expect(s.rows.find((r) => r.name === 'MAYA')).toEqual({ name: 'MAYA', before: 2, after: 1, shareBefore: 67, shareAfter: 25 });
+    expect(s.rows.find((r) => r.name === 'LEO')).toMatchObject({ before: 1, after: 3 });
+  });
+  it('does not count a parenthetical, and puts the biggest speaker first', async () => {
+    const { compareSpeech } = await import('./compare');
+    const s = compareSpeech(A, A);
+    expect(s.rows[0].name).toBe('MAYA');
+    expect(s.rows[1].before).toBe(1);
+  });
+  it('follows a rename so the character is one row', async () => {
+    const { compareSpeech, compareScripts } = await import('./compare');
+    const B = A.replace(/MAYA/g, 'MAYA RAE');
+    const s = compareSpeech(A, B, compareScripts(A, B).renames);
+    expect(s.rows.filter((r) => r.name.startsWith('MAYA'))).toEqual([{ name: 'MAYA RAE', before: 2, after: 2, shareBefore: 67, shareAfter: 67 }]);
+  });
+  it('is empty for a script with no dialogue', async () => {
+    const { compareSpeech } = await import('./compare');
+    expect(compareSpeech('INT. A - DAY\n\nNothing.\n', 'INT. A - DAY\n\nStill.\n')).toEqual({ rows: [], totals: { before: 0, after: 0 } });
+  });
+});
