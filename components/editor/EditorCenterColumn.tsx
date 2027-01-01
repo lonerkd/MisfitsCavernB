@@ -2,6 +2,7 @@
 
 // Moved out of the editor page unchanged: its wiring, with the page's state passed in as props.
 
+import type { useEditorScenes } from './useEditorScenes';
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { WriteView } from '@/components/editor/WriteView';
@@ -24,7 +25,7 @@ export interface EditorCenterColumnProps {
   showSidebar: boolean;
   scenesList: import("@/lib/scriptos/types").ScriptLine[];
   lines: import("@/lib/scriptos/types").ScriptLine[];
-  sceneIndex: { indexed: boolean; rows: ({ color: string | null; created_at: string | null; est_duration: string | null; heading: string | null; id: string; location: string | null; location_id: string | null; note: string | null; omitted: boolean; ordinal: number | null; project_id: string; read_at: string | null; read_seconds: number | null; removed_at: string | null; scene_label: string | null; scene_number: number; script_id: string | null; shoot_day: number | null; shoot_day_id: string | null; status: string; story_confirmed: boolean; story_day: number | null; story_time: string | null; time_of_day: string | null; title: string; updated_at: string; } | null)[]; notes: string[]; colors: (string | null)[]; reads: (number | null)[]; saveRead: (i: number, seconds: number) => void; setNote: (i: number, note: string) => Promise<boolean>; tag: (i: number, color: string) => Promise<boolean>; sync: { state: import("@/lib/studio/index").SyncState; error: string | null; syncNow: () => Promise<void>; }; scenes: import("@/lib/studio/live").LiveRows<{ color: string | null; created_at: string | null; est_duration: string | null; heading: string | null; id: string; location: string | null; location_id: string | null; note: string | null; omitted: boolean; ordinal: number | null; project_id: string; read_at: string | null; read_seconds: number | null; removed_at: string | null; scene_label: string | null; scene_number: number; script_id: string | null; shoot_day: number | null; shoot_day_id: string | null; status: string; story_confirmed: boolean; story_day: number | null; story_time: string | null; time_of_day: string | null; title: string; updated_at: string; }>; };
+  sceneIndex: ReturnType<typeof useEditorScenes>;
   sceneWordCounts: number[];
   sceneLabels: string[];
   timing: import("@/lib/scriptos/timing").ScriptTiming;
