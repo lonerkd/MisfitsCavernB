@@ -20,8 +20,8 @@ import { PrintButton } from '@/components/ui/PrintButton';
 import { FilterBar } from '@/components/ui/FilterBar';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import {
-  changeRefs, compareShares, collapseRows, compareScripts, effectiveKind, groupScenes, pageNote,
-  type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type WordPart,
+  changeRefs, compareShares, collapseRows, compareScripts, compareSpeech, effectiveKind, groupScenes, pageNote,
+  type ChangeFilter, type CompareRow, type Comparison, type SceneDiff, type SceneStatus, type Speech, type WordPart,
 } from '@/lib/scriptos/compare';
 import { readScriptFile } from '@/lib/scriptos/read-file';
 import { FileButton } from '@/components/ui/FileButton';
@@ -191,7 +191,41 @@ function Stat({ label, value, mark, note }: { label: string; value: React.ReactN
   );
 }
 
-function Stats({ c }: { c: Comparison }) {
+const SPEECH_TOP = 5;
+
+/** Who speaks how much, before and after: the few who speak most, the rest in a short scrolling list. */
+function WhoSpeaks({ speech }: { speech: Speech }) {
+  const [all, setAll] = useState(false);
+  if (speech.rows.length === 0) return null;
+  const top = speech.rows.slice(0, SPEECH_TOP);
+  const rest = speech.rows.slice(SPEECH_TOP);
+  const line = (r: Speech['rows'][number]) => (
+    <li key={r.name} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0 12px', fontSize: 12 }}>
+      <span style={{ fontFamily: 'var(--script)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.name}</span>
+      <span style={{ fontFamily: 'var(--mono)', color: 'var(--fg-muted)', whiteSpace: 'nowrap' }}>
+        {r.shareBefore}% <span aria-label="became">→</span> {r.shareAfter}% · {r.before} <span aria-label="became">→</span> {r.after} lines
+      </span>
+    </li>
+  );
+  return (
+    <section aria-label="Who speaks" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <span style={{ fontFamily: 'var(--mono)', color: 'var(--fg-muted)', textTransform: 'uppercase', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>
+        Who speaks, of {speech.totals.before} → {speech.totals.after} dialogue lines
+      </span>
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>{top.map(line)}</ul>
+      {rest.length > 0 && (
+        <>
+          <Button variant="quiet" size="sm" aria-expanded={all} onClick={() => setAll((v) => !v)} style={{ alignSelf: 'flex-start' }}>
+            {all ? 'Show fewer' : `Show the other ${rest.length}`}
+          </Button>
+          {all && <ul aria-label="The other characters" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 160, overflowY: 'auto' }}>{rest.map(line)}</ul>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Stats({ c, speech }: { c: Comparison; speech: Speech }) {
   const { scenes, lines, words, pages } = c.stats;
   const share = compareShares(c);
   const pct = (n: number | null) => (n === null ? undefined : `${n}%`);
@@ -218,6 +252,7 @@ function Stats({ c }: { c: Comparison }) {
           ))}
         </p>
       )}
+      <WhoSpeaks speech={speech} />
     </div>
   );
 }
@@ -316,6 +351,7 @@ export function CompareVersions({
   }, [fromText, toText, unpicked]);
   useEffect(() => { if (failed) toast('Could not compare these two versions. Try again.', 'error'); }, [failed, toast]);
 
+  const speech = useMemo(() => (comparison ? compareSpeech(fromText, toText, comparison.renames) : { rows: [], totals: { before: 0, after: 0 } }), [comparison, fromText, toText]);
   const refs = useMemo(() => (comparison ? changeRefs(comparison, filter) : []), [comparison, filter]);
   const items = useMemo(() => (comparison ? groupScenes(comparison, filter) : []), [comparison, filter]);
   const resetView = () => { setCursor(-1); setAnnounce(''); setGaps(new Set()); setClosed(new Set()); };
@@ -425,7 +461,7 @@ export function CompareVersions({
                 {fileButton}
               </div>
 
-              {comparison && <Stats c={comparison} />}
+              {comparison && <Stats c={comparison} speech={speech} />}
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 16px', borderBottom: '1px solid var(--hairline)', flexWrap: 'wrap', flexShrink: 0 }}>
                 <FilterBar label="Show" groups={[{ name: 'Show', value: filter, onChange: (v: ChangeFilter) => { setFilter(v); resetView(); }, options: FILTERS.map((f) => ({ value: f.id, label: f.label })) }]} />
