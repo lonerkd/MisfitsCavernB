@@ -30,12 +30,16 @@ export const NOT_YOURS = 'You can read this tool. Saving here is for the owner, 
 export const READ_ONLY = 'You can read this tool. Only the owner and crew who shape the project save here; ask the owner if you should.';
 /** Purchase orders and claims follow the budget, not the department. */
 export const MONEY_ONLY = 'You can read this tool. Purchase orders and claims are saved by people who hold the budget; ask the owner if you should.';
+/** Only Safety is open: the person's craft is named but maps to no department that saves here (or to none with kinds),
+ * so the database lets them write Safety alone (can_write_record) rather than nothing. */
+export const SAFETY_ONLY = 'You can read this tool. Your craft is not mapped to this tool’s department (or is not mapped at all), so only Safety is open to you; ask the owner to check your craft’s department (Admin › Record departments) or to add your craft.';
 const MONEY_KINDS = new Set(['purchaseOrders', 'claims']);
 
 /** The reason this person reads but does not save here, from what they may write on the project. */
 export function readOnlyReason(key: string, kinds: Set<string>): string {
   if (kinds.size === 0) return READ_ONLY;
   if (MONEY_KINDS.has(key)) return MONEY_ONLY;
+  if (kinds.size === 1 && kinds.has('safety')) return SAFETY_ONLY;
   return NOT_YOURS;
 }
 
