@@ -51,11 +51,13 @@ test.describe.serial('Admin formats (local Supabase)', () => {
     await fill();
     await form.getByLabel('One line').fill('One night, one room.');
     await form.getByLabel('Script format').selectOption('treatment');
+    await form.getByLabel('Crew roles to confirm').fill('Director, Producer, director');
+    if (process.env.SHOTS) await form.getByLabel('Crew roles to confirm').screenshot({ path: `${process.env.SHOTS}/format-roles.png` });
     await form.getByRole('group', { name: 'Skips' }).getByRole('switch', { name: 'Skip post-production' }).click();
     await form.getByRole('button', { name: 'Add format' }).click();
     await expect(boss.page.getByText(`Added ${NAME}`)).toBeVisible({ timeout: 20_000 });
     await expect(boss.page.getByRole('list', { name: 'Formats' }).getByText(NAME)).toBeVisible();
-    expect((await admin.from('project_formats').select('name, blurb, script_format, skip_phases').eq('name', NAME).single()).data).toEqual({ name: NAME, blurb: 'One night, one room.', script_format: 'treatment', skip_phases: ['post-production'] });
+    expect((await admin.from('project_formats').select('name, blurb, script_format, skip_phases, required_roles').eq('name', NAME).single()).data).toEqual({ name: NAME, blurb: 'One night, one room.', script_format: 'treatment', skip_phases: ['post-production'], required_roles: ['Director', 'Producer'] });
 
     // The pack editor: change what its production phase is called and which milestone does not apply.
     await boss.page.getByRole('button', { name: `Edit ${NAME}` }).click();

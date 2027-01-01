@@ -16,6 +16,19 @@ export type World = {
   timeline: WorldTimelineEvent[];
 };
 
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** The World tool header's one line of counts ("3 places · 1 rule · no lore or timeline yet"). */
+export function worldSummary(w: Pick<World, 'locations' | 'lore' | 'rules' | 'timeline'>): string {
+  const parts = [
+    w.locations.length ? count(w.locations.length, 'place') : null,
+    w.lore.length ? count(w.lore.length, 'lore entry', 'lore entries') : null,
+    w.rules.length ? count(w.rules.length, 'rule') : null,
+    w.timeline.length ? count(w.timeline.length, 'timeline event') : null,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Nothing written yet';
+}
+
 export function emptyWorld(projectId: string): World {
   return { projectId, locations: [], lore: [], rules: [], timeline: [] };
 }

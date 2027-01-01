@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { characterName, linkedName, matchOption, recordsByScene, recordsByTarget, recordTotal, sceneChip, sceneLabelFor, sceneOption, scenesWithoutCharacter, shootDayLabel, shootDayOn, type LinkableScene, type LinkOption } from './record-links';
+import { budgetLinesForScene, castingCallsByCharacter, characterName, linkedName, matchOption, recordsByScene, recordsByTarget, recordTotal, sceneChip, sceneLabelFor, sceneOption, scenesWithoutCharacter, shootDayLabel, shootDayOn, type LinkableScene, type LinkOption } from './record-links';
 
 const sc = (id: string, n: number, heading: string | null = null, title = ''): LinkableScene => ({ id, scene_number: n, heading, title });
 const scenes = new Map([sc('a', 12, 'INT. KITCHEN - DAY'), sc('b', 14, null, 'GARDEN'), sc('c', 3)].map((s) => [s.id, s]));
@@ -99,5 +99,32 @@ describe('links to places, people, days, vendors and budget lines', () => {
     expect(by.get('p1')).toEqual([{ kind: 'safety', label: 'Safety', count: 1 }, { kind: 'permits', label: 'Permits', count: 2 }]);
     expect(by.get('p2')).toEqual([{ kind: 'scouts', label: 'Scouts', count: 1 }]);
     expect(by.size).toBe(2);
+  });
+});
+
+describe('castingCallsByCharacter', () => {
+  it('groups the open calls by the character each is for, in the order read, and leaves out a call for no one', () => {
+    const by = castingCallsByCharacter([
+      { id: 'j1', title: 'MAYA lead', character_id: 'c1' }, { id: 'j2', title: 'Crew', character_id: null }, { id: 'j3', title: 'MAYA double', character_id: 'c1' },
+      { id: 'j4', title: 'JONAH', character_id: 'c2' },
+    ]);
+    expect(by.get('c1')?.map((j) => j.id)).toEqual(['j1', 'j3']);
+    expect(by.get('c2')).toEqual([{ id: 'j4', title: 'JONAH' }]);
+    expect(by.size).toBe(2);
+  });
+});
+
+describe('budgetLinesForScene', () => {
+  const scene = { id: 's12', scene_number: 12, scene_label: null };
+  it('counts the lines that link the scene by id, and reads the text only of lines that link no scene', () => {
+    expect(budgetLinesForScene([
+      { scene_id: 's12', description: 'Crane', category: 'Grip' },
+      { scene_id: null, description: 'Rain for scene 12', category: 'SFX' },
+      { scene_id: 's3', description: 'Scene 12 leftover text', category: 'Props' },
+      { description: 'Nothing here', category: 'Catering' },
+    ], scene)).toBe(2);
+  });
+  it('reads a locked label, not the number, when the scene carries one', () => {
+    expect(budgetLinesForScene([{ scene_id: null, description: 'Scene 12A cars', category: 'Picture cars' }], { id: 'x', scene_number: 14, scene_label: '12A' })).toBe(1);
   });
 });

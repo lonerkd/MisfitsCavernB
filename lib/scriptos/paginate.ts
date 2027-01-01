@@ -13,6 +13,8 @@ export interface DrawOp {
   line: number | null;
   /** The scene number printed in both margins, on a scene heading's first line. */
   sceneNumber?: string;
+  /** The element type of the line this text belongs to (absent on the layout's own (MORE) and (CONT'D)). */
+  type?: string;
   /** Drawn centred on `x` (an act title) instead of starting at it. */
   center?: boolean;
 }
@@ -92,7 +94,7 @@ export function paginate(lines: PageLine[], opts: PaginateOptions): Page[] {
     }
     const sceneNumber = type === 'slug' ? numbers?.get(index) : undefined;
     wrapped.forEach((wl, k) => {
-      here().ops.push({ text: wl, x, y, line: index, ...(k === 0 && sceneNumber ? { sceneNumber } : {}) });
+      here().ops.push({ text: wl, x, y, line: index, type, ...(k === 0 && sceneNumber ? { sceneNumber } : {}) });
       y += PAGE.lineHeight;
     });
     if (type === 'slug' || type === 'dialogue' || type === 'transition') y += PAGE.lineHeight * 0.5;

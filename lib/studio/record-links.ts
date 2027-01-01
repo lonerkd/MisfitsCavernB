@@ -157,3 +157,29 @@ export function recordsByTarget<C extends string>(rows: ReadonlyArray<{ kind: st
   }
   return out;
 }
+
+/** An open casting call, as a character's card and the call sheet link to it. */
+export interface CastingCallLink { id: string; title: string }
+
+/** The open casting calls by the character each is for; a call for no character is left out. */
+export function castingCallsByCharacter(rows: ReadonlyArray<{ id: string; title: string; character_id: string | null }>): Map<string, CastingCallLink[]> {
+  const out = new Map<string, CastingCallLink[]>();
+  for (const r of rows) {
+    if (!r.character_id) continue;
+    out.set(r.character_id, [...(out.get(r.character_id) ?? []), { id: r.id, title: r.title }]);
+  }
+  return out;
+}
+
+/**
+ * How many budget lines are for a scene: the lines that link it by id, and, for a line that links no scene, the older reading
+ * of its text ("Scene 12" in its description or category). A line that links a scene is never counted by its text.
+ */
+export function budgetLinesForScene(
+  lines: ReadonlyArray<{ scene_id?: string | null; description?: string | null; category?: string | null }>,
+  scene: { id: string; scene_number: number; scene_label?: string | null },
+): number {
+  const label = scene.scene_label?.trim() || String(scene.scene_number);
+  const names = (t: string | null | undefined) => (t ?? '').includes(`scene ${label}`) || (t ?? '').includes(`Scene ${label}`);
+  return lines.filter((b) => (b.scene_id ? b.scene_id === scene.id : names(b.description) || names(b.category))).length;
+}

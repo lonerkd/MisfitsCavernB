@@ -975,7 +975,8 @@ export function createStudioApi(db: Client) {
   /**
    * What the rest of the suite knows about a script's project, as the reader takes it (lib/scriptos/suite-priors.ts): this script's
    * character bible and which entries have a look-board, the project's breakdown elements with their category, and the roles with
-   * casting candidates. Read under the caller's own access, from tables every person who can open the project's script reads the
+   * casting candidates, and (a weaker prior) what the caller has tagged as things in their other projects (`breakdown_memory`, which is
+   * the caller's own). Read under the caller's own access, from tables every person who can open the project's script reads the
    * same way (the bible by the script; the rest by the project), so the editor and the Studio build one scene index. A part that
    * fails to load is left out (`failed` names it) rather than the script read without any context.
    */
@@ -994,12 +995,21 @@ export function createStudioApi(db: Client) {
         }
       } catch { failed.push(name); return []; }
     };
-    const [bible, lookBoards, categories, elements, candidates] = await Promise.all([
+    // breakdown_memory() answers at most 5000 rows, in one call, so it is not paged.
+    const memoryPart = async (): Promise<Array<{ name: string; category_key: string; projects: number }>> => {
+      try {
+        const { data, error } = await db.rpc('breakdown_memory', { p_exclude: projectId });
+        if (error) throw error;
+        return data ?? [];
+      } catch { return []; } // the reader's own weaker prior: reading without it reads as before, so it is not a failed part
+    };
+    const [bible, lookBoards, categories, elements, candidates, memory] = await Promise.all([
       part('bible', (a, b) => db.from('script_characters').select('id, name, full_name, age, description, backstory, motivation, arc, relationships, notes').eq('script_id', scriptId).order('id').range(a, b)),
       part('look-boards', (a, b) => db.from('character_media').select('character_id').eq('project_id', projectId).order('character_id').order('media_id').range(a, b)),
       part('breakdown', (a, b) => db.from('breakdown_categories').select('id, key, label').eq('project_id', projectId).order('id').range(a, b)),
       part('breakdown', (a, b) => db.from('breakdown_elements').select('name, category_id').eq('project_id', projectId).order('id').range(a, b)),
       part('casting', (a, b) => db.from('casting_candidates').select('character_name').eq('project_id', projectId).order('id').range(a, b)),
+      memoryPart(),
     ]);
     const category = new Map(categories.map((c) => [c.id, c]));
     return {
@@ -1007,6 +1017,7 @@ export function createStudioApi(db: Client) {
       lookBoards,
       elements: elements.flatMap((e) => { const c = category.get(e.category_id); return c ? [{ name: e.name, category_key: c.key, category_label: c.label }] : []; }),
       candidates,
+      memory,
       failed: [...new Set(failed)],
     };
   }

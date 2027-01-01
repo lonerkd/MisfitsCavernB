@@ -42,6 +42,17 @@ describe('computeProgress', () => {
     expect(computeProgress(signals({ logline: true, scripts: 1, characters: 2, beats: 3, media: 9 })).ready).toBe(true);
   });
 
+  it('crew is done only when every role the format asks for is held by a confirmed person', () => {
+    const crew = (o: Partial<ProjectSignals>) => computeProgress(signals({ status: 'pre-production', crew: 3, crew_confirmed: 3, ...o })).current.milestones.find((m) => m.id === 'crew');
+    expect(crew({})).toMatchObject({ done: true, progress: null });
+    expect(crew({ crew_roles_required: 3, crew_roles_filled: 2, crew_roles_missing: ['First assistant director'] })).toMatchObject({ done: false, progress: { value: 2, of: 3 }, detail: 'Still to confirm: First assistant director' });
+    expect(crew({ crew_roles_required: 3, crew_roles_filled: 3 })).toMatchObject({ done: true });
+    expect(crew({ crew_confirmed: 0, crew: 1 })).toMatchObject({ done: false });
+  });
+  it('reads the role counts off the server answer, and an older server reads as none asked', () => {
+    expect(toSignals({ crew_roles_required: 3, crew_roles_filled: 1, crew_roles_missing: ['Director', 7, 'Producer'] })).toMatchObject({ crew_roles_required: 3, crew_roles_filled: 1, crew_roles_missing: ['Director', 'Producer'] });
+    expect(toSignals({})).toMatchObject({ crew_roles_required: 0, crew_roles_filled: 0, crew_roles_missing: [] });
+  });
   it('opens a tool early once its work has started', () => {
     const p = computeProgress(signals({ scenes: 4, cuts: 1 }));
     expect(toolState(p, 'scenes')).toMatchObject({ unlocked: true, early: true });

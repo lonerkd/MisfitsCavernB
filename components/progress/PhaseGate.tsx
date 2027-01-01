@@ -6,7 +6,7 @@
 // link; it can be restored.
 
 import React, { useMemo, useState } from 'react';
-import { Modal } from '@/components/studio/ui';
+import { Modal } from '@/components/ui/Modal';
 import s from '@/components/studio/studio.module.css';
 import type { Phase } from '@/lib/os/phases';
 import { defaultAction, summarize, toDecisions, type GateAction, type GateDecision, type GateItem } from '@/lib/studio/gate';
@@ -30,6 +30,7 @@ export function PhaseGate({ fromPhase, fromLabel, toLabel, items, busy, onCancel
   return (
     <Modal
       title={`Leaving ${fromLabel}`}
+      size="md"
       onClose={onCancel}
       actions={<Button type="button" variant="primary" size="sm" disabled={busy} onClick={() => onPass(decisions)} data-autofocus>Move to {toLabel}</Button>}
     >
