@@ -20,6 +20,8 @@ import { MediaPicker } from './media/MediaPicker';
 import { MediaDetail } from './media/MediaDetail';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { cx } from './ui';
+import { characterAnchor, hashWithPrefix } from '@/lib/os/anchors';
+import { useArriveAtAnchor } from '@/lib/hooks/useArriveAtAnchor';
 import { CharacterCardDetail, useCharacterDepth } from '@/components/characters/CharacterCardDetail';
 import { useCanShape } from '@/lib/brief';
 import { CharacterCompare } from '@/components/characters/CharacterCompare';
@@ -62,6 +64,9 @@ export function CharacterBible() {
   const waiting = useLoadingHold(status === 'loading');
   // While the placeholder is held, nothing that waits on the data shows under it.
   const shown = waiting ? 'loading' : status;
+  // A link to one character (`#character-mara`) opens on that card, even inside the scrolling list of a long cast.
+  const [linked] = useState(() => hashWithPrefix('character-'));
+  useArriveAtAnchor(linked ?? '', !!linked && shown === 'ready');
   // Character weight (D-4): each card opens with what the script proves
   // about its character — speaking scenes, lines, and their span.
   const weightByName = useMemo(
@@ -156,7 +161,7 @@ export function CharacterBible() {
           const isEditing = editing === c.name && draft;
           const charLooks = c.row ? looksByChar.get(c.row.id) ?? [] : [];
           return (
-            <div key={c.name} style={{ background: 'var(--sunken)', border: `1px solid ${c.color}33`, borderLeft: `3px solid ${c.color}`, borderRadius: 8, padding: 14 }}>
+            <div key={c.name} id={characterAnchor(c.name)} style={{ scrollMarginTop: 72, background: 'var(--sunken)', border: `1px solid ${c.color}33`, borderLeft: `3px solid ${c.color}`, borderRadius: 8, padding: 14 }}>
               <div className={s.row} style={{ justifyContent: 'space-between' }}>
                 <span style={{ fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em', color: c.color }}>{c.name}</span>
                 {!isEditing && <button type="button" className={s.iconBtn} onClick={() => startEdit(c)} aria-label={`Edit ${c.name}`}><Pencil size={12} /></button>}

@@ -15,6 +15,8 @@ export interface ConsistencyFinding {
   reason: string;
   /** The scene (0-based) it points at, when it has one. */
   scene: number | null;
+  /** The saved character it is about, when it is about one (so a screen can open that card). */
+  character?: string;
 }
 
 export const CONSISTENCY_LABELS: Record<ConsistencyRule, string> = {
@@ -62,6 +64,7 @@ export function checkConsistency(input: ConsistencyInput): ConsistencyFinding[] 
         message: `${name} is on the cast list but is in no scene.`,
         reason: 'No scene of the script names this person among its characters.',
         scene: null,
+        character: name,
       });
     }
   }

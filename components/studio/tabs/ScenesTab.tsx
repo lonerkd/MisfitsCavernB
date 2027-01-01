@@ -27,6 +27,8 @@ import { ShotDesigner } from '../shots/ShotDesigner';
 import { ScenePassport } from '../ScenePassport';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { postToSplit } from '@/lib/split/pane';
+import { hashWithPrefix, sceneAnchor } from '@/lib/os/anchors';
+import { useArriveAtAnchor } from '@/lib/hooks/useArriveAtAnchor';
 import s from '../studio.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
 
@@ -45,6 +47,9 @@ export function ScenesTab() {
     document.getElementById(`scene-${followScene.sceneId}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [followScene]);
   const [pickFor, setPickFor] = useState<SceneRow | null>(null);
+  // A link to one scene (`#scene-<id>`) opens on that card once the list has drawn.
+  const [linkedScene] = useState(() => hashWithPrefix('scene-'));
+  useArriveAtAnchor(linkedScene ?? '', !!linkedScene && scenes.status !== 'loading' && scenes.rows.length > 0);
 
   // Era: the years and layer the reader found in the headings. A filter and an order, only offered when a scene has either.
   const [era, setEra] = useState('');
@@ -273,7 +278,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
 
   const meta = [scene.time_of_day, eraLabel(scene), castOf(scene).join(', '), scene.est_duration].filter(Boolean).join(' · ');
   return (
-    <article id={`scene-${scene.id}`} className={cx(s.scene, following && s.sceneFollow)} aria-label={`Scene ${sceneLabel(scene)}: ${scene.heading ?? scene.title}`} aria-current={following ? 'location' : undefined}>
+    <article id={sceneAnchor(scene.id)} style={{ scrollMarginTop: 72 }} className={cx(s.scene, following && s.sceneFollow)} aria-label={`Scene ${sceneLabel(scene)}: ${scene.heading ?? scene.title}`} aria-current={following ? 'location' : undefined}>
       <div className={s.sceneBar} style={scene.color ? { background: scene.color } : undefined} />
       <div className={s.sceneNum}>{sceneLabel(scene)}</div>
       <div className={s.sceneMain}>
