@@ -1,6 +1,7 @@
 bucket project-media public=false limit=52428800 mime={image/*,video/*,audio/*,application/pdf}
 bucket project-papers public=false limit=20971520 mime={application/pdf,image/*}
 bucket sfx_library public=true limit=20971520 mime={audio/*}
+bucket support-screenshots public=false limit=5242880 mime={image/png,image/jpeg,image/webp,image/gif}
 column activity_feed.action text not null
 column activity_feed.created_at timestamp with time zone default now()
 column activity_feed.id uuid default uuid_generate_v4() not null
@@ -1280,6 +1281,7 @@ column story_interviews.answers jsonb default '{}'::jsonb not null
 column story_interviews.project_id uuid not null
 column story_interviews.structure_id text default 'none'::text not null
 column story_interviews.updated_at timestamp with time zone default now() not null
+column support_case_messages.attachment_path text
 column support_case_messages.author_id uuid default auth.uid()
 column support_case_messages.body text not null
 column support_case_messages.case_id uuid not null
@@ -2278,6 +2280,7 @@ constraint spotify_connections.spotify_connections_pkey PRIMARY KEY (user_id)
 constraint spotify_connections.spotify_connections_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint story_interviews.story_interviews_pkey PRIMARY KEY (project_id)
 constraint story_interviews.story_interviews_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint support_case_messages.support_case_messages_attachment_path_check CHECK (((attachment_path IS NULL) OR ((char_length(attachment_path) >= 3) AND (char_length(attachment_path) <= 300))))
 constraint support_case_messages.support_case_messages_author_id_fkey FOREIGN KEY (author_id) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint support_case_messages.support_case_messages_body_check CHECK (((char_length(btrim(body)) >= 1) AND (char_length(btrim(body)) <= 5000)))
 constraint support_case_messages.support_case_messages_case_id_fkey FOREIGN KEY (case_id) REFERENCES support_cases(id) ON DELETE CASCADE
@@ -4534,7 +4537,7 @@ policy public.story_interviews "story_interviews_insert" PERMISSIVE INSERT to pu
 policy public.story_interviews "story_interviews_select" PERMISSIVE SELECT to public using internal.can_access_project(project_id) check -
 policy public.story_interviews "story_interviews_update" PERMISSIVE UPDATE to public using internal.can_access_project(project_id) check internal.is_project_creator(project_id)
 policy public.support_case_messages "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
-policy public.support_case_messages "support case messages insert" PERMISSIVE INSERT to authenticated using - check ((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM support_cases c WHERE (c.id = support_case_messages.case_id))))
+policy public.support_case_messages "support case messages insert" PERMISSIVE INSERT to authenticated using - check ((author_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1 FROM support_cases c WHERE (c.id = support_case_messages.case_id))) AND ((attachment_path IS NULL) OR (attachment_path ~~ ((( SELECT auth.uid() AS uid))::text || '/%'::text))))
 policy public.support_case_messages "support case messages read" PERMISSIVE SELECT to authenticated using (EXISTS ( SELECT 1 FROM support_cases c WHERE (c.id = support_case_messages.case_id))) check -
 policy public.support_cases "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.support_cases "support cases insert" PERMISSIVE INSERT to authenticated using - check ((opened_by = ( SELECT auth.uid() AS uid)) AND (status = 'open'::text))
@@ -4587,6 +4590,8 @@ policy storage.objects "project-papers: upload" PERMISSIVE INSERT to authenticat
 policy storage.objects "sfx_library: delete own" PERMISSIVE DELETE to authenticated using ((bucket_id = 'sfx_library'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text)) check -
 policy storage.objects "sfx_library: read own" PERMISSIVE SELECT to authenticated using ((bucket_id = 'sfx_library'::text) AND (owner_id = (( SELECT auth.uid() AS uid))::text)) check -
 policy storage.objects "sfx_library: upload to own folder" PERMISSIVE INSERT to authenticated using - check ((bucket_id = 'sfx_library'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))
+policy storage.objects "support-screenshots: read" PERMISSIVE SELECT to authenticated using ((bucket_id = 'support-screenshots'::text) AND (((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) OR internal.caller_is_admin())) check -
+policy storage.objects "support-screenshots: upload" PERMISSIVE INSERT to authenticated using - check ((bucket_id = 'support-screenshots'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text))
 realtime public.activity_feed
 realtime public.breakdown_categories
 realtime public.breakdown_dismissals
