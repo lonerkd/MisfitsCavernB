@@ -9,7 +9,10 @@
 // Whole card is the button; Open is only the cue.
 
 import type { ProjectNeed } from '@/lib/brain/needs';
-import { WhyThisToggle } from '@/components/brain/WhyThis';
+import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+import { PillZone } from '@/components/island/PillZone';
+import { WhyThis } from '@/components/brain/WhyThis';
 import React from 'react';
 import { lifecycleOf } from '@/lib/os/lifecycle';
 import { arbitrateNext, deadlineCandidate, type NextCandidate } from '@/lib/os/next-arbitration';
@@ -100,12 +103,9 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
       </div>
     </>
   );
-  const needRow = brain?.need && (!winner || brain.label.trim().toLowerCase() !== winner.label.trim().toLowerCase()) ? (
-    <div className={p.nextPressQuiet} data-also-open style={{ margin: '8px 0 0', alignItems: 'center' }}>
-      <span>Also open: {brain.label}</span>
-      <WhyThisToggle need={brain.need} isOwner={!!brain.isOwner} />
-    </div>
-  ) : null;
+  const needRow = brain?.need && (!winner || brain.label.trim().toLowerCase() !== winner.label.trim().toLowerCase())
+    ? <NeedLine label={brain.label} need={brain.need} isOwner={!!brain.isOwner} />
+    : null;
   if (!winner) {
     return <><div className={`${p.panel} ${p.nextPress}`} style={accentVars(accent)}>{body}</div>{needRow}</>;
   }
@@ -123,5 +123,19 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
     </PlaceLink>
     {needRow}
     </>
+  );
+}
+
+/** The brain's need under the card, with its reason. A zone: hold the layer key over it and 9 opens the reason. */
+function NeedLine({ label, need, isOwner }: { label: string; need: ProjectNeed; isOwner: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <PillZone descriptor={{ module: 'studio', title: 'Also open', actions: [{ id: 'why', slot: 'more', label: open ? 'Hide why' : 'Why this?', onClick: () => setOpen((v) => !v) }] }}>
+      <div className={p.nextPressQuiet} data-also-open style={{ margin: '8px 0 0', alignItems: 'center' }}>
+        <span>Also open: {label}</span>
+        <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)}>Why this?</Button>
+        {open && <WhyThis need={need} isOwner={isOwner} />}
+      </div>
+    </PillZone>
   );
 }
