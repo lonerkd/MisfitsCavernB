@@ -11,7 +11,9 @@ import { rankReferences } from '@/lib/references/look-search';
 // YouTube answers when the site sets YOUTUBE_API_KEY (server-only; the key
 // never reaches the browser); otherwise the Internet Archive's open
 // collections do, no key needed. The search words are the brief's derived
-// terms; the privacy page says where they go.
+// terms; the privacy page says where they go. The per-IP limit below is
+// in-memory per instance (lib/util/api-rate-limit), so the effective cap is
+// per instance, not global.
 const UA = 'MisfitsCavern/1.0 (reference search; https://misfitscavern.com)';
 // Reactions, reviews, podcasts and (for clips) trailers are dropped, and the kind's best fit ranked first (lib/references/look-search).
 const rank = (kind: VideoKind, results: VideoResult[]) => rankReferences(kind, results, (v) => ({ key: v.url, title: v.title }));
