@@ -638,9 +638,10 @@ export default function SettingsPage() {
               onChange={(v) => setIslandDial({ dot: v })}
             />
           } />
-          <Row label="Dot holds" hint="How long the dot holds after your last key before the island returns: 2.5 seconds, 6 seconds, or until you leave the field." keywords="dot idle hold seconds focus" control={
+          <Row label="Dot holds" hint={islandStates.dot === 'stay' ? 'Nothing to hold while the island stays as it is. Set While typing to Dot or Slim to choose how long.' : 'How long the dot holds after your last key before the island returns: 2.5 seconds, 6 seconds, or until you leave the field.'} keywords="dot idle hold seconds focus" control={
             <SteppedDisc
               label="Dot holds"
+              disabled={islandStates.dot === 'stay'}
               value={islandStates.dotIdle}
               options={[{ value: '2.5', label: '2.5s' }, { value: '6', label: '6s' }, { value: 'focus', label: 'Focus' }]}
               onChange={(v) => setIslandDial({ dotIdle: v })}

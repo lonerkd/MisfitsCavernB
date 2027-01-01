@@ -181,6 +181,7 @@ export default function CallSheetPage() {
         <p className={c.eyebrow}>{project?.title} · call sheet{version ? ` · v${version}` : ''}</p>
         <h1 className={c.title}>Day {sheet.shoot_day}</h1>
         {snap.shoot_date && <p className={c.lead}>{longDate(snap.shoot_date)}</p>}
+        {snap.pickup && <p className={c.lead}>Pickup day: shots missed or added after the main schedule.</p>}
 
         {version === 0 && (
           <p className={c.banner} role="status">Draft — not issued yet. {canIssue ? 'Issue it from Studio › Schedule when it’s ready.' : 'You’ll be told when it’s issued.'}</p>

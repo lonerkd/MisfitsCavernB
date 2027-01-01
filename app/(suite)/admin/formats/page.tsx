@@ -15,7 +15,7 @@ import { loadRuleEdits } from '@/lib/supabase/admin-path';
 import { activeMilestoneRules, applyRuleRows } from '@/lib/os/rules/live';
 import { loadFormats } from '@/lib/formats/formats';
 import { addFormat, removeFormat, updateFormat } from '@/lib/supabase/admin-formats';
-import { checkFormat, FORMAT_ICONS, FORMAT_SCRIPTS, GATEABLE_PHASES, PACK_MILESTONES, parseToolWords, SKIPPABLE_PHASES, toolWordsText, type FormatInput } from '@/lib/formats/check';
+import { checkFormat, FORMAT_ICONS, FORMAT_SCRIPTS, GATEABLE_PHASES, PACK_MILESTONES, parseRoles, parseToolWords, SKIPPABLE_PHASES, toolWordsText, type FormatInput } from '@/lib/formats/check';
 import type { ProjectFormat } from '@/lib/formats/core';
 import { CREATIVE_STAGE_WORDS, PHASES } from '@/lib/os/phases';
 import { FULL_SHAPE, PACK_LAYERS, packToolList, shapeShows, STUDIO_SECTION_IDS, STUDIO_SECTION_LABELS, type PackLayer } from '@/lib/os/studio-sections';
@@ -32,7 +32,7 @@ import { Select } from '@/components/ui/Select';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
-const EMPTY: FormatInput = { name: '', blurb: '', icon: 'film', script_format: 'screenplay', skip_phases: [], approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true, layers: [...PACK_LAYERS], tools: [], words: { sections: {}, tools: {} }, stages: [] };
+const EMPTY: FormatInput = { name: '', blurb: '', icon: 'film', script_format: 'screenplay', skip_phases: [], approval_gates: [], phase_labels: {}, skip_milestones: [], phased: true, required_roles: [], layers: [...PACK_LAYERS], tools: [], words: { sections: {}, tools: {} }, stages: [] };
 const LAYER_TEXT: Record<PackLayer, string> = {
   core: 'Core (every project: Home, the Library, money, paperwork, the finishing path, sharing)',
   story: 'Story (characters, scenes, the world)',
@@ -46,8 +46,20 @@ const toInput = (f: ProjectFormat): FormatInput => ({
   phase_labels: f.rules.phase_labels, skip_milestones: f.rules.skip_milestones, phased: f.rules.phased !== false,
   ...(f.kinds.length ? { kinds: f.kinds } : {}),
   stages: f.rules.stages ?? [],
+  required_roles: f.required_roles,
   layers: (f.shape ?? FULL_SHAPE).layers, tools: (f.shape ?? FULL_SHAPE).tools, words: (f.shape ?? FULL_SHAPE).words,
 });
+
+/** The crew roles a project in this format is asked to confirm; typed as text so a trailing comma survives. */
+function RolesField({ roles, onChange }: { roles: string[]; onChange: (r: string[]) => void }) {
+  const [text, setText] = useState(roles.join(', '));
+  return (
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)', width: '100%' }}>Crew roles to confirm (craft names, comma separated; blank: none)
+      <Input size="sm" value={text} aria-label="Crew roles to confirm" placeholder="Director, Producer, First assistant director"
+        onChange={(e) => { setText(e.target.value); onChange(parseRoles(e.target.value)); }} />
+    </label>
+  );
+}
 
 export default function AdminFormatsPage() {
   const { toast } = useToast();
@@ -172,6 +184,7 @@ export default function AdminFormatsPage() {
             </label>
           ))}
         </fieldset>
+        <RolesField key={editing ?? 'new'} roles={draft.required_roles ?? []} onChange={(required_roles) => setDraft((d) => ({ ...d, required_roles }))} />
         <fieldset style={{ border: 'none', margin: 0, padding: 0, width: '100%' }}>
           <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 4 }}>Milestones that do not apply to this pack</legend>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13 }}>

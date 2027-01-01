@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFormat, type FormatInput, checkStages } from './check';
+import { checkFormat, checkRoles, parseRoles, type FormatInput, checkStages } from './check';
 import { MILESTONE_RULES } from '@/lib/os/rules/milestones';
 
 const base: FormatInput = { name: ' Live  Event ', blurb: 'A one-night show.', icon: 'sparkles', script_format: 'treatment', skip_phases: ['post-production'] };
@@ -94,5 +94,19 @@ describe('stages against the milestone rules in force', () => {
     expect(checkStages(stage, format, off)).toMatchObject({ ok: false });
     expect(checkStages([{ ...stage[0], milestones: ['added-nothing'] }], format)).toMatchObject({ ok: false });
     expect(checkStages(stage, format)).toMatchObject({ ok: true });
+  });
+});
+
+describe('the crew roles a format asks for', () => {
+  it('parses a typed list, drops blanks and repeats, and refuses a long name or more than eight', () => {
+    expect(parseRoles('Director, Producer,\n  First assistant director ,, ')).toEqual(['Director', 'Producer', 'First assistant director']);
+    expect(checkRoles(['Director', 'director', ' Producer '])).toEqual({ ok: true, value: ['Director', 'Producer'] });
+    expect(checkRoles(['x'.repeat(41)])).toMatchObject({ ok: false });
+    expect(checkRoles(Array.from({ length: 9 }, (_, i) => `Role ${i}`))).toMatchObject({ ok: false });
+  });
+  it('keeps them in the saved format only when they were given', () => {
+    expect(checkFormat({ ...base, required_roles: ['Director', 'Director'] })).toMatchObject({ ok: true, value: { required_roles: ['Director'] } });
+    const without = checkFormat(base);
+    expect(without.ok && 'required_roles' in without.value).toBe(false);
   });
 });

@@ -41,6 +41,10 @@ export interface ProjectSignals {
   crew: number;
   /** Crew who have confirmed (an invitation is not a crew member). */
   crew_confirmed: number;
+  /** How many crew roles the format asks a project to confirm, how many of them a confirmed crew member holds, and the ones still open (`project_formats.required_roles`). */
+  crew_roles_required: number;
+  crew_roles_filled: number;
+  crew_roles_missing: string[];
   castings: number;
   /** Characters who are in at least one scene, and how many of them have a casting (by id). */
   cast_roles: number;
@@ -124,7 +128,7 @@ export interface ProjectSignals {
 export const EMPTY_SIGNALS: ProjectSignals = {
   status: null, project_type: null, format: null, visibility: null, unlock_all: false, logline: false,
   scripts: 0, characters: 0, scenes: 0, scenes_wrapped: 0, scenes_read: 0, documents: 0, documents_done: 0, documents_open: 0, beats: 0, media: 0, media_shared: 0,
-  crew: 0, crew_confirmed: 0, castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
+  crew: 0, crew_confirmed: 0, crew_roles_required: 0, crew_roles_filled: 0, crew_roles_missing: [], castings: 0, cast_roles: 0, cast_roles_cast: 0, shots: 0, call_sheets: 0, call_sheets_issued: 0, locations: 0, locations_confirmed: 0, permits_open: 0, shoot_start: null, shoot_end: null, breakdown_elements: 0, revisions: 0, tasks: 0, tasks_done: 0, budget_lines: 0, budget_approved: false, milestones: 0,
   cuts: 0, cuts_locked: 0, post_notes: 0, post_notes_open: 0, stages: 0, stages_done: 0, deliverables: 0, deliverables_done: 0, finish: [], answers: {}, packs: [],
   campaigns: 0, boards: 0, world_entries: 0, pitch_boards: 0, job_posts_open: 0, casting_candidates: 0, campaigns_live: 0, campaigns_dated: 0, deals_signed: 0, deals_open: 0, festivals_planned: 0, festivals_accepted: 0, selling_deadline: null, festivals_submitted: 0, portfolio: 0, items: 0, item_tally: {}, skip_needs: [], offloads: 0, offloads_pending: 0, my_sheets_seen: 0, my_hours: 0,
 };
@@ -254,11 +258,18 @@ export function studioTabFor(tab: StudioTab, view: ProductionView | null | undef
  * address. A path (the editor, Jobs) carries no project; PlaceLink makes the
  * project active before it goes there.
  */
+/**
+ * A view whose useful part sits below a long list opens on that part (`#id`), so a link that says "cast them" does not land
+ * above a 77-character list (owner, 2026-12-28). Every reader of a place (Next press, the guide, milestones, the brain) goes
+ * through `placeHref`, so one entry here moves them all.
+ */
+export const VIEW_ANCHORS: Partial<Record<ProductionView, string>> = { cast: 'casting-board' };
+
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
   if (place.kind === 'studio') {
     const project = projectId ? `&project=${encodeURIComponent(projectId)}` : '';
-    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}`;
+    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}${place.view && VIEW_ANCHORS[place.view] ? `#${VIEW_ANCHORS[place.view]}` : ''}`;
   }
   return place.path;
 }
@@ -467,6 +478,7 @@ export function computeProgress(s: ProjectSignals, opts: { unlockAll?: boolean }
   const skipped = new Set(format?.skip_milestones ?? []);
   const steps = finishSteps(s);
   const detailOf = (id: string): string | null => {
+    if (id === 'crew') return s.crew_roles_missing.length ? `Still to confirm: ${s.crew_roles_missing.join(', ')}` : null;
     if (id !== 'pipeline' && id !== 'deliverables') return null;
     const next = nextStep(steps, id === 'pipeline' ? 'stage' : 'deliverable');
     if (!next) return null;
@@ -574,6 +586,7 @@ export function toSignals(raw: unknown): ProjectSignals | null {
     if (key === 'packs') { out.packs = []; continue; } // readSignals adds the companion formats from the project's settings
     if (key === 'answers') { out.answers = {}; continue; } // the progress read does not carry them; readSignals adds them
     if (key === 'item_tally') { out.item_tally = toItemTally(r.item_tally); continue; }
+    if (key === 'crew_roles_missing') { out.crew_roles_missing = Array.isArray(r.crew_roles_missing) ? r.crew_roles_missing.filter((x): x is string => typeof x === 'string') : []; continue; }
     const base = (EMPTY_SIGNALS as unknown as Record<string, unknown>)[key];
     const v = r[key];
     if (typeof base === 'number') out[key] = count(v);

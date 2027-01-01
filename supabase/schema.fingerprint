@@ -127,6 +127,7 @@ column budget_items.pd_days numeric(8,2)
 column budget_items.pd_people numeric(8,2)
 column budget_items.pd_rate numeric(12,2)
 column budget_items.project_id uuid not null
+column budget_items.scene_id uuid
 column budget_items.updated_at timestamp with time zone default now()
 column budget_templates.created_at timestamp with time zone default now() not null
 column budget_templates.description text default ''::text not null
@@ -165,6 +166,7 @@ column call_sheets.issued_by uuid
 column call_sheets.location_address text
 column call_sheets.medic text
 column call_sheets.notes text
+column call_sheets.pickup boolean default false not null
 column call_sheets.police_phone text
 column call_sheets.project_id uuid not null
 column call_sheets.reminded_at timestamp with time zone
@@ -379,6 +381,17 @@ column context_notices.key text not null
 column context_notices.kind text not null
 column context_notices.notified_at timestamp with time zone default now() not null
 column context_notices.project_id uuid not null
+column contract_lines.account_number integer
+column contract_lines.amount numeric(12,2) default 0 not null
+column contract_lines.budget_item_id uuid
+column contract_lines.created_at timestamp with time zone default now() not null
+column contract_lines.created_by uuid default auth.uid()
+column contract_lines.description text not null
+column contract_lines.document_id uuid not null
+column contract_lines.id uuid default gen_random_uuid() not null
+column contract_lines.position integer default 0 not null
+column contract_lines.project_id uuid not null
+column contract_lines.updated_at timestamp with time zone default now() not null
 column craft_capabilities.capability text not null
 column craft_capabilities.craft text not null
 column crafts.above_the_line boolean default false not null
@@ -916,6 +929,7 @@ column project_formats.name text not null
 column project_formats.phase_labels jsonb default '{}'::jsonb not null
 column project_formats.phased boolean default true not null
 column project_formats.position integer default 0 not null
+column project_formats.required_roles text[] default '{}'::text[] not null
 column project_formats.script_format text default 'screenplay'::text not null
 column project_formats.skip_milestones text[] default '{}'::text[] not null
 column project_formats.skip_phases text[] default '{}'::text[] not null
@@ -1440,6 +1454,7 @@ constraint budget_items.budget_items_labour_check CHECK (((kind <> 'labour'::tex
 constraint budget_items.budget_items_per_diem_check CHECK (((kind <> 'per_diem'::text) OR ((pd_days IS NOT NULL) AND (pd_rate IS NOT NULL) AND (pd_people IS NOT NULL) AND (pd_days >= (0)::numeric) AND (pd_rate >= (0)::numeric) AND (pd_people >= (0)::numeric))))
 constraint budget_items.budget_items_pkey PRIMARY KEY (id)
 constraint budget_items.budget_items_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint budget_items.budget_items_scene_fkey FOREIGN KEY (scene_id, project_id) REFERENCES scenes(id, project_id) ON DELETE SET NULL (scene_id)
 constraint budget_templates.budget_templates_description_len CHECK ((char_length(description) <= 200))
 constraint budget_templates.budget_templates_lines_check CHECK (((jsonb_typeof(lines) = 'array'::text) AND (jsonb_array_length(lines) <= 60)))
 constraint budget_templates.budget_templates_name_key UNIQUE (name)
@@ -1620,6 +1635,14 @@ constraint context_notices.context_notices_key_check CHECK (((char_length(key) >
 constraint context_notices.context_notices_kind_check CHECK (((char_length(kind) >= 1) AND (char_length(kind) <= 40)))
 constraint context_notices.context_notices_pkey PRIMARY KEY (project_id, kind, key)
 constraint context_notices.context_notices_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint contract_lines.contract_lines_account_number_check CHECK (((account_number IS NULL) OR ((account_number >= 1) AND (account_number <= 99999))))
+constraint contract_lines.contract_lines_amount_check CHECK ((amount >= (0)::numeric))
+constraint contract_lines.contract_lines_budget_item_fkey FOREIGN KEY (budget_item_id, project_id) REFERENCES budget_items(id, project_id) ON DELETE SET NULL (budget_item_id)
+constraint contract_lines.contract_lines_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint contract_lines.contract_lines_description_check CHECK (((char_length(btrim(description)) >= 1) AND (char_length(btrim(description)) <= 200)))
+constraint contract_lines.contract_lines_document_fkey FOREIGN KEY (document_id, project_id) REFERENCES project_documents(id, project_id) ON DELETE CASCADE
+constraint contract_lines.contract_lines_pkey PRIMARY KEY (id)
+constraint contract_lines.contract_lines_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint craft_capabilities.craft_capabilities_capability_fkey FOREIGN KEY (capability) REFERENCES capabilities(key) ON UPDATE CASCADE ON DELETE CASCADE
 constraint craft_capabilities.craft_capabilities_craft_fkey FOREIGN KEY (craft) REFERENCES crafts(name) ON UPDATE CASCADE ON DELETE CASCADE
 constraint craft_capabilities.craft_capabilities_pkey PRIMARY KEY (craft, capability)
@@ -1994,6 +2017,7 @@ constraint project_crew_crafts.project_crew_crafts_pkey PRIMARY KEY (project_id,
 constraint project_crew_crafts.project_crew_crafts_project_id_user_id_fkey FOREIGN KEY (project_id, user_id) REFERENCES project_crew(project_id, user_id) ON DELETE CASCADE
 constraint project_documents.project_documents_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint project_documents.project_documents_file_shape CHECK (((storage_path IS NULL) = (file_name IS NULL)))
+constraint project_documents.project_documents_id_project_key UNIQUE (id, project_id)
 constraint project_documents.project_documents_kind_check CHECK ((kind = ANY (ARRAY['permit'::text, 'insurance'::text, 'release'::text, 'contract'::text, 'other'::text])))
 constraint project_documents.project_documents_location_fkey FOREIGN KEY (location_id, project_id) REFERENCES project_locations(id, project_id) ON DELETE SET NULL (location_id)
 constraint project_documents.project_documents_path_check CHECK (((storage_path IS NULL) OR (storage_path ~~ ((((project_id)::text || '/'::text) || (id)::text) || '/%'::text))))
@@ -2325,6 +2349,7 @@ function internal.agent_scope_holds(pid uuid, sc text) body=2cb4edb568348c5c1f8d
 function internal.applied_to(p_job uuid) body=b4ca926169d1b362a9b523b649931545
 function internal.approval_pending(p_project uuid) body=e710b529b87414a1e3c455cc490486ee
 function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) body=90e5c32ca37961d38183e778d7094619
+function internal.approved_media_view(m jsonb, p_media uuid) body=e47b3ebcde92f196be06139f072fac86
 function internal.audio_refs_guard() body=ef569694d0c3833691dde513cf4baecd
 function internal.brief_question_edit_log() body=607c8ae87e85630f59aad42a03eeb964
 function internal.brief_question_guard() body=b1fe0fda5aa5f679ae8c969ec4f29a72
@@ -2335,9 +2360,9 @@ function internal.budget_item_fringes_touch() body=81ecd69ed106c7fc45eaf64fd7c40
 function internal.budget_items_derive() body=1e2379299b4a7fb94f3e30d268953e42
 function internal.budget_over_trigger() body=cb81de6c847e99f199209a141a113676
 function internal.call_sheet_call_for(snap jsonb, p_project uuid, p_user uuid) body=0a058f62bac52de09f6420f02f8e54a2
-function internal.call_sheet_message(snap jsonb, prev jsonb, p_project uuid, p_user uuid, p_note text) body=855d7596f8931f09827f98bab2ba4533
+function internal.call_sheet_message(snap jsonb, prev jsonb, p_project uuid, p_user uuid, p_note text) body=50b33180ce84c1bf0cde4c3a180f9d8e
 function internal.call_sheet_recipients(p_project uuid) body=3f4e888a5cccc2a106cb51ecd68c9201
-function internal.call_sheet_snapshot(p_sheet uuid) body=ee03a6c775267accf1311fcc8acfa99c
+function internal.call_sheet_snapshot(p_sheet uuid) body=b0b5162a88ff09702ffbfe02c1c9d9ea
 function internal.call_sheets_issue_guard() body=a2d2a9db32f7073a416b9a4a3b946187
 function internal.call_sheets_link_day() body=3c1981592353a6cfe1288e3d9addeeac
 function internal.call_sheets_number_frozen() body=9ccc8e452025b2a16272c4670dbb096b
@@ -2367,6 +2392,7 @@ function internal.channels_default_audience() body=39feae12a06fec029f038df7f31d6
 function internal.character_arcs_keep_author() body=da0d3f4be6e5d92aea8c938079d89fbb
 function internal.character_relationships_keep_author() body=91f622fe2146b13082dc7fadef4d43b3
 function internal.characters_rename() body=9d2e665689965316fae9899eddee454a
+function internal.contract_lines_on_contract() body=052c11c6bb88ad48f76f1fa9bdf2384a
 function internal.credit_requests_guard() body=894d92e12c4c9d39898b073abdb61567
 function internal.current_actor() body=e685efdc6e2ce26730dc78c3843ed326
 function internal.current_agent() body=291df023038a9cf9154e925f3516df08
@@ -2379,6 +2405,8 @@ function internal.discord_resolve(p_discord_user text, p_discord_channel text) b
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
+function internal.guest_media_board(p jsonb) body=2fc8461b498338c16e849a674db5a948
+function internal.guest_media_thing(p jsonb, p_entity uuid) body=d9ce5a098b5ba37c2e3877b50d7b30cc
 function internal.guest_thing_text(v jsonb) body=427bd27bba69f6d7a9f7f6dea31970c6
 function internal.guest_thing_view(p jsonb) body=f135c85ce2475ce4ef530aa1d87c29aa
 function internal.has_capability(pid uuid, cap text) body=0de913938b12e1f16c988d8d5b6c2d2f
@@ -2546,11 +2574,11 @@ function public.get_press_kit(p_token text) body=1b8aa2b16d608e23c55abae6bc4cdb3
 function public.get_public_showcase(p_limit integer) body=c083fe9d100557aeffbccf0bcf664fe5
 function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff521fa62e36
 function public.get_recent_work(p_limit integer) body=8486a97864943299dde00ad50fff3ab0
-function public.get_review(p_token text) body=419577907f394bbb5cbda1809e52c65e
+function public.get_review(p_token text) body=80465854668c42df97dc9bd7c9541b09
 function public.get_review_link_id(p_token text) body=22d1e8284e567775ca1cc1457ccc6a48
-function public.get_shared_board(p_token text) body=119770356bb972c73e88ac8e43164a92
+function public.get_shared_board(p_token text) body=ccf5e123f091fa8d76da6893fc5d8d8f
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
-function public.get_shared_lookbook(p_token text) body=70cbd83cf183ba01be133a36135dacfc
+function public.get_shared_lookbook(p_token text) body=26b5788e0484681e453d57f692928e72
 function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
 function public.get_shared_project(p_token text) body=eb2fe3fedb6898a501f8e7bb1d42aac8
 function public.get_shared_project_id(p_token text) body=2901bb65cd311ce1cb675dac1bc78ae3
@@ -2581,7 +2609,7 @@ function public.project_changes(p_project uuid, p_before bigint, p_limit integer
 function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
 function public.project_event_access(p_project uuid) body=a5dd3893fe07481d7ed44b39d1ffad62
 function public.project_events_since(p_project uuid, p_after_txid xid8, p_after_id bigint, p_limit integer) body=ed36bba4f234b3a70406046aaf14f7bc
-function public.project_progress(p_project uuid) body=2c7b35db45e36a3b965a709165a42c50
+function public.project_progress(p_project uuid) body=806fd60660cf15b0a27bed5b6baa989e
 function public.project_state(p_project uuid) body=d04614a7f6d10dd4e5e26612c1369106
 function public.projects_over_budget(p_projects uuid[]) body=35e6a7a55b2e1d4623f7593e2aba05cc
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4
@@ -2725,6 +2753,7 @@ grant function internal.agent_scope_holds(pid uuid, sc text) postgres
 grant function internal.applied_to(p_job uuid) anon,authenticated,postgres
 grant function internal.approval_pending(p_project uuid) postgres
 grant function internal.approval_pending_for(p_project uuid, p_pack text, p_main boolean, p_claimed text[]) postgres
+grant function internal.approved_media_view(m jsonb, p_media uuid) postgres
 grant function internal.audio_refs_guard() postgres
 grant function internal.brief_question_edit_log() postgres
 grant function internal.brief_question_guard() postgres
@@ -2767,6 +2796,7 @@ grant function internal.channels_default_audience() postgres
 grant function internal.character_arcs_keep_author() postgres
 grant function internal.character_relationships_keep_author() postgres
 grant function internal.characters_rename() postgres
+grant function internal.contract_lines_on_contract() postgres
 grant function internal.credit_requests_guard() postgres
 grant function internal.current_actor() postgres
 grant function internal.current_agent() authenticated,postgres
@@ -2779,6 +2809,8 @@ grant function internal.discord_resolve(p_discord_user text, p_discord_channel t
 grant function internal.entity_sync() postgres
 grant function internal.expenses_guard() postgres
 grant function internal.expenses_sync_actuals() postgres
+grant function internal.guest_media_board(p jsonb) postgres
+grant function internal.guest_media_thing(p jsonb, p_entity uuid) postgres
 grant function internal.guest_thing_text(v jsonb) postgres
 grant function internal.guest_thing_view(p jsonb) postgres
 grant function internal.has_capability(pid uuid, cap text) authenticated,postgres,service_role
@@ -3100,6 +3132,7 @@ grant table character_relationships authenticated DELETE,INSERT,REFERENCES,SELEC
 grant table characters authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table client_errors anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table client_errors authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table contract_lines authenticated DELETE,INSERT,SELECT,UPDATE
 grant table craft_capabilities anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table craft_capabilities authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table crafts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3269,6 +3302,7 @@ index CREATE INDEX breakdown_elements_created_by_idx ON public.breakdown_element
 index CREATE INDEX budget_fringes_created_by_idx ON public.budget_fringes USING btree (created_by)
 index CREATE INDEX budget_item_fringes_fringe_idx ON public.budget_item_fringes USING btree (fringe_id, project_id)
 index CREATE INDEX budget_item_fringes_item_idx ON public.budget_item_fringes USING btree (budget_item_id, project_id)
+index CREATE INDEX budget_items_scene_idx ON public.budget_items USING btree (scene_id, project_id)
 index CREATE INDEX call_sheet_acks_project_idx ON public.call_sheet_acks USING btree (project_id)
 index CREATE INDEX call_sheet_acks_sheet_fkey_idx ON public.call_sheet_acks USING btree (call_sheet_id, project_id)
 index CREATE INDEX call_sheet_acks_user_id_fkey_idx ON public.call_sheet_acks USING btree (user_id)
@@ -3340,6 +3374,11 @@ index CREATE INDEX character_relationships_other_idx ON public.character_relatio
 index CREATE INDEX character_relationships_project_idx ON public.character_relationships USING btree (project_id)
 index CREATE INDEX client_errors_created_idx ON public.client_errors USING btree (created_at DESC)
 index CREATE INDEX client_errors_user_idx ON public.client_errors USING btree (user_id)
+index CREATE INDEX contract_lines_budget_item_idx ON public.contract_lines USING btree (budget_item_id, project_id)
+index CREATE INDEX contract_lines_created_by_idx ON public.contract_lines USING btree (created_by)
+index CREATE INDEX contract_lines_document_idx ON public.contract_lines USING btree (document_id, "position")
+index CREATE INDEX contract_lines_document_project_idx ON public.contract_lines USING btree (document_id, project_id)
+index CREATE INDEX contract_lines_project_idx ON public.contract_lines USING btree (project_id)
 index CREATE INDEX craft_capabilities_capability_idx ON public.craft_capabilities USING btree (capability)
 index CREATE INDEX crafts_department_idx ON public.crafts USING btree (department, "position")
 index CREATE INDEX credit_requests_project_idx ON public.credit_requests USING btree (project_id, status)
@@ -3695,6 +3734,7 @@ index CREATE UNIQUE INDEX characters_name_key ON public.characters USING btree (
 index CREATE UNIQUE INDEX characters_pkey ON public.characters USING btree (id)
 index CREATE UNIQUE INDEX client_errors_pkey ON public.client_errors USING btree (id)
 index CREATE UNIQUE INDEX context_notices_pkey ON public.context_notices USING btree (project_id, kind, key)
+index CREATE UNIQUE INDEX contract_lines_pkey ON public.contract_lines USING btree (id)
 index CREATE UNIQUE INDEX craft_capabilities_pkey ON public.craft_capabilities USING btree (craft, capability)
 index CREATE UNIQUE INDEX crafts_pkey ON public.crafts USING btree (name)
 index CREATE UNIQUE INDEX credit_requests_one_pending_idx ON public.credit_requests USING btree (project_id, requester_id) WHERE (status = 'pending'::text)
@@ -3779,6 +3819,7 @@ index CREATE UNIQUE INDEX project_brief_pkey ON public.project_brief USING btree
 index CREATE UNIQUE INDEX project_crew_crafts_pkey ON public.project_crew_crafts USING btree (project_id, user_id, craft)
 index CREATE UNIQUE INDEX project_crew_pkey ON public.project_crew USING btree (id)
 index CREATE UNIQUE INDEX project_crew_project_id_user_id_key ON public.project_crew USING btree (project_id, user_id)
+index CREATE UNIQUE INDEX project_documents_id_project_key ON public.project_documents USING btree (id, project_id)
 index CREATE UNIQUE INDEX project_documents_pkey ON public.project_documents USING btree (id)
 index CREATE UNIQUE INDEX project_events_pkey ON public.project_events USING btree (id)
 index CREATE UNIQUE INDEX project_formats_pkey ON public.project_formats USING btree (name)
@@ -4046,6 +4087,14 @@ policy public.client_errors "agent scope" RESTRICTIVE ALL to authenticated using
 policy public.client_errors "client_errors: admins clear" PERMISSIVE DELETE to authenticated using ( SELECT internal.caller_is_admin() AS caller_is_admin) check -
 policy public.client_errors "client_errors: admins read" PERMISSIVE SELECT to authenticated using ( SELECT internal.caller_is_admin() AS caller_is_admin) check -
 policy public.context_notices "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.contract_lines "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text))
+policy public.contract_lines "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text))
+policy public.contract_lines "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.read'::text)) check -
+policy public.contract_lines "agent scope remove" RESTRICTIVE DELETE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'budget.write'::text)) check -
+policy public.contract_lines "contract lines add" PERMISSIVE INSERT to authenticated using - check internal.has_capability(project_id, 'budget.write'::text)
+policy public.contract_lines "contract lines change" PERMISSIVE UPDATE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check internal.has_capability(project_id, 'budget.write'::text)
+policy public.contract_lines "contract lines read" PERMISSIVE SELECT to authenticated using internal.has_capability(project_id, 'budget.read'::text) check -
+policy public.contract_lines "contract lines remove" PERMISSIVE DELETE to authenticated using internal.has_capability(project_id, 'budget.write'::text) check -
 policy public.craft_capabilities "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.craft_capabilities "craft capabilities admin delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.craft_capabilities "craft capabilities admin insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
@@ -4620,6 +4669,7 @@ rls character_relationships enabled=true forced=false
 rls characters enabled=true forced=false
 rls client_errors enabled=true forced=false
 rls context_notices enabled=true forced=false
+rls contract_lines enabled=true forced=false
 rls craft_capabilities enabled=true forced=false
 rls crafts enabled=true forced=false
 rls credit_requests enabled=true forced=false
@@ -4775,6 +4825,8 @@ trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.charact
 trigger CREATE TRIGGER character_cards_touch_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
 trigger CREATE TRIGGER characters_rename AFTER UPDATE OF name ON public.characters FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION internal.characters_rename()
+trigger CREATE TRIGGER contract_lines_on_contract BEFORE INSERT OR UPDATE OF document_id, project_id ON public.contract_lines FOR EACH ROW EXECUTE FUNCTION internal.contract_lines_on_contract()
+trigger CREATE TRIGGER contract_lines_updated_at BEFORE UPDATE ON public.contract_lines FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER crafts_catalogue_feed AFTER INSERT OR DELETE OR UPDATE ON public.crafts FOR EACH ROW EXECUTE FUNCTION internal.log_catalogue_change('name')
 trigger CREATE TRIGGER credit_requests_guard BEFORE UPDATE ON public.credit_requests FOR EACH ROW EXECUTE FUNCTION internal.credit_requests_guard()
 trigger CREATE TRIGGER csp_report_counts_touch_updated_at BEFORE UPDATE ON public.csp_report_counts FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()

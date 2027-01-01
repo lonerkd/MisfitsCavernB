@@ -10,11 +10,13 @@ type SheetFields = {
   /** Emergency details: absent on a sheet issued before they existed, which reads as empty. */
   hospital_name?: string | null; hospital_address?: string | null; hospital_phone?: string | null; police_phone?: string | null; medic?: string | null;
 };
-type SheetInput = SheetFields;
+type SheetInput = SheetFields & { pickup?: boolean | null };
 type CallFields = { crew_user_id: string | null; character_id?: string | null; character_name: string | null; call_time: string | null; remarks: string | null };
 
 export interface CallEntry { call_time: string | null; remarks: string | null }
 export interface CallSheetSnapshot extends SheetFields {
+  /** A pickup day; written only when true, so a sheet issued before this existed, or an ordinary one, has none. */
+  pickup?: true;
   calls: Record<string, CallEntry>;
   cast_calls: Record<string, CallEntry>;
   /** The same calls by character id (with the name each had when issued); absent on a sheet issued before this existed. */
@@ -28,6 +30,7 @@ export const EMERGENCY_FIELDS = ['hospital_name', 'hospital_address', 'hospital_
 export function snapshotOf(sheet: SheetInput, calls: CallFields[]): CallSheetSnapshot {
   const out = { calls: {}, cast_calls: {}, cast_by_id: {} } as CallSheetSnapshot;
   for (const k of FIELDS) out[k] = sheet[k] ?? null;
+  if (sheet.pickup) out.pickup = true;
   for (const c of calls) {
     const entry = { call_time: c.call_time ?? null, remarks: c.remarks ?? null };
     if (c.crew_user_id) out.calls[c.crew_user_id] = entry;
@@ -43,6 +46,7 @@ export function toSnapshot(raw: Json | null | undefined): CallSheetSnapshot | nu
   const r = raw as Record<string, unknown>;
   const out = { calls: {}, cast_calls: {} } as CallSheetSnapshot;
   for (const k of FIELDS) out[k] = typeof r[k] === 'string' ? (r[k] as string) : null;
+  if (r.pickup === true) out.pickup = true;
   for (const key of ['calls', 'cast_calls'] as const) {
     const m = r[key];
     if (m && typeof m === 'object' && !Array.isArray(m)) {
@@ -85,6 +89,7 @@ export function changesBetween(prev: CallSheetSnapshot, next: CallSheetSnapshot)
   const moved = (a: Record<string, CallEntry>, b: Record<string, CallEntry>) =>
     Array.from(new Set([...Object.keys(a), ...Object.keys(b)]))
       .filter((k) => a[k]?.call_time !== b[k]?.call_time || a[k]?.remarks !== b[k]?.remarks).length;
+  if (!!prev.pickup !== !!next.pickup) out.push('pickup day');
   const calls = moved(prev.calls, next.calls) + moved(prev.cast_calls, next.cast_calls);
   if (calls) out.push(`${calls} call${calls === 1 ? '' : 's'}`);
   return out;

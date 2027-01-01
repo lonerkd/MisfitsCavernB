@@ -7,6 +7,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useCallSheetCalls, useProjectScenes, useProjectShots, useSetLog, type CallSheet } from '@/lib/studio';
 import { dayClock, dayProgress } from '@/lib/studio/onset';
+import { dayOfSheet, scenesOnShootDay } from '@/lib/film/on-day';
 import { placeHref } from '@/lib/os/progress';
 import { dayStepView, useDayPath } from '@/components/studio/production/useDayPath';
 import g from '@/components/guides/guides.module.css';
@@ -20,8 +21,8 @@ export function TodayLine({ projectId, userId, sheet }: { projectId: string; use
 
   const clock = useMemo(() => dayClock(log.rows.filter((r) => r.call_sheet_id === sheet.id)), [log.rows, sheet.id]);
   const progress = useMemo(
-    () => dayProgress(scenes.rows.filter((sc) => sc.shoot_day === sheet.shoot_day), shots.rows),
-    [scenes.rows, shots.rows, sheet.shoot_day],
+    () => dayProgress(scenesOnShootDay(scenes.rows, dayOfSheet(sheet)), shots.rows),
+    [scenes.rows, shots.rows, sheet],
   );
   const dayScenes = useMemo(() => ({ done: progress.scenesDone, total: progress.scenes }), [progress.scenesDone, progress.scenes]);
   const hasCall = calls.rows.some((c) => c.call_sheet_id === sheet.id && c.crew_user_id === userId);

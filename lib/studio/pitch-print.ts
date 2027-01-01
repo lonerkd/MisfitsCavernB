@@ -1,6 +1,7 @@
 // The printed pitch: the title and logline, the visual world (concept images), the characters and the story's beats, on the print kit.
 // Pure: the deck hands over what it already shows. Images print only from https links (the kit refuses anything else).
 import type { PrintBlock, PrintDoc } from '@/lib/print/kit';
+import { planIsEmpty, type PitchPlan } from './pitch-plan';
 
 export interface PitchPrintInput {
   title: string;
@@ -10,6 +11,8 @@ export interface PitchPrintInput {
   concepts: Array<{ url: string; title: string | null }>;
   characters: string[];
   beats: string[];
+  /** The budget top line, schedule and team, when the deck has read them. */
+  plan?: PitchPlan | null;
   generated: string;
 }
 
@@ -33,6 +36,17 @@ export function pitchDoc(i: PitchPrintInput): PrintDoc {
       ? [{ type: 'list', ordered: true, items: i.beats.slice(0, MAX_BEATS) }, ...(i.beats.length > MAX_BEATS ? [{ type: 'note', text: `${i.beats.length - MAX_BEATS} more beats in the project.` } as PrintBlock] : [])]
       : [{ type: 'text', text: 'No story beats yet.' }],
   });
+
+  if (i.plan && !planIsEmpty(i.plan)) {
+    blocks.push({
+      type: 'section', title: 'The plan',
+      blocks: [{ type: 'list', items: [
+        ...(i.plan.budget ? [`Budget: ${i.plan.budget}`] : []),
+        ...(i.plan.schedule ? [`Schedule: ${i.plan.schedule}`] : []),
+        ...(i.plan.team.length ? [`Team: ${i.plan.team.join(', ')}`] : []),
+      ] }],
+    });
+  }
 
   return { title: i.title, kind: 'Pitch', accent: i.accent, logo: i.logo, blocks, footer: i.title, generated: i.generated };
 }

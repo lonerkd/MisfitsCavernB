@@ -65,7 +65,7 @@ function FromTheProject({ suite, projectId, onCorrected, format }: { suite?: Sui
       ))}
       {suite?.disagreements.map((d) => (
         <div key={`d-${d.name}`} style={{ ...row, flexWrap: 'wrap' }}>
-          <span>{d.name} <span style={dim}>· {d.category} in the breakdown, but the script has it speak: which is it?</span></span>
+          <span>{d.name} <span style={dim}>· {d.category} {d.remembered ? 'in your breakdowns in other projects' : 'in the breakdown'}, but the script has it speak: which is it?</span></span>
           <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
             <span style={dim}>{plural(d.cues, 'cue')}</span>
             {projectId && <Button type="button" variant="quiet" size="sm" disabled={saving === d.name} onClick={() => void settle(d.name, 'character')}><UserCheck size={12} aria-hidden /> A character</Button>}

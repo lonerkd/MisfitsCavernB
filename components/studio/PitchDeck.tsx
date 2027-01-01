@@ -2,6 +2,11 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { pitchDoc } from '@/lib/studio/pitch-print';
+import { pitchPlan, planIsEmpty, type PitchPlan } from '@/lib/studio/pitch-plan';
+import { readState } from '@/lib/os/facts';
+import { getProjectTeam } from '@/lib/supabase/crew-management';
+import { listShootDates } from '@/lib/supabase/shoot-dates';
+import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { printDocument } from '@/lib/print/print';
 import { createPortal } from 'react-dom';
 import { listScriptCharacters } from '@/lib/supabase/scripts';
@@ -28,6 +33,9 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
   const { toast } = useToast();
   const [present, setPresent] = useState(false);
   const [idx, setIdx] = useState(0);
+  const caps = useMyCapabilities(project.id);
+  const canSeeBudget = !caps.loading && caps.can('budget.read');
+  const [plan, setPlan] = useState<PitchPlan | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -45,6 +53,28 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
     return () => { alive = false; };
   }, [scriptId, attempt]);
 
+  // The budget top line, the shoot schedule and the team, from the project's own data; the budget only for those who may read it.
+  useEffect(() => {
+    if (caps.loading) return;
+    let alive = true;
+    (async () => {
+      const [state, days, team] = await Promise.all([
+        readState(project.id),
+        listShootDates(project.id),
+        getProjectTeam(project.id, project.creator_id),
+      ]);
+      const m = state?.money;
+      const lines = Number(m?.budget_lines ?? 0);
+      const next = pitchPlan({
+        budget: canSeeBudget && m && lines > 0 ? { planned: Number(m.budget_planned ?? 0), lines, approved: m.budget_approved === true } : null,
+        shootDates: days.filter((d): d is string => !!d), shootDays: days.length,
+        team: team.map((t) => ({ name: t.name, role: t.role })),
+      });
+      if (alive) setPlan(next);
+    })().catch(() => { if (alive) setPlan(null); });
+    return () => { alive = false; };
+  }, [project.id, project.creator_id, canSeeBudget, caps.loading]);
+
   const visual = concepts[0]?.image_url;
   const printDeck = () => {
     if (failed) { toast('The characters could not be read, so the deck would print without them. Retry first.', 'error'); return; }
@@ -55,9 +85,20 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
       concepts: concepts.map((c) => ({ url: c.image_url, title: c.title || null })),
       characters,
       beats: beats.map((b) => b.title),
+      plan,
       generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
     }));
   };
+  const planSlide = plan && !planIsEmpty(plan) ? [{ label: 'The Plan', bg: undefined as string | undefined, body: (
+    <>
+      <h4 className={s.title}>The plan</h4>
+      <div className={s.beats}>
+        {plan.budget && <div>Budget: {plan.budget}</div>}
+        {plan.schedule && <div>Schedule: {plan.schedule}</div>}
+        {plan.team.length > 0 && <div>Team: {plan.team.join(' · ')}</div>}
+      </div>
+    </>
+  ) }] : [];
   const slides = [
     { label: 'Logline & Title', bg: undefined as string | undefined, body: (
       <>
@@ -87,6 +128,7 @@ export function ProjectPitchDeck({ project, concepts, beats, scriptId }: { proje
           : <span className={s.note}>Add story beats in Write.</span>}
       </>
     ) },
+    ...planSlide,
   ];
 
   const last = slides.length - 1;

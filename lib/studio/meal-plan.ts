@@ -2,9 +2,10 @@
 // The meal plan starts from these instead of a typed number, and says so when the plan and the sheet part ways.
 
 import { INDUSTRY_RULES, mealDueBy } from '@/lib/industry/rules';
+import { sheetOfDay, type DayRef } from '@/lib/film/on-day';
 
 export interface SheetCall { call_sheet_id: string; character_id?: string | null; character_name?: string | null; crew_user_id?: string | null }
-export interface SheetLite { id: string; shoot_day: number; general_call: string | null }
+export interface SheetLite { id: string; shoot_day: number; shoot_day_id?: string | null; general_call: string | null }
 export interface MealSuggestion { headcount: number; mealTime: string; generalCall: string | null }
 
 /** When the first meal falls due after the general call, by the production's rule; null when the call time is not a clock time. */
@@ -31,8 +32,8 @@ export function mealIsLate(mealTime: string | null | undefined, generalCall: str
 }
 
 /** People called on the day's sheet: each cast character and each crew member once, however many calls name them. */
-export function mealSuggestion(day: number, sheets: readonly SheetLite[], calls: readonly SheetCall[], afterHours?: number): MealSuggestion | null {
-  const sheet = sheets.find((s) => s.shoot_day === day);
+export function mealSuggestion(day: number | DayRef, sheets: readonly SheetLite[], calls: readonly SheetCall[], afterHours?: number): MealSuggestion | null {
+  const sheet = sheetOfDay(sheets, day);
   if (!sheet) return null;
   const who = new Set<string>();
   for (const c of calls) {

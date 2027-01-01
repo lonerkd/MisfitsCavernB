@@ -13,4 +13,18 @@ describe('listSuitePriorRows reads every page', () => {
     expect(got.failed).toEqual([]);
     expect(got.elements).toHaveLength(1001);
   });
+
+  it('adds what the caller tagged in their other projects, and a failed memory read is left out without failing the rest', async () => {
+    const from = () => { const b = { select: () => b, eq: () => b, order: () => b, range: () => Promise.resolve({ data: [], error: null }) }; return b; };
+    const calls: Array<[string, unknown]> = [];
+    const ok = { from, rpc: (fn: string, args: unknown) => { calls.push([fn, args]); return Promise.resolve({ data: [{ name: 'Lantern', category_key: 'props', projects: 2 }], error: null }); } };
+    const got = await createStudioApi(ok as never).listSuitePriorRows('p1', 's1');
+    expect(calls).toEqual([['breakdown_memory', { p_exclude: 'p1' }]]);
+    expect(got.memory).toEqual([{ name: 'Lantern', category_key: 'props', projects: 2 }]);
+    expect(got.failed).toEqual([]);
+    const broken = { from, rpc: () => Promise.resolve({ data: null, error: { message: 'no' } }) };
+    const without = await createStudioApi(broken as never).listSuitePriorRows('p1', 's1');
+    expect(without.memory).toEqual([]);
+    expect(without.failed).toEqual([]);
+  });
 });

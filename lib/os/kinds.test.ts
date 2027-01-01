@@ -132,8 +132,8 @@ describe('kinds from a format’s own row and typed as lines', () => {
 describe('the game pack', () => {
   it('a video game keeps levels, quests and mechanics, and a podcast with a game companion has both', () => {
     expect(packOf('Video Game')).toBe('game');
-    expect(packKinds('Video Game').map((k) => k.kind)).toEqual(['level', 'quest', 'mechanic', 'idea', 'meeting']);
-    expect(packKinds('Podcast', ['Video Game']).map((k) => k.kind)).toEqual(['episode', 'guest', 'level', 'quest', 'mechanic', 'idea', 'meeting']);
+    expect(packKinds('Video Game').map((k) => k.kind)).toEqual(['level', 'quest', 'mechanic', 'npc', 'idea', 'meeting']);
+    expect(packKinds('Podcast', ['Video Game']).map((k) => k.kind)).toEqual(['episode', 'guest', 'level', 'quest', 'mechanic', 'npc', 'idea', 'meeting']);
   });
 });
 

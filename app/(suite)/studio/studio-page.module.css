@@ -87,7 +87,7 @@
 .content {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 36px 20px 96px;
+  padding: 36px 20px calc(var(--taskbar-height, 0px) + 24px);
   position: relative;
   z-index: 1;
 }
@@ -113,6 +113,9 @@
    tools. A narrow one keeps the strip of sections at the top. */
 .frame { position: relative; z-index: 1; }
 .rail { display: none; }
+.railStage { display: contents; }
+.railHandle, .frame .railToggle { display: none; }
+.frame .railToggle svg { width: 16px; height: 16px; }
 .railNav { display: flex; flex-direction: column; gap: 2px; }
 .railNav [role='tablist'] { display: flex; flex-direction: column; gap: 2px; }
 .rail .railItem {
@@ -136,7 +139,7 @@
   transition: color var(--dur), background var(--dur);
 }
 .rail .railItem:hover { color: var(--fg); background: rgba(var(--fg-rgb), 0.04); }
-.rail .railItem:focus-visible { outline: 2px solid var(--studio-color, var(--accent)); outline-offset: 1px; }
+.rail .railItem:focus-visible { outline: 2px solid var(--studio-color, var(--accent)); outline-offset: -2px; }
 .rail .railItemOn { color: var(--fg); background: var(--studio-dim); border-color: var(--studio-line); }
 .rail .railSection { font-weight: 600; }
 .railHead {
@@ -160,8 +163,9 @@
   .tabs { display: none; }
   .frame[data-rail] {
     display: grid;
-    grid-template-columns: 208px minmax(0, 1fr);
+    grid-template-columns: var(--rail-w, 208px) minmax(0, 1fr);
     gap: 32px;
+    position: relative;
     max-width: 1440px;
     margin: 0 auto;
     padding: 0 24px;
@@ -173,10 +177,44 @@
     align-self: start;
     max-height: 100dvh;
     overflow-y: auto;
-    padding: 24px 0 48px;
+    /* Side padding so a hovered or focused item's outline is not clipped by the scroller's edge. */
+    padding: 24px 4px 48px;
+    margin: 0 -4px;
     scrollbar-width: thin;
   }
-  .frame[data-rail] .content { max-width: none; margin: 0; padding: 32px 0 48px; }
+  .frame[data-rail-mode='closed'] .rail { display: none; }
+  .frame[data-rail-mode='closed'][data-rail] { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .frame[data-rail-mode='icons'] .railLabel,
+  .frame[data-rail-mode='icons'] .railHead,
+  .frame[data-rail-mode='icons'] .railGroup,
+  .frame[data-rail-mode='icons'] .railNav[aria-label$=' tools'] { display: none; }
+  .frame[data-rail-mode='icons'] .rail .railItem { justify-content: center; padding: 0; position: relative; }
+  .frame[data-rail-mode='icons'] .railStage, .frame[data-rail-mode='icons'] .rail .railItem > svg ~ svg { display: none; }
+  .railHandle {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--rail-w, 208px) + 24px - 4px);
+    width: 8px;
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 2;
+    background: linear-gradient(to right, transparent 3px, var(--border) 3px, var(--border) 4px, transparent 4px);
+    opacity: 0;
+    transition: opacity var(--dur);
+  }
+  .railHandle:hover, .railHandle:focus-visible, .railHandle[data-dragging] { opacity: 1; }
+  .frame .railToggle {
+    display: inline-flex;
+    position: absolute;
+    top: 24px;
+    left: calc(var(--rail-w, 208px) + 24px + 2px);
+    z-index: 3;
+  }
+  .frame .railToggle[data-closed] { left: 8px; top: 24px; }
+  .frame[data-rail-mode='closed'][data-rail] { padding-left: 48px; }
+  .frame[data-rail] .content { max-width: none; margin: 0; padding: 32px 0 calc(var(--taskbar-height, 0px) + 24px); }
   .toolStrip { display: none; }
 }
 

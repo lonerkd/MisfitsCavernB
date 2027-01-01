@@ -6,6 +6,7 @@ import { matchChord } from '@/lib/os/chords';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
+import { EDITOR_COMMANDS, sendEditorCommand } from '@/lib/scriptos/editor-commands';
 import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, CornerDownLeft, Film, LogOut, Keyboard, Columns2, Clapperboard, UserRound, MapPin, FileCheck2, ListChecks, MessageSquareText, Users, ShieldCheck, Boxes } from 'lucide-react';
 import { splitHref } from '@/lib/split/pane';
 import { useProject, useCurrentUser } from '@/lib/os';
@@ -20,6 +21,7 @@ import { useFormats } from '@/lib/formats/formats';
 import { shapeForProject } from '@/lib/os/studio-sections';
 import { HIT_KINDS, boostByPack, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
 import { rememberedBoard } from '@/components/studio/media/libraryMemory';
+import { writeHint } from '@/lib/story/forms';
 import { findHref, paletteModesFor, type FindMode } from '@/lib/references/for-pack';
 import { boardCardFor, boardChoices, lastDropBoard, rememberDropBoard, type BoardCardRef, type BoardChoice } from '@/lib/search/to-board';
 import { openBoard } from '@/lib/studio/canvas-nav';
@@ -186,7 +188,7 @@ export default function CommandPalette() {
   const commands = useMemo<Command[]>(() => {
     const go = (path: string) => () => { router.push(path); setOpen(false); };
     const nav: Command[] = [
-      { id: 'nav-editor', label: 'Open ScriptOS', hint: 'Screenplay editor', icon: <FileText size={16} />, run: go('/editor'), group: 'Navigate', keywords: 'write script screenplay' },
+      { id: 'nav-editor', label: 'Open ScriptOS', hint: writeHint(activeProject?.project_type), icon: <FileText size={16} />, run: go('/editor'), group: 'Navigate', keywords: 'write script screenplay' },
       { id: 'nav-studio', label: 'Open Studio', hint: 'Your project, from idea to release', icon: <LayoutGrid size={16} />, run: go('/studio'), group: 'Navigate', keywords: 'production board schedule' },
       { id: 'nav-home', label: 'Go home', hint: "Your day, what's new, crew, music", icon: <Home size={16} />, run: go('/'), group: 'Navigate', keywords: 'home dashboard today hub news updates newsletter learn guides crew lounge music' },
       { id: 'nav-lounge', label: 'Open Lounge', hint: 'Community feed', icon: <MessageSquare size={16} />, run: go('/lounge'), group: 'Navigate', keywords: 'chat community feed' },
@@ -202,6 +204,13 @@ export default function CommandPalette() {
       { id: 'act-shortcuts', label: 'Keyboard shortcuts', icon: <Keyboard size={16} />, group: 'Account', keywords: 'help keys hotkeys', run: () => { setOpen(false); setTimeout(() => window.dispatchEvent(new Event('mc-open-shortcuts')), 60); } },
       { id: 'act-signout', label: 'Sign out', icon: <LogOut size={16} />, group: 'Account', keywords: 'log out logout', run: async () => { setOpen(false); const { forgetThisDevicePush } = await import('@/lib/push/client'); await forgetThisDevicePush(); const { forgetMyCopies } = await import('@/lib/studio/live'); await forgetMyCopies(); await supabase.auth.signOut(); router.replace('/auth'); } },
     ];
+    // In the script editor the search also acts on the selection or the caret's line (case, duplicate, wrap, note).
+    const editorCmds: Command[] = pathname?.startsWith('/editor')
+      ? EDITOR_COMMANDS.map((c): Command => ({
+          id: c.id, label: c.label, hint: c.hint, icon: HIT_ICON.script, group: 'Editor', keywords: c.keywords,
+          run: () => { setOpen(false); setTimeout(() => sendEditorCommand(c.action), 60); },
+        }))
+      : [];
     const proj: Command[] = projects.map(p => ({
       id: `proj-${p.id}`,
       label: p.title,
@@ -282,8 +291,8 @@ export default function CommandPalette() {
           run: () => { router.push(findHref(m, query)); setOpen(false); },
         }))
       : [];
-    return [...nav, ...hitCmds, ...refCmds, ...proj.filter((c) => !foundIds.has(c.id.replace(/^proj-/, ''))), ...quick];
-  }, [projects, router, scripts, assets, hits, setActiveProject, switchProject, isAdmin, live, activeProject, activeId, query]);
+    return [...nav, ...editorCmds, ...hitCmds, ...refCmds, ...proj.filter((c) => !foundIds.has(c.id.replace(/^proj-/, ''))), ...quick];
+  }, [projects, router, scripts, assets, hits, setActiveProject, switchProject, isAdmin, live, activeProject, activeId, query, pathname]);
 
   // Picking a board: the open project's boards (the last one dropped on first), and a way to make one.
   const boardCmds = useMemo<Command[] | null>(() => {

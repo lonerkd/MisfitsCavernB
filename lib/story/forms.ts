@@ -57,3 +57,9 @@ export function formOf(format: string | null | undefined): CreativeForm {
 
 /** The forms (besides a feature or short film) whose story interview is offered as the first step of an empty script. */
 export const FIRST_RUN_FORMS: ReadonlySet<CreativeForm> = new Set(['music', 'book', 'game']);
+
+/** The palette's words under "Open ScriptOS": the screenplay editor for film, else what a project of this format writes ("Write the song"). */
+export function writeHint(format: string | null | undefined): string {
+  const form = formOf(format);
+  return form === 'film' || form === 'other' || form === 'series' || form === 'documentary' ? 'Screenplay editor' : `Write ${FORM_WORDS[form].whole}`;
+}

@@ -61,6 +61,9 @@ test.describe('Guides (local Supabase)', () => {
 
     // First time: how do you work?
     const guide = page.locator('#guide');
+    // The setup waits behind one button instead of opening a form on the page.
+    await expect(guide.getByRole('heading', { name: 'How do you work?' })).toHaveCount(0, { timeout: 30_000 });
+    await guide.getByRole('button', { name: 'Set up the guide · four questions' }).click();
     await expect(guide.getByRole('heading', { name: 'How do you work?' })).toBeVisible({ timeout: 30_000 });
     await guide.getByRole('radio', { name: /^I’ve made a few/ }).click();
     await guide.getByRole('radiogroup', { name: 'Hours a week' }).getByRole('radio', { name: '8h' }).click();

@@ -744,6 +744,21 @@ p {
   .mc-container .mc-row { flex-direction: column; align-items: stretch !important; }
 }
 
+/* The editor's rails (design upgrade 3.72): each side panel is a named
+   container, so what sits in it answers the width the person dragged the
+   rail to, not the window. A rail runs from 232 to 720 px. */
+.mc-rail { container: rail / inline-size; }
+.mc-rail-grid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container rail (min-width: 400px) { .mc-rail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container rail (min-width: 560px) { .mc-rail-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* The project hub's rooms: the same grid while it loads and once it has read,
+   answering the column it sits in (a split pane, a narrow window, a phone).
+   The container wraps only the grid: containment would trap anything fixed. */
+.mc-hub { container: hub / inline-size; }
+.mc-hub-rooms { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+@container hub (max-width: 480px) { .mc-hub-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+
 
 /* ═══════════════════════════════
    UTILITY CLASSES

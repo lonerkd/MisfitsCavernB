@@ -34,7 +34,8 @@ describe('ProductionRulesSection', () => {
     const summary = screen.getByText(/production rules/i);
     fireEvent.click(summary);
     expect(screen.getByText(String(INDUSTRY_RULES.turnaroundHours))).toBeTruthy();
-    expect(screen.getByText(String(INDUSTRY_RULES.mealAfterHours))).toBeTruthy();
+    expect(screen.getAllByText(String(INDUSTRY_RULES.mealAfterHours)).length).toBeGreaterThan(0);
+    expect(screen.getByText(String(INDUSTRY_RULES.mealPenaltyLaterAmount))).toBeTruthy();
   });
 
   it('shows Edit rules button when owner', () => {

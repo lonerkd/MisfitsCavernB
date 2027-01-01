@@ -270,6 +270,7 @@ export default function ProjectHubPage() {
           style={{ marginBottom: 24 }}
         >
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
+            milestonesInPath={!!(me?.id && guideView.loaded && guideView.progressLoaded && !guidance.state.off && !guideView.progress.hidden && guideView.profile && guideView.view)}
             onFormatChanged={(type) => { setRealProject(p => p ? { ...p, type } : p); refreshProject(id); }} />
         </motion.div>
 
@@ -283,18 +284,13 @@ export default function ProjectHubPage() {
               projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined}
               brief={brief} projectTitle={project.title} phase={progressState.progress?.current.id ?? null}
               canEdit={canShape} guidanceOff={guidance.state.off}
+              milestones={progressState.progress ?? null}
+              placeMap={progressState.progress?.phased ? (
+                <ProjectPathMap projectId={id} progress={progressState.progress} accent={project.accent || 'var(--accent)'}
+                  projectType={progressState.signals?.project_type} packs={progressState.signals?.packs} />
+              ) : null}
               hideNextHeadline={!!(progressState.signals && deadlineCandidate(progressState.signals, localDay()))
                 || !!(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next)} />
-          </motion.div>
-        )}
-
-        {/* The map (creative core F, 3.80): the same path drawn as a place, stages as regions and milestones as places, with the
-            tools each stage opens. A project with no stages draws none. The pack lens is the format's Studio shape with its
-            companion packs (creative core B): a pack not shot on a set sees no set tools unless Film is added beside it. */}
-        {isRealProject && progressState.progress?.phased && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
-            <ProjectPathMap projectId={id} progress={progressState.progress} accent={project.accent || 'var(--accent)'}
-              projectType={progressState.signals?.project_type} packs={progressState.signals?.packs} />
           </motion.div>
         )}
 

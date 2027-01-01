@@ -123,3 +123,31 @@ export function noAccountWarning(names: readonly string[]): string | null {
   if (!names.length) return null;
   return `${names.length} ${names.length === 1 ? 'line has' : 'lines have'} no account: ${names.join(', ')}.`;
 }
+
+/** A contract line as the chart files it (contract_lines): its own account number, else its budget line's. */
+export interface ContractLineForChart { id: string; amount: number; budget_item_id: string | null; account_number: number | null }
+
+/**
+ * The account a contract line is filed under: the number the line names when it is on the chart, else the account of the
+ * budget line it draws on (the chart's default, with the project's overrides), else none. Never a guess: an unknown number
+ * and a line with no budget line are both null.
+ */
+export function contractLineAccount(line: Pick<ContractLineForChart, 'budget_item_id' | 'account_number'>, byLine: ReadonlyMap<string, AccountDef | null>): AccountDef | null {
+  if (line.account_number != null) return BY_NUMBER.get(line.account_number) ?? null;
+  return line.budget_item_id ? byLine.get(line.budget_item_id) ?? null : null;
+}
+
+/** What a project's contracts commit on each account (account number → total), and what is filed under none. */
+export function contractTotalsByAccount(lines: readonly ContractLineForChart[], byLine: ReadonlyMap<string, AccountDef | null>): { byAccount: Map<number, number>; unfiled: number } {
+  const byAccount = new Map<number, number>();
+  let unfiled = 0;
+  for (const l of lines) {
+    const a = contractLineAccount(l, byLine);
+    if (a) byAccount.set(a.number, cents((byAccount.get(a.number) ?? 0) + l.amount));
+    else unfiled = cents(unfiled + l.amount);
+  }
+  return { byAccount, unfiled };
+}
+
+/** Whether a number is an account on the chart (what a contract line's own number must be). */
+export const isChartAccount = (n: number): boolean => BY_NUMBER.has(n);

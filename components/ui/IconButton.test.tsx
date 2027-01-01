@@ -24,6 +24,13 @@ describe('IconButton', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it('has a danger tone for a remove in a row: quiet at rest, the danger colour under the pointer, quiet again on touch', () => {
+    render(<IconButton label="Delete note" tone="danger"><svg aria-hidden /></IconButton>);
+    expect(screen.getByRole('button', { name: 'Delete note' }).className).toMatch(/danger/);
+    const css = readFileSync('components/ui/iconButton.module.css', 'utf8');
+    expect(css).toMatch(/\.danger:hover:not\(:disabled\), \.danger:focus-visible \{ color: var\(--danger\)/);
+  });
+
   it('never resizes the glyph it is given, and paints from tokens only', () => {
     const css = readFileSync('components/ui/iconButton.module.css', 'utf8');
     expect(css).not.toMatch(/svg/);

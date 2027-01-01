@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { approvalBlocker, linkLive, reviewUrl, versionState } from './versions';
+import { approvalBlocker, gatedThingIds, linkLive, reviewUrl, versionState } from './versions';
 
 describe('versionState', () => {
   it('walks draft → with the client → decided → confirmed', () => {
@@ -53,3 +53,28 @@ describe('approvalBlocker', () => {
     expect(approvalBlocker([v('a', 1, 'sent', 'approved', false), v('b', 1, 'sent', 'approved', false)])).toMatch(/2 approvals are waiting/);
   });
 });
+
+describe('approvalBlocker for things of a pack\'s declared kinds', () => {
+  const thing = (entity_id: string, number: number, guest_decision: 'approved' | 'changes_requested' | null, confirmed: boolean) =>
+    ({ script_id: null, entity_id, number, status: 'sent' as const, guest_decision, confirmed_at: confirmed ? '2026-10-27T10:00:00Z' : null });
+  const gated = new Set(['track1', 'track2']);
+
+  it('blocks on a sent thing that is not approved, as the database does', () => {
+    expect(approvalBlocker([thing('track1', 1, null, false)], gated)).toMatch(/has not approved a piece/);
+    expect(approvalBlocker([thing('track1', 1, 'approved', true), thing('track2', 1, 'approved', false)], gated)).toMatch(/waiting for the team to confirm/);
+  });
+
+  it('passes when every gated thing\'s latest sent version is approved and confirmed', () => {
+    expect(approvalBlocker([thing('track1', 1, 'approved', true), thing('track2', 2, 'approved', true)], gated)).toBeNull();
+  });
+
+  it('counts a thing of another kind, or a board, as nothing sent', () => {
+    expect(approvalBlocker([thing('location9', 1, 'approved', true)], gated)).toMatch(/Nothing has been sent/);
+    expect(approvalBlocker([thing('track1', 1, 'approved', true)])).toMatch(/Nothing has been sent/);
+  });
+
+  it('names the things to gate by the declared kinds', () => {
+    expect([...gatedThingIds([{ id: 'a', kind: 'track' }, { id: 'b', kind: 'location' }], ['track'])]).toEqual(['a']);
+  });
+});
+

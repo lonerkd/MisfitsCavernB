@@ -3,6 +3,7 @@
 import { anchorOverrides } from './override-anchor';
 import { alignPreviousDraft, type PreviousDraft, type PriorType } from './previous-draft';
 import { THRESHOLDS } from './thresholds';
+import { speakerLine } from './speaker-tag';
 import type { ScriptLine, LineType, Scene, Character, ParseResult } from '@/lib/scriptos/types';
 import { headingParts, readHeading } from './heading';
 import { eighthsOf } from './timing';
@@ -269,6 +270,12 @@ export class ScriptParser {
   private suiteOnlyNames: Set<string> = new Set();
   /** The things the production named (a breakdown element in an object category), by name: the category's label. */
   private thingOf: Map<string, string> = new Map();
+  /**
+   * Things only the reader's own other projects file as things (suite-priors.ts `remembered`), by name: the category's label. A weaker
+   * prior kept apart from `thingOf`: it never changes a reading (the decoder never sees it), so the scene index is the same whoever
+   * syncs it; it only makes a cue doubtful, so the review asks.
+   */
+  private rememberedThingOf: Map<string, string> = new Map();
   /** Things the script has speak so often that its own evidence outweighs the prior: the category and how many heads. */
   private outweighedThings: Map<string, { category: string; heads: number }> = new Map();
 
@@ -318,8 +325,12 @@ export class ScriptParser {
     for (const key of this.personSources.keys()) if (!real.has(key)) this.suiteOnlyNames.add(key);
     for (const thing of suite?.things ?? []) {
       const key = this.clean(thing.name).toUpperCase();
-      if (key && !this.learnedNames.has(key) && !this.personSources.has(key)) this.thingOf.set(key, thing.category);
+      if (!key || this.learnedNames.has(key) || this.personSources.has(key)) continue;
+      if (thing.remembered) this.rememberedThingOf.set(key, thing.category);
+      else this.thingOf.set(key, thing.category);
     }
+    // This project's own breakdown wins a name both name.
+    for (const key of this.thingOf.keys()) this.rememberedThingOf.delete(key);
     this.characterStats = new Map();
     this.elements = {
       'PROPS': new Set(),
@@ -651,7 +662,6 @@ export class ScriptParser {
   }
 
   private preScanSpeakers() {
-    const speakerLine = /^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*\S/;
     this.rawLines.forEach(line => {
       const trimmed = line.trim();
       // "CHAPTER 1: THE FRAME" in a video script is a section, not a speaker.
@@ -661,9 +671,9 @@ export class ScriptParser {
         this.characterStats.set('PLAYER', (this.characterStats.get('PLAYER') || 0) + 1);
         return;
       }
-      const match = trimmed.match(speakerLine);
+      const match = speakerLine(trimmed);
       if (match) {
-        const name = match[1].trim().toUpperCase();
+        const name = match.name.toUpperCase();
         this.characterStats.set(name, (this.characterStats.get(name) || 0) + 1);
       }
     });
@@ -682,12 +692,12 @@ export class ScriptParser {
         return { type: 'parenthetical', confidence: THRESHOLDS.podcastBracketCueConfidence.value, scores, reasoning, meta: {} };
       }
 
-      const speakerMatch = text.match(/^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*(.+)$/);
+      const speakerMatch = speakerLine(text);
       if (speakerMatch) {
         reasoning.push('Speaker-tagged line');
         return {
           type: 'dialogue', confidence: THRESHOLDS.podcastSpeakerConfidence.value, scores, reasoning,
-          meta: { characterName: speakerMatch[1].trim().toUpperCase() }
+          meta: { characterName: speakerMatch.name.toUpperCase(), ...(speakerMatch.tag ? { speakerTag: speakerMatch.tag, speech: speakerMatch.speech } : {}) }
         };
       }
 
@@ -714,10 +724,10 @@ export class ScriptParser {
         reasoning.push('Section marker');
         return { type: 'slug', confidence: THRESHOLDS.videoSectionMarkerConfidence.value, scores, reasoning, meta: { sceneNumber: this.extractSceneNumber(text) } };
       }
-      const speaker = text.match(/^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*(.+)$/);
+      const speaker = speakerLine(text);
       if (speaker) {
         reasoning.push('Speaker-tagged line');
-        return { type: 'dialogue', confidence: THRESHOLDS.videoSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker[1].trim().toUpperCase() } };
+        return { type: 'dialogue', confidence: THRESHOLDS.videoSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker.name.toUpperCase(), ...(speaker.tag ? { speakerTag: speaker.tag, speech: speaker.speech } : {}) } };
       }
       if (this.isCaps(text) && text.length < THRESHOLDS.capsSlugMaxLength.value) {
         reasoning.push('Section header');
@@ -751,10 +761,10 @@ export class ScriptParser {
         reasoning.push('Part of the game');
         return { type: 'slug', confidence: THRESHOLDS.gamePartConfidence.value, scores, reasoning, meta: { sceneNumber: this.extractSceneNumber(text) } };
       }
-      const speaker = text.match(/^([A-Za-z][A-Za-z0-9 .'-]{1,30}):\s*(.+)$/);
+      const speaker = speakerLine(text);
       if (speaker) {
         reasoning.push('Speaker-tagged line');
-        return { type: 'dialogue', confidence: THRESHOLDS.gameSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker[1].trim().toUpperCase() } };
+        return { type: 'dialogue', confidence: THRESHOLDS.gameSpeakerConfidence.value, scores, reasoning, meta: { characterName: speaker.name.toUpperCase(), ...(speaker.tag ? { speakerTag: speaker.tag, speech: speaker.speech } : {}) } };
       }
       if (this.isCaps(text) && text.length < THRESHOLDS.capsSlugMaxLength.value) {
         reasoning.push('Part header');
@@ -962,6 +972,15 @@ export class ScriptParser {
     return bare !== key && this.thingOf.has(bare) ? bare : null;
   }
 
+  /** The thing only the reader's other projects name ("THE LANTERN" is the remembered "Lantern"), or null. */
+  private rememberedThingKey(namePart: string): string | null {
+    if (!this.rememberedThingOf.size) return null;
+    const key = this.clean(namePart).toUpperCase();
+    if (this.rememberedThingOf.has(key)) return key;
+    const bare = key.replace(/^(?:THE|A|AN|HIS|HER|THEIR|MY|YOUR|OUR) /, '');
+    return bare !== key && this.rememberedThingOf.has(bare) ? bare : null;
+  }
+
   /** "Maya ducks.": the line opens with a name seen speaking and a lowercase word, not a comma ("Maya, wait."), so it narrates. */
   private opensWithKnownName(text: string): boolean {
     const words = text.split(/\s+/);
@@ -1016,7 +1035,7 @@ export class ScriptParser {
    * read as a cue says the production named it; a thing the script makes speak anyway is capped, so the review asks.
    */
   private explainFromSuite(analysis: { type: LineType; confidence: number; reasoning: string[]; meta?: Record<string, unknown> }, trim: string, index: number): void {
-    if (!this.personSources.size && !this.thingOf.size && !this.outweighedThings.size) return;
+    if (!this.personSources.size && !this.thingOf.size && !this.outweighedThings.size && !this.rememberedThingOf.size) return;
     const namePart = trim.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*\^\s*$/, '').trim();
     const note = (n: LineSuiteNote) => { analysis.meta = { ...analysis.meta, suite: n }; };
     if (analysis.type === 'character') {
@@ -1037,6 +1056,17 @@ export class ScriptParser {
           : `The breakdown lists ${name} as ${category}, but this line reads as its cue`];
         analysis.meta = { ...analysis.meta, alternative: analysis.meta?.alternative ?? 'action' };
         note({ name, effect: 'disagrees', said: [category] });
+      } else {
+        // Only the reader's own other projects file it as a thing: a weaker prior that never changes the reading. It asks only
+        // while the script has the name speak fewer times than would outweigh a thing this project named.
+        const remembered = this.rememberedThingKey(name);
+        const heads = this.characterStats.get(name) ?? 0;
+        if (remembered === null || heads >= THRESHOLDS.suiteThingOutweighedHeads.value) return;
+        const category = this.rememberedThingOf.get(remembered) ?? '';
+        analysis.confidence = Math.min(analysis.confidence, THRESHOLDS.rememberedThingCueConfidence.value);
+        analysis.reasoning = [...analysis.reasoning, `Your breakdowns in other projects list ${remembered} as ${category}, but this line reads as its cue`];
+        analysis.meta = { ...analysis.meta, alternative: analysis.meta?.alternative ?? 'action' };
+        note({ name, effect: 'disagrees', said: [category], remembered: true });
       }
       return;
     }

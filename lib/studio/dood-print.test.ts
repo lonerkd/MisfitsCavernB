@@ -13,4 +13,16 @@ describe('the printed day out of days', () => {
   it('says so when nobody is scheduled', () => {
     expect(printHtml(doodDoc({ project: 'P', generated: 'd', days: [], rows: [] }))).toContain('Nobody is scheduled yet.');
   });
+  it('prints the rehearsal days before the shoot days, with R where a person is called, and R in the legend (4.10)', () => {
+    const html = printHtml(doodDoc({ project: 'P', generated: 'd', days: [1], rehearsals: ['R 3 Feb'], rows: [{ name: 'MAYA', cells: ['SWF'], worked: 1, rehearsed: [true] }, { name: 'LUIS', cells: ['SWF'], worked: 1, rehearsed: [false] }] }));
+    expect(html.indexOf('R 3 Feb')).toBeLessThan(html.indexOf('D1'));
+    expect(html).toContain('<td class="center">R</td>');
+    expect(html).toContain('R rehearse.');
+    expect(html).toContain('Rehearsal days');
+  });
+  it('leaves R out when there are no rehearsals', () => {
+    const html = printHtml(doodDoc({ project: 'P', generated: 'd', days: [1], rows: [{ name: 'MAYA', cells: ['SWF'], worked: 1 }] }));
+    expect(html).not.toContain('R rehearse');
+    expect(html).not.toContain('Rehearsal days');
+  });
 });

@@ -8,6 +8,7 @@ describe('pathPartFor', () => {
     expect(pathPartFor('#guide')).toBe('map');
     expect(pathPartFor('guide')).toBe('map');
     expect(pathPartFor('#brief')).toBe('brief');
+    expect(pathPartFor('#map')).toBe('place');
   });
   it('leaves the Path folded for any other address', () => {
     expect(pathPartFor('')).toBeNull();

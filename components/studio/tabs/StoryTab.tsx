@@ -9,6 +9,7 @@ import { StudioBriefAsk } from '../StudioBriefAsk';
 import { UnderTabHeaderContext } from '../ToolHeader';
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { TabStrip } from '@/components/ui/TabStrip';
+import { Button } from '@/components/ui/Button';
 import { usePackShape } from '../StudioSections';
 import { sectionLabel, shapeShows, toolLabel } from '@/lib/os/studio-sections';
 import s from '../studio.module.css';
@@ -71,9 +72,9 @@ export function StoryTab({ view, section, onView, onSection, onNavigate }: {
           options={STORY_SECTIONS.filter((t) => shows(t.id)).map((t) => ({ value: t.id, label: <>{t.icon} {toolLabel(t.id, t.label, pack)}</> }))}
         />
         {onNavigate && (
-          <button type="button" className={s.btn} onClick={() => onNavigate({ kind: 'studio', tab: 'library' })}>
-            <Archive size={12} aria-hidden /> Open references in the Library
-          </button>
+          <Button type="button" variant="quiet" size="sm" leftIcon={<Archive aria-hidden />} onClick={() => onNavigate({ kind: 'studio', tab: 'library' })}>
+            Open references in the Library
+          </Button>
         )}
       </div>
       <UnderTabHeaderContext.Provider value>

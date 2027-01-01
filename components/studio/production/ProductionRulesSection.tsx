@@ -108,7 +108,10 @@ export function ProductionRulesSection() {
         {field('mealAfterHours', 'First meal after', 'h')}
         {field('mealPenaltyGraceMinutes', 'Meal penalty grace', 'min')}
         {field('mealPenaltyPeriodMinutes', 'Penalty period', 'min')}
-        {field('mealPenaltyAmount', 'Penalty per person', 'USD')}
+        {field('mealPenaltyAmount', 'First penalty unit', 'USD')}
+        {field('mealPenaltySecondAmount', 'Second penalty unit', 'USD')}
+        {field('mealPenaltyLaterAmount', 'Each unit after', 'USD')}
+        {field('secondMealAfterHours', 'Second meal after lunch', 'h')}
         {hasOverrides && !editing && <p style={{ fontSize: 11, opacity: 0.6, margin: 0 }}>* overridden from guild default</p>}
         {isOwner && (
           <div className={c.rulesActions}>

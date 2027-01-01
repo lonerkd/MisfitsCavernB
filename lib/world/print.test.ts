@@ -22,4 +22,10 @@ describe('the printed world notes', () => {
     expect(hasTable(worldNotesDoc({ world: w, generated: 'd' }))).toBe(true);
     expect(docToCsv(worldNotesDoc({ world: w, generated: 'd' }))).toContain('No magic after dark');
   });
+  it('prints the basics first when there are any, and leaves the block out when there are none', () => {
+    const html = printHtml(worldNotesDoc({ world: w, basics: { period: 'After the flood', magic: 'Costs a memory' }, generated: 'd' }));
+    for (const x of ['The basics', 'Time period', 'After the flood', 'Magic system', 'Costs a memory']) expect(html).toContain(x);
+    expect(html).not.toContain('Technology level');
+    expect(printHtml(worldNotesDoc({ world: w, generated: 'd' }))).not.toContain('The basics');
+  });
 });
