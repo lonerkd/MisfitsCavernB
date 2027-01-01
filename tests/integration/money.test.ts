@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { adminClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
+import { adminClient, anonClient, createCast, createPersona, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
 
 // Money as personas: Sam (owner) and Jordan (a production accountant: his craft grants the budget) run spend and
@@ -62,6 +62,24 @@ describe('vendors and spend', () => {
     const { error } = await cast.sam.client.from('expenses').insert({ project_id: projectId, budget_item_id: otherLine.id, description: 'Wrong line', amount: 5 });
     expect(error).not.toBeNull();
     await adminClient().from('projects').delete().eq('id', other.id);
+  });
+});
+
+describe('currencies and tax profiles (20270101090000)', () => {
+  it('requires upper-case three-letter currency codes on projects and budget lines', async () => {
+    expect((await cast.sam.client.from('projects').insert({ title: 'Lowercase money', creator_id: cast.sam.id, currency: 'usd' })).error).not.toBeNull();
+    const ok = await cast.sam.client.from('projects').insert({ title: 'Uppercase money', creator_id: cast.sam.id, currency: 'USD' }).select('id').single();
+    expect(ok.error).toBeNull();
+    expect((await cast.sam.client.from('budget_items').insert({ project_id: projectId, category: 'Camera', currency: 'eur', amount: 1 })).error).not.toBeNull();
+    const line = await cast.sam.client.from('budget_items').insert({ project_id: projectId, category: 'Camera', currency: 'EUR', amount: 1 }).select('id').single();
+    expect(line.error).toBeNull();
+    await adminClient().from('projects').delete().eq('id', ok.data!.id);
+  });
+
+  it('anon cannot write tax profiles through the API', async () => {
+    const row = { name: 'Anon tax', jurisdiction: 'CA', kind: 'tax', basis: 'all_lines', percent: 5 };
+    expect((await anonClient().from('tax_profiles').insert(row as never)).error).not.toBeNull();
+    expect((await anonClient().from('tax_profiles').update({ percent: 1 }).eq('name', 'Anon tax')).error).not.toBeNull();
   });
 });
 

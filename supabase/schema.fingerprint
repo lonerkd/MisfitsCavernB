@@ -1426,6 +1426,7 @@ constraint budget_item_fringes.budget_item_fringes_fringe_fkey FOREIGN KEY (frin
 constraint budget_item_fringes.budget_item_fringes_item_fkey FOREIGN KEY (budget_item_id, project_id) REFERENCES budget_items(id, project_id) ON DELETE CASCADE
 constraint budget_item_fringes.budget_item_fringes_pkey PRIMARY KEY (budget_item_id, fringe_id)
 constraint budget_items.budget_items_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint budget_items.budget_items_currency_check CHECK (((currency IS NULL) OR (currency ~ '^[A-Z]{3}$'::text)))
 constraint budget_items.budget_items_fx_check CHECK (((fx_rate IS NULL) OR (fx_rate > (0)::numeric)))
 constraint budget_items.budget_items_id_project_key UNIQUE (id, project_id)
 constraint budget_items.budget_items_job_id_fkey FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE SET NULL
@@ -2043,7 +2044,7 @@ constraint project_tasks.project_tasks_pkey PRIMARY KEY (id)
 constraint project_tasks.project_tasks_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 constraint projects.projects_budget_approved_by_fkey FOREIGN KEY (budget_approved_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint projects.projects_creator_id_fkey FOREIGN KEY (creator_id) REFERENCES profiles(id) ON DELETE CASCADE
-constraint projects.projects_currency_check CHECK ((char_length(currency) = 3))
+constraint projects.projects_currency_check CHECK ((currency ~ '^[A-Z]{3}$'::text))
 constraint projects.projects_logo_url_https CHECK (((logo_url IS NULL) OR ((logo_url ~ '^https://[^[:space:]]+$'::text) AND (char_length(logo_url) <= 500))))
 constraint projects.projects_pkey PRIMARY KEY (id)
 constraint projects.projects_project_type_fkey FOREIGN KEY (project_type) REFERENCES project_formats(name) ON UPDATE CASCADE
@@ -3224,7 +3225,7 @@ grant table story_interviews anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCA
 grant table story_interviews authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table support_case_messages authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table support_cases authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
-grant table tax_profiles anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table tax_profiles anon REFERENCES,SELECT,TRIGGER
 grant table tax_profiles authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table tier_capabilities anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table tier_capabilities authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
