@@ -62,7 +62,7 @@ export interface ProjectOverview {
   tasksDone: number;
   budget: number;
   milestones: MilestoneRow[];
-  concepts: number;
+  media: number;
   portfolio: { id: string; title: string }[];
   /** Festivals submitted to, counting those that accepted (as `get_project_progress` counts them). */
   festivalsSubmitted: number;
@@ -112,7 +112,7 @@ export async function getProjectOverview(
     tasksDone: signals.tasks_done,
     budget: (bd.data ?? []).reduce((n, x) => n + Number(x.amount || 0) + Number(x.fringe_amount || 0), 0),
     milestones: tl.data ?? [],
-    concepts: signals.media,
+    media: signals.media,
     portfolio: pf.data ?? [],
     festivalsSubmitted: festivals.filter((s) => s === 'submitted' || s === 'accepted').length,
     festivalsAccepted: festivals.filter((s) => s === 'accepted').length,

@@ -343,10 +343,10 @@ export default function ProjectHubPage() {
               href="/studio"
               delay={0.1}
               stats={[
-                { label: 'References', value: counts.concepts },
+                { label: 'References', value: counts.media },
                 { label: 'Scenes',   value: counts.scenes },
               ]}
-              preview={<AssetPreview concepts={counts.concepts} scenes={counts.scenes} />}
+              preview={<AssetPreview media={counts.media} scenes={counts.scenes} />}
             />
           )}
 

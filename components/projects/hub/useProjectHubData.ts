@@ -13,7 +13,7 @@ type ToastFn = (message: string, type?: 'success' | 'error' | 'info') => void;
 
 export interface ProjectHubCounts {
   scripts: number; pages: number; crew: number; tasks: number; tasksDone: number;
-  budget: number; timeline: number; scenes: number; concepts: number;
+  budget: number; timeline: number; scenes: number; media: number;
   festivalsSubmitted: number; festivalsAccepted: number; campaigns: number;
 }
 
@@ -64,7 +64,7 @@ export function useProjectHubData(id: string, toast: ToastFn) {
     return () => { active = false; };
   }, [id, router]);
 
-  const [counts, setCounts] = useState<ProjectHubCounts>({ scripts: 0, pages: 0, crew: 0, tasks: 0, tasksDone: 0, budget: 0, timeline: 0, scenes: 0, concepts: 0, festivalsSubmitted: 0, festivalsAccepted: 0, campaigns: 0 });
+  const [counts, setCounts] = useState<ProjectHubCounts>({ scripts: 0, pages: 0, crew: 0, tasks: 0, tasksDone: 0, budget: 0, timeline: 0, scenes: 0, media: 0, festivalsSubmitted: 0, festivalsAccepted: 0, campaigns: 0 });
   const [milestones, setMilestones] = useState<MilestoneRow[]>([]);
   const [portfolioPieces, setPortfolioPieces] = useState<{ id: string; title: string }[]>([]);
   const [crewTeam, setCrewTeam] = useState<{ id: string; name: string; role: string }[]>([]);
@@ -92,7 +92,7 @@ export function useProjectHubData(id: string, toast: ToastFn) {
         budget: o.budget,
         timeline: o.milestones.length,
         scenes: o.scenes,
-        concepts: o.concepts,
+        media: o.media,
         festivalsSubmitted: o.festivalsSubmitted,
         festivalsAccepted: o.festivalsAccepted,
         campaigns: o.campaigns,
