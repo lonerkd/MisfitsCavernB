@@ -1,5 +1,6 @@
 'use client';
 
+import { Minimize } from 'lucide-react';
 import { EditorLeftNavWired } from '@/components/editor/EditorLeftNavWired';
 import { EditorFindBar } from '@/components/editor/EditorFindBar';
 import { EditorCenterColumn } from '@/components/editor/EditorCenterColumn';
@@ -552,7 +553,16 @@ export default function EditorPage() {
         {/* The island floats over the page column alone, so only it makes room; the panels either side run to the foot of the screen. */}
         <div className="mc-editor-center" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: isMobile ? 0 : 'var(--taskbar-height, 0px)' /* a phone reserves the island's room once, below the status line (the root's padding) */, background: 'var(--bg)', position: 'relative' }}>
 
-      <EditorCenterColumn focusMode={focusMode} setFocusMode={setFocusMode} activeView={activeView} typing={typing} activeProject={activeProject} currentScript={currentScript} sessionUser={sessionUser} content={content} storyChoice={storyChoice} setShowStoryInterview={setShowStoryInterview} editorCtx={editorCtx} showSidebar={showSidebar} scenesList={scenesList} lines={lines} sceneIndex={sceneIndex} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} timing={timing} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx} dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} jumpToScene={jumpToScene} reorderScenes={reorderScenes} sceneFilter={sceneFilter} setSceneFilter={setSceneFilter} filteredScenes={filteredScenes} applySkeleton={applySkeleton} />
+          {focusMode && (
+            <button aria-label="Minimize" onClick={() => setFocusMode(false)} style={{
+              position: 'absolute', top: 20, right: 20, zIndex: 100,
+              background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer'
+            }}>
+              <Minimize size={20} />
+            </button>
+          )}
+
+          <EditorCenterColumn focusMode={focusMode} activeView={activeView} typing={typing} activeProject={activeProject} currentScript={currentScript} sessionUser={sessionUser} content={content} storyChoice={storyChoice} setShowStoryInterview={setShowStoryInterview} editorCtx={editorCtx} showSidebar={showSidebar} scenesList={scenesList} lines={lines} sceneIndex={sceneIndex} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} timing={timing} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx} dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} jumpToScene={jumpToScene} reorderScenes={reorderScenes} sceneFilter={sceneFilter} setSceneFilter={setSceneFilter} filteredScenes={filteredScenes} applySkeleton={applySkeleton} />
         </div>
 
         <AnimatePresence>

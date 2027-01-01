@@ -15,13 +15,13 @@ export interface EditorLeftNavWiredProps {
   setShowTitleEditor: React.Dispatch<React.SetStateAction<boolean>>;
   templateChoices: { key: string; label: string; description: string; content: string; }[];
   handleImportFile: (e: React.ChangeEvent<HTMLInputElement, Element>) => void;
-  scenesList: import("C:/Users/kings/Desktop/MisfitsCavernB-laneA/lib/scriptos/types").ScriptLine[];
+  scenesList: import("@/lib/scriptos/types").ScriptLine[];
   sceneWordCounts: number[];
   sceneLabels: string[];
-  timing: import("C:/Users/kings/Desktop/MisfitsCavernB-laneA/lib/scriptos/timing").ScriptTiming;
+  timing: import("@/lib/scriptos/timing").ScriptTiming;
   currentSceneIdx: number;
   sceneCharMap: string[][];
-  actStructure: import("C:/Users/kings/Desktop/MisfitsCavernB-laneA/lib/scriptos/sceneviews").Acts;
+  actStructure: import("@/lib/scriptos/sceneviews").Acts;
   jumpToScene: (i: number) => void;
   reorderScenes: (from: number, to: number) => void;
   dragSceneIdx: number | null;
