@@ -6835,6 +6835,55 @@ export type Database = {
           },
         ];
       };
+      script_versions: {
+        Row: {
+          content: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          label: string;
+          project_id: string | null;
+          script_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          label?: string;
+          project_id?: string | null;
+          script_id: string;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          label?: string;
+          project_id?: string | null;
+          script_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "script_versions_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "script_versions_script_id_fkey";
+            columns: ["script_id"];
+            isOneToOne: false;
+            referencedRelation: "scripts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       scripts: {
         Row: {
           branch_base: string | null;
@@ -8560,6 +8609,10 @@ export type Database = {
           row_id: string;
           version: number;
         }[];
+      };
+      save_script_version: {
+        Args: { p_content: string; p_label?: string; p_script: string };
+        Returns: string;
       };
       search_lounge: {
         Args: { p_channel?: string; p_limit?: number; p_query: string };
