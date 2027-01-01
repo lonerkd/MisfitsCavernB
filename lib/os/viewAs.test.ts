@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { effectiveOwner, setViewAs, setViewAsRole, useViewAs, useViewAsRole } from './viewAs';
+import { effectiveOwner, previewRights, setViewAs, setViewAsRole, useViewAs, useViewAsRole } from './viewAs';
 
 beforeEach(() => act(() => { setViewAs('p1', 'owner'); setViewAs('p2', 'owner'); }));
 
@@ -62,5 +62,21 @@ describe('view as a role', () => {
     const { result } = renderHook(() => useViewAsRole('rp4'));
     act(() => setViewAsRole('rp4', { craft: null, tier: 'contributor' }));
     expect(result.current.craft).toBeNull();
+  });
+});
+
+describe('a named crew member to preview as', () => {
+  const person = { userId: 'u9', name: '@jordan', crafts: ['Editor', 'Gaffer'], overrides: { 'budget.read': true, 'script.write': false } };
+
+  it('keeps the person with the role, and the rights stand for theirs', () => {
+    const { result } = renderHook(() => useViewAsRole('rp9'));
+    act(() => setViewAsRole('rp9', { craft: 'Gaffer', tier: 'contributor', person }));
+    expect(result.current.person?.name).toBe('@jordan');
+    expect(previewRights(result.current)).toEqual({ tier: 'contributor', crafts: ['Gaffer', 'Editor'], overrides: { 'budget.read': true, 'script.write': false } });
+  });
+
+  it('is a craft at an access with no overrides when nobody is named', () => {
+    expect(previewRights({ craft: 'Producer', tier: 'lead' })).toEqual({ tier: 'lead', crafts: ['Producer'], overrides: {} });
+    expect(previewRights({ craft: null, tier: 'viewer' })).toEqual({ tier: 'viewer', crafts: [], overrides: {} });
   });
 });

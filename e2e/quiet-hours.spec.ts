@@ -30,7 +30,19 @@ test.describe('Quiet hours (local Supabase)', () => {
     await expect(page.getByLabel('Quiet hours start')).toHaveValue('23:15');
     await expect(page.getByLabel('Quiet hours end')).toHaveValue('06:45');
 
+    // Send when I usually read: on by default, under the window; off is kept in the account and says it goes at the end.
+    const reading = page.getByRole('switch', { name: 'Send when I usually read' });
+    await expect(reading).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText(/first hour after 06:45 that you usually open notifications/)).toBeVisible();
+    await reading.click();
+    await expect(reading).toHaveAttribute('aria-checked', 'false');
+    await expect(page.getByText(/as soon as your quiet hours end, at 06:45/)).toBeVisible();
+    await expect.poll(async () => (await stack.admin.from('profiles').select('notification_prefs').eq('id', sam.id).single()).data?.notification_prefs?.reading_hour).toBe(false);
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Send when I usually read' })).toHaveAttribute('aria-checked', 'false', { timeout: 30_000 });
+
     await page.getByRole('switch', { name: 'Quiet hours' }).click();
     await expect(page.getByLabel('Quiet hours start')).toHaveCount(0);
+    await expect(page.getByRole('switch', { name: 'Send when I usually read' })).toHaveCount(0);
   });
 });

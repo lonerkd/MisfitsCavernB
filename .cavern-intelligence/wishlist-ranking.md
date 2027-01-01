@@ -35,13 +35,13 @@ service is chosen.
 | # | Area | Impressive | Impact | Reach | Cost | Tier |
 |---|---|---|---|---|---|---|
 | 1 | The island's live activities (4.1) | ●●●●● | ●●●●○ | all in-house | L | **Signature** |
-| 2 | Money: templates, per-scene cost, rates × days, reports (4.6) | ●●●●○ | ●●●●● | in-house | L | **Signature** |
+| 2 | Money: templates, per-scene cost, rates × days, reports (4.6, closed 2027-01-01) | ●●●●○ | ●●●●● | in-house | L | **Signature** |
 | 3 | Comparing versions (4.12) | ●●●●○ | ●●●●○ | in-house | M | **Signature** |
 | 4 | Industry interchange: formats and reports (4.9; 4.10 closed 2027-01-01) | ●●●●○ | ●●●●● | in-house | M/L | **Signature** |
 | 5 | Characters: arcs, relationships, consistency (4.8) | ●●●●● | ●●●○○ | in-house | M | Depth |
 | 6 | Mood boards as objects (4.5) | ●●●●● | ●●●○○ | in-house | M/L | Depth |
 | 7 | Editor navigation and power editing (4.7) | ●●●○○ | ●●●●● | in-house | S/M | Depth (quick wins) |
-| 8 | Casting (4.15) | ●●●○○ | ●●●○○ | in-house | M | Depth |
+| 8 | Casting (4.15, closed 2027-01-01) | ●●●○○ | ●●●○○ | in-house | M | Depth |
 | 9 | Offline and installable, the rest (4.13, closed 2027-01-01) | ●●●○○ | ●●●●○ | in-house (+3.13 push setup) | M | Depth |
 | 10 | World building and locations (4.11) | ●●●○○ | ●●○○○ | in-house | M/L | Worlds |
 | 11 | Table read with AI voices (4.14) | ●●●●● | ●●●○○ | **needs a voice service** | L | Blocked |
@@ -102,6 +102,8 @@ No schema, no RLS; client-only. Tests: unit for ranking and registry,
 component test for the mode, e2e for slice 1 (offline) and 2.
 
 ## 2. Money (4.6) — L, five slices
+
+**Closed 2027-01-01** (`sessions/2027-01-01-money-and-e2e-helper-closed.md`): all five slices are built; what is left needs a producer or an owner call (BACKLOG §1).
 
 **What exists:** budget lines and actuals, vendors, expenses committed/paid
 with receipts, timesheets, `lib/studio/money.ts`, the breakdown's costs and
@@ -241,6 +243,8 @@ land any time:**
    better tests.
 
 ## 8. Casting (4.15) — M, two slices
+
+**Closed 2027-01-01** (`sessions/2027-01-01-casting-closed.md`): both slices and the self-tapes are built; what is left is three calls of the owner's (BACKLOG §1).
 
 1. Drag crew onto roles; side-by-side candidates (photos, reels, notes per
    candidate per role); decision history. Schema: `casting_candidates`.

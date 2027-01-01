@@ -258,7 +258,7 @@ function Stats({ c, speech }: { c: Comparison; speech: Speech }) {
 }
 
 export function CompareVersions({
-  isOpen, onClose, revisions, draft, loading = false, readOthers, onTake, projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
+  isOpen, onClose, revisions, draft, loading = false, readOthers, onTake, onBranch, projectTitle = 'Project', scriptTitle = 'Script', accent = null, logo = null,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -270,6 +270,8 @@ export function CompareVersions({
   readOthers?: () => Promise<OtherScript[]>;
   /** Put reviewed words on screen as one edit; without it there is no review mode. */
   onTake?: (text: string) => void;
+  /** Keep a reviewed result as a new branch of the open script; without it, two versions neither of which is the draft cannot be reviewed. */
+  onBranch?: (text: string, title: string) => Promise<void>;
   projectTitle?: string;
   scriptTitle?: string;
   accent?: string | null;
@@ -390,6 +392,8 @@ export function CompareVersions({
   // Review mode needs the draft on one side and something else on the other, and a difference to take.
   const reviewFrom = fromId === DRAFT ? toId : toId === DRAFT ? fromId : null;
   const canReview = !!onTake && !!reviewFrom && reviewFrom !== DRAFT && !!comparison && !comparison.identical;
+  // Neither side the draft: B's changes are taken into A and the result is kept as a branch, so the draft is never touched.
+  const canBranch = !!onBranch && fromId !== DRAFT && toId !== DRAFT && !!comparison && !comparison.identical;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }
@@ -477,6 +481,11 @@ export function CompareVersions({
                     Review into draft…
                   </Button>
                 )}
+                {canBranch && (
+                  <Button size="sm" onClick={() => setReviewing(true)}>
+                    Review into a branch…
+                  </Button>
+                )}
                 {comparison && (
                   <PrintButton local label="the change report" build={() => compareDoc({
                     project: projectTitle, script: scriptTitle, accent, logo, fromLabel: nameOf(fromId), toLabel: nameOf(toId), comparison, filter,
@@ -530,6 +539,19 @@ export function CompareVersions({
           )}
       </motion.div>
     </div>
+    {reviewing && canBranch && onBranch && (
+      <ReviewChanges
+        draft={textOf(fromId)} baseTitle={nameOf(fromId)} otherTitle={nameOf(toId)} otherText={textOf(toId)}
+        onApply={(text) => {
+          const title = `${scriptTitle} (${nameOf(fromId)} + ${nameOf(toId)})`;
+          onBranch(text, title).then(
+            () => { toast(`Branch “${title}” made and opened. This script stays as it was.`, 'success'); onClose(); },
+            (e: Error) => toast(`Could not make the branch: ${e.message}. Nothing was changed; try again.`, 'error'),
+          );
+        }}
+        onClose={() => { setReviewing(false); dialogRef.current?.focus(); }} toast={toast}
+      />
+    )}
     {reviewing && canReview && reviewFrom && onTake && (
       <ReviewChanges
         draft={draft} otherTitle={nameOf(reviewFrom)} otherText={textOf(reviewFrom)}

@@ -1188,6 +1188,14 @@ column script_stash.id uuid default gen_random_uuid() not null
 column script_stash.script_id uuid not null
 column script_stash.text text not null
 column script_stash.trigger text
+column script_versions.content text not null
+column script_versions.created_at timestamp with time zone default now() not null
+column script_versions.created_by uuid default auth.uid()
+column script_versions.id uuid default gen_random_uuid() not null
+column script_versions.kind text not null
+column script_versions.label text default ''::text not null
+column script_versions.project_id uuid
+column script_versions.script_id uuid not null
 column scripts.branch_base text
 column scripts.branch_of uuid
 column scripts.content text default ''::text
@@ -2214,6 +2222,13 @@ constraint script_stash.script_stash_pkey PRIMARY KEY (id)
 constraint script_stash.script_stash_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint script_stash.script_stash_text_len CHECK (((char_length(text) >= 1) AND (char_length(text) <= 20000)))
 constraint script_stash.script_stash_trigger_format CHECK ((trigger ~ '^[a-z0-9][a-z0-9_-]{0,23}$'::text))
+constraint script_versions.script_versions_content_check CHECK ((char_length(content) <= 5000000))
+constraint script_versions.script_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint script_versions.script_versions_kind_check CHECK ((kind = ANY (ARRAY['autosave'::text, 'named'::text])))
+constraint script_versions.script_versions_label_check CHECK ((char_length(label) <= 200))
+constraint script_versions.script_versions_pkey PRIMARY KEY (id)
+constraint script_versions.script_versions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint script_versions.script_versions_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint scripts.scripts_branch_of_fkey FOREIGN KEY (branch_of) REFERENCES scripts(id) ON DELETE SET NULL
 constraint scripts.scripts_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint scripts.scripts_format_check CHECK ((format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text, 'lyrics'::text])))
@@ -2498,6 +2513,7 @@ function internal.sandboxes_expire() body=77e2950cf29e678c333dcd1bca2ca447
 function internal.scene_link_follows_text() body=f18c015c89aa93f1e461f17f8c205794
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
+function internal.script_versions_stamp() body=84dcf86793291147e803b2ab719a5b21
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
 function internal.scripts_share_guard() body=426aa91b04edd1392d95d5b6af676a6e
 function internal.seed_breakdown_categories(p_project uuid) body=a93a659529362bd028ddeb7291d6aeb3
@@ -2589,7 +2605,7 @@ function public.lounge_unread() body=899c63983f2e7e2d42741fa50e07e9f1
 function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548b93389ff29027e6e7dba3d
 function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=e082316f961b512c675ff739c504c172
 function public.my_capabilities(pid uuid) body=c93a3a94184d4354d8aa9003c0c73d63
-function public.my_casting_tapes() body=3e41b2b9ba170f8021db34a8cd5da721
+function public.my_casting_tapes() body=3fa5fd2b802fe5714af5847c6cdcfdfe
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
 function public.my_latest_script_preview() body=7c0266c03b4fecf781c1a829c202d81d
 function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
@@ -2622,6 +2638,7 @@ function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) body=e9c66e303522
 function public.sandbox_submit(p_sandbox uuid, p_mode text, p_source text) body=bac61aa295207deb6f1249a609ad9cc7
 function public.sandbox_unstage(p_change bigint) body=7a0cf7cb43226ae63021ea12ffa84298
 function public.sandbox_versions(p_sandbox uuid, p_table text, p_ids uuid[]) body=af292d64484455f054a55f49d9da75fc
+function public.save_script_version(p_script uuid, p_content text, p_label text) body=0641a8cb9b298e356250991837d46619
 function public.search_lounge(p_query text, p_channel uuid, p_limit integer) body=eb06476586cc9c7ecf2d318c02705a9a
 function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) body=829bc7223274a5621c55159254b1f5ec
 function public.send_call_sheet_reminders() body=b0bb99c2e6cb4d8a90ec6ed460918650
@@ -2728,6 +2745,10 @@ grant column review_links.project_id authenticated INSERT
 grant column review_links.revoked_at authenticated UPDATE
 grant column review_links.version_ids authenticated INSERT
 grant column script_stash.trigger authenticated UPDATE
+grant column script_versions.content authenticated INSERT
+grant column script_versions.kind authenticated INSERT
+grant column script_versions.label authenticated INSERT
+grant column script_versions.script_id authenticated INSERT
 grant column set_log.at authenticated UPDATE
 grant column set_log.body authenticated UPDATE
 grant column set_log.take authenticated UPDATE
@@ -2902,6 +2923,7 @@ grant function internal.sandboxes_expire() postgres
 grant function internal.scene_link_follows_text() postgres
 grant function internal.scenes_link_place_and_day() postgres
 grant function internal.schedule_versions_immutable() postgres
+grant function internal.script_versions_stamp() postgres
 grant function internal.scripts_branch_guard() postgres
 grant function internal.scripts_share_guard() postgres
 grant function internal.seed_breakdown_categories(p_project uuid) postgres,service_role
@@ -3026,6 +3048,7 @@ grant function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) authenticat
 grant function public.sandbox_submit(p_sandbox uuid, p_mode text, p_source text) authenticated,postgres,service_role
 grant function public.sandbox_unstage(p_change bigint) authenticated,postgres,service_role
 grant function public.sandbox_versions(p_sandbox uuid, p_table text, p_ids uuid[]) authenticated,postgres,service_role
+grant function public.save_script_version(p_script uuid, p_content text, p_label text) authenticated,postgres,service_role
 grant function public.search_lounge(p_query text, p_channel uuid, p_limit integer) authenticated,postgres,service_role
 grant function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) authenticated,postgres,service_role
 grant function public.send_call_sheet_reminders() postgres,service_role
@@ -3244,6 +3267,7 @@ grant table script_revisions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCA
 grant table script_revisions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table script_stash anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
 grant table script_stash authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table script_versions authenticated DELETE,SELECT
 grant table scripts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table scripts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table set_log anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
@@ -3618,6 +3642,9 @@ index CREATE INDEX script_annotations_created_by_fkey_idx ON public.script_annot
 index CREATE INDEX script_annotations_project_id_fkey_idx ON public.script_annotations USING btree (project_id)
 index CREATE INDEX script_stash_created_by_idx ON public.script_stash USING btree (created_by)
 index CREATE INDEX script_stash_script_idx ON public.script_stash USING btree (script_id, created_at)
+index CREATE INDEX script_versions_created_by_idx ON public.script_versions USING btree (created_by)
+index CREATE INDEX script_versions_project_idx ON public.script_versions USING btree (project_id)
+index CREATE INDEX script_versions_script_idx ON public.script_versions USING btree (script_id, created_at DESC)
 index CREATE INDEX scripts_content_search_idx ON public.scripts USING gin (to_tsvector('simple'::regconfig, COALESCE(content, ''::text)))
 index CREATE INDEX set_log_created_by_idx ON public.set_log USING btree (created_by)
 index CREATE INDEX set_log_day_fkey_idx ON public.set_log USING btree (call_sheet_id, project_id)
@@ -3855,6 +3882,7 @@ index CREATE UNIQUE INDEX script_metadata_pkey ON public.script_metadata USING b
 index CREATE UNIQUE INDEX script_revisions_pkey ON public.script_revisions USING btree (id)
 index CREATE UNIQUE INDEX script_stash_pkey ON public.script_stash USING btree (id)
 index CREATE UNIQUE INDEX script_stash_trigger_uniq ON public.script_stash USING btree (script_id, trigger) WHERE (trigger IS NOT NULL)
+index CREATE UNIQUE INDEX script_versions_pkey ON public.script_versions USING btree (id)
 index CREATE UNIQUE INDEX scripts_id_project_key ON public.scripts USING btree (id, project_id)
 index CREATE UNIQUE INDEX scripts_pkey ON public.scripts USING btree (id)
 index CREATE UNIQUE INDEX scripts_share_token_key ON public.scripts USING btree (share_token)
@@ -4465,6 +4493,10 @@ policy public.script_stash "script_stash delete" PERMISSIVE DELETE to authentica
 policy public.script_stash "script_stash insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_access_script(script_id))
 policy public.script_stash "script_stash update" PERMISSIVE UPDATE to authenticated using internal.can_access_script(script_id) check internal.can_access_script(script_id)
 policy public.script_stash "script_stash view" PERMISSIVE SELECT to authenticated using internal.can_access_script(script_id) check -
+policy public.script_versions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.script_versions "script versions add" PERMISSIVE INSERT to authenticated using - check internal.can_write_script(script_id)
+policy public.script_versions "script versions read" PERMISSIVE SELECT to authenticated using internal.can_write_script(script_id) check -
+policy public.script_versions "script versions remove" PERMISSIVE DELETE to authenticated using (internal.can_write_script(script_id) AND ((kind = 'autosave'::text) OR (created_by = ( SELECT auth.uid() AS uid)))) check -
 policy public.scripts "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.scripts "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.scripts "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
@@ -4738,6 +4770,7 @@ rls script_characters enabled=true forced=false
 rls script_metadata enabled=true forced=false
 rls script_revisions enabled=true forced=false
 rls script_stash enabled=true forced=false
+rls script_versions enabled=true forced=false
 rls scripts enabled=true forced=false
 rls set_log enabled=true forced=false
 rls sfx_assets enabled=true forced=false
@@ -5018,6 +5051,7 @@ trigger CREATE TRIGGER scenes_updated_at BEFORE UPDATE ON public.scenes FOR EACH
 trigger CREATE TRIGGER schedule_versions_immutable BEFORE UPDATE ON public.schedule_versions FOR EACH ROW EXECUTE FUNCTION internal.schedule_versions_immutable()
 trigger CREATE TRIGGER script_characters_touch_updated_at BEFORE UPDATE ON public.script_characters FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER script_metadata_touch_updated_at BEFORE UPDATE ON public.script_metadata FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
+trigger CREATE TRIGGER script_versions_stamp BEFORE INSERT ON public.script_versions FOR EACH ROW EXECUTE FUNCTION internal.script_versions_stamp()
 trigger CREATE TRIGGER scripts_branch_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_branch_guard()
 trigger CREATE TRIGGER scripts_share_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_share_guard()
 trigger CREATE TRIGGER scripts_updated_at BEFORE UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION update_updated_at()

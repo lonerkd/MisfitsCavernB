@@ -37,9 +37,11 @@ export function reviewOf(draft: string, other: string) {
   return { result, offered, moves };
 }
 
-export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, toast }: {
-  /** The words on screen. */
+export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, toast, baseTitle }: {
+  /** The words on screen: or, with `baseTitle`, the text of the version the changes are taken into. */
   draft: string;
+  /** Set when neither side is the draft: the changes are taken into this version and the result is kept as a new branch (`onApply` makes it). */
+  baseTitle?: string;
   otherTitle: string;
   otherText: string;
   /** Put the reviewed words on screen through the editor's edit path, as one undo step. */
@@ -70,11 +72,14 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
       return;
     }
     onApply(resolveMerge(result.chunks, choices, result.eol));
-    toast(`Took ${taken} change${taken === 1 ? '' : 's'} from “${otherTitle}” into the draft. Ctrl/⌘ Z takes ${taken === 1 ? 'it' : 'them'} back.`, 'success');
+    // A branch is made and announced by the one that makes it.
+    if (!baseTitle) toast(`Took ${taken} change${taken === 1 ? '' : 's'} from “${otherTitle}” into the draft. Ctrl/⌘ Z takes ${taken === 1 ? 'it' : 'them'} back.`, 'success');
     onClose();
   };
 
-  const heading = `Review “${otherTitle}” into the draft`;
+  const intoWhat = baseTitle ? `“${baseTitle}”, as a new branch` : 'the draft';
+  const baseName = baseTitle ? `In “${baseTitle}”` : 'In the draft';
+  const heading = `Review “${otherTitle}” into ${intoWhat}`;
   return createPortal(
     <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 'var(--mc-safe-top) 0 0' : 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))' }}>
       <motion.div
@@ -91,7 +96,7 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
 
         <div role="status" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', padding: '10px 16px', borderBottom: '1px solid var(--hairline)', fontSize: 12, color: 'var(--fg-muted)', flexShrink: 0 }}>
           {offered.length === 0
-            ? <span>Nothing to take: the draft already reads the same as “{otherTitle}”.</span>
+            ? <span>Nothing to take: {baseTitle ? `“${baseTitle}”` : 'the draft'} already reads the same as “{otherTitle}”.</span>
             : <span><strong style={{ color: 'var(--fg-strong)' }}>{taken}</strong> of {offered.length} change{offered.length === 1 ? '' : 's'} chosen</span>}
           {offered.length > 1 && (
             <span style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
@@ -102,17 +107,17 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
         </div>
 
         <ol style={{ listStyle: 'none', margin: 0, padding: 16, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {offered.map(([c, i], n) => <ChunkCard key={i} number={n + 1} baseLabel="In the draft" chunk={c} idx={i} choice={choices.get(i)} onPick={pick} stacked={stacked} otherTitle={otherTitle} />)}
+          {offered.map(([c, i], n) => <ChunkCard key={i} number={n + 1} baseLabel={baseName} chunk={c} idx={i} choice={choices.get(i)} onPick={pick} stacked={stacked} otherTitle={otherTitle} />)}
         </ol>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', flexShrink: 0, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 12, color: 'var(--fg-muted)', flex: 1 }}>
-            {offered.length ? 'Tick each change to take. The rest of the draft stays as you wrote it.' : ''}
+            {offered.length ? (baseTitle ? `Tick each change to take. The rest stays as “${baseTitle}” has it; the result opens as a new branch of this script.` : 'Tick each change to take. The rest of the draft stays as you wrote it.') : ''}
           </span>
           <Button variant="quiet" onClick={onClose}>Cancel</Button>
           {offered.length > 0 && (
             <Button onClick={apply} disabled={!taken}>
-              {taken ? `Take ${taken} change${taken === 1 ? '' : 's'}` : 'Take changes'}
+              {taken ? `${baseTitle ? 'Branch with' : 'Take'} ${taken} change${taken === 1 ? '' : 's'}` : baseTitle ? 'Branch with changes' : 'Take changes'}
             </Button>
           )}
         </div>
