@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { Hash, Lock, Settings as SettingsIcon, Volume2, Globe, Shield, Crown, ArrowUp, ArrowDown, UserCheck, ChevronDown, ChevronRight, BookOpen, Megaphone, Search, Plus } from 'lucide-react';
+import { Hash, Lock, Settings as SettingsIcon, Volume2, Globe, Shield, Crown, ArrowUp, ArrowDown, UserCheck, ChevronDown, ChevronRight, BookOpen, Megaphone, Search, Plus, Pin, PinOff, BellOff, Bell } from 'lucide-react';
 import { audienceLabel, groupChannels } from '@/lib/lounge/audience';
-import { RAIL_AREAS, sumUnread, unreadLabel, type RailArea } from '@/lib/lounge/rail';
+import { RAIL_AREAS, pinnedFirst, sumUnread, unreadLabel, type RailArea } from '@/lib/lounge/rail';
 import Link from 'next/link';
 import { type Channel } from '@/lib/supabase/channels';
 import { findPeopleByName } from '@/lib/supabase/profiles';
@@ -70,26 +70,38 @@ function InRoom({ channel }: { channel: Channel }) {
   return <span className="mc-lounge-inroom" style={{ marginLeft: 'auto', flexShrink: 0, fontSize: MONO, color: 'var(--ok)' }} aria-label={`You are in this room with ${call.peers.length} other${call.peers.length === 1 ? '' : 's'}`}>● {n} in</span>;
 }
 
-function ChannelRow({ ch, active, n, onOpen }: { ch: Channel; active: boolean; n: number; onOpen: (c: Channel) => void }) {
+function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute }: { ch: Channel; active: boolean; n: number; onOpen: (c: Channel) => void; pinned: boolean; muted: boolean; onPin: (id: string) => void; onMute: (id: string) => void }) {
   const Icon = ch.type === 'voice' ? Volume2 : ch.is_private ? Lock : AUD_ICON[ch.audience] ?? Hash;
   const who = ch.audience === 'users' || ch.audience === 'team' ? undefined : audienceLabel(ch.audience);
   const announce = ch.type !== 'voice' && ch.post_policy === 'managers';
   const state = [ch.type === 'voice' ? 'voice room' : null, ch.is_private ? 'invite only' : null, announce ? 'announcements, only managers post' : null].filter(Boolean).join(', ');
   return (
+    <div className={s.channelRow}>
     <PillZone descriptor={{ module: 'lounge', title: ch.name, fields: [{ label: 'Channel', value: state || 'Open to the crew' }, ...(n > 0 ? [{ label: 'Unread', value: `${n}`, color: 'var(--ok)' }] : [])], actions: [{ id: `open-channel-${ch.id}`, slot: ch.type === 'voice' ? 'live' : 'open', label: ch.type === 'voice' ? '→ Join voice room' : '→ Open channel', onClick: () => onOpen(ch) }] }}>
     <button type="button" className="mc-lounge-row" data-active={active || undefined} data-unread={n > 0 || undefined}
       title={[who, ch.is_private ? 'Invite-only' : null, announce ? 'Announcements: only managers post' : null, ch.topic].filter(Boolean).join(' · ') || undefined}
       aria-current={active ? 'true' : undefined}
-      aria-label={`${ch.name}${state ? `, ${state}` : ''}${n > 0 ? `, ${unreadLabel(n)} unread` : ''}`}
+      aria-label={`${ch.name}${state ? `, ${state}` : ''}${n > 0 ? `, ${unreadLabel(n)} unread` : ''}${pinned ? ', pinned' : ''}${muted ? ', muted' : ''}`}
       onClick={() => onOpen(ch)}
       style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 4, background: active ? 'var(--accent-dim)' : 'transparent', border: 'none', color: active || n > 0 ? 'var(--fg-strong)' : 'var(--fg-dim)', fontWeight: n > 0 ? 700 : 400, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, width: '100%', textAlign: 'left' }}>
       <Icon size={12} aria-hidden color={active ? 'var(--accent)' : n > 0 ? 'var(--ok)' : 'var(--fg-dim)'} style={{ flexShrink: 0 }} />
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, minWidth: 0 }}>{ch.name}</span>
       {announce && <Megaphone size={12} aria-hidden color="var(--warn)" style={{ flexShrink: 0 }} />}
+      {pinned && <Pin size={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
+      {muted && <BellOff size={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
       {ch.type === 'voice' && <InRoom channel={ch} />}
       <Count n={n} />
     </button>
     </PillZone>
+    <span className={s.rowActions}>
+      <IconButton label={`${pinned ? 'Unpin' : 'Pin'} ${ch.name}`} size="sm" onClick={() => onPin(ch.id)}>
+        {pinned ? <PinOff size={14} aria-hidden /> : <Pin size={14} aria-hidden />}
+      </IconButton>
+      <IconButton label={`${muted ? 'Unmute' : 'Mute'} ${ch.name}`} size="sm" onClick={() => onMute(ch.id)}>
+        {muted ? <Bell size={14} aria-hidden /> : <BellOff size={14} aria-hidden />}
+      </IconButton>
+    </span>
+    </div>
   );
 }
 
@@ -134,12 +146,13 @@ function PeopleFinder({ l }: { l: Lounge }) {
 }
 
 export function ChannelRail({ l }: { l: Lounge }) {
-  const { activeProject, channels, activeChannel, setShowNewChannel, isAdmin, dmTarget, currentUser, myProfile, openChannel, openDM, ownsActive, suggested, addPreset, unreadOf, unreadFrom, dmPeople, onlineIds } = l;
+  const { mutedIds, pinnedIds, toggleMute, togglePin, activeProject, channels, activeChannel, setShowNewChannel, isAdmin, dmTarget, currentUser, myProfile, openChannel, openDM, ownsActive, suggested, addPreset, unreadOf, unreadFrom, dmPeople, onlineIds } = l;
   const hubUnread = useHubUnread();
   const groups = groupChannels(channels, activeProject?.id ?? null);
   // Voice rooms sit under the text channels, so the production's rooms read as a group of their own.
-  const project = [...groups.project.filter((c) => c.type !== 'voice'), ...groups.project.filter((c) => c.type === 'voice')];
-  const open = (c: Channel) => <ChannelRow key={c.id} ch={c} active={activeChannel?.id === c.id && !dmTarget} n={unreadOf(c.id)} onOpen={openChannel} />;
+  const project = [...pinnedFirst(groups.project.filter((c) => c.type !== 'voice'), pinnedIds), ...pinnedFirst(groups.project.filter((c) => c.type === 'voice'), pinnedIds)];
+  const open = (c: Channel) => <ChannelRow key={c.id} ch={c} active={activeChannel?.id === c.id && !dmTarget} n={unreadOf(c.id)} onOpen={openChannel}
+    pinned={pinnedIds.includes(c.id)} muted={mutedIds.includes(c.id)} onPin={togglePin} onMute={toggleMute} />;
   const productionsUnread = sumUnread([...groups.project, ...groups.open].map((c) => c.id), unreadOf);
   const communityUnread = sumUnread(groups.community.map((c) => c.id), unreadOf);
   const peopleUnread = l.unreadPeopleTotal;
@@ -192,14 +205,14 @@ export function ChannelRail({ l }: { l: Lounge }) {
           {groups.open.length > 0 && (
             <>
               <div style={{ ...noteStyle, color: 'var(--fg-subtle)', marginTop: 8 }}>Other productions</div>
-              {groups.open.map(open)}
+              {pinnedFirst(groups.open, pinnedIds).map(open)}
             </>
           )}
         </Section>
 
         <Section area="community" unread={communityUnread} action={isAdmin ? <AddButton label="New community channel" onClick={() => setShowNewChannel('community')} /> : undefined}>
           {groups.community.length === 0 && <div style={noteStyle}>No community channels yet.{isAdmin ? ' Add one with +.' : ''}</div>}
-          {groups.community.map(open)}
+          {pinnedFirst(groups.community, pinnedIds).map(open)}
         </Section>
 
         <Section area="people" unread={peopleUnread}>
