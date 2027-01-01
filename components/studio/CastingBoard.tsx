@@ -1,6 +1,7 @@
 'use client';
 
 import { Input } from '@/components/ui/Input';
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import { Button } from '@/components/ui/Button';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -251,8 +252,10 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
       {!loading && chars.length === 0 && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)' }}>Write characters in ScriptOS to populate the casting board.</div>}
       {!loading && chars.length > 0 && (
         <div className="mc-collapse" style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 24 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {(shownChars as unknown as typeof chars).map(c => {
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, alignSelf: 'start', position: 'sticky', top: 8 }}>
+            {(() => {
+              const list = shownChars as unknown as typeof chars;
+              const row = (c: (typeof chars)[number]) => {
               const cast = castings[c.name.toUpperCase()];
               const active = selected === c.name;
               return (
@@ -272,7 +275,28 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                   )}
                 </button>
               );
-            })}
+              };
+              // Many characters: the few who carry the most scenes stay on show; everyone else scrolls.
+              if (list.length <= 8) return list.map(row);
+              const counts = new Map(list.map((c) => [c.name, footprint(c.name).sceneNums.length]));
+              const max = Math.max(...counts.values());
+              const lead = max > 0
+                ? [...list].sort((a, b) => (counts.get(b.name) ?? 0) - (counts.get(a.name) ?? 0)).filter((c) => (counts.get(c.name) ?? 0) >= Math.max(2, max / 2)).slice(0, 5)
+                : [];
+              const leadNames = new Set(lead.map((c) => c.name));
+              // A selected character outside the leads stays visible inside the list, so the pick never vanishes.
+              const rest = list.filter((c) => !leadNames.has(c.name));
+              return (
+                <>
+                  {lead.length > 0 && <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)' }}>Leads</div>}
+                  {lead.map(row)}
+                  <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', marginTop: 4 }}>{lead.length > 0 ? `Everyone else (${rest.length})` : `All characters (${rest.length})`}</div>
+                  <VerticalFadeScroller maxHeight="50dvh" aria-label="Characters" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {rest.map(row)}
+                  </VerticalFadeScroller>
+                </>
+              );
+            })()}
           </div>
 
           {sel && (() => {
