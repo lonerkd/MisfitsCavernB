@@ -14,6 +14,9 @@ import { usePhoneLayout } from '@/lib/os/usePhone';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { pushUndo, undoOrigin, UndoRefused } from '@/lib/os/undo';
 import { undoableDelete } from '@/lib/os/undo-rows';
+import { listRecords } from '@/lib/supabase/productionRecords';
+import { trackLicences } from '@/lib/audio/cue-licence';
+import type { Cue } from '@/lib/studio/cues';
 import { TrackTagger } from '@/components/audio/TrackTagger';
 import { SceneCards } from '@/components/audio/SceneCards';
 import { sceneCards } from '@/lib/audio/scene-cards';
@@ -60,6 +63,8 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
   const [selected, setSelected] = useState<string | null>(null);
   const [tagging, setTagging] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  // The music cue sheet, so a track shows whether its cue may be used (BACKLOG 3.51); a failed read leaves the tracks unmarked.
+  const [cues, setCues] = useState<Cue[]>([]);
   const dragging = useRef<{ trackId: string; from: string } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   // The scene that holds the Tab stop (roving focus): arrow keys move it between the scene blocks.
@@ -86,6 +91,8 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
   }, [projectId, scriptId, toast]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the project's scenes and tracks when the room opens
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => { let alive = true; listRecords(projectId, 'cues').then((r) => { if (alive) setCues(r as unknown as Cue[]); }).catch(() => { if (alive) setCues([]); }); return () => { alive = false; }; }, [projectId]);
 
   const ready = data && data.key === key ? data : null;
   const timeline = useMemo(() => {
@@ -130,6 +137,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
     const number = timeline?.scenes.find((sc) => sc.id === sceneId)?.number;
     onFind((number != null && briefQueries.get(number)) || query, sceneId);
   };
+  const licences = useMemo(() => trackLicences(ready?.refs.map((r) => ({ id: r.id, title: r.title ?? '' })) ?? [], cues), [ready, cues]);
   const refOf = (id: string) => ready?.refs.find((r) => r.id === id);
   const tracksIn = (sceneId: string) => timeline?.lanes.flatMap((l) => l.bars.filter((b) => b.sceneId === sceneId)) ?? [];
   const laneH = phone.phone ? LANE_H_PHONE : LANE_H;
@@ -272,6 +280,16 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
             {canTag ? ' Drag a bar onto another scene to move its tag.' : ''}
             {timeline.elsewhere > 0 ? ` ${timeline.elsewhere} track${timeline.elsewhere === 1 ? ' is' : 's are'} tagged to scenes in another script.` : ''}
           </p>
+          {licences.size > 0 && (
+            <ul aria-label="Track licences" className="mc-text text-xs" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              {[...licences].map(([id, l]) => (
+                <li key={id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span aria-hidden style={{ width: 10, height: 10, borderRadius: 'var(--r-xs)', background: l.tone }} />
+                  {refOf(id)?.title ?? 'Track'}: {l.label}
+                </li>
+              ))}
+            </ul>
+          )}
           <p id={hintId} className="sr-only">Use the arrow keys to move between scenes. Press T to find music for the focused scene.</p>
           <div ref={box} onScroll={measure} className="overflow-x-auto pb-2" role="group" aria-label="Scenes timeline" aria-describedby={hintId}>
             <div style={{ width, minWidth: '100%', position: 'relative' }}>
@@ -298,11 +316,11 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                   {lane.bars.map((b) => {
                     const s = timeline.scenes.find((x) => x.id === b.sceneId)!;
                     return (
-                      <button key={b.trackId} type="button" draggable={canTag} aria-label={`${b.title}, in scene ${s.number}`} title={`${b.title} (scene ${s.number})`}
+                      <button key={b.trackId} type="button" draggable={canTag} aria-label={`${b.title}, in scene ${s.number}${licences.get(b.trackId) ? `, ${licences.get(b.trackId)!.label}` : ''}`} title={`${b.title} (scene ${s.number})${licences.get(b.trackId) ? ' · ' + licences.get(b.trackId)!.label : ''}`}
                         onDragStart={() => { dragging.current = { trackId: b.trackId, from: b.sceneId }; }} onDragEnd={() => { dragging.current = null; setOver(null); }}
                         onClick={() => play(b)}
-                        style={{ position: 'absolute', left: s.start * px + 1, width: Math.max(s.minutes * px - 4, 6), top: phone.phone ? 6 : 12, height: phone.phone ? 44 : LANE_H - 14, background: swatch(b.swatch), borderRadius: 4, cursor: canTag ? 'grab' : 'pointer' }}
-                        className="mc-text text-xs text-[var(--on-accent)] overflow-hidden whitespace-nowrap text-left px-1">{b.title}</button>
+                        style={{ position: 'absolute', left: s.start * px + 1, width: Math.max(s.minutes * px - 4, 6), top: phone.phone ? 6 : 12, height: phone.phone ? 44 : LANE_H - 14, background: swatch(b.swatch), borderRadius: 4, boxShadow: licences.get(b.trackId) ? `inset 0 -4px 0 ${licences.get(b.trackId)!.tone}` : undefined, cursor: canTag ? 'grab' : 'pointer' }}
+                        className="mc-text text-xs text-[var(--on-accent)] overflow-hidden whitespace-nowrap text-left px-1">{b.title}{licences.get(b.trackId) ? ` · ${licences.get(b.trackId)!.label}` : ''}</button>
                     );
                   })}
                 </div>

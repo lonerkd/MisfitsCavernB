@@ -29,6 +29,8 @@ export interface GuideStep {
   title: string;
   phase: Phase;
   phaseIndex: number;
+  /** The milestone this step stands for (its tick is the milestone's own), when it has one: the project page lists it once. */
+  milestone?: string;
   place: Place;
   /** Hours left on it at this person's pace (0 once done). */
   hours: number;
@@ -149,7 +151,7 @@ export function computeGuide(input: GuideInput): GuideView {
         : depth === 'tips' ? { do: t.do, tip: t.tip }
         : { do: t.do, tip: t.tip, why: t.why, how: t.how, watch: t.watch };
     const step: GuideStep = {
-      id, title: def.title, phase: visible[phaseIndex].id, phaseIndex, place: def.place,
+      id, title: def.title, phase: visible[phaseIndex].id, phaseIndex, milestone: milestone?.id, place: def.place,
       hours: done ? 0 : roundHalf(paceHours(def.hours, profile) * share),
       done, auto, learn: !!def.learn, progress, text,
       reads: !auto ? [] : explain(milestone ? milestone.reads : factsOf(def.auto), s),
