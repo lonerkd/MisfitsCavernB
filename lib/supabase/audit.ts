@@ -213,6 +213,19 @@ export async function getMostActiveUsers(limit: number = 10) {
   }
 }
 
+export interface CspReportCount { directive: string; blocked_host: string; day: string; count: number }
+
+/** Recent CSP violation totals by directive, blocked host and UTC day (host only; written by the report route). Admins only (RLS). */
+export async function listCspReportCounts(limit = 25): Promise<CspReportCount[]> {
+  const { data, error } = await supabase.from('csp_report_counts')
+    .select('directive, blocked_host, day, count')
+    .order('day', { ascending: false }).order('count', { ascending: false }).limit(limit);
+  if (error) throw error;
+  return ((data ?? []) as Array<{ directive: string; blocked_host: string; day: string; count: number | string }>).map((r) => ({
+    directive: r.directive, blocked_host: r.blocked_host, day: r.day, count: Number(r.count),
+  }));
+}
+
 export interface CatalogueChange { id: string; who: string; op: 'insert' | 'update' | 'delete'; key: string; changed: string[]; at: string }
 
 /** The latest edits to one catalogue (`crafts`, `project_formats`, `channel_presets`, `path_rules`), newest first: who, what, when (3.58 A4). Admins only (RLS). */

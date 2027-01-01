@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { readable } from '@/lib/util/color';
 import { actionTone, describeAction, describeDetails, resourceHref } from '@/lib/audit/describe';
-import { getActivitySummary, getMostActiveUsers, type AuditAction } from '@/lib/supabase/audit';
+import { getActivitySummary, getMostActiveUsers, listCspReportCounts, type AuditAction } from '@/lib/supabase/audit';
 import { AUDIT_PRESETS, auditLogsToCsv, downloadCsv, fetchAllAuditLogs, searchAuditLogsPage } from '@/lib/audit/export';
 import { supabase } from '@/lib/supabase/client';
 import { useToast } from '@/components/ui/Toast';
@@ -61,6 +61,7 @@ export default function AuditLogsPage() {
   const logs = useMemo(() => fetched.data?.logs ?? [], [fetched.data]);
 
   const summary = useLoad('summary', async () => ({ activity: await getActivitySummary(), users: await getMostActiveUsers(5) }));
+  const cspCounts = useLoad('csp-counts', () => listCspReportCounts(25));
   const activitySummary = summary.data?.activity ?? NO_ACTIVITY;
   const activeUsers: any[] = summary.data?.users ?? [];
   useEffect(() => { if (fetched.error) console.error('Failed to load audit logs:', fetched.error); }, [fetched.error]);
@@ -127,6 +128,18 @@ export default function AuditLogsPage() {
           </div>
         ))}
       </div>
+
+      {cspCounts.data && cspCounts.data.length > 0 && (
+        <section aria-label="Content-Security-Policy reports" style={{ marginBottom: 32 }}>
+          <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-3)', fontWeight: 700, margin: '0 0 6px' }}>Content-Security-Policy reports</h2>
+          <p style={{ color: 'var(--fg-muted)', fontSize: 13, margin: '0 0 10px', maxWidth: '60ch' }}>Blocked hosts by directive and day. Paths and queries are never kept; the counts come from the report route (0 to 500 distinct pairs a day).</p>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4, fontFamily: 'var(--mono)', fontSize: 12 }}>
+            {cspCounts.data.map((r) => (
+              <li key={`${r.day}-${r.directive}-${r.blocked_host}`}>{r.day} · {r.directive} → {r.blocked_host} — {r.count}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div role="group" aria-label="Saved filters" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         {AUDIT_PRESETS.map((p) => (

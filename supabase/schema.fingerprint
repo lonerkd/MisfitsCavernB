@@ -401,6 +401,11 @@ column crew_capability_overrides.created_at timestamp with time zone default now
 column crew_capability_overrides.granted boolean not null
 column crew_capability_overrides.project_id uuid not null
 column crew_capability_overrides.user_id uuid not null
+column csp_report_counts.blocked_host text not null
+column csp_report_counts.count bigint default 1 not null
+column csp_report_counts.day date not null
+column csp_report_counts.directive text not null
+column csp_report_counts.updated_at timestamp with time zone default now() not null
 column deliverables.created_at timestamp with time zone default now() not null
 column deliverables.kind text default 'other'::text not null
 column deliverables.max_chars integer
@@ -1626,6 +1631,10 @@ constraint credit_requests.credit_requests_status_check CHECK ((status = ANY (AR
 constraint crew_capability_overrides.crew_capability_overrides_capability_fkey FOREIGN KEY (capability) REFERENCES capabilities(key) ON UPDATE CASCADE ON DELETE CASCADE
 constraint crew_capability_overrides.crew_capability_overrides_pkey PRIMARY KEY (project_id, user_id, capability)
 constraint crew_capability_overrides.crew_capability_overrides_project_id_user_id_fkey FOREIGN KEY (project_id, user_id) REFERENCES project_crew(project_id, user_id) ON DELETE CASCADE
+constraint csp_report_counts.csp_report_counts_count_check CHECK ((count >= 1))
+constraint csp_report_counts.csp_report_counts_directive_check CHECK (((directive ~ '^[a-z][a-z-]*$'::text) AND (char_length(directive) <= 64)))
+constraint csp_report_counts.csp_report_counts_host_check CHECK (((blocked_host ~ '^[a-z0-9][a-z0-9.-]*$'::text) AND (char_length(blocked_host) <= 253)))
+constraint csp_report_counts.csp_report_counts_pkey PRIMARY KEY (directive, blocked_host, day)
 constraint deliverables.deliverables_kind_check CHECK ((kind = ANY (ARRAY['spot_30'::text, 'spot_15'::text, 'spot_6'::text, 'radio'::text, 'poster'::text, 'banner'::text, 'headline'::text, 'social'::text, 'other'::text])))
 constraint deliverables.deliverables_max_chars_check CHECK (((max_chars IS NULL) OR ((max_chars >= 1) AND (max_chars <= 100000))))
 constraint deliverables.deliverables_max_seconds_check CHECK (((max_seconds IS NULL) OR ((max_seconds >= 1) AND (max_seconds <= 3600))))
@@ -3087,6 +3096,7 @@ grant table credit_requests anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCAT
 grant table credit_requests authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table crew_capability_overrides anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table crew_capability_overrides authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table csp_report_counts authenticated SELECT
 grant table deliverables authenticated INSERT,SELECT
 grant table discord_integrations anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table discord_integrations authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3322,6 +3332,7 @@ index CREATE INDEX crafts_department_idx ON public.crafts USING btree (departmen
 index CREATE INDEX credit_requests_project_idx ON public.credit_requests USING btree (project_id, status)
 index CREATE INDEX credit_requests_requester_idx ON public.credit_requests USING btree (requester_id)
 index CREATE INDEX crew_capability_overrides_capability_idx ON public.crew_capability_overrides USING btree (capability)
+index CREATE INDEX csp_report_counts_day_count_idx ON public.csp_report_counts USING btree (day, count DESC)
 index CREATE INDEX deliverables_project_idx ON public.deliverables USING btree (project_id)
 index CREATE INDEX discord_integrations_created_by_fkey_idx ON public.discord_integrations USING btree (created_by)
 index CREATE INDEX discord_integrations_discord_channel_id_idx ON public.discord_integrations USING btree (discord_channel_id) WHERE (discord_channel_id IS NOT NULL)
@@ -3675,6 +3686,7 @@ index CREATE UNIQUE INDEX crafts_pkey ON public.crafts USING btree (name)
 index CREATE UNIQUE INDEX credit_requests_one_pending_idx ON public.credit_requests USING btree (project_id, requester_id) WHERE (status = 'pending'::text)
 index CREATE UNIQUE INDEX credit_requests_pkey ON public.credit_requests USING btree (id)
 index CREATE UNIQUE INDEX crew_capability_overrides_pkey ON public.crew_capability_overrides USING btree (project_id, user_id, capability)
+index CREATE UNIQUE INDEX csp_report_counts_pkey ON public.csp_report_counts USING btree (directive, blocked_host, day)
 index CREATE UNIQUE INDEX deliverables_pkey ON public.deliverables USING btree (script_id)
 index CREATE UNIQUE INDEX deliverables_script_id_project_id_key ON public.deliverables USING btree (script_id, project_id)
 index CREATE UNIQUE INDEX discord_integrations_pkey ON public.discord_integrations USING btree (channel_id)
@@ -4039,6 +4051,8 @@ policy public.crew_capability_overrides "capability overrides add" PERMISSIVE IN
 policy public.crew_capability_overrides "capability overrides change" PERMISSIVE UPDATE to authenticated using internal.is_project_creator(project_id) check internal.is_project_creator(project_id)
 policy public.crew_capability_overrides "capability overrides remove" PERMISSIVE DELETE to authenticated using internal.is_project_creator(project_id) check -
 policy public.crew_capability_overrides "capability overrides view" PERMISSIVE SELECT to authenticated using ((user_id = ( SELECT auth.uid() AS uid)) OR internal.is_project_creator(project_id)) check -
+policy public.csp_report_counts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.csp_report_counts "csp counts admin read" PERMISSIVE SELECT to authenticated using internal.caller_is_admin() check -
 policy public.deliverables "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.deliverables "deliverables insert" PERMISSIVE INSERT to authenticated using - check internal.can_shape_project(project_id)
 policy public.deliverables "deliverables read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
@@ -4591,6 +4605,7 @@ rls craft_capabilities enabled=true forced=false
 rls crafts enabled=true forced=false
 rls credit_requests enabled=true forced=false
 rls crew_capability_overrides enabled=true forced=false
+rls csp_report_counts enabled=true forced=false
 rls deliverables enabled=true forced=false
 rls discord_integrations enabled=true forced=false
 rls discord_link_codes enabled=true forced=false
