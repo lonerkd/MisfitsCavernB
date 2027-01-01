@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
-import { EdgeFadeScroller, FadeClamp, clampFadeMask, useClampFade, useEdgeFades, FADE_CLAMP_PX, FADE_EDGE_PX } from './fades';
+import { VerticalFadeScroller, EdgeFadeScroller, FadeClamp, clampFadeMask, useClampFade, useEdgeFades, FADE_CLAMP_PX, FADE_EDGE_PX } from './fades';
 
 afterEach(() => {
   cleanup();
@@ -129,5 +129,17 @@ describe('the house fade kit (suite polish P5)', () => {
     const el = screen.getByTestId('probe');
     expect(el.dataset.left).toBeUndefined();
     expect(el.dataset.right).toBeUndefined();
+  });
+});
+
+describe('VerticalFadeScroller', () => {
+  it('caps the list and scrolls inside itself, with no mask when the list fits', () => {
+    // jsdom drops calc() masks, so only the fitting case can be read back; the fade itself was looked at in a browser.
+    mockMetrics({ scrollHeight: 200, clientHeight: 300 });
+    render(<VerticalFadeScroller aria-label="list" maxHeight="40dvh"><p>x</p></VerticalFadeScroller>);
+    const el = screen.getByLabelText('list');
+    expect(el.style.overflowY).toBe('auto');
+    expect(el.style.maxHeight).toBe('40dvh');
+    expect(el.style.maskImage).toBeFalsy();
   });
 });
