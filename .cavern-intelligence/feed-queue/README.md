@@ -5,6 +5,7 @@ Specs and proposals that existed only in chat sessions, saved here so a later se
 | File | Source | Status |
 |---|---|---|
 | [2026-12-25-s3-scale-contract-proposal.md](2026-12-25-s3-scale-contract-proposal.md) | project thread "Map and burn down the backlog", 2026-12-25 19:58 UTC | **Proposal, not approved by the owner.** BACKLOG 3.58 S3 is a one-line entry only; no code. |
+| [2027-01-01-pack-intake-44-47.md](2027-01-01-pack-intake-44-47.md) | the owner's task "Intake the second-account land-ready packs", 2027-01-01 | **Intake map, not a decision.** The four pack files were not readable here; mapped by the backlog sections they name, with a ranked slice queue and one owner list. |
 | [2026-12-20-lane-assignments.md](2026-12-20-lane-assignments.md) | opening messages of two cloud sessions, 2026-12-20 | Brief Slice 4 built (#1285); the other partly built, rest unknown. |
 | [2026-12-25-lane-prompt-format.md](2026-12-25-lane-prompt-format.md) | the owner's lane prompts (inventory session `session_01BBGjowaPqnzmvU4LDH6XQn`, 2026-12-25, and the Dec 25 burn-down order) | Format in use; the inventory itself was never produced (the session hit its weekly limit). |
 
