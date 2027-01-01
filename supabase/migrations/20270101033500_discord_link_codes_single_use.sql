@@ -12,6 +12,7 @@ CREATE TABLE public.discord_link_codes (
   CONSTRAINT discord_link_codes_code_id_check CHECK (code_id ~ '^[A-Za-z0-9_-]{16}$'),
   CONSTRAINT discord_link_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE
 );
+CREATE INDEX discord_link_codes_user_id_idx ON public.discord_link_codes USING btree (user_id);
 ALTER TABLE public.discord_link_codes ENABLE ROW LEVEL SECURITY;
 -- No API access: only the server's linking function reads or writes it (service_role bypasses RLS).
 CREATE POLICY "agent scope" ON public.discord_link_codes AS RESTRICTIVE FOR ALL TO authenticated
