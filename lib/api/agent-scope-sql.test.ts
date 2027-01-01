@@ -7,8 +7,9 @@ const map: Record<string, TableScope> = {
   projects: { read: 'project.read', key: 'id', why: 'test' },
   script_characters: { read: 'script.read', key: 'script', why: 'test' },
   profiles: { read: 'project.read', key: 'any', why: 'test' },
+  sandboxes: { read: 'items.read', key: 'self', why: 'test' },
 };
-const tables = ['project_items', 'projects', 'script_characters', 'profiles', 'channels'];
+const tables = ['project_items', 'projects', 'script_characters', 'profiles', 'sandboxes', 'channels'];
 const lines = () => renderAgentScope(tables, map).split('\n');
 
 describe('the agent scope SQL', () => {
@@ -25,6 +26,14 @@ describe('the agent scope SQL', () => {
     expect(p).toHaveLength(4);
     expect(p.every((l) => l.includes('AS RESTRICTIVE') && l.includes('TO authenticated'))).toBe(true);
     expect(p.map((l) => l.match(/FOR (\w+)/)![1])).toEqual(['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+  });
+
+  it('gives a self-keyed table three write policies and no read rule: its own read policy narrows agents already', () => {
+    const p = lines().filter((l) => l.includes('ON public.sandboxes '));
+    expect(p).toHaveLength(3);
+    expect(p.every((l) => l.includes('AS RESTRICTIVE') && l.includes('TO authenticated'))).toBe(true);
+    expect(p.map((l) => l.match(/FOR (\w+)/)![1])).toEqual(['INSERT', 'UPDATE', 'DELETE']);
+    expect(p.some((l) => l.includes('OR true'))).toBe(false);
   });
 
   it('checks the read scope only on reads: a read scope never passes an insert, update or delete', () => {
@@ -64,14 +73,21 @@ describe('the agent scope SQL', () => {
   });
 
   it('refuses a map table that has no RLS or is missing, and a name that is not plain', () => {
-    expect(() => renderAgentScope(['projects'], map)).toThrow(/profiles, project_items, script_characters/);
+    expect(() => renderAgentScope(['projects'], map)).toThrow(/profiles, project_items, sandboxes, script_characters/);
     expect(() => renderAgentScope([...tables, 'bad"; drop'], map)).toThrow(/not a plain table name/);
   });
 
   it('renders the real map once every one of its tables is in the list', () => {
     const all = Object.keys(TABLE_SCOPES);
     const sql = renderAgentScope([...all, 'channels'], TABLE_SCOPES);
-    expect(sql.split('\n').filter((l) => l.startsWith('CREATE POLICY'))).toHaveLength(all.length * 4 + 1);
+    const policies = Object.values(TABLE_SCOPES).reduce((n, t) => n + (t.key === 'self' ? 3 : 4), 0) + 1;
+    expect(sql.split('\n').filter((l) => l.startsWith('CREATE POLICY'))).toHaveLength(policies);
+    expect(sql).not.toContain('OR true');
+  });
+
+  it('refuses a generated scope on a self-keyed table (its own read policy is the rule, never a `true` gate)', () => {
+    expect(() => renderAgentScope(['sandboxes'], { sandboxes: { read: 'items.read', write: 'items.write', key: 'self', why: 'test' } }))
+      .toThrow(/self-keyed table cannot hold a generated scope/);
   });
 
   it('is the same text every time (the drift check compares it)', () => {
