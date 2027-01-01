@@ -144,7 +144,16 @@ export default function StudioPage() {
   // The strip scrolls sideways on a narrow screen: the shared edge fade says which side still hides tabs (useEdgeFades above — scroll, resize, rotate, fonts, late tabs).
   // On a narrow screen the tab bar scrolls sideways; keep the open tab in view.
   useEffect(() => {
-    const reveal = () => tabListRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    // Only the tab strip scrolls sideways; scrollIntoView would also move the window (and with html's smooth scrolling,
+    // pull the page down to the strip).
+    const reveal = () => {
+      const strip = tabListRef.current;
+      const open = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (!strip || !open) return;
+      const s = strip.getBoundingClientRect(), o = open.getBoundingClientRect();
+      if (o.left < s.left) strip.scrollLeft -= s.left - o.left;
+      else if (o.right > s.right) strip.scrollLeft += o.right - s.right;
+    };
     reveal();
     // Labels widen once the fonts load; place it again then.
     void document.fonts?.ready.then(reveal);
