@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { useStudio } from '../StudioContext';
+import { useCanShape } from '@/lib/brief';
 import { acknowledgeChange, listChangeAcks } from '@/lib/supabase/change-acks';
 import { packageAckId, packageReceipts, type PackageSummary } from '@/lib/studio/editor-package';
 
@@ -28,7 +29,8 @@ const EMPTY: Omit<Entry, 'id'> = { scene: '', item: '', version: '', recipient: 
 
 /** What goes to the editor and when: dailies, audio, notes, the cut. Whether it has been sent and whether it arrived. */
 export function EditorialView() {
-  const { project, userId } = useStudio();
+  const { project, userId, isOwner } = useStudio();
+  const canShape = useCanShape(project.id, isOwner);
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('editorial');
   const t = useRecordTargets();
   const links = useLinkTargets();
@@ -87,7 +89,7 @@ export function EditorialView() {
               {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
-            {m.package && <PackageCard m={m} projectId={project.id} userId={userId} />}
+            {m.package && <PackageCard m={m} projectId={project.id} userId={userId} canShape={canShape} />}
           </li>
         ))}
       </ul>
@@ -95,7 +97,7 @@ export function EditorialView() {
   );
 }
 
-function PackageCard({ m, projectId, userId }: { m: Entry; projectId: string; userId: string | null }) {
+function PackageCard({ m, projectId, userId, canShape }: { m: Entry; projectId: string; userId: string | null; canShape: boolean }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
   const loaded = useLoad(`package-acks:${projectId}:${m.id}`, () => listChangeAcks(projectId, packageAckId(m.id)));
@@ -129,12 +131,13 @@ function PackageCard({ m, projectId, userId }: { m: Entry; projectId: string; us
       )}
       <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span className={s.hint}>
-          {receipts.received.length ? `Received: ${receipts.received.join(', ')}` : 'No one has said they have it yet.'}
-          {receipts.waiting > 0 ? ` · ${receipts.waiting} still waiting` : ''}
+          {canShape
+            ? <>{receipts.received.length ? `Received: ${receipts.received.join(', ')}` : 'No one has said they have it yet.'}{receipts.waiting > 0 ? ` · ${receipts.waiting} still waiting` : ''}</>
+            : <>{mine ? 'You have this package.' : 'You have not marked this package as received yet.'}</>}
         </span>
         <span style={{ marginLeft: 'auto' }}>
           {mine
-            ? <span className={s.hint}>You have this package</span>
+            ? (canShape ? <span className={s.hint}>You have this package</span> : null)
             : <Button type="button" size="sm" disabled={busy || !userId} onClick={() => void ack()}>I have this package</Button>}
         </span>
       </div>

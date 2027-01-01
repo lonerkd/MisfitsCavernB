@@ -3,7 +3,7 @@
 // The shoot, packaged for the editor: which take of each shot to use, the sound and camera records, the cards, and what the editor
 // cannot use yet. Read from the records the crew already keep (script supervisor, camera, sound, media offload); nothing is entered
 // here. Prints through the print suite (PDF or CSV).
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PackageCheck, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -25,8 +25,24 @@ import { sceneLabel } from '@/lib/studio/scene-label';
 import { Button } from '@/components/ui/Button';
 import { AssemblyList } from '../post/AssemblyList';
 
+/** A new package id: a UUID where the browser has one, so two sends in the same millisecond cannot collide. */
+let packageIdSeq = 0;
+function newPackageId(): string {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') return `ed-${c.randomUUID()}`;
+  if (c && typeof c.getRandomValues === 'function') {
+    const bytes = c.getRandomValues(new Uint8Array(16));
+    return `ed-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+  }
+  packageIdSeq += 1;
+  return `ed-${Date.now()}-${packageIdSeq}`;
+}
+
 export function EditorPackagePanel({ editorialItems, onSaveEditorial }: { editorialItems: ReadonlyArray<Entry>; onSaveEditorial: (next: Entry[]) => Promise<boolean> }) {
   const { project, shots, userId } = useStudio();
+  // The send awaits the crew read and the confirm dialog: read the latest list when it actually saves, not the render it started from.
+  const latest = useRef({ editorialItems, onSaveEditorial });
+  useEffect(() => { latest.current = { editorialItems, onSaveEditorial }; }, [editorialItems, onSaveEditorial]);
   const { toast } = useToast();
   const confirm = useConfirm();
   const [sending, setSending] = useState(false);
@@ -50,7 +66,7 @@ export function EditorPackagePanel({ editorialItems, onSaveEditorial }: { editor
       const [crew, crafts] = await Promise.all([getProjectCrew(project.id), loadCrafts()]);
       const to = editorialRecipients(crew.map((c) => ({ user_id: c.user_id, username: c.username, craft: c.craft, status: c.status })), crafts, userId);
       if (to.length === 0) { toast('No confirmed editor on the crew yet. Add one in Crew (an Editorial craft).', 'error'); return; }
-      const version = nextPackageVersion(editorialItems);
+      const version = nextPackageVersion(latest.current.editorialItems);
       const summary = packageSummary(pkg, to.length, new Date().toISOString());
       const ok = await confirm({
         title: `Send to ${to.length} ${to.length === 1 ? 'person' : 'people'}?`,
@@ -58,17 +74,19 @@ export function EditorPackagePanel({ editorialItems, onSaveEditorial }: { editor
         confirmLabel: 'Send',
       });
       if (!ok) return;
-      const record: Entry = { ...packageRecord({ version, summary }), version: `v${version}`, id: `ed-${Date.now()}`, due: '', notes: '' };
-      const saved = await onSaveEditorial([...editorialItems, record]);
+      const current = latest.current.editorialItems;
+      const savedVersion = nextPackageVersion(current);
+      const record: Entry = { ...packageRecord({ version: savedVersion, summary }), version: `v${savedVersion}`, id: newPackageId(), due: '', notes: '' };
+      const saved = await latest.current.onSaveEditorial([...current, record]);
       if (!saved) { toast('Could not log the package. Nothing was sent. Try again.', 'error'); return; }
-      const m = handoffMessage(pkg, project.title, undefined, version);
+      const m = handoffMessage(pkg, project.title, undefined, savedVersion);
       let sent = 0;
       let failed = 0;
       for (const r of to) {
         const err = await notify(r.user_id, { type: 'crew', title: m.title, body: m.body, link: `/studio?project=${project.id}&tab=post&view=editorial` }, userId);
         if (err) failed++; else sent++;
       }
-      toast(failed ? `Sent to ${sent}; could not reach ${failed}. Package v${version} is logged; try again for the rest.` : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}. Package v${version} logged.`, failed ? 'error' : 'success');
+      toast(failed ? `Sent to ${sent}; could not reach ${failed}. Package v${savedVersion} is logged; try again for the rest.` : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}. Package v${savedVersion} logged.`, failed ? 'error' : 'success');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not send the package. Try again.', 'error');
     } finally { setSending(false); }

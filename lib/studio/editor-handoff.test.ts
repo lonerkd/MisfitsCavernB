@@ -23,6 +23,10 @@ describe('editorialRecipients', () => {
     const post = [{ name: 'Editor', department: 'Editorial & post' }];
     expect(editorialRecipients(crew, post, 'me').map((r) => r.user_id)).toEqual(['e']);
   });
+  it('does not match a department that merely starts with "Editorial"', () => {
+    const other = [{ name: 'Editor', department: 'Editorial adjacent' }];
+    expect(editorialRecipients(crew, other, 'me')).toEqual([]);
+  });
 });
 
 describe('handoffMessage', () => {

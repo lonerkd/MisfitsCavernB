@@ -73,7 +73,7 @@ export function SparksPanel() {
               <li key={item.id} style={{ display: 'grid', gap: 6 }}>
                 <div style={{ fontSize: 14, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                   {item.kind === 'url' && /^https?:\/\//i.test(item.raw.trim())
-                    ? <a href={item.raw.trim()} target="_blank" rel="noreferrer">{firstLine}</a>
+                    ? <a href={item.raw.trim()} target="_blank" rel="noopener noreferrer">{firstLine}</a>
                     : firstLine}
                 </div>
                 <div className={s.hint}>
