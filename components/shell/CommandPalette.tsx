@@ -20,6 +20,7 @@ import { useFormats } from '@/lib/formats/formats';
 import { shapeForProject } from '@/lib/os/studio-sections';
 import { HIT_KINDS, boostByPack, hitTarget, searchSuite, searchable, type HitKind, type SearchHit } from '@/lib/search/search';
 import { rememberedBoard } from '@/components/studio/media/libraryMemory';
+import { writeHint } from '@/lib/story/forms';
 import { findHref, paletteModesFor, type FindMode } from '@/lib/references/for-pack';
 import { boardCardFor, boardChoices, lastDropBoard, rememberDropBoard, type BoardCardRef, type BoardChoice } from '@/lib/search/to-board';
 import { openBoard } from '@/lib/studio/canvas-nav';
@@ -186,7 +187,7 @@ export default function CommandPalette() {
   const commands = useMemo<Command[]>(() => {
     const go = (path: string) => () => { router.push(path); setOpen(false); };
     const nav: Command[] = [
-      { id: 'nav-editor', label: 'Open ScriptOS', hint: 'Screenplay editor', icon: <FileText size={16} />, run: go('/editor'), group: 'Navigate', keywords: 'write script screenplay' },
+      { id: 'nav-editor', label: 'Open ScriptOS', hint: writeHint(activeProject?.project_type), icon: <FileText size={16} />, run: go('/editor'), group: 'Navigate', keywords: 'write script screenplay' },
       { id: 'nav-studio', label: 'Open Studio', hint: 'Your project, from idea to release', icon: <LayoutGrid size={16} />, run: go('/studio'), group: 'Navigate', keywords: 'production board schedule' },
       { id: 'nav-home', label: 'Go home', hint: "Your day, what's new, crew, music", icon: <Home size={16} />, run: go('/'), group: 'Navigate', keywords: 'home dashboard today hub news updates newsletter learn guides crew lounge music' },
       { id: 'nav-lounge', label: 'Open Lounge', hint: 'Community feed', icon: <MessageSquare size={16} />, run: go('/lounge'), group: 'Navigate', keywords: 'chat community feed' },
