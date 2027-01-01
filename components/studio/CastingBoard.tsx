@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/Input';
 import { VerticalFadeScroller } from '@/components/ui/fades';
 import { Button } from '@/components/ui/Button';
 import { undoableDelete } from '@/lib/os/undo-rows';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -239,8 +239,16 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
   const sel = chars.find(c => c.name === selected) || null;
   const castCount = !known ? '?' : chars.filter(c => castings[c.name.toUpperCase()]).length;
 
+  // A link that says "cast them" (…&view=cast#casting-board) lands here, not on the list above the board.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (loading || arrived.current || typeof window === 'undefined' || window.location.hash !== '#casting-board') return;
+    arrived.current = true;
+    requestAnimationFrame(() => document.getElementById('casting-board')?.scrollIntoView({ block: 'start' }));
+  }, [loading]);
+
   return (
-    <div style={{ marginTop: 8 }}>
+    <div id="casting-board" style={{ marginTop: 8, scrollMarginTop: 72 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18, fontSize: 13, fontWeight: 700, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
         <Users size={16} /> Casting Board
         <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', fontWeight: 400 }}>· {castCount}/{chars.length} cast · from ScriptOS</span>
