@@ -3,6 +3,7 @@
 // What the production's own data says across its places, under the Locations list: the world checks as a quiet list (each says what it saw
 // and why, jumps to the scene, and can be dismissed for yourself) and the world bible as a PDF. The notes are derived from the scenes,
 // location records and shoot days already loaded; only a dismissal is stored. Loaded on demand (next/dynamic) so the Studio does not grow.
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import React, { useCallback, useMemo } from 'react';
 import { ArrowRight, EyeOff, Globe2, RotateCcw } from 'lucide-react';
 import { LOCATION_STATUS, PERMIT_STATE, type ProjectLocation, type SceneRow, type ShootDay } from '@/lib/studio';
@@ -76,7 +77,11 @@ export function WorldInsights({ scenes, records, days }: { scenes: SceneRow[]; r
         {all.length === 0 && <p className={s.hint} style={{ margin: 0 }}>Nothing looks off: no place spelled two ways, nothing unconfirmed shooting in the next two weeks.</p>}
         {all.length > 0 && !loaded && <p className={s.hint} style={{ margin: 0 }}>Reading what you dismissed…</p>}
         {loaded && all.length > 0 && shown.length === 0 && <p className={s.hint} style={{ margin: 0 }}>Every note is dismissed.</p>}
-        {loaded && shown.length > 0 && <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{shown.map((w) => item(w, false))}</ul>}
+        {loaded && shown.length > 0 && (
+          <VerticalFadeScroller maxHeight={shown.length > 4 ? '55dvh' : 'none'} aria-label={shown.length > 4 ? 'All warnings' : undefined}>
+            <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{shown.map((w) => item(w, false))}</ul>
+          </VerticalFadeScroller>
+        )}
         {loaded && hidden.length > 0 && (
           <details style={{ marginTop: 10 }}>
             <summary style={{ fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>Dismissed · {hidden.length}</summary>
