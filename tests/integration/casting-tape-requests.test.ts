@@ -159,6 +159,13 @@ describe('a renamed role (20261215130000)', () => {
     expect(before).toMatchObject({ character_id: charId, character_name: 'JUNO' });
     await adminClient().from('characters').update({ name: 'JUNO ROSE' }).eq('id', charId);
     expect((await get(cast.riley.client, tok)).data).toMatchObject({ character_name: 'JUNO ROSE' });
+    // The performer's own tape list resolves the current name too, and shows nobody else's tapes; anon is refused.
+    const mine = await cast.riley.client.rpc('my_casting_tapes');
+    expect(mine.error).toBeNull();
+    expect((mine.data as Array<{ url: string; character_name: string }>).find((t) => t.url === 'https://vimeo.com/juno')?.character_name).toBe('JUNO ROSE');
+    const danaTapes = (await dana.client.rpc('my_casting_tapes')).data as Array<{ url: string }>;
+    expect(danaTapes.some((t) => t.url === 'https://vimeo.com/juno')).toBe(false);
+    expect((await anonClient().rpc('my_casting_tapes')).error).not.toBeNull();
     const byId = await requests(cleo.client).select('id').eq('project_id', projectId).eq('character_id', charId);
     expect(byId.data).toHaveLength(1);
     expect((await subs(cleo.client).select('id').eq('project_id', projectId).eq('character_id', charId)).data).toHaveLength(1);
@@ -178,6 +185,7 @@ describe('a renamed role (20261215130000)', () => {
     const left = await requests(cleo.client).select('character_id, character_name').eq('id', reqId).single();
     expect(left.data).toMatchObject({ character_id: null });
     expect((await get(cast.riley.client, tok)).data).toMatchObject({ character_name: 'JUNO' });
+    expect(((await cast.riley.client.rpc('my_casting_tapes')).data as Array<{ url: string; character_name: string }>).find((t) => t.url === 'https://vimeo.com/juno')?.character_name).toBe('JUNO');
     await adminClient().from('casting_tape_requests').delete().eq('id', reqId);
   });
 });

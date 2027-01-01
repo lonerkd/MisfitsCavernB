@@ -8202,6 +8202,7 @@ export type Database = {
         Returns: undefined;
       };
       my_capabilities: { Args: { pid: string }; Returns: string[] };
+      my_casting_tapes: { Args: Record<PropertyKey, never>; Returns: Json };
       my_crew_invitations: {
         Args: Record<PropertyKey, never>;
         Returns: {
