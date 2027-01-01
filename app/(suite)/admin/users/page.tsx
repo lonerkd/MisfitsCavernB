@@ -6,6 +6,8 @@ import { useOSGate } from '@/lib/os';
 import { Shield, Ban, UserCheck } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
+import { Select } from '@/components/ui/Select';
+import { BADGES, BADGE_LABEL, listBadges, setBadge, type Badge } from '@/lib/hub/badges';
 import { useConfirm } from '@/components/ui/Confirm';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
@@ -30,6 +32,16 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const waiting = useLoadingHold(loading);
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
+  const [badges, setBadges] = useState<Map<string, Badge[]>>(new Map());
+  useEffect(() => { listBadges().then(setBadges).catch(() => toast('Could not load badges. Reload the page to try again.', 'error')); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const flipBadge = async (userId: string, badge: Badge) => {
+    const has = (badges.get(userId) ?? []).includes(badge);
+    const err = await setBadge(userId, badge, !has);
+    if (err) { toast(err, 'error'); return; }
+    setBadges((prev) => { const next = new Map(prev); const cur = (next.get(userId) ?? []).filter((b) => b !== badge); next.set(userId, has ? cur : [...cur, badge].sort((a, b) => BADGES.indexOf(a) - BADGES.indexOf(b))); return next; });
+    toast(has ? `${BADGE_LABEL[badge]} removed` : `${BADGE_LABEL[badge]} given`, 'success');
+  };
 
   useEffect(() => {
     let alive = true;
@@ -121,6 +133,7 @@ export default function AdminUsersPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       {user.is_admin && <Shield size={12} style={{ color: 'var(--accent)' }} />}
                       {user.username}
+                      {(badges.get(user.id) ?? []).map((b) => <span key={b} style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, border: '1px solid var(--accent)', color: 'var(--accent)' }}>{BADGE_LABEL[b]}</span>)}
                       {user.suspended && <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, border: '1px solid var(--danger)', color: 'var(--danger)' }}>Suspended</span>}
                       {user.is_sample && <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 9999, border: '1px solid var(--fg-muted)', color: 'var(--fg-muted)' }}>Sample</span>}
                     </div>
@@ -140,6 +153,16 @@ export default function AdminUsersPage() {
                   </td>
                   <td style={{ padding: 16 }}>
                     <div style={{ display: 'flex', gap: 8 }}>
+                      <Select
+                        value=""
+                        size="sm"
+                        aria-label={`Badges for ${user.username}`}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => { const b = e.target.value as Badge; if (b) void flipBadge(user.id, b); }}
+                      >
+                        <option value="">Badges…</option>
+                        {BADGES.map((b) => <option key={b} value={b}>{(badges.get(user.id) ?? []).includes(b) ? `Remove ${BADGE_LABEL[b]}` : `Give ${BADGE_LABEL[b]}`}</option>)}
+                      </Select>
                       <Button
                         type="button"
                         variant="quiet"
