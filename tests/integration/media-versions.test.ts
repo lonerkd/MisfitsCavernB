@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, setVisibility } from './support/project';
 
 // Media versions (3.91): everyone who can see a media item sees its versions and which one is approved; only
 // people who shape the project add or remove them, and only the owner approves or withdraws; one approved version at a time; the
@@ -125,5 +125,19 @@ describe('media versions', () => {
     expect(await cardMedia()).toMatchObject({ id: mid, external_url: 'https://example.com/approved' });
     expect((await sam().from('media_versions').update({ approved_at: null }).eq('id', v.data!.id)).error).toBeNull();
     expect(await cardMedia()).toMatchObject({ external_url: 'https://example.com/original' });
+  });
+
+  it('the link-share lookbook shows a guest the approved version too', async () => {
+    const shared = await createCrewedProject(cast, 'Lookbook project');
+    await setVisibility(cast, shared.projectId, 'link');
+    const mid = (await sam().from('media').insert({ project_id: shared.projectId, kind: 'link', title: 'Look', external_url: 'https://example.com/look-original', shared: true, created_by: cast.sam.id }).select('id').single()).data!.id;
+    const anon = anonClient() as any;
+    const urlOf = async () => (await anon.rpc('get_shared_lookbook', { p_token: shared.shareToken })).data.media.find((m: any) => m.id === mid).external_url;
+    expect(await urlOf()).toBe('https://example.com/look-original');
+    const v = await sam().from('media_versions').insert({ media_id: mid, label: 'final', external_url: 'https://example.com/look-approved' }).select('id').single();
+    expect(v.error).toBeNull();
+    expect(await urlOf()).toBe('https://example.com/look-original');
+    expect((await sam().from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v.data!.id)).error).toBeNull();
+    expect(await urlOf()).toBe('https://example.com/look-approved');
   });
 });

@@ -7,7 +7,7 @@
 --   * internal.approved_media_view(media object, media id): the media object a guest is shown.
 --   * internal.guest_media_thing / guest_media_board: apply it to a sent media thing and to a sent board's cards.
 --   * public.get_review and public.get_shared_board use them (bodies otherwise as in 20270101043500 and 20261227040000).
--- The link-share lookbook is a separate reader and is not changed here.
+--   * public.get_shared_lookbook (body as in 20261207001000) does the same for the link-share lookbook.
 --
 -- Persona test: tests/integration/media-versions.test.ts.
 
@@ -141,3 +141,37 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION public.get_shared_board(text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_shared_board(text) TO anon, authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.get_shared_lookbook(p_token text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  with p as (
+    select id from public.projects
+    where share_token = p_token and coalesce(p_token, '') <> '' and visibility in ('link', 'public')
+  ),
+  m as (
+    select md.* from public.media md join p on p.id = md.project_id where md.shared and md.hidden_at is null
+  ),
+  sc as (
+    select s.id, s.scene_number, s.scene_label, coalesce(s.heading, s.title) as heading, s.script_id, s.ordinal,
+           array_agg(sm.media_id order by sm.position, sm.created_at) as media_ids
+    from public.scenes s
+    join public.scene_media sm on sm.scene_id = s.id
+    join m on m.id = sm.media_id
+    where s.removed_at is null and not s.omitted
+    group by s.id
+  )
+  select case when exists (select 1 from p) then jsonb_build_object(
+    'media', coalesce((select jsonb_agg(internal.approved_media_view(jsonb_build_object(
+        'id', m.id, 'kind', m.kind, 'title', m.title, 'board', m.board,
+        'storage_path', m.storage_path, 'external_url', m.external_url,
+        'mime_type', m.mime_type, 'width', m.width, 'height', m.height
+      ), m.id) order by m.created_at, m.id) from m), '[]'::jsonb),
+    'scenes', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', sc.id, 'scene_number', sc.scene_number, 'scene_label', sc.scene_label, 'heading', sc.heading, 'media_ids', to_jsonb(sc.media_ids)
+      ) order by sc.script_id, sc.ordinal) from sc), '[]'::jsonb)
+  ) end;
+$function$;
