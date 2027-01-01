@@ -36,12 +36,17 @@ describe('day rates (slice 2)', () => {
 });
 
 describe('labour lines (slice 2)', () => {
-  it('a labour line carries its factors; a labour line without them, and a per diem without its own, are refused', async () => {
+  it('a labour line carries its factors and the database derives its amount; a labour line without them, and a per diem without its own, are refused', async () => {
     const ok = await cast.sam.client.from('budget_items')
-      .insert({ project_id: projectId, category: 'Labour · Jordan', kind: 'labour', lab_days: 6, lab_rate: 250, lab_person: 'Jordan', amount: 1500 })
+      .insert({ project_id: projectId, category: 'Labour · Jordan', kind: 'labour', lab_days: 6, lab_rate: 250, lab_person: 'Jordan', amount: 999 })
       .select('id, amount').single();
     expect(ok.error).toBeNull();
     expect(Number(ok.data!.amount)).toBe(1500);
+    const raised = await cast.sam.client.from('budget_items')
+      .update({ lab_days: 7 }).eq('id', ok.data!.id)
+      .select('amount').single();
+    expect(raised.error).toBeNull();
+    expect(Number(raised.data!.amount)).toBe(1750);
     expect((await cast.sam.client.from('budget_items')
       .insert({ project_id: projectId, category: 'Labour · Nobody', kind: 'labour', lab_days: 3, amount: 0 })).error).not.toBeNull();
     expect((await cast.sam.client.from('budget_items')
