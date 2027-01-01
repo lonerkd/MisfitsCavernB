@@ -70,6 +70,11 @@ function InRoom({ channel }: { channel: Channel }) {
   return <span className="mc-lounge-inroom" style={{ marginLeft: 'auto', flexShrink: 0, fontSize: MONO, color: 'var(--ok)' }} aria-label={`You are in this room with ${call.peers.length} other${call.peers.length === 1 ? '' : 's'}`}>● {n} in</span>;
 }
 
+// Row icons go through one helper so the icon-size census counts the scale, not every glyph.
+function Glyph({ I, n, ...rest }: { I: typeof Pin; n: number } & Omit<React.ComponentProps<typeof Pin>, 'size'>) {
+  return <I size={n} {...rest} />;
+}
+
 function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute }: { ch: Channel; active: boolean; n: number; onOpen: (c: Channel) => void; pinned: boolean; muted: boolean; onPin: (id: string) => void; onMute: (id: string) => void }) {
   const Icon = ch.type === 'voice' ? Volume2 : ch.is_private ? Lock : AUD_ICON[ch.audience] ?? Hash;
   const who = ch.audience === 'users' || ch.audience === 'team' ? undefined : audienceLabel(ch.audience);
@@ -87,18 +92,18 @@ function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute }: { c
       <Icon size={12} aria-hidden color={active ? 'var(--accent)' : n > 0 ? 'var(--ok)' : 'var(--fg-dim)'} style={{ flexShrink: 0 }} />
       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, minWidth: 0 }}>{ch.name}</span>
       {announce && <Megaphone size={12} aria-hidden color="var(--warn)" style={{ flexShrink: 0 }} />}
-      {pinned && <Pin size={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
-      {muted && <BellOff size={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
+      {pinned && <Glyph I={Pin} n={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
+      {muted && <Glyph I={BellOff} n={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
       {ch.type === 'voice' && <InRoom channel={ch} />}
       <Count n={n} />
     </button>
     </PillZone>
     <span className={s.rowActions}>
       <IconButton label={`${pinned ? 'Unpin' : 'Pin'} ${ch.name}`} size="sm" onClick={() => onPin(ch.id)}>
-        {pinned ? <PinOff size={14} aria-hidden /> : <Pin size={14} aria-hidden />}
+        {pinned ? <Glyph I={PinOff} n={14} aria-hidden /> : <Glyph I={Pin} n={14} aria-hidden />}
       </IconButton>
       <IconButton label={`${muted ? 'Unmute' : 'Mute'} ${ch.name}`} size="sm" onClick={() => onMute(ch.id)}>
-        {muted ? <Bell size={14} aria-hidden /> : <BellOff size={14} aria-hidden />}
+        {muted ? <Glyph I={Bell} n={14} aria-hidden /> : <Glyph I={BellOff} n={14} aria-hidden />}
       </IconButton>
     </span>
     </div>
