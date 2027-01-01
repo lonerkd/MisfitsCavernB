@@ -86,6 +86,9 @@ const GAME: KindDef[] = [
   { kind: 'mechanic', label: 'Mechanic', plural: 'Mechanics', fields: [
     pick('status', 'Status', ['Idea', 'Prototype', 'In the build', 'Cut']), note(),
   ] },
+  { kind: 'npc', label: 'Character in the game', plural: 'Characters in the game', fields: [
+    text('role', 'Role in the game'), pick('status', 'Status', ['Idea', 'Written', 'Voiced', 'Implemented']), note(),
+  ] },
 ];
 
 const num = (key: string, label: string): FieldDef => ({ key, label, type: 'number' });
