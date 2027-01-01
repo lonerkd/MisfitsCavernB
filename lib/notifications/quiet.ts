@@ -29,6 +29,15 @@ export function inQuietHours(q: QuietHours, now: Date = new Date()): boolean {
   return a < b ? at >= a && at < b : at >= a || at < b;
 }
 
+/** Minutes since the person's quiet hours last ended (0 to 1439), or null when quiet hours are off or not valid (nothing ended). */
+export function minutesSinceQuietEnd(q: QuietHours, now: Date = new Date()): number | null {
+  if (!q.on) return null;
+  const a = minutes(q.start);
+  const b = minutes(q.end);
+  if (a == null || b == null || a === b || !validZone(q.tz)) return null;
+  return (minutesIn(q.tz, now) - b + 1440) % 1440;
+}
+
 /** Should this notification wait in the bell instead of reaching the phone now? Only a non-urgent one, during quiet hours. */
 export function holdPush(type: string, prefs: NotificationPrefs, now: Date = new Date()): boolean {
   return !isUrgent(type) && inQuietHours(prefs.quiet, now);

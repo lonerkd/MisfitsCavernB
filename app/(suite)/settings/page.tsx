@@ -155,6 +155,7 @@ export default function SettingsPage() {
   const [leakCheck, setLeakCheck] = useState(true);
   const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
   const [digest, setDigest] = useState<Digest>(DEFAULT_NOTIFICATION_PREFS.digest);
+  const [readingHour, setReadingHour] = useState(DEFAULT_NOTIFICATION_PREFS.reading_hour);
   const [kinds, setKinds] = useState<Record<string, boolean>>({});
   // Projects whose notifications the person muted from the bell (3.53), with each one's title when they can still open it.
   const [muted, setMuted] = useState<{ id: string; title: string | null }[]>([]);
@@ -209,6 +210,7 @@ export default function SettingsPage() {
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || prefs.quiet.tz;
       setQuiet({ ...prefs.quiet, tz: prefs.quiet.on ? prefs.quiet.tz : zone });
       setDigest(prefs.digest);
+      setReadingHour(prefs.reading_hour);
     });
   }, [router]);
 
@@ -689,6 +691,9 @@ export default function SettingsPage() {
                 <Input type="time" aria-label="Quiet hours end" value={quiet.end} onChange={(e) => e.target.value && saveQuiet({ end: e.target.value })} size="sm" />
               </span>
             } />
+          )}
+          {quiet.on && (
+            <Row label="Send when I usually read" hint={readingHour ? `What waited goes out in the first hour after ${quiet.end} that you usually open notifications, at most two hours later. Learned from when you read them here, and never shared.` : `What waited goes out as soon as your quiet hours end, at ${quiet.end}.`} control={<Toggle on={readingHour} onChange={(v) => savePrefs({ reading_hour: v }, setReadingHour, v)} />} />
           )}
         </Section>
 

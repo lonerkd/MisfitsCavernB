@@ -18,7 +18,8 @@ function fakeDb(tables: Record<string, Row[]>) {
         delete: () => { rows = []; return q; },
         eq: (c: string, v: unknown) => { rows = rows.filter((r) => r[c] === v); return q; },
         is: (c: string, v: unknown) => { rows = rows.filter((r) => (r[c] ?? null) === v); return q; },
-        gt: () => q,
+        gt: (c: string, v: unknown) => { rows = rows.filter((r) => r[c] != null && String(r[c]) > String(v)); return q; },
+        limit: () => q,
         in: (c: string, vs: unknown[]) => { rows = rows.filter((r) => vs.includes(r[c])); return q; },
         order: () => q,
         maybeSingle: () => Promise.resolve({ data: rows[0] ?? null, error: null }),
@@ -81,8 +82,35 @@ describe('releaseHeld', () => {
     const { db, updates } = fakeDb(base([held('1')]));
     const r = await releaseHeld(db, U, async () => { throw Object.assign(new Error('boom'), { statusCode: 500 }); }, noon);
     expect(r.sent).toBe(0);
-    expect(updates.some((u) => u.patch.pushed_at)).toBe(false);
-    expect(updates.some((u) => u.patch.push_skipped === 'failed')).toBe(true);
+    // The claim stamped it first; the failure hands it back with no delivery time and the failed marker.
+    const last = updates.filter((u) => u.table === 'notifications').at(-1);
+    expect(last?.patch).toEqual({ pushed_at: null, push_skipped: 'failed' });
+  });
+});
+
+describe('releaseHeld at the hour the person reads', () => {
+  // The person reads in the 08:00 hour (UTC) on twenty days; quiet hours end at 07:00.
+  const reads = Array.from({ length: 20 }, (_, i) => ({ id: `r${i}`, user_id: U, type: 'note', title: 'r', link: '/x', push_skipped: null, pushed_at: '2026-11-01T08:00:00Z', read_at: `2026-11-${String(i + 1).padStart(2, '0')}T08:15:00Z`, created_at: '2026-11-01T08:00:00Z' }));
+  const send = async () => ({ statusCode: 201 });
+  it('waits after quiet hours end, then sends in the reading hour', async () => {
+    const early = fakeDb(base([held('1'), ...reads]));
+    let calls = 0;
+    const r = await releaseHeld(early.db, U, async () => { calls++; return { statusCode: 201 }; }, new Date('2026-11-23T07:10:00Z'));
+    expect(r.skipped).toBe('reading-hour');
+    expect(calls).toBe(0);
+    const due = fakeDb(base([held('1'), ...reads]));
+    expect(await releaseHeld(due.db, U, send, new Date('2026-11-23T08:05:00Z'))).toMatchObject({ released: 1, sent: 1 });
+  });
+  it('switched off, it goes as soon as quiet hours end', async () => {
+    const { db } = fakeDb(base([held('1'), ...reads], { quiet, reading_hour: false }));
+    expect(await releaseHeld(db, U, send, new Date('2026-11-23T07:10:00Z'))).toMatchObject({ released: 1, sent: 1 });
+  });
+  it('a row another release already claimed is not sent again', async () => {
+    const { db } = fakeDb(base([{ ...held('1'), pushed_at: '2026-11-23T12:00:00Z' }, held('2')]));
+    const payloads: string[] = [];
+    const r = await releaseHeld(db, U, async (_t, p) => { payloads.push(p); return { statusCode: 201 }; }, noon);
+    expect(r).toMatchObject({ released: 1, sent: 1 });
+    expect(JSON.parse(payloads[0]).title).toBe('T2');
   });
 });
 
