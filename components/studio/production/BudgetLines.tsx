@@ -1,5 +1,6 @@
 'use client';
 
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -225,6 +226,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
       {fringesFailed && <ErrorBar message="Couldn’t read the fringes, so the ones on these lines may not be shown." onRetry={() => void loadFringes()} />}
       {postedFailed && lines.length > 0 && <ErrorBar message="Couldn’t read which lines are already on the Jobs board, so none can be posted." onRetry={() => setPostedAttempt((n) => n + 1)} />}
       {lines.length > 0 && (
+        <VerticalFadeScroller maxHeight={lines.length > 12 ? '65dvh' : 'none'} aria-label={lines.length > 12 ? 'All budget lines' : undefined}>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {lines.map((line) => {
             const isPosted = posted?.has(line.id) ?? false;
@@ -267,6 +269,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
             );
           })}
         </ul>
+        </VerticalFadeScroller>
       )}
       <form onSubmit={add} className={s.row} style={{ gap: 8, flexWrap: 'wrap' }}>
         <label className="sr-only" htmlFor="budget-line-category">Category</label>

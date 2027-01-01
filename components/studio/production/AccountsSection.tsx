@@ -1,5 +1,6 @@
 'use client';
 
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import React, { useMemo } from 'react';
 import { money } from '@/lib/studio';
 import { useProject } from '@/lib/os';
@@ -64,6 +65,7 @@ export function AccountsSection({ lines, summary }: { lines: BudgetLine[]; summa
           <ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>{chart.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
         </div>
       )}
+      <VerticalFadeScroller maxHeight={lines.length > 15 ? '70dvh' : 'none'} aria-label={lines.length > 15 ? 'All accounts' : undefined}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }} data-testid="accounts-table">
         <caption className="sr-only">Budget lines by account number: planned, committed, paid, left</caption>
         <thead>
@@ -102,6 +104,7 @@ export function AccountsSection({ lines, summary }: { lines: BudgetLine[]; summa
           </tbody>
         ))}
       </table>
+      </VerticalFadeScroller>
       <details>
         <summary className={s.hint} style={{ cursor: 'pointer' }}>The chart of accounts</summary>
         <ul className={s.hint} style={{ margin: '6px 0 0', paddingLeft: 20 }} data-testid="accounts-legend">
