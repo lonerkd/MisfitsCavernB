@@ -4,12 +4,16 @@
 
 import { supabase } from '@/lib/supabase/client';
 
-export const HUB_KINDS = ['update', 'guide', 'incident', 'case_study'] as const;
+export const HUB_KINDS = ['update', 'guide', 'incident', 'case_study', 'feature'] as const;
 export type HubKind = (typeof HUB_KINDS)[number];
 export const HUB_AUDIENCES = ['everyone', 'developers', 'filmmakers', 'buyers', 'investors'] as const;
 export type HubAudience = (typeof HUB_AUDIENCES)[number];
 
-export const KIND_LABEL: Record<HubKind, string> = { update: "What's new", guide: 'Learn', incident: 'Status', case_study: 'Case studies' };
+export const KIND_LABEL: Record<HubKind, string> = { update: "What's new", guide: 'Learn', incident: 'Status', case_study: 'Case studies', feature: 'Features' };
+/** Who is shown a post (hub_posts.viewer): everyone signed in, anyone with a badge, repo contributors, or admins only. */
+export const HUB_VIEWERS = ['everyone', 'supporters', 'contributors', 'admins'] as const;
+export type HubViewer = (typeof HUB_VIEWERS)[number];
+export const VIEWER_LABEL: Record<HubViewer, string> = { everyone: 'Everyone', supporters: 'Supporters and up', contributors: 'Contributors', admins: 'Admins only' };
 export const SEVERITIES = ['minor', 'major', 'critical'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 export const AUDIENCE_LABEL: Record<HubAudience, string> = {
@@ -20,6 +24,7 @@ export interface HubPost {
   id: string;
   kind: HubKind;
   audience: HubAudience;
+  viewer: HubViewer;
   title: string;
   body: string;
   cover_url: string | null;
@@ -36,6 +41,8 @@ export interface HubPost {
 export interface HubPostInput {
   kind: HubKind;
   audience: HubAudience;
+  /** Who is shown it; defaults to everyone. A narrower viewer cannot be important (it would notify everyone). */
+  viewer?: HubViewer;
   title: string;
   body: string;
   cover_url: string | null;
@@ -46,7 +53,7 @@ export interface HubPostInput {
   project_id?: string | null;
 }
 
-const COLUMNS = 'id, kind, audience, title, body, cover_url, important, pinned, published_at, severity, resolved_at, project_id, created_at, updated_at';
+const COLUMNS = 'id, kind, audience, viewer, title, body, cover_url, important, pinned, published_at, severity, resolved_at, project_id, created_at, updated_at';
 
 /** Pinned first, then newest published (drafts, for admins, after by last edit). */
 export function sortPosts(posts: HubPost[]): HubPost[] {
@@ -71,12 +78,15 @@ export function checkPost(input: HubPostInput): { ok: true; value: HubPostInput 
   if (input.body.length > 50000) return { ok: false, error: 'The body is too long (50,000 characters at most).' };
   const cover = input.cover_url?.trim() || null;
   if (cover && !/^https:\/\//.test(cover)) return { ok: false, error: 'The cover image must be an https:// link.' };
-  if (!HUB_KINDS.includes(input.kind)) return { ok: false, error: 'Pick What’s new, Learn, Status or Case studies.' };
+  if (!HUB_KINDS.includes(input.kind)) return { ok: false, error: 'Pick What’s new, Learn, Status, Case studies or Features.' };
   if (input.kind === 'incident' && !(input.severity && SEVERITIES.includes(input.severity))) return { ok: false, error: 'Pick how severe the incident is.' };
   if (input.kind !== 'incident' && input.severity) return { ok: false, error: 'Only an incident has a severity.' };
   if (input.kind !== 'case_study' && input.project_id) return { ok: false, error: 'Only a case study can name a production.' };
+  const viewer = input.viewer ?? 'everyone';
+  if (!HUB_VIEWERS.includes(viewer)) return { ok: false, error: 'Pick who may see it.' };
+  if (viewer !== 'everyone' && input.important) return { ok: false, error: 'A post for a narrower group cannot be marked important: that notifies everyone.' };
   if (!HUB_AUDIENCES.includes(input.audience)) return { ok: false, error: 'Pick an audience.' };
-  return { ok: true, value: { ...input, title, cover_url: cover } };
+  return { ok: true, value: { ...input, viewer, title, cover_url: cover } };
 }
 
 export async function listPosts(): Promise<HubPost[]> {

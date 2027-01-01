@@ -5,7 +5,7 @@ vi.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 import { sortPosts, forAudience, isPublished, checkPost, unreadCount, type HubPost, type HubPostInput } from './posts';
 
 const p = (over: Partial<HubPost>): HubPost => ({
-  id: 'x', kind: 'update', audience: 'everyone', title: 'T', body: '', cover_url: null, important: false, pinned: false,
+  id: 'x', kind: 'update', audience: 'everyone', viewer: 'everyone', title: 'T', body: '', cover_url: null, important: false, pinned: false,
   published_at: '2026-10-01T00:00:00Z', severity: null, resolved_at: null, project_id: null, created_at: '2026-10-01T00:00:00Z', updated_at: '2026-10-01T00:00:00Z', ...over,
 });
 
@@ -40,7 +40,7 @@ describe('isPublished / unreadCount', () => {
 describe('checkPost', () => {
   const base: HubPostInput = { kind: 'update', audience: 'everyone', title: ' Hello ', body: 'b', cover_url: '', important: false, pinned: false };
   it('trims the title and empties a blank cover', () => {
-    expect(checkPost(base)).toEqual({ ok: true, value: { ...base, title: 'Hello', cover_url: null } });
+    expect(checkPost(base)).toEqual({ ok: true, value: { ...base, viewer: 'everyone', title: 'Hello', cover_url: null } });
   });
   it('refuses a missing title, an http cover and an unknown audience', () => {
     expect(checkPost({ ...base, title: '  ' }).ok).toBe(false);
@@ -65,5 +65,18 @@ describe('case studies', () => {
   });
   it('nothing else may', () => {
     expect(checkPost(input({ kind: 'update', project_id: 'abc' }))).toEqual({ ok: false, error: 'Only a case study can name a production.' });
+  });
+});
+
+describe('checkPost — who sees it', () => {
+  const base: HubPostInput = { kind: 'feature', audience: 'everyone', title: 'Split view', body: 'b', cover_url: null, important: false, pinned: false };
+  it('defaults to everyone and accepts a narrower viewer', () => {
+    expect(checkPost(base)).toMatchObject({ ok: true, value: { viewer: 'everyone' } });
+    expect(checkPost({ ...base, viewer: 'contributors' })).toMatchObject({ ok: true, value: { viewer: 'contributors' } });
+  });
+  it('refuses an important post for a narrower group, and an unknown viewer', () => {
+    expect(checkPost({ ...base, viewer: 'admins', important: true })).toMatchObject({ ok: false });
+    expect(checkPost({ ...base, viewer: 'everyone', important: true }).ok).toBe(true);
+    expect(checkPost({ ...base, viewer: 'nobody' as never }).ok).toBe(false);
   });
 });

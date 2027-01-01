@@ -2863,6 +2863,7 @@ export type Database = {
           severity: string | null;
           title: string;
           updated_at: string;
+          viewer: string;
         };
         ComputedFields: never;
         Insert: {
@@ -2881,6 +2882,7 @@ export type Database = {
           severity?: string | null;
           title: string;
           updated_at?: string;
+          viewer?: string;
         };
         Update: {
           audience?: string;
@@ -2898,6 +2900,7 @@ export type Database = {
           severity?: string | null;
           title?: string;
           updated_at?: string;
+          viewer?: string;
         };
         Relationships: [
           {
@@ -4734,6 +4737,36 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "vendors";
             referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      profile_badges: {
+        Row: {
+          badge: string;
+          created_at: string;
+          granted_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          badge: string;
+          created_at?: string;
+          granted_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          badge?: string;
+          created_at?: string;
+          granted_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_badges_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
         ];
       };

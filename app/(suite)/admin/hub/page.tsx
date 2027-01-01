@@ -9,7 +9,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useLoad } from '@/lib/hooks/useLoad';
 import {
   listPosts, createPost, updatePost, setPublished, deletePost, checkPost, isPublished,
-  HUB_AUDIENCES, HUB_KINDS, AUDIENCE_LABEL, KIND_LABEL, SEVERITIES, type HubPost, type HubPostInput,
+  HUB_AUDIENCES, HUB_KINDS, HUB_VIEWERS, AUDIENCE_LABEL, KIND_LABEL, VIEWER_LABEL, SEVERITIES, type HubPost, type HubPostInput,
 } from '@/lib/hub/posts';
 import { HubMarkdown } from '@/components/hub/HubMarkdown';
 import { Button } from '@/components/ui/Button';
@@ -25,9 +25,9 @@ import { Select } from '@/components/ui/Select';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
-const EMPTY: HubPostInput = { kind: 'update', audience: 'everyone', title: '', body: '', cover_url: null, important: false, pinned: false };
+const EMPTY: HubPostInput = { kind: 'update', audience: 'everyone', viewer: 'everyone', title: '', body: '', cover_url: null, important: false, pinned: false };
 
-const toInput = (p: HubPost): HubPostInput => ({ kind: p.kind, audience: p.audience, title: p.title, body: p.body, cover_url: p.cover_url, important: p.important, pinned: p.pinned, severity: p.severity, project_id: p.project_id });
+const toInput = (p: HubPost): HubPostInput => ({ kind: p.kind, audience: p.audience, viewer: p.viewer, title: p.title, body: p.body, cover_url: p.cover_url, important: p.important, pinned: p.pinned, severity: p.severity, project_id: p.project_id });
 
 export default function AdminHubPage() {
   const { toast } = useToast();
@@ -128,6 +128,11 @@ export default function AdminHubPage() {
             <label style={{ ...label, flex: '1 1 160px' }}>Audience
               <Select value={draft.audience} onChange={(e) => setDraft({ ...draft, audience: e.target.value as HubPostInput['audience'] })} size="sm">
                 {HUB_AUDIENCES.map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
+              </Select>
+            </label>
+            <label style={{ ...label, flex: '1 1 160px' }}>Shown to
+              <Select value={draft.viewer ?? 'everyone'} onChange={(e) => setDraft({ ...draft, viewer: e.target.value as HubPostInput['viewer'], important: e.target.value === 'everyone' ? draft.important : false })} size="sm">
+                {HUB_VIEWERS.map((v) => <option key={v} value={v}>{VIEWER_LABEL[v]}</option>)}
               </Select>
             </label>
             <label style={{ ...label, flex: '2 1 240px' }}>Cover image (https link, optional)
