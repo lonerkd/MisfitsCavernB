@@ -418,6 +418,9 @@ column discord_integrations.discord_channel_id text
 column discord_integrations.discord_guild_id text
 column discord_integrations.updated_at timestamp with time zone default now()
 column discord_integrations.webhook_url text not null
+column discord_link_codes.code_id text not null
+column discord_link_codes.used_at timestamp with time zone default now() not null
+column discord_link_codes.user_id uuid not null
 column discord_links.discord_user_id text not null
 column discord_links.linked_at timestamp with time zone default now() not null
 column discord_links.user_id uuid not null
@@ -1638,6 +1641,9 @@ constraint discord_integrations.discord_integrations_created_by_fkey FOREIGN KEY
 constraint discord_integrations.discord_integrations_discord_channel_id_check CHECK (((discord_channel_id IS NULL) OR (discord_channel_id ~ '^[0-9]{5,25}$'::text)))
 constraint discord_integrations.discord_integrations_discord_guild_id_check CHECK (((discord_guild_id IS NULL) OR (discord_guild_id ~ '^[0-9]{5,25}$'::text)))
 constraint discord_integrations.discord_integrations_pkey PRIMARY KEY (channel_id)
+constraint discord_link_codes.discord_link_codes_code_id_check CHECK ((code_id ~ '^[A-Za-z0-9_-]{16}$'::text))
+constraint discord_link_codes.discord_link_codes_pkey PRIMARY KEY (code_id)
+constraint discord_link_codes.discord_link_codes_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint discord_links.discord_links_discord_user_id_check CHECK ((discord_user_id ~ '^[0-9]{5,25}$'::text))
 constraint discord_links.discord_links_discord_user_id_key UNIQUE (discord_user_id)
 constraint discord_links.discord_links_pkey PRIMARY KEY (user_id)
@@ -2500,7 +2506,8 @@ function public.can_post_channel(cid uuid) body=106059039179454d7e17568b42fac9ca
 function public.decide_review(p_token text, p_version uuid, p_decision text, p_name text, p_note text) body=f56bc6bce319c5103fd9ec40f4e68179
 function public.decline_signing(p_token text, p_reason text) body=1c8db71b29bc26f3ec24cc6092288e74
 function public.delete_my_account(p_confirm text) body=8ef9379ae7b3335ec94b05c3aa743bbb
-function public.discord_link_account(p_user uuid, p_discord_user text) body=c2a56bf2346e133a133e5b611bc8978d
+function public.discord_link_account(p_user uuid, p_discord_user text) body=720af543cd5414483a5590a0fdca3228
+function public.discord_link_account_once(p_user uuid, p_discord_user text, p_code_id text) body=7a3a88b14951924856336bc77685fc75
 function public.discord_post(p_discord_user text, p_discord_channel text, p_content text) body=3944a214ffb5d34ec1c5ae0e82ca5ba7
 function public.discord_resolve(p_discord_user text, p_discord_channel text) body=290f27c3533bf8b879dd1a21d78d883d
 function public.edit_message(p_message uuid, p_content text) body=7fec8e3c17540291a72437ae7c83598c
@@ -2897,6 +2904,7 @@ grant function public.decide_review(p_token text, p_version uuid, p_decision tex
 grant function public.decline_signing(p_token text, p_reason text) anon,authenticated,postgres,service_role
 grant function public.delete_my_account(p_confirm text) authenticated,postgres,service_role
 grant function public.discord_link_account(p_user uuid, p_discord_user text) postgres,service_role
+grant function public.discord_link_account_once(p_user uuid, p_discord_user text, p_code_id text) postgres,service_role
 grant function public.discord_post(p_discord_user text, p_discord_channel text, p_content text) postgres,service_role
 grant function public.discord_resolve(p_discord_user text, p_discord_channel text) postgres,service_role
 grant function public.edit_message(p_message uuid, p_content text) authenticated,postgres,service_role
@@ -3311,6 +3319,7 @@ index CREATE INDEX crew_capability_overrides_capability_idx ON public.crew_capab
 index CREATE INDEX deliverables_project_idx ON public.deliverables USING btree (project_id)
 index CREATE INDEX discord_integrations_created_by_fkey_idx ON public.discord_integrations USING btree (created_by)
 index CREATE INDEX discord_integrations_discord_channel_id_idx ON public.discord_integrations USING btree (discord_channel_id) WHERE (discord_channel_id IS NOT NULL)
+index CREATE INDEX discord_link_codes_user_id_idx ON public.discord_link_codes USING btree (user_id)
 index CREATE INDEX entities_project_idx ON public.entities USING btree (project_id, kind)
 index CREATE INDEX expenses_budget_item_fkey_idx ON public.expenses USING btree (budget_item_id, project_id)
 index CREATE INDEX expenses_created_by_fkey_idx ON public.expenses USING btree (created_by)
@@ -3663,6 +3672,7 @@ index CREATE UNIQUE INDEX crew_capability_overrides_pkey ON public.crew_capabili
 index CREATE UNIQUE INDEX deliverables_pkey ON public.deliverables USING btree (script_id)
 index CREATE UNIQUE INDEX deliverables_script_id_project_id_key ON public.deliverables USING btree (script_id, project_id)
 index CREATE UNIQUE INDEX discord_integrations_pkey ON public.discord_integrations USING btree (channel_id)
+index CREATE UNIQUE INDEX discord_link_codes_pkey ON public.discord_link_codes USING btree (code_id)
 index CREATE UNIQUE INDEX discord_links_discord_user_id_key ON public.discord_links USING btree (discord_user_id)
 index CREATE UNIQUE INDEX discord_links_pkey ON public.discord_links USING btree (user_id)
 index CREATE UNIQUE INDEX entities_id_project_id_key ON public.entities USING btree (id, project_id)
@@ -4031,6 +4041,7 @@ policy public.discord_integrations "agent scope" RESTRICTIVE ALL to authenticate
 policy public.discord_integrations "discord webhook removed by channel managers" PERMISSIVE DELETE to authenticated using can_manage_channel(channel_id) check -
 policy public.discord_integrations "discord webhook set by channel managers" PERMISSIVE INSERT to authenticated using - check (can_manage_channel(channel_id) AND (created_by = ( SELECT auth.uid() AS uid)))
 policy public.discord_integrations "discord webhook updated by channel managers" PERMISSIVE UPDATE to authenticated using can_manage_channel(channel_id) check can_manage_channel(channel_id)
+policy public.discord_link_codes "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.discord_links "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.discord_links "discord link read by its owner" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.discord_links "discord link removed by its owner" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
@@ -4576,6 +4587,7 @@ rls credit_requests enabled=true forced=false
 rls crew_capability_overrides enabled=true forced=false
 rls deliverables enabled=true forced=false
 rls discord_integrations enabled=true forced=false
+rls discord_link_codes enabled=true forced=false
 rls discord_links enabled=true forced=false
 rls entities enabled=true forced=false
 rls expenses enabled=true forced=false

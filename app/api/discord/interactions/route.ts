@@ -55,10 +55,11 @@ export async function POST(req: NextRequest) {
     link: async (code, discordUserId) => {
       const secret = linkSecret();
       if (!secret) return 'off';
-      const userId = readLinkCode(code, secret);
-      if (!userId) return 'bad-code';
-      const { error } = await admin!.rpc('discord_link_account', { p_user: userId, p_discord_user: discordUserId });
-      return error ? 'failed' : 'linked';
+      const grant = readLinkCode(code, secret);
+      if (!grant) return 'bad-code';
+      const { error } = await admin!.rpc('discord_link_account_once', { p_user: grant.userId, p_discord_user: discordUserId, p_code_id: grant.codeId });
+      if (!error) return 'linked';
+      return /already been used/i.test(error.message) ? 'used-code' : 'failed';
     },
     startMeet: async (userId) => {
       try {

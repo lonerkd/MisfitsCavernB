@@ -21,8 +21,8 @@ export interface Interaction {
 export interface InteractionDeps {
   post: (discordUserId: string, discordChannelId: string, text: string) => Promise<DiscordPostResult>;
   resolve: (discordUserId: string, discordChannelId: string) => Promise<DiscordPostResult>;
-  /** Link the Cavern account a code from Settings › Discord names to this Discord account. */
-  link: (code: string, discordUserId: string) => Promise<'linked' | 'bad-code' | 'off' | 'failed'>;
+  /** Link the Cavern account a code from Settings › Discord names to this Discord account (each code works once). */
+  link: (code: string, discordUserId: string) => Promise<'linked' | 'bad-code' | 'used-code' | 'off' | 'failed'>;
   /** Where a person gets a code: Settings › Discord. */
   settingsUrl: string;
   /** A new Meet link from the person's own Google account. */
@@ -59,6 +59,7 @@ export async function handleInteraction(i: Interaction, deps: InteractionDeps): 
       const r = await deps.link(code, who);
       if (r === 'linked') return say('Your Discord account is linked to your Cavern account. /post, /meet and what you type in connected channels now post into the Lounge as you.');
       if (r === 'bad-code') return say(`That code has run out or isn’t right. Get a new one in Settings › Discord:\n${deps.settingsUrl}`);
+      if (r === 'used-code') return say(`That code was already used, and each code works only once. Make a new one in Settings › Discord:\n${deps.settingsUrl}`);
       if (r === 'off') return say('Linking isn’t set up on the Cavern yet.');
       return say('The link couldn’t be saved just now. Try again in a moment.');
     }

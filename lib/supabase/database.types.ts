@@ -2486,6 +2486,33 @@ export type Database = {
           },
         ];
       };
+      discord_link_codes: {
+        Row: {
+          code_id: string;
+          used_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code_id: string;
+          used_at?: string;
+          user_id: string;
+        };
+        Update: {
+          code_id?: string;
+          used_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discord_link_codes_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       discord_links: {
         Row: {
           discord_user_id: string;
@@ -7916,6 +7943,10 @@ export type Database = {
       delete_my_account: { Args: { p_confirm: string }; Returns: undefined };
       discord_link_account: {
         Args: { p_discord_user: string; p_user: string };
+        Returns: undefined;
+      };
+      discord_link_account_once: {
+        Args: { p_code_id: string; p_discord_user: string; p_user: string };
         Returns: undefined;
       };
       discord_post: {
