@@ -4062,6 +4062,7 @@ export type Database = {
           body: string | null;
           created_at: string | null;
           created_by: string | null;
+          emailed_at: string | null;
           id: string;
           link: string | null;
           project_id: string | null;
@@ -4078,6 +4079,7 @@ export type Database = {
           body?: string | null;
           created_at?: string | null;
           created_by?: string | null;
+          emailed_at?: string | null;
           id?: string;
           link?: string | null;
           project_id?: string | null;
@@ -4093,6 +4095,7 @@ export type Database = {
           body?: string | null;
           created_at?: string | null;
           created_by?: string | null;
+          emailed_at?: string | null;
           id?: string;
           link?: string | null;
           project_id?: string | null;

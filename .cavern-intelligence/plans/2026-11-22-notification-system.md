@@ -40,7 +40,7 @@ The Cavern knows what no generic app does: the shoot day, who is called, which p
 3. **Context notifications from the film graph**, evaluated daily per project, each only when something is genuinely at stake and never repeated for the same fact: a shoot in N days with an unconfirmed location or an open permit (the world checks already compute this), a call sheet changed since it was issued, notes still open on a cut the owner is about to lock, a budget that moved since it was approved, a milestone one step from done. Copy is specific; the link opens the exact place.
 4. **Timing from behaviour**: per person and kind, the hour they usually read things (from `read_at`), used to pick the send time inside the day's window; a minimum gap between two pushes; a daily cap with the urgent kinds exempt.
 5. **The person's view**: a "Why this?" line on each notification, per-kind switches for the new kinds, and a digest option (one summary a day, at a time they choose).
-6. **Email** after the domain and Resend are set up: the same notifications, as a digest, for the people who do not use push.
+6. **Email** after the domain and Resend are set up: the same notifications, as a digest, for the people who do not use push. **Built 2027-01-01** (`20270101230000`, `sessions/2027-01-01-email-digest.md`): a daily email summary, off by default.
 
 ## Non-goals
 
