@@ -4,8 +4,8 @@
 // route uses web-push; tests use a stand-in.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { notificationWanted, readPrefs } from '@/lib/notifications/prefs';
-import { heldReason, holdPush, inDigestWindow, isUrgent } from '@/lib/notifications/quiet';
-import { pushPacing } from '@/lib/notifications/timing';
+import { heldReason, holdPush, inDigestWindow, isUrgent, minutesSinceQuietEnd } from '@/lib/notifications/quiet';
+import { pushPacing, RELEASE_WAIT_MAX_MIN, releaseWaits } from '@/lib/notifications/timing';
 import { unreadCount } from '@/lib/pwa/badge';
 
 export interface PushTarget { endpoint: string; p256dh: string; auth: string }
@@ -108,7 +108,7 @@ export async function dispatchNotification(db: SupabaseClient, notificationId: s
   return result;
 }
 
-export interface ReleaseResult { released: number; sent: number; removed: number; failed: number; skipped?: 'nothing-held' | 'quiet-hours' | 'no-devices' | 'switched-off' }
+export interface ReleaseResult { released: number; sent: number; removed: number; failed: number; skipped?: 'nothing-held' | 'quiet-hours' | 'reading-hour' | 'no-devices' | 'switched-off' }
 
 /** What the one batched push says: how many, then each notification's own title, so it still makes sense on its own. */
 export function toBatchPayload(rows: { id: string; type: string; title: string; link: string | null }[]): PushPayload {
@@ -118,8 +118,8 @@ export function toBatchPayload(rows: { id: string; type: string; title: string; 
   return { id: rows[0].id, title: `${rows.length} things while you were away`.slice(0, 120), body: (first + more).slice(0, 300), link: '/community', tag: 'held-digest' };
 }
 
-/** Deliver what quiet hours held for one person as ONE push, once their quiet hours are over. Each row it covers is stamped (pushed_at, and the
- *  quiet-hours marker cleared) so it is never sent again. Kinds the person has since switched off, and projects they have since muted, are marked and left out. */
+/** Deliver what quiet hours held for one person as ONE push, once their quiet hours are over (and, when they asked for it, at the hour they
+ *  usually read). Each row it covers is claimed first (pushed_at stamped, the marker cleared, in one statement) so it is never sent twice. Kinds the person has since switched off, and projects they have since muted, are marked and left out. */
 export async function releaseHeld(db: SupabaseClient, userId: string, send: PushSend, now: Date = new Date()): Promise<ReleaseResult> {
   const none = (skipped: NonNullable<ReleaseResult['skipped']>): ReleaseResult => ({ released: 0, sent: 0, removed: 0, failed: 0, skipped });
   const { data: profile, error: pErr } = await db.from('profiles').select('notification_prefs').eq('id', userId).maybeSingle();
@@ -128,9 +128,21 @@ export async function releaseHeld(db: SupabaseClient, userId: string, send: Push
   // Still inside quiet hours: ask again later (a normal kind is held; the held rows here are never urgent ones).
   if (holdPush('held', prefs, now)) return none('quiet-hours');
 
+  // Just after quiet hours end, what they held waits for the hour this person usually reads, when one comes soon (their own read_at).
+  let waits = false;
+  const sinceEnd = minutesSinceQuietEnd(prefs.quiet, now);
+  if (prefs.reading_hour && sinceEnd !== null && sinceEnd < RELEASE_WAIT_MAX_MIN) {
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 3600 * 1000).toISOString();
+    const read = await db.from('notifications').select('read_at').eq('user_id', userId).gt('read_at', monthAgo).limit(500);
+    if (read.error) throw read.error;
+    waits = releaseWaits(prefs, (read.data ?? []).map((r) => new Date(r.read_at as string)), now);
+  }
+  const reasons = [...(waits ? [] : ['quiet-hours']), ...(inDigestWindow(prefs, now) ? ['digest'] : [])];
+  if (!reasons.length) return none('reading-hour');
+
   const since = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
   const { data: rows, error } = await db.from('notifications').select('id, type, title, link, created_at, project_id')
-    .eq('user_id', userId).in('push_skipped', inDigestWindow(prefs, now) ? ['quiet-hours', 'digest'] : ['quiet-hours']).is('pushed_at', null).gt('created_at', since).order('created_at', { ascending: true });
+    .eq('user_id', userId).in('push_skipped', reasons).is('pushed_at', null).gt('created_at', since).order('created_at', { ascending: true });
   if (error) throw error;
   if (!rows?.length) return none('nothing-held');
 
@@ -146,7 +158,17 @@ export async function releaseHeld(db: SupabaseClient, userId: string, send: Push
     return none('no-devices');
   }
 
-  const payload = JSON.stringify(withBadge(toBatchPayload(wanted), await unreadCount(db, userId)));
+  // Claim the rows before sending: one statement stamps pushed_at only where it is still empty and returns what it stamped, so a second,
+  // overlapping release for the same person finds nothing left and sends nothing (no double push). A failed send hands them back below.
+  const stamp = now.toISOString();
+  const { data: claimed, error: cErr } = await db.from('notifications').update({ pushed_at: stamp, push_skipped: null })
+    .in('id', wanted.map((r) => r.id)).is('pushed_at', null).select('id');
+  if (cErr) throw cErr;
+  const mine = new Set((claimed ?? []).map((r) => r.id as string));
+  const batch = wanted.filter((r) => mine.has(r.id));
+  if (!batch.length) return none('nothing-held');
+
+  const payload = JSON.stringify(withBadge(toBatchPayload(batch), await unreadCount(db, userId)));
   const result: ReleaseResult = { released: 0, sent: 0, removed: 0, failed: 0 };
   await Promise.all(subs.map(async (s) => {
     try {
@@ -159,12 +181,12 @@ export async function releaseHeld(db: SupabaseClient, userId: string, send: Push
       if (gone(status)) { await db.from('push_subscriptions').delete().eq('id', s.id); result.removed++; } else { result.failed++; }
     }
   }));
-  const ids = wanted.map((r) => r.id);
+  const ids = batch.map((r) => r.id);
   if (result.sent > 0) {
-    await db.from('notifications').update({ pushed_at: now.toISOString(), push_skipped: null }).in('id', ids);
     result.released = ids.length;
   } else {
-    await db.from('notifications').update({ push_skipped: 'failed' }).in('id', ids);
+    // Nothing reached a device: give the rows back, marked, so the bell says the phone could not be reached.
+    await db.from('notifications').update({ pushed_at: null, push_skipped: 'failed' }).in('id', ids).eq('pushed_at', stamp);
   }
   return result;
 }
