@@ -1,0 +1,10 @@
+# 2027-01-01: ISO currency checks and no anon writes on tax profiles (money hardening)
+
+Deep review #1911 P3 leftovers from `20261203000200_money_rates_currency_tax` (the P2 labour-amount derivation itself landed in #1923):
+
+- `projects.currency` required only three characters (`char_length = 3`); `budget_items.currency` was free text. Migration `20270101090000_currency_checks_tax_grants.sql` tightens `projects_currency_check` to `currency ~ '^[A-Z]{3}$'` and adds `budget_items_currency_check` (`currency IS NULL OR currency ~ '^[A-Z]{3}$'`). Existing values were verified first on staging and production: every project is `CAD`, every budget line currency is NULL, so both checks pass on existing rows with no data rewrite.
+- `tax_profiles` carried anon INSERT/UPDATE/DELETE/TRUNCATE grants (RLS already refused anon through its authenticated-only policies, but the grants should not say writes). The migration revokes those four from `anon`; SELECT/REFERENCES/TRIGGER grants and the admin-write policies are unchanged.
+
+**Applied (R-M, 2027-01-01):** staging then production via `supabase db query --linked --project-ref <ref> --file supabase/migrations/20270101090000_currency_checks_tax_grants.sql` and `supabase migration repair --linked --project-ref <ref> --status applied 20270101090000`. Verified both: the two currency checks exist (2), anon privileges on `tax_profiles` are only `REFERENCES,SELECT,TRIGGER`, history row present (1). Local stack flaked once mid-reset (container exit 1, schema missing); a clean `supabase stop --no-backup` + start + reset recovered it, and the generated types file was restored from git before regenerating.
+
+Verified: clean local reset + `npm run db:drift -- --update` (4966 objects) + clean `db:types` (no diff), `npx vitest run -c vitest.integration.config.ts tests/integration/money.test.ts` (7 passed, including two new currency/tax cases), `npm run typecheck`, targeted `npx eslint` on the test (exit 0). `No e2e update needed: database constraints and grants only, covered by the money integration test; no app surface changed.`
