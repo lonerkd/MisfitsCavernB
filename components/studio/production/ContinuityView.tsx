@@ -55,6 +55,11 @@ export function ContinuityView() {
     return bd.elements.rows.filter((e) => keep.has(e.category_id));
   }, [bd.categories.rows, bd.elements.rows]);
 
+  // A long script: every scene is a one-line heading until opened (60 open forms is 45,000 px of page).
+  const [openScenes, setOpenScenes] = useState<ReadonlySet<string>>(new Set());
+  const long = scenes.rows.length > 8;
+  const isOpen = (id: string) => !long || openScenes.has(id);
+  const toggleOpen = (id: string) => setOpenScenes((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const idOf = useMemo(() => new Map(characters.rows.map((c) => [c.name, c.id])), [characters.rows]);
   const nameOf = useMemo(() => new Map(characters.rows.map((c) => [c.id, c.name])), [characters.rows]);
   const stateOf = useMemo(() => new Map(states.rows.map((r) => [`${r.scene_id}:${r.character_id}`, r])), [states.rows]);
@@ -161,6 +166,14 @@ export function ContinuityView() {
           </Button>
         )}</>} />
 
+      {long && (
+        <div className={s.row}>
+          <Button type="button" variant="quiet" size="sm" onClick={() => setOpenScenes(new Set(scenes.rows.map((r) => r.id)))}>Open all scenes</Button>
+          <Button type="button" variant="quiet" size="sm" onClick={() => setOpenScenes(new Set())}>Close all</Button>
+          <span className={s.hint}>{scenes.rows.length} scenes · open one to set its story day and each character&apos;s look</span>
+        </div>
+      )}
+
       {warnings.length > 0 && (
         <div className={s.panel} role="status">
           <div className={s.panelTitle}>Look changes inside one story day</div>
@@ -175,12 +188,14 @@ export function ContinuityView() {
           <div className={s.panelTitle}>{g.day != null ? `Story day ${g.day}` : 'No story day yet'}</div>
           {g.scenes.map((sc) => (
             <div key={sc.id} className={s.stack} style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 10 }}>
-              <div className={s.row}>
+              <div className={s.row} style={{ alignItems: 'center' }}>
+                {long && <Button type="button" variant="ghost" size="sm" aria-expanded={isOpen(sc.id)} aria-label={`${isOpen(sc.id) ? 'Close' : 'Open'} scene ${sceneLabel(sc)}`} onClick={() => toggleOpen(sc.id)}>{isOpen(sc.id) ? '▾' : '▸'}</Button>}
                 <strong>{sceneLabel(sc)}. {sc.heading ?? sc.title}</strong>
                                 <span className={s.hint}>{storyLabel(sc.story_day, sc.story_time)}{sc.story_confirmed ? '' : sc.story_day != null ? ' (read from the script)' : ''}</span>
                                 <span className={s.hint}>{sc.shoot_day != null ? `Shoots day ${sc.shoot_day}` : 'Not scheduled'}</span>
                                 {doubtfulSceneOrdinals.has(sc.ordinal ?? -1) && <span className={s.hint} style={{ color: 'var(--warn)' }}>⚠ review</span>}
               </div>
+              {isOpen(sc.id) && <>
               <div className={s.row}>
                 <label className={s.stack}>
                   <span className={s.hint}>Story day</span>
@@ -235,6 +250,7 @@ export function ContinuityView() {
                   </div>
                 );
               })}
+              </>}
             </div>
           ))}
         </section>

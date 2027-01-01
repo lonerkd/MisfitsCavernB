@@ -41,6 +41,7 @@ import { studio } from '../studio';
 import { locationKey } from '../studio/locations';
 import type { ReadinessScene } from '../studio/readiness';
 import type { StripScene } from '../studio/stripboard';
+import { castingName, nameMapOf } from '../film/casting-names';
 import { getCastingsForProject, listAllCandidates } from '../supabase/casting';
 import { getMyCraftOn } from '../supabase/crew-management';
 import { getProductionData, getProjectRow } from '../supabase/project-hub';
@@ -278,7 +279,7 @@ async function assemble(
   for (const sh of shots) shotsByScene.set(sh.scene_id, (shotsByScene.get(sh.scene_id) ?? 0) + 1);
 
   const input: ProjectNeedsInput = {
-    cast: new Set(Object.keys(castings)),
+    cast: new Set(Object.values(castings).map((c) => castingName(c, nameMapOf(characters)))),
     castOf: (scene) => byScene.get(scene.id) ?? [],
     elementsByScene,
     shotsByScene,

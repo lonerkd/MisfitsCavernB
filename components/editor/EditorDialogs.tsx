@@ -6,6 +6,7 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 import { AnimatePresence } from 'framer-motion';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { readCompareScripts } from '@/lib/scriptos/storage';
+import { createBranch } from '@/lib/scriptos/branches';
 import { type GoToTarget } from '@/lib/scriptos/goto';
 import { GoToSceneModal } from '@/components/editor/EditorModals';
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
@@ -30,6 +31,8 @@ export interface EditorDialogsProps {
   showCompare: boolean;
   setShowCompare: React.Dispatch<React.SetStateAction<boolean>>;
   applyWholeText: (text: string) => void;
+  /** Open a script by id: a new branch made from a review opens at once. */
+  openScriptById: (id: string) => Promise<void>;
   revisionsFor: string | null;
   showAutocomplete: boolean;
   autocompleteItems: string[];
@@ -78,7 +81,7 @@ export interface EditorDialogsProps {
 }
 
 export function EditorDialogs(p: EditorDialogsProps) {
-  const { showDiff, setShowDiff, setDiffRevisionId, revisions, diffRevisionId, content, currentScript, sessionUser, activeProject, showCompare, setShowCompare, applyWholeText, revisionsFor, showAutocomplete, autocompleteItems, autocompleteIdx, cursorPos, acceptAutocomplete, setAutocompleteIdx, showTitleEditor, setShowTitleEditor, titlePage, handleTitlePageChange, showCharBible, setShowCharBible, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, crewKnown, crewFailed, reloadCrew, nameToId, handleCastCharacter, corrections, refreshWriterMemory, lines, parsedScenes, jumpToLine, bibleAt, showStoryInterview, setShowStoryInterview, storyChoice, applySkeleton, scriptFormat, showGoToScene, scenesList, sceneLabels, scriptPages, sceneCharMap, currentSceneIdx, goToSceneNum, setGoToSceneNum, setShowGoToScene, jumpToScene } = p;
+  const { showDiff, setShowDiff, setDiffRevisionId, revisions, diffRevisionId, content, currentScript, sessionUser, activeProject, showCompare, setShowCompare, applyWholeText, openScriptById, revisionsFor, showAutocomplete, autocompleteItems, autocompleteIdx, cursorPos, acceptAutocomplete, setAutocompleteIdx, showTitleEditor, setShowTitleEditor, titlePage, handleTitlePageChange, showCharBible, setShowCharBible, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, crewKnown, crewFailed, reloadCrew, nameToId, handleCastCharacter, corrections, refreshWriterMemory, lines, parsedScenes, jumpToLine, bibleAt, showStoryInterview, setShowStoryInterview, storyChoice, applySkeleton, scriptFormat, showGoToScene, scenesList, sceneLabels, scriptPages, sceneCharMap, currentSceneIdx, goToSceneNum, setGoToSceneNum, setShowGoToScene, jumpToScene } = p;
   return (
     <>
       {showDiff && <DiffModal
@@ -100,6 +103,7 @@ export function EditorDialogs(p: EditorDialogsProps) {
           draft={content}
           readOthers={() => readCompareScripts(currentScript?.project_id ?? undefined, currentScript?.id)}
           onTake={applyWholeText}
+          onBranch={currentScript ? async (text, title) => { await openScriptById(await createBranch(currentScript, text, title)); } : undefined}
           loading={!!currentScript && revisionsFor !== currentScript.id}
           projectTitle={activeProject?.title ?? 'Project'}
           scriptTitle={currentScript?.title ?? 'Script'}

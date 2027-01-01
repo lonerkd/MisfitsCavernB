@@ -1,8 +1,8 @@
 'use client';
 
 // A performer's own list of the self-tapes they sent through request links: the role, when, where it stands, the link they
-// sent, and a way to withdraw one the team has not looked at. Read through the table's own-row policy; no project is named
-// because a performer who is not on the project cannot read it.
+// sent, and a way to withdraw one the team has not looked at. Read through a definer function that returns only the caller's
+// own rows; the project is named while the tape's link is open, as the link itself names it, and not after it closes.
 
 import React, { useEffect, useState } from 'react';
 import { useOSGate } from '@/lib/os';
@@ -63,7 +63,7 @@ export default function MyTapesPage() {
               ] }}>
               <li className={c.item}>
                 <div className={c.role}>{t.character_name}</div>
-                <div className={c.meta}>{new Date(t.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · {STATUS[t.status]}</div>
+                <div className={c.meta}>{t.project_title ? `${t.project_title} · ` : ''}{new Date(t.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · {STATUS[t.status]}</div>
                 <a className={c.link} href={t.url} target="_blank" rel="noopener noreferrer nofollow">{t.url}</a>
                 {t.note && <div className={c.meta} style={{ whiteSpace: 'pre-wrap' }}>{t.note}</div>}
                 {t.status === 'new' && <button type="button" className={c.ghost} onClick={() => void withdraw(t)}>Withdraw</button>}

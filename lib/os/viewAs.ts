@@ -52,13 +52,31 @@ export function effectiveOwner(realOwner: boolean, mode: ViewAsMode): boolean {
 // As honest as the rest of "view as": it changes only what the interface shows, never what the database allows.
 
 export type PreviewTier = 'lead' | 'contributor' | 'viewer';
-export interface PreviewRole { craft: string | null; tier: PreviewTier }
+/**
+ * One named member of the crew to preview as (owner, 2027-01-01: "view as a named crew member", read-only): their other crafts on
+ * the project and the owner's overrides for them, so the preview shows exactly their rights. Read when they are chosen; a later
+ * change to their rights shows when the owner chooses them again.
+ */
+export interface PreviewPerson { userId: string; name: string; crafts: string[]; overrides: Record<string, boolean> }
+export interface PreviewRole { craft: string | null; tier: PreviewTier; person?: PreviewPerson }
 
 const ROLE_KEY = 'mc_view_as_role';
 const DEFAULT_ROLE: PreviewRole = { craft: null, tier: 'contributor' };
 let roleMemory: Record<string, PreviewRole> | null = null;
 
 const isTier = (v: unknown): v is PreviewTier => v === 'lead' || v === 'contributor' || v === 'viewer';
+const isPerson = (v: unknown): v is PreviewPerson => {
+  if (!v || typeof v !== 'object') return false;
+  const p = v as Record<string, unknown>;
+  return typeof p.userId === 'string' && typeof p.name === 'string' && Array.isArray(p.crafts) && p.crafts.every((c) => typeof c === 'string')
+    && !!p.overrides && typeof p.overrides === 'object' && Object.values(p.overrides as object).every((g) => typeof g === 'boolean');
+};
+
+/** The rights a preview stands for: the chosen person's, when one is named; otherwise the chosen craft at the chosen access. */
+export function previewRights(role: PreviewRole): { tier: PreviewTier; crafts: string[]; overrides: Record<string, boolean> } {
+  const crafts = [...(role.craft ? [role.craft] : []), ...(role.person?.crafts ?? []).filter((c) => c !== role.craft)];
+  return { tier: role.tier, crafts, overrides: role.person?.overrides ?? {} };
+}
 
 function readRoles(): Record<string, PreviewRole> {
   if (roleMemory) return roleMemory;
@@ -66,7 +84,10 @@ function readRoles(): Record<string, PreviewRole> {
   try {
     const raw = JSON.parse(sessionStorage.getItem(ROLE_KEY) || '{}');
     for (const [id, r] of Object.entries(raw as Record<string, { craft?: unknown; tier?: unknown }>)) {
-      if (r && isTier(r.tier)) roleMemory[id] = { craft: typeof r.craft === 'string' ? r.craft : null, tier: r.tier };
+      if (r && isTier(r.tier)) {
+        const person = isPerson((r as { person?: unknown }).person) ? (r as { person: PreviewPerson }).person : undefined;
+        roleMemory[id] = { craft: typeof r.craft === 'string' ? r.craft : null, tier: r.tier, ...(person ? { person } : {}) };
+      }
     }
   } catch { /* no storage: the choice lasts until the page reloads */ }
   return roleMemory;
