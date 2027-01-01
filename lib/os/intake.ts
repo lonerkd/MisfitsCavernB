@@ -17,13 +17,14 @@ export interface IntakeInput {
 export interface IntakeProposal { kind: string; label: string; fields: Fields; sceneIds: string[] }
 
 const HOSTISH = /^(host|co-?host|co host|narrator|announcer|producer|voice ?over|v\.?o\.?|intro|outro|ad|sponsor|music)\b/i;
+const PLAYERISH = /^(player|you|protagonist|hero|system|ui|tutorial)\b/i;
 const key = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 const titleCase = (s: string) => s.trim().toLowerCase().replace(/(^|[\s'-])([a-z])/g, (_m, a: string, b: string) => a + b.toUpperCase());
 
 /** The kind a script's speakers become in a project's pack, or null when the pack does not read people from scripts. */
-export function intakeKind(format: string | null | undefined): 'guest' | 'interview' | null {
+export function intakeKind(format: string | null | undefined): 'guest' | 'interview' | 'npc' | null {
   const p = packOf(format);
-  return p === 'podcast' ? 'guest' : p === 'documentary' ? 'interview' : null;
+  return p === 'podcast' ? 'guest' : p === 'documentary' ? 'interview' : p === 'game' ? 'npc' : null;
 }
 
 export function proposeFromScript(input: IntakeInput): IntakeProposal[] {
@@ -43,7 +44,7 @@ export function proposeFromScript(input: IntakeInput): IntakeProposal[] {
     const spoken = inScenes.get(c.id);
     if (!spoken || spoken.size === 0 || !c.name.trim()) continue;
     // The show's own voice: named like one, or in nearly every segment of a rundown with a few segments.
-    if (HOSTISH.test(c.name.trim()) || (scenes.size >= 3 && spoken.size / scenes.size >= 0.8)) continue;
+    if (HOSTISH.test(c.name.trim()) || (kind === 'npc' && PLAYERISH.test(c.name.trim())) || (scenes.size >= 3 && spoken.size / scenes.size >= 0.8)) continue;
     const name = titleCase(c.name);
     const label = kind === 'interview' ? `Interview with ${name}` : name;
     if (have.has(key(label)) || have.has(key(name))) continue;

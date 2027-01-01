@@ -31,4 +31,16 @@ describe('proposeFromScript', () => {
     const got = proposeFromScript({ ...base, sceneIds: ['s2', 's3'], sceneCharacters: [{ scene_id: 's2', character_id: 'g1' }, { scene_id: 's3', character_id: 'g1' }] });
     expect(got.map((g) => g.label)).toEqual(['Ada Lovelace']);
   });
+  it('a game reads its non-player speakers as characters in the game', () => {
+    const chars = [{ id: 'p', name: 'PLAYER' }, { id: 'k', name: 'OLD KEEPER' }, { id: 'n', name: 'NARRATOR' }];
+    const sceneCharacters = [{ scene_id: 's1', character_id: 'p' }, { scene_id: 's1', character_id: 'k' }, { scene_id: 's2', character_id: 'k' }, { scene_id: 's1', character_id: 'n' }];
+    expect(intakeKind('Video Game')).toBe('npc');
+    const got = proposeFromScript({ format: 'Video Game', characters: chars, sceneCharacters, sceneIds: ['s1', 's2'], items: [] });
+    expect(got).toEqual([{ kind: 'npc', label: 'Old Keeper', fields: {}, sceneIds: ['s1', 's2'] }]);
+    expect(proposeFromScript({ format: 'Video Game', characters: chars, sceneCharacters, sceneIds: ['s1', 's2'], items: [{ kind: 'npc', label: 'Old Keeper' }] })).toEqual([]);
+  });
+  it('music reads no people from its script', () => {
+    expect(intakeKind('Music')).toBeNull();
+    expect(proposeFromScript({ ...base, format: 'Music' })).toEqual([]);
+  });
 });
