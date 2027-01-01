@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import React, { useEffect, useState, useSyncExternalStore } from 'react';
+import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { AlertTriangle, AudioWaveform, Music2, BookOpen, Calendar, CalendarDays, Camera, Car, ChefHat, ChevronRight, ClipboardList, Clapperboard, ClipboardCheck, Cloud, DollarSign, Eye, FileCheck, FileCheck2, FileText, HardDrive, Images, Lock, Send, ShieldAlert, UsersRound, MapPin, MessageCircle, Mic, Palette, Receipt, Shield, Shirt, Sparkles, Star, Tags, Users, Wrench } from 'lucide-react';
 import { recentServerSnapshot, recentSnapshot, recordRecent, subscribeRecent } from '@/lib/studio/recent-tools';
 import { useMyCapabilities, useMyRole } from '@/lib/roles/capabilities';
 import { YourWorkflow } from '../production/YourWorkflow';
-import { ProductionLead } from '../production/ProductionLead';
+import { OwnLeadContext, ProductionLead } from '../production/ProductionLead';
 import { openableViews, toolkitFor } from '@/lib/roles/toolkit';
 import { useCrafts } from '@/lib/crafts/crafts';
 import { PRODUCTION_GROUPS, PRODUCTION_VIEW_GROUP, isPostView, isStoryView, PRODUCTION_VIEW_LABELS, PRODUCTION_VIEW_TOOL, type ProductionGroup, toolState, type Place, type ProductionView } from '@/lib/os/progress';
@@ -151,6 +151,8 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
   const nameOf = (v: View, fallback: string) => toolLabel(viewToolKey(v), fallback, pack);
   const myViews = (kit ? openableViews(kit, myCaps.caps) : []).filter(inPack);
   const [peeked, setPeeked] = useState<Set<View>>(new Set());
+  const [ownLead, setOwnLead] = useState(false);
+  const ownLeadValue = useMemo(() => ({ own: ownLead, setOwn: setOwnLead }), [ownLead]);
   const lockOf = (v: View) => {
     const id = PRODUCTION_VIEW_TOOL[v];
     const t = id ? toolState(progress, id) : null;
@@ -200,6 +202,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
           purpose={!lock && TAB_HEADED[view] ? TAB_HEADED[view] : undefined} />
       </div>
       <StaleCopyBanner />
+      <OwnLeadContext.Provider value={ownLeadValue}>
       <ProductionLead onView={onView} />
       <UnderTabHeaderContext.Provider value={true}>
       <ShownToolTitleContext.Provider value={toolName}>
@@ -251,6 +254,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       </ToolHereContext.Provider>
       </ShownToolTitleContext.Provider>
       </UnderTabHeaderContext.Provider>
+      </OwnLeadContext.Provider>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <input type="search" aria-label="Find a production tool" placeholder="Find a tool…" value={find} onChange={(e) => setFind(e.target.value)}

@@ -14,6 +14,7 @@ import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { breakdownFocus, type FocusAction } from '@/lib/studio/breakdown-focus';
 import { BreakdownFocus } from './BreakdownFocus';
+import { useOwnsLead } from './ProductionLead';
 import { labourByDay, moneySummary, money as formatMoney } from '@/lib/studio/money';
 import { breakdown, BUDGET_PREFIX, costByCategory, costByScene, costOfScenes, useBreakdown, ELEMENT_STATUSES, type BreakdownCategory, type BreakdownElement, type BreakdownState, type ElementStatus } from '@/lib/breakdown';
 import { useProject } from '@/lib/os';
@@ -163,6 +164,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
       budget: budgetLines && money ? { lines: budgetLines.length, planned: money.totals.planned, actual: money.totals.committed + money.totals.paid, estimate: total, fromBreakdown } : null,
     });
   }, [signals, progress, scriptId, scenes.rows, bd.tags.rows, elements, ready, unpriced, total, budgetLines, expenses.rows, timesheets.rows]);
+  useOwnsLead(focus.state !== 'loading' && focus.state !== 'unphased');
 
   const sceneById = useMemo(() => new Map(scenes.rows.map((sc) => [sc.id, sc])), [scenes.rows]);
   const scenesOf = useMemo(() => {
