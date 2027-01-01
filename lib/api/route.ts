@@ -20,7 +20,8 @@ export function apiRoute<P extends Params>(name: string, fn: (ctx: ApiContext, p
     try {
       const caller = await resolveCaller(req, requestId);
       finish = caller.finish;
-      const path = await route.params;
+      // A collection route (/api/v1/projects, /api/v1/me) gets no dynamic segments, so Next passes no params at all.
+      const path = ((await route?.params) ?? {}) as P;
       await agentGate(caller.client, caller.principal, name, (path as Params).pid ?? null);
       const body = await fn({ client: caller.client, principal: caller.principal, params: req.nextUrl.searchParams }, path);
       return finish(NextResponse.json(body, { headers }));

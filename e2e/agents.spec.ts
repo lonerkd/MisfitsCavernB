@@ -17,7 +17,7 @@ test.describe.serial('Agents (local Supabase)', () => {
     sam = await stack.createUser({ label: 'agts' });
     jordan = await stack.createUser({ label: 'agtj' });
     projectId = (await stack.createProject(sam, { title })).id;
-    expect((await stack.admin.from('project_crew').insert({ project_id: projectId, user_id: jordan.id, role: 'crew', status: 'confirmed' })).error).toBeNull();
+    expect((await stack.admin.from('project_crew').insert({ project_id: projectId, user_id: jordan.id, role: 'contributor', status: 'confirmed' })).error).toBeNull();
   });
   test.afterAll(async ({ stack }) => { await stack.cleanup(); });
 
@@ -33,7 +33,7 @@ test.describe.serial('Agents (local Supabase)', () => {
 
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('This is the only time the token is shown.')).toBeVisible();
-    const token = await dialog.getByLabel('Token').inputValue();
+    const token = await dialog.getByLabel('Token', { exact: true }).inputValue();
     expect(token).toMatch(/^cav_[a-z0-9]{8}_[A-Za-z0-9_-]{43}$/);
     await dialog.getByRole('button', { name: 'Copy', exact: true }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
