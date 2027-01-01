@@ -12,6 +12,11 @@ import type { Project } from '@/lib/os';
 vi.mock('@/lib/supabase/scripts', () => ({ listScriptCharacters: vi.fn(async () => []) }));
 vi.mock('@/lib/studio', () => ({ fetchScriptContent: vi.fn(async () => '') }));
 vi.mock('@/lib/studio/reading-context', () => ({ loadReadingContext: vi.fn(async () => ({})) }));
+const plan = vi.hoisted(() => ({ money: null as Record<string, number | boolean> | null, canBudget: true, days: [] as Array<{ shoot_date: string | null }> }));
+vi.mock('@/lib/os/facts', () => ({ readState: vi.fn(async () => ({ money: plan.money })) }));
+vi.mock('@/lib/supabase/crew-management', () => ({ getProjectTeam: vi.fn(async () => [{ id: 'u1', name: 'Sam', role: 'Owner', avatar: null }]) }));
+vi.mock('@/lib/supabase/shoot-dates', () => ({ listShootDates: vi.fn(async () => plan.days.map((d) => d.shoot_date)) }));
+vi.mock('@/lib/roles/capabilities', () => ({ useMyCapabilities: () => ({ can: (k: string) => k !== 'budget.read' || plan.canBudget, caps: new Set(), loading: false, error: false }) }));
 vi.mock('@/lib/os/PresenceContext', () => ({ usePresence: () => ({ onlineUsers: [] }) }));
 vi.mock('@/lib/os', () => ({ useCurrentUser: () => ({ user: null }) }));
 
@@ -88,5 +93,24 @@ describe('ProjectPitchDeck with a picture that will not load', () => {
     const img = container.querySelector('img') as HTMLImageElement;
     fireEvent.error(img);
     expect(img.style.display).toBe('none');
+  });
+});
+
+describe('ProjectPitchDeck plan slide', () => {
+  const money = { budget_lines: 4, budget_planned: 50000, budget_approved: true };
+  it('adds a plan slide with the budget, the schedule and the team', async () => {
+    plan.money = money; plan.canBudget = true; plan.days = [{ shoot_date: '2027-03-02' }, { shoot_date: '2027-03-04' }];
+    draw();
+    expect(await screen.findByRole('heading', { level: 4, name: 'The plan' })).toBeTruthy();
+    expect(screen.getByText(/Budget: \$50,000 across 4 lines, approved/)).toBeTruthy();
+    expect(screen.getByText(/Schedule: 2 shoot days, 2 Mar 2027 to 4 Mar 2027/)).toBeTruthy();
+    expect(screen.getByText(/Team: Sam · Owner/)).toBeTruthy();
+  });
+  it('leaves the budget out for someone who may not read it', async () => {
+    plan.money = money; plan.canBudget = false; plan.days = [];
+    draw();
+    await screen.findByText(/Team: Sam · Owner/);
+    expect(screen.queryByText(/Budget:/)).toBeNull();
+    plan.canBudget = true; plan.money = null;
   });
 });
