@@ -254,11 +254,18 @@ export function studioTabFor(tab: StudioTab, view: ProductionView | null | undef
  * address. A path (the editor, Jobs) carries no project; PlaceLink makes the
  * project active before it goes there.
  */
+/**
+ * A view whose useful part sits below a long list opens on that part (`#id`), so a link that says "cast them" does not land
+ * above a 77-character list (owner, 2026-12-28). Every reader of a place (Next press, the guide, milestones, the brain) goes
+ * through `placeHref`, so one entry here moves them all.
+ */
+export const VIEW_ANCHORS: Partial<Record<ProductionView, string>> = { cast: 'casting-board' };
+
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
   if (place.kind === 'studio') {
     const project = projectId ? `&project=${encodeURIComponent(projectId)}` : '';
-    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}`;
+    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}${place.view && VIEW_ANCHORS[place.view] ? `#${VIEW_ANCHORS[place.view]}` : ''}`;
   }
   return place.path;
 }
