@@ -19,6 +19,7 @@ describe('what is queued', () => {
     expect(queueableTable('POST', `${BASE}/rpc/do_thing`, BASE)).toBeNull();
     expect(queueableTable('POST', `${BASE}/rpc/set_arc_positions`, BASE)).toBe('rpc/set_arc_positions');
     expect(queueableTable('POST', `${BASE}/rpc/set_my_ui_prefs`, BASE)).toBe('rpc/set_my_ui_prefs');
+    expect(queueableTable('POST', `${BASE}/rpc/patch_project_settings`, BASE)).toBe('rpc/patch_project_settings');
     // Replayed later it would mark messages read that arrived while offline and were never seen.
     expect(queueableTable('POST', `${BASE}/rpc/mark_lounge_read`, BASE)).toBeNull();
     expect(queueableTable('POST', 'https://p.supabase.co/auth/v1/token', BASE)).toBeNull();
@@ -545,5 +546,17 @@ describe('reorders and batches replayed from the queue (BACKLOG 3.65, offline qu
     expect(guards.m1).toBeUndefined();
     expect(Date.parse(guards.e1!)).toBeGreaterThan(Date.parse(AT));
     expect(guards.e2).toBeUndefined();
+  });
+});
+
+describe('patch_project_settings waits offline only while nobody reads its answer (4.13)', () => {
+  it('no caller of patchProjectSettings uses what it returns', async () => {
+    const { execSync } = await import('node:child_process');
+    const hits = execSync("git grep -n 'patchProjectSettings(' -- app components lib ':!*.test.ts' ':!*.test.tsx'", { encoding: 'utf8' })
+      .split('\n').filter((l) => l && !l.includes('export async function patchProjectSettings'));
+    expect(hits.length).toBeGreaterThan(0);
+    // A read of the answer: assigned, destructured, or a .then callback that takes an argument.
+    const reads = hits.filter((l) => /=\s*(await\s+)?patchProjectSettings\(|patchProjectSettings\([^)]*\)\.then\(\s*\(?\s*[A-Za-z_{[]/.test(l));
+    expect(reads).toEqual([]);
   });
 });

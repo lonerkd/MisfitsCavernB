@@ -42,7 +42,7 @@ service is chosen.
 | 6 | Mood boards as objects (4.5) | ●●●●● | ●●●○○ | in-house | M/L | Depth |
 | 7 | Editor navigation and power editing (4.7) | ●●●○○ | ●●●●● | in-house | S/M | Depth (quick wins) |
 | 8 | Casting (4.15) | ●●●○○ | ●●●○○ | in-house | M | Depth |
-| 9 | Offline and installable, the rest (4.13) | ●●●○○ | ●●●●○ | in-house (+3.13 push setup) | M | Depth |
+| 9 | Offline and installable, the rest (4.13, closed 2027-01-01) | ●●●○○ | ●●●●○ | in-house (+3.13 push setup) | M | Depth |
 | 10 | World building and locations (4.11) | ●●●○○ | ●●○○○ | in-house | M/L | Worlds |
 | 11 | Table read with AI voices (4.14) | ●●●●● | ●●●○○ | **needs a voice service** | L | Blocked |
 | 12 | Translation and localisation (4.3) | ●●●●○ | ●●○○○ | **needs a translation service** | L | Blocked |
@@ -248,6 +248,8 @@ land any time:**
    PDF.
 
 ## 9. Offline and installable, the rest (4.13) — M
+
+**Closed 2027-01-01** (`sessions/2027-01-01-offline-closed.md`): everything below is built; what is left is 3.13's real-iPhone pass and the App Store call (BACKLOG §1).
 
 The app-wide offline indicator ships with slice 1 of the island. Then: sync
 status per document in lists, "sync now", **download a whole project for

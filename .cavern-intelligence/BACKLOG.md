@@ -117,7 +117,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **4.10** Breakdown and scheduling
 - **4.11** World building and locations
 - **4.12** Comparing versions
-- **4.13** Offline and installable
 - **4.15** Casting
 - **3.58** The Nov 26 spec set, synced into the backlog — L (owner, 2026-11-26; recorded 2026-12-03)
 - **3.73** The design upgrade, Waves 2–7 — L (owner, 2026-12-10: suite-wide design degradation, foundation first)
