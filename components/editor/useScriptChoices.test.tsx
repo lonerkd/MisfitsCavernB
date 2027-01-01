@@ -2,8 +2,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ listScriptChoices: vi.fn() }));
+const mocks = vi.hoisted(() => ({ listScriptChoices: vi.fn(), toast: vi.fn() }));
 vi.mock('@/lib/scriptos/storage', () => ({ listScriptChoices: mocks.listScriptChoices }));
+vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
 
 import { useScriptChoices } from './useScriptChoices';
 
@@ -37,6 +38,13 @@ describe('useScriptChoices', () => {
     await waitFor(() => expect(result.current.scriptChoices.map((c) => c.title)).toEqual(['New project script']));
     resolveFirst([{ id: 's1', title: 'Stale' }]);
     await waitFor(() => expect(result.current.scriptChoices.map((c) => c.title)).toEqual(['New project script']));
+  });
+
+  it('says so and clears the list when the read rejects, instead of an unhandled rejection', async () => {
+    mocks.listScriptChoices.mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(() => useScriptChoices(base));
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith('Could not load the screenplay list. Try again.', 'error'));
+    expect(result.current.scriptChoices).toEqual([]);
   });
 
   it('still asks storage with no project (personal scripts live there)', async () => {

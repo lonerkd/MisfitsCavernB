@@ -30,6 +30,7 @@ test.describe('Package for the editor (local Supabase)', () => {
   let sceneId = '';
   let shotB = '';
   const editor = { id: '', email: '', username: '' };
+  const crew = { id: '', email: '', username: '' };
   const rec = (kind: string, item_id: string, data: Record<string, unknown>) => ({ project_id: projectId, kind, item_id, data, created_by: owner.id });
 
   test.beforeAll(async ({ stack }) => {
@@ -40,6 +41,12 @@ test.describe('Package for the editor (local Supabase)', () => {
     editor.username = `epeditor${TAG}`;
     editor.id = (await stack.createUser({ email: editor.email, password: PASSWORD, username: editor.username })).id;
     await admin.from('project_crew').insert({ project_id: projectId, user_id: editor.id, craft: 'Editor', status: 'confirmed' });
+    // A plain crew member (not a lead or contributor): a non-shaper, who sees only their own receipt.
+    crew.email = `ep-crew.${TAG}@journey.test`;
+    crew.username = `epcrew${TAG}`;
+    crew.id = (await stack.createUser({ email: crew.email, password: PASSWORD, username: crew.username })).id;
+    const crewRow = await admin.from('project_crew').insert({ project_id: projectId, user_id: crew.id, craft: 'Editor', role: 'viewer', status: 'confirmed' });
+    expect(crewRow.error).toBeNull();
     const scriptId = (await admin.from('scripts').insert({ title: 'Package', content: 'INT. KITCHEN - DAY\n', project_id: projectId, created_by: owner.id, last_edited_by: owner.id }).select('id').single()).data!.id;
     sceneId = (await admin.from('scenes').insert({ project_id: projectId, script_id: scriptId, ordinal: 0, scene_number: 1, title: 'INT. KITCHEN - DAY', heading: 'INT. KITCHEN - DAY', shoot_day: 1 }).select('id').single()).data!.id;
     const shots = (await admin.from('shots').insert([{ project_id: projectId, scene_id: sceneId, shot_number: '1A' }, { project_id: projectId, scene_id: sceneId, shot_number: '1B' }]).select('id, shot_number')).data!;
@@ -57,6 +64,7 @@ test.describe('Package for the editor (local Supabase)', () => {
     if (!admin) return;
     await admin.from('projects').delete().eq('id', projectId);
     if (editor.id) await admin.auth.admin.deleteUser(editor.id);
+    if (crew.id) await admin.auth.admin.deleteUser(crew.id);
   });
 
   const signIn = async (page: Page) => {
@@ -123,7 +131,21 @@ test.describe('Package for the editor (local Supabase)', () => {
     await expect.poll(async () => ((await admin.from('change_acknowledgements').select('user_id').eq('project_id', projectId).like('note_id', 'pkg:%').eq('user_id', editor.id)).data ?? []).length,
       { timeout: 20_000 }).toBe(1);
     await expect(row).toContainText(editor.username);
-    await expect(row).not.toContainText('still waiting');
+    await expect(row).toContainText('1 still waiting');
     await ctx.close();
+
+    // Plain crew are not shapers: the database gives them only their own receipt, so the card shows their own status and no roster or wait count.
+    const cctx = await browser.newContext();
+    const cpage = await cctx.newPage();
+    await signInAs(cpage, { email: crew.email, password: PASSWORD });
+    await cpage.goto('/studio?tab=post&view=editorial');
+    await chooseProject(cpage, projectId, { timeout: 30_000 });
+    const crewRow = cpage.getByRole('listitem').filter({ hasText: 'Package v2' });
+    await expect(crewRow).toBeVisible({ timeout: 30_000 });
+    await expect(crewRow).toContainText('You have not marked this package as received yet.');
+    await expect(crewRow).not.toContainText('still waiting');
+    await expect(crewRow).not.toContainText(editor.username);
+    await expect(crewRow).not.toContainText('Nobody');
+    await cctx.close();
   });
 });

@@ -9,8 +9,8 @@ export interface HandoffRecipient { user_id: string; name: string; craft: string
 
 /** The confirmed crew whose craft sits in the Editorial department (an editor, an assistant editor, a colourist...), minus the sender. */
 export function editorialRecipients(crew: HandoffCrew[], crafts: HandoffCraft[], senderId?: string | null): HandoffRecipient[] {
-  // The seeded department is "Editorial & post"; a project's own craft may still say "Editorial" — either is the department.
-  const editorial = new Set(crafts.filter((c) => c.department.startsWith('Editorial')).map((c) => c.name));
+  // Exact department names only: the seeded "Editorial & post" and a project's own "Editorial" (not any department that merely starts with the word).
+  const editorial = new Set(crafts.filter((c) => c.department === 'Editorial' || c.department === 'Editorial & post').map((c) => c.name));
   const seen = new Set<string>();
   const out: HandoffRecipient[] = [];
   for (const c of crew) {

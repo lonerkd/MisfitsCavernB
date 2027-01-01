@@ -5,6 +5,7 @@
 // cancelled flag keeps a slow answer for the previous project from overwriting the current list.
 
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/ui/Toast';
 import { listScriptChoices, type ScriptChoice } from '@/lib/scriptos/storage';
 
 export function useScriptChoices(p: {
@@ -13,13 +14,20 @@ export function useScriptChoices(p: {
   openScriptTitle: string | undefined;
 }) {
   const { projectId, openScriptId, openScriptTitle } = p;
+  const { toast } = useToast();
   const [scriptChoices, setScriptChoices] = useState<ScriptChoice[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    listScriptChoices(projectId).then((c) => { if (!cancelled) setScriptChoices(c); });
+    listScriptChoices(projectId)
+      .then((c) => { if (!cancelled) setScriptChoices(c); })
+      .catch(() => {
+        if (cancelled) return;
+        setScriptChoices([]);
+        toast('Could not load the screenplay list. Try again.', 'error');
+      });
     return () => { cancelled = true; };
-  }, [projectId, openScriptId, openScriptTitle]);
+  }, [projectId, openScriptId, openScriptTitle, toast]);
 
   return { scriptChoices };
 }
