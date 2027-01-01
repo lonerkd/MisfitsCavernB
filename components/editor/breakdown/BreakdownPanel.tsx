@@ -19,10 +19,12 @@ import type { EditorBreakdown } from './useEditorBreakdown';
  * category), what the script suggests, a quick way to tag anything, and the
  * element itself — status, cost, who's on it, every scene it's in.
  */
-export function BreakdownPanel({ bd, projectId, sceneIdx, heading, speakingCast, crew, openElementId, setOpenElementId, onJumpToScene }: {
+export function BreakdownPanel({ bd, projectId, sceneIdx, sceneLabel, heading, speakingCast, crew, openElementId, setOpenElementId, onJumpToScene }: {
   bd: EditorBreakdown;
   projectId: string | null;
   sceneIdx: number;
+  /** The scene's locked number (`12A`) when the script has one; its position otherwise. */
+  sceneLabel?: string;
   heading: string | null;
   speakingCast: string[];
   crew: Array<{ user_id: string; username: string }>;
@@ -61,7 +63,7 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, heading, speakingCast,
     <div className={b.panel}>
       <div className={b.head}>
         <div style={{ minWidth: 0 }}>
-          <div className={b.eyebrow}>{sceneIdx >= 0 ? `Scene ${sceneIdx + 1} breakdown` : 'Breakdown'}</div>
+          <div className={b.eyebrow}>{sceneIdx >= 0 ? `Scene ${sceneLabel ?? sceneIdx + 1} breakdown` : 'Breakdown'}</div>
           {heading && <div className={b.heading}>{heading}</div>}
         </div>
         <button type="button" role="switch" aria-checked={bd.mode} className={b.switch} onClick={() => bd.setMode(!bd.mode)} title="Highlight the breakdown in the script and tag by selecting text (Ctrl+Shift+B)">
@@ -185,6 +187,8 @@ function EditorElementCard({ element, bd, sceneIdx, crew, onClose, onJumpToScene
   element: Parameters<typeof ElementCard>[0]['element'];
   bd: EditorBreakdown;
   sceneIdx: number;
+  /** The scene's locked number (`12A`) when the script has one; its position otherwise. */
+  sceneLabel?: string;
   crew: Array<{ user_id: string; username: string }>;
   onClose: () => void;
   onJumpToScene: (idx: number) => void;

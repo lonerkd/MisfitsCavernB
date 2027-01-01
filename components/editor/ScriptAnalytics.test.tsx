@@ -73,6 +73,13 @@ describe('ScriptAnalytics (the old centre Stats view, in the Script section)', (
     expect(within(root).queryByText('Pilot')).toBeNull();
   });
 
+  it('names a scene by its locked number, not its position, when the script has one', () => {
+    render(analytics({ sceneLabels: ['12', '12A'] }));
+    expect(screen.getByTitle('MAYA in Scene 12')).toBeTruthy();
+    expect(screen.queryByTitle('MAYA in Scene 1')).toBeNull();
+    expect(screen.getAllByTitle(/ in Scene 12A$/).length).toBeGreaterThan(0);
+  });
+
   it('keeps runtime, timeline, presence and ONE scene table; Script Health (Validation duplicate) is cut', () => {
     render(analytics({ lintIssues: [{ type: 'error', message: 'x', line: 1 }, { type: 'warning', message: 'y', line: 2 }] as never }));
     expect(screen.getByRole('region', { name: 'Runtime' })).toBeTruthy();

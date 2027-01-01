@@ -5,7 +5,7 @@
 
 import React, { useEffect } from 'react';
 import { getPlatformStats } from '@/lib/supabase/stats';
-import { getAdminQueues } from '@/lib/supabase/admin-queues';
+import { getAdminQueues, errorTrend } from '@/lib/supabase/admin-queues';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { Users, Activity } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -41,8 +41,8 @@ export default function AdminDashboard() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 40 }}>
         {[
           { label: 'Open reports', value: queues.data?.openReports ?? null, href: '/admin/reports', sub: queues.data?.oldestReportDays ? `oldest waiting ${queues.data.oldestReportDays}d` : 'flagged content to settle' },
-          { label: 'Support needs an answer', value: queues.data?.supportWaiting ?? null, href: '/admin/support', sub: 'member cases, oldest first' },
-          { label: 'Errors, last 24 hours', value: queues.data?.errors24h ?? null, href: '/admin/errors', sub: 'crashes the app reported' },
+          { label: 'Support needs an answer', value: queues.data?.supportWaiting ?? null, href: '/admin/support', sub: queues.data?.oldestSupportDays ? `oldest waiting ${queues.data.oldestSupportDays}d` : 'member cases, oldest first' },
+          { label: 'Errors, last 24 hours', value: queues.data?.errors24h ?? null, href: '/admin/errors', sub: errorTrend(queues.data?.errors24h ?? null, queues.data?.errorsPrev24h ?? null) },
           { label: 'Hub drafts', value: queues.data?.hubDrafts ?? null, href: '/admin/hub', sub: "What's new, not yet live" },
           { label: 'New sign-ups, 7 days', value: queues.data?.signups7d ?? null, href: '/admin/users', sub: 'accounts just created' },
         ].map(card => (

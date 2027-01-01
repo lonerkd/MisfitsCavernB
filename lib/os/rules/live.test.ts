@@ -124,6 +124,8 @@ describe('a whole new milestone an admin added', () => {
     expect(checkPlace({ kind: 'studio', tab: 'post', section: 'pipeline' })).toMatchObject({ ok: true });
     expect(checkPlace({ kind: 'studio', tab: 'story', section: 'pipeline' })).toMatchObject({ ok: false });
     expect(checkPlace({ kind: 'studio', tab: 'story', view: 'schedule' })).toMatchObject({ ok: false });
+    expect(checkPlace({ kind: 'studio', tab: 'production', view: 'schedule', anchor: 'call-sheets' })).toMatchObject({ ok: true });
+    expect(checkPlace({ kind: 'studio', tab: 'production', view: 'schedule', anchor: 'x"y' })).toMatchObject({ ok: false });
     expect(checkPlace({ kind: 'path', path: '/portfolio' })).toMatchObject({ ok: true });
     for (const path of ['//evil.example', 'https://x.y', '/a/../b', 'portfolio', '/a b']) expect(checkPlace({ kind: 'path', path }), path).toMatchObject({ ok: false });
     expect(addedMilestone('added-x', { ...extra, crafts: ['Wizard'] }, { crafts: ['Director'] })).toMatchObject({ ok: false });

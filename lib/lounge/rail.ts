@@ -32,6 +32,17 @@ export function sumUnread(ids: string[], of: (id: string) => number): number {
   return ids.reduce((n, id) => n + of(id), 0);
 }
 
+/** A channel id added to or taken off a list, newest first, at most 100 (the account's own limit). */
+export function toggledId(list: readonly string[], id: string): string[] {
+  return list.includes(id) ? list.filter((x) => x !== id) : [id, ...list].slice(0, 100);
+}
+
+/** The channels with the pinned ones first, each group in the order it came in. */
+export function pinnedFirst<T extends { id: string }>(channels: readonly T[], pinned: readonly string[]): T[] {
+  const p = new Set(pinned);
+  return [...channels.filter((c) => p.has(c.id)), ...channels.filter((c) => !p.has(c.id))];
+}
+
 export type PaneEmpty = 'no-channel' | 'dm' | 'channel-managers' | 'channel-members' | 'channel-readers' | null;
 
 /** Which empty state the message pane shows (null: there are messages). */

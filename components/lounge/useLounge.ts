@@ -10,6 +10,8 @@ import { getDMThread, sendDirectMessage, toggleReaction, getThreadReplies, getRe
 import { getMyAccount, getProfile } from '@/lib/supabase/profiles';
 import { listChannels, createChannel, canPostChannel, canManageChannel, type Channel } from '@/lib/supabase/channels';
 import { useProject } from '@/lib/os';
+import { useUiPrefs } from '@/lib/os/uiPrefs';
+import { toggledId } from '@/lib/lounge/rail';
 import { usePillStage } from '@/lib/os/PillContext';
 import { useOSGate } from '@/lib/os';
 import { notify } from '@/lib/supabase/notifications';
@@ -27,6 +29,9 @@ const NO_REPLIES: Message[] = [];
 export function useLounge() {
   const { isLoading } = useOSGate();
   const { toast } = useToast();
+  const { prefs: uiPrefs, save: saveUiPref } = useUiPrefs();
+  const mutedIds = uiPrefs.lounge_muted;
+  const pinnedIds = uiPrefs.lounge_pinned;
   const reportError = useEffectEvent((message: string) => toast(message, 'error'));
   const { activeProject, projects, setActiveProject } = useProject();
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -146,7 +151,13 @@ export function useLounge() {
 
   const onlineCrew = crewList.filter(m => onlineIds.has(m.id)).length;
   // What's open doesn't count as unread: it's being read.
-  const unreadOf = (channelId: string) => (!dmTarget && activeChannel?.id === channelId ? 0 : unread.channels[channelId] ?? 0);
+  // A muted channel has no count: the person chose not to be told, so the rail, its sections and the total leave it out.
+  const unreadOf = (channelId: string) => (mutedIds.includes(channelId) || (!dmTarget && activeChannel?.id === channelId) ? 0 : unread.channels[channelId] ?? 0);
+  const saveChannelList = (key: 'lounge_muted' | 'lounge_pinned', list: string[], said: string) => {
+    saveUiPref({ [key]: list }).catch((e) => toast(`${said} wasn’t saved: ${(e as Error).message || 'try again'}`, 'error'));
+  };
+  const toggleMute = (channelId: string) => saveChannelList('lounge_muted', toggledId(mutedIds, channelId), 'The mute');
+  const togglePin = (channelId: string) => saveChannelList('lounge_pinned', toggledId(pinnedIds, channelId), 'The pin');
   const unreadFrom = (personId: string) => (dmTarget?.id === personId ? 0 : unread.people[personId] ?? 0);
   const unreadTotal = Object.keys(unread.channels).filter((id) => channels.some((c) => c.id === id)).reduce((n, id) => n + unreadOf(id), 0)
     + Object.keys(unread.people).reduce((n, id) => n + unreadFrom(id), 0);
@@ -494,7 +505,7 @@ export function useLounge() {
     }
   };
 
-  return { isLoading, toast, activeProject, projects, setActiveProject, channels, activeChannel, setActiveChannel, setPerms, showNewChannel, setShowNewChannel, isAdmin, showManage, setShowManage, dmTarget, setDmTarget, replyCounts, threadParent, setThreadParent, threadInput, setThreadInput, messages, input, setInput, currentUser, myProfile, crewList, showEmoji, setShowEmoji, typingUsers, onlineIds, bottomRef, showSearch, setShowSearch, showPinned, setShowPinned, setFocusId, highlightId, setPane, pane, openChannel, openDM, dmPeople, unreadPeopleTotal, reloadChannels, ownsActive, suggested, addPreset, onlineCrew, unreadOf, unreadFrom, canPost, canManageActive, threadReplies, broadcastTyping, handleReact, handleEdit, handlePin, unpinById, jumpTo, handleThreadSend, handleSend, postLine };
+  return { isLoading, toast, activeProject, projects, setActiveProject, channels, activeChannel, setActiveChannel, setPerms, showNewChannel, setShowNewChannel, isAdmin, showManage, setShowManage, dmTarget, setDmTarget, replyCounts, threadParent, setThreadParent, threadInput, setThreadInput, messages, input, setInput, currentUser, myProfile, crewList, showEmoji, setShowEmoji, typingUsers, onlineIds, bottomRef, showSearch, setShowSearch, showPinned, setShowPinned, setFocusId, highlightId, setPane, pane, openChannel, openDM, dmPeople, unreadPeopleTotal, reloadChannels, ownsActive, suggested, addPreset, onlineCrew, unreadOf, unreadFrom, mutedIds, pinnedIds, toggleMute, togglePin, canPost, canManageActive, threadReplies, broadcastTyping, handleReact, handleEdit, handlePin, unpinById, jumpTo, handleThreadSend, handleSend, postLine };
 }
 
 export type Lounge = ReturnType<typeof useLounge>;

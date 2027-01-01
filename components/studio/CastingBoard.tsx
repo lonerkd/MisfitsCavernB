@@ -4,7 +4,8 @@ import { Input } from '@/components/ui/Input';
 import { VerticalFadeScroller } from '@/components/ui/fades';
 import { Button } from '@/components/ui/Button';
 import { undoableDelete } from '@/lib/os/undo-rows';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useArriveAtAnchor } from '@/lib/hooks/useArriveAtAnchor';
 import Link from 'next/link';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
@@ -240,12 +241,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
   const castCount = !known ? '?' : chars.filter(c => castings[c.name.toUpperCase()]).length;
 
   // A link that says "cast them" (…&view=cast#casting-board) lands here, not on the list above the board.
-  const arrived = useRef(false);
-  useEffect(() => {
-    if (loading || arrived.current || typeof window === 'undefined' || window.location.hash !== '#casting-board') return;
-    arrived.current = true;
-    requestAnimationFrame(() => document.getElementById('casting-board')?.scrollIntoView({ block: 'start' }));
-  }, [loading]);
+  useArriveAtAnchor('casting-board', !loading);
 
   return (
     <div id="casting-board" style={{ marginTop: 8, scrollMarginTop: 72 }}>

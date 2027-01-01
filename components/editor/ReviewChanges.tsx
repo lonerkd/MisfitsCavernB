@@ -111,7 +111,7 @@ export function ReviewChanges({ draft, otherTitle, otherText, onApply, onClose, 
         </ol>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', flexShrink: 0, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--fg-muted)', flex: 1 }}>
+          <span style={{ fontSize: 12, color: 'var(--fg-muted)', flex: '1 1 220px' }}>
             {offered.length ? (baseTitle ? `Tick each change to take. The rest stays as “${baseTitle}” has it; the result opens as a new branch of this script.` : 'Tick each change to take. The rest of the draft stays as you wrote it.') : ''}
           </span>
           <Button variant="quiet" onClick={onClose}>Cancel</Button>
