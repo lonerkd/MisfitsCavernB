@@ -52,10 +52,10 @@ export function judge({ today, head, nightly, ci, deploy, drift, severe }) {
   return [
     line(1, 'Tests', tests, `full e2e green ${streak === null ? 'not read' : `${streak} of ${NIGHTS_NEEDED}`} nights; CI on ${at}: ${read(ci)}`),
     manual(2, 'Strangers', 'send yourself a sign-up, a confirmation and a reset on production, through your own SMTP sender'),
-    line(3, 'Security', security, `open P0/P1 in nightly-review issues: ${read(severe)}; check leaked-password protection and the advisors by hand`),
-    line(4, 'Production', production, `Vercel on ${at}: ${read(deploy)}; schema drift check: ${read(drift)}; check Supabase usage by hand`),
+    line(3, 'Security', security, `open P0/P1 in nightly-review issues: ${read(severe)}; check the advisors by hand (leaked-password protection is deferred until release: needs Supabase Pro)`),
+    line(4, 'Production', production, `Vercel on ${at}: ${read(deploy)}; schema drift check: ${read(drift)}; Supabase usage checked 2027-01-01: inside the free plan (47 MB DB, 26 MB storage)`),
     manual(5, 'Phone', 'one real iPhone pass, installed to the Home Screen'),
-    manual(6, 'Embarrassments gone', 'delete the throwaway QA accounts (BACKLOG 3.37); the creators floor (lib/home/ticker.ts) and the 3.46 findings are done'),
+    manual(6, 'Embarrassments gone', 'throwaway QA accounts deleted 2027-01-01; the creators floor (lib/home/ticker.ts) and the 3.46 findings are done'),
     manual(7, 'Legal', 'lawyer review of /privacy and /terms'),
     manual(8, 'First drop', 'one finished creative piece made in the suite'),
   ];

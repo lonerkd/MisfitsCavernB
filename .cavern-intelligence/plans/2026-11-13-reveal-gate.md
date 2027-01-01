@@ -8,7 +8,7 @@
 
 1. **Tests**: `e2e-local` nightly green for 7 days running; `main` CI green.
 2. **Strangers**: sign-up, email confirmation and password reset work on production through a custom SMTP sender (BACKLOG 1, 3.15).
-3. **Security**: leaked-password protection on; no open P0/P1; advisors reviewed.
+3. **Security**: no open P0/P1; advisors reviewed. (Leaked-password protection is deferred until release: it needs Supabase Pro, owner 2027-01-01.)
 4. **Production**: Vercel deploys current with `main` (a Hobby pause once left it behind: see the 2026-11 session note), Supabase usage inside its plan.
 5. **Phone**: one real iPhone pass (3.41), install to Home Screen.
 6. **Embarrassments gone**: the stats ticker shows no total under a floor ("2 Creators"), 3.46 findings fixed or decided against, throwaway QA accounts deleted (3.37).
