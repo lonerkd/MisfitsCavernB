@@ -46,3 +46,7 @@ CREATE POLICY "hub posts read" ON public.hub_posts FOR SELECT TO authenticated
       )
     )
   );
+
+-- An agent (a sandboxed caller acting for a person) gets no access to badges, as it gets none to hub posts.
+CREATE POLICY "agent scope" ON public.profile_badges AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT internal.current_agent()) IS NULL) WITH CHECK ((SELECT internal.current_agent()) IS NULL);
