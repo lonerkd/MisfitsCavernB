@@ -16,13 +16,19 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
+import { useToast } from '@/components/ui/Toast';
+import { useLoad } from '@/lib/hooks/useLoad';
+import { useStudio } from '../StudioContext';
+import { acknowledgeChange, listChangeAcks } from '@/lib/supabase/change-acks';
+import { packageAckId, packageReceipts, type PackageSummary } from '@/lib/studio/editor-package';
 
-type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; person_id?: string | null; due: string; status: 'pending' | 'sent' | 'received'; notes: string };
+export type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; person_id?: string | null; due: string; status: 'pending' | 'sent' | 'received'; notes: string; package?: PackageSummary };
 const STATUSES: Entry['status'][] = ['pending', 'sent', 'received'];
 const EMPTY: Omit<Entry, 'id'> = { scene: '', item: '', version: '', recipient: '', due: '', status: 'pending', notes: '' };
 
 /** What goes to the editor and when: dailies, audio, notes, the cut. Whether it has been sent and whether it arrived. */
 export function EditorialView() {
+  const { project, userId } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('editorial');
   const t = useRecordTargets();
   const links = useLinkTargets();
@@ -38,7 +44,7 @@ export function EditorialView() {
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
       <ToolHeader icon={<Send size={16} />} eyebrow={PRODUCTION_VIEW_GROUP.editorial} title="Editorial handoff" purpose="What goes to editorial and whether it has been delivered." summary={<>{items.length} items · {items.filter((i) => i.status === 'received').length} received</>} />
-      <EditorPackagePanel />
+      <EditorPackagePanel editorialItems={items} onSaveEditorial={save} />
       {canWrite ? (
       <div className={s.panel} style={{ padding: 12 }}>
         <div className={s.row} style={{ gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -81,9 +87,57 @@ export function EditorialView() {
               {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
+            {m.package && <PackageCard m={m} projectId={project.id} userId={userId} />}
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+function PackageCard({ m, projectId, userId }: { m: Entry; projectId: string; userId: string | null }) {
+  const { toast } = useToast();
+  const [busy, setBusy] = useState(false);
+  const loaded = useLoad(`package-acks:${projectId}:${m.id}`, () => listChangeAcks(projectId, packageAckId(m.id)));
+  const acks = loaded.data ?? null;
+  const pkg = m.package;
+  if (!pkg) return null;
+  const nameOf = (uid: string) => (acks ?? []).find((a) => a.user_id === uid)?.username ?? 'Crew';
+  const receipts = packageReceipts((acks ?? []).map((a) => ({ note_id: packageAckId(m.id), user_id: a.user_id })), m.id, pkg.told, nameOf);
+  const mine = !!userId && (acks ?? []).some((a) => a.user_id === userId);
+  const selected = pkg.scenes.reduce((n, s) => n + s.selected, 0);
+  const ack = async () => {
+    if (!userId || busy) return;
+    setBusy(true);
+    try {
+      await acknowledgeChange(projectId, packageAckId(m.id), userId);
+      toast('Package received. Thanks.', 'success');
+      loaded.reload();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not say you have it. Try again.', 'error');
+    } finally { setBusy(false); }
+  };
+  return (
+    <div style={{ marginTop: 8, borderTop: '1px solid rgba(var(--ink-rgb), 0.08)', paddingTop: 8, display: 'grid', gap: 6 }}>
+      <p className={s.hint} style={{ margin: 0 }}>
+        Package v{m.version.replace(/^v/i, '')} · {pkg.scenes.length} scenes · {selected} circled takes · {pkg.attention.length === 0 ? 'nothing missing' : `${pkg.attention.length} not ready yet`} · sent {new Date(pkg.sent_at).toLocaleDateString()}
+      </p>
+      {pkg.attention.length > 0 && (
+        <ul aria-label="Not ready in this package" style={{ margin: 0, paddingLeft: 16 }}>
+          {pkg.attention.map((a) => <li key={a} className={s.hint} style={{ color: 'var(--warn)' }}>{a}</li>)}
+        </ul>
+      )}
+      <div className={s.row} style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <span className={s.hint}>
+          {receipts.received.length ? `Received: ${receipts.received.join(', ')}` : 'No one has said they have it yet.'}
+          {receipts.waiting > 0 ? ` · ${receipts.waiting} still waiting` : ''}
+        </span>
+        <span style={{ marginLeft: 'auto' }}>
+          {mine
+            ? <span className={s.hint}>You have this package</span>
+            : <Button type="button" size="sm" disabled={busy || !userId} onClick={() => void ack()}>I have this package</Button>}
+        </span>
+      </div>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { usePackShape } from '../StudioSections';
 import { noBudgetHint, noScriptHint } from '@/lib/os/overview-hints';
 // Loaded when the Overview opens, not with the page: it is the one part that needs the kinds, the item editor and the intake reader.
 const ThingsPanel = lazyPanel(() => import('./ThingsPanel').then((m) => m.ThingsPanel));
+const SparksPanel = lazyPanel(() => import('../SparksPanel').then((m) => m.SparksPanel));
 import { TabHeader } from '../TabHeader';
 import s from '../studio.module.css';
 
@@ -58,6 +59,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
         />
         <NotesOverview onOpen={onOpen} />
         <ThingsPanel />
+        <SparksPanel />
         <div className={s.panel}>
           <div className={s.panelTitle}><ActivityIcon size={14} /> Recent activity</div>
           <ActivityList activity={activity} emptyText="Nothing yet. Notes, documents and shares show up here for the whole team." />
@@ -120,6 +122,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
       </div>
 
       <ThingsPanel />
+      <SparksPanel />
 
       <div className={s.panel}>
         <div className={s.panelTitle}>Notes</div>

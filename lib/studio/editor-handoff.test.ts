@@ -19,6 +19,10 @@ describe('editorialRecipients', () => {
   it('is empty when nobody in the department is confirmed', () => {
     expect(editorialRecipients(crew.filter((c) => c.craft === 'Gaffer'), crafts)).toEqual([]);
   });
+  it('counts the seeded "Editorial & post" department as editorial', () => {
+    const post = [{ name: 'Editor', department: 'Editorial & post' }];
+    expect(editorialRecipients(crew, post, 'me').map((r) => r.user_id)).toEqual(['e']);
+  });
 });
 
 describe('handoffMessage', () => {
@@ -33,5 +37,10 @@ describe('handoffMessage', () => {
     const p = editorPackage({ ...base, takes: [{ id: '1', take: '1', circle: false, shot_id: 'a', scene_ids: ['s1'] }] } as never);
     expect(p.ready).toBe(false);
     expect(handoffMessage(p, 'X').body).toContain('Not usable yet:');
+  });
+  it('names the package version when this send is numbered', () => {
+    const p = editorPackage({ ...base, takes: [{ id: '1', take: '1', circle: true, shot_id: 'a', scene_ids: ['s1'] }], sound: [{ scene_ids: ['s1'], roomTone: 'yes' }] } as never);
+    expect(handoffMessage(p, 'Night Shift', 'Sam', 2).title).toBe('Sam: Footage package v2 for Night Shift');
+    expect(handoffMessage(p, 'Night Shift').title).toBe('Footage package for Night Shift');
   });
 });

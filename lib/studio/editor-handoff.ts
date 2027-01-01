@@ -9,7 +9,8 @@ export interface HandoffRecipient { user_id: string; name: string; craft: string
 
 /** The confirmed crew whose craft sits in the Editorial department (an editor, an assistant editor, a colourist...), minus the sender. */
 export function editorialRecipients(crew: HandoffCrew[], crafts: HandoffCraft[], senderId?: string | null): HandoffRecipient[] {
-  const editorial = new Set(crafts.filter((c) => c.department === 'Editorial').map((c) => c.name));
+  // The seeded department is "Editorial & post"; a project's own craft may still say "Editorial" — either is the department.
+  const editorial = new Set(crafts.filter((c) => c.department.startsWith('Editorial')).map((c) => c.name));
   const seen = new Set<string>();
   const out: HandoffRecipient[] = [];
   for (const c of crew) {
@@ -23,10 +24,10 @@ export function editorialRecipients(crew: HandoffCrew[], crafts: HandoffCraft[],
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The notification: what is ready, and (in the producer's words) what is not. */
-export function handoffMessage(pkg: EditorPackage, project: string, by?: string | null): { title: string; body: string } {
+export function handoffMessage(pkg: EditorPackage, project: string, by?: string | null, version?: number): { title: string; body: string } {
   const shots = pkg.scenes.flatMap((s) => s.shots);
   const selected = shots.filter((s) => s.selected).length;
-  const head = `${by ? `${by}: ` : ''}Footage package for ${project}`.slice(0, 140);
+  const head = `${by ? `${by}: ` : ''}Footage package${version ? ` v${version}` : ''} for ${project}`.slice(0, 140);
   const counts = `${plural(pkg.scenes.length, 'scene')} shot, ${selected} of ${plural(shots.length, 'shot')} with a selected take, ${plural(pkg.offloads.verified + pkg.offloads.archived, 'card')} verified.`;
   const todo = pkg.ready ? 'Everything logged is ready for editorial.' : `Not usable yet: ${pkg.attention.slice(0, 4).join('; ')}${pkg.attention.length > 4 ? `; and ${pkg.attention.length - 4} more` : ''}.`;
   return { title: head, body: `${counts} ${todo}`.slice(0, 600) };
