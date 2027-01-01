@@ -1,9 +1,9 @@
 'use client';
 
-import { Button } from '@/components/ui/Button';
+import { EditorPhoneSheets } from '@/components/editor/EditorPhoneSheets';
+import { EditorDialogs } from '@/components/editor/EditorDialogs';
 import { useSearchParams } from 'next/navigation';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
-import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { flushSync } from 'react-dom';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Minimize } from 'lucide-react';
@@ -11,11 +11,10 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useScriptRenames } from '@/components/editor/useScriptRenames';
 import { readingFormat } from '@/lib/scriptos/reading-format';
-import { saveScript, readCompareScripts, type StoredScript } from '@/lib/scriptos/storage';
+import { saveScript, type StoredScript } from '@/lib/scriptos/storage';
 import { useScriptImport, useScriptExport } from '@/components/editor/useScriptFiles';
 import { useScriptReading } from '@/components/editor/useScriptReading';
 import { reorderScenes as moveScene, filterScenes, sceneWordCounts as countSceneWords, sceneCharacters as speakersByScene, sceneAtCaret, actStructure as actsFromWords } from '@/lib/scriptos/sceneviews';
-import { type GoToTarget } from '@/lib/scriptos/goto';
 import { useScriptStash } from '@/lib/scriptos/stash';
 import { createRevision, createRevisionDB } from '@/lib/scriptos/revisions';
 import { saveTitlePage, type TitlePage, type TitlePageField } from '@/lib/scriptos/titlepage';
@@ -31,7 +30,7 @@ import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { useHydrated } from '@/lib/hooks/useSearchParam';
 import { toolState, type ToolId } from '@/lib/os/progress';
 import { usePillStage } from '@/lib/os/PillContext';
-import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
+import { FindReplaceBar } from '@/components/editor/EditorModals';
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
 // Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
@@ -50,30 +49,23 @@ import { useScriptCasting } from '@/components/editor/useScriptCasting';
 import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 // The interview opens on a tap: its questions for every form load then, not with the editor.
-const StoryInterview = lazyPanel(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview));
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
-import { ShareScriptButton } from '@/components/editor/ShareScriptButton';
 import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
 import { isTypable } from '@/components/phone/PhoneKeyboard';
-import { BottomSheet } from '@/components/phone/BottomSheet';
-import { PhoneEditorBar, VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
-import { PhoneIdentitySheet } from '@/components/editor/PhoneIdentitySheet';
+import { PhoneEditorBar } from '@/components/editor/PhoneEditorBar';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
 import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
 import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResize';
-import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
 // The revision diff (and its diff library) loads the first time it's opened.
-const DiffModal = lazyPanel(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { dialog: true });
 // Phone only: kept out of the desktop bundle, fetched as soon as the page knows it is on a phone (below), so it is
 // there before the first tap into the script.
 const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').then((m) => m.PhoneToolStrip);
 const PhoneToolStrip = lazyPanel(loadPhoneToolStrip);
-const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { useEditorTyping } from '@/components/editor/useEditorTyping';
 import { useElementEditing } from '@/components/editor/useElementEditing';
@@ -99,10 +91,7 @@ import { sprintActivity } from '@/lib/island/sprintActivity';
 
 import { useScriptOpening } from '@/components/editor/useScriptOpening';
 import { useScriptSaving } from '@/components/editor/useScriptSaving';
-import { CharacterBibleModal } from '@/components/editor/CharacterBibleModal';
-import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
-import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
 import { type Range } from '@/lib/scriptos/multicursor';
 import EditorLoading from './loading';
@@ -680,93 +669,7 @@ export default function EditorPage() {
 
       </div>
 
-      {showDiff && <DiffModal
-        isOpen={showDiff}
-        onClose={() => { setShowDiff(false); setDiffRevisionId(null); }}
-        originalText={revisions.find(r => r.id === diffRevisionId)?.snapshot ?? ''}
-        modifiedText={content}
-        label={revisions.find(r => r.id === diffRevisionId)?.label ?? 'Revision'}
-        // Review mode (accept or reject each change, kept per script) needs these; without them its switch never showed.
-        projectId={currentScript?.project_id ?? undefined} scriptId={currentScript?.id ?? undefined} userId={sessionUser?.id ?? undefined}
-        projectTitle={activeProject?.title} accent={activeProject?.accent_color ?? null} logo={activeProject?.logo_url ?? null}
-      />}
-
-      {showCompare && (
-        <CompareVersions
-          isOpen={showCompare}
-          onClose={() => setShowCompare(false)}
-          revisions={revisions}
-          draft={content}
-          readOthers={() => readCompareScripts(currentScript?.project_id ?? undefined, currentScript?.id)}
-          onTake={applyWholeText}
-          loading={!!currentScript && revisionsFor !== currentScript.id}
-          projectTitle={activeProject?.title ?? 'Project'}
-          scriptTitle={currentScript?.title ?? 'Script'}
-          accent={activeProject?.accent_color ?? null}
-          logo={activeProject?.logo_url ?? null}
-        />
-      )}
-
-      <AutocompleteMenu open={showAutocomplete} items={autocompleteItems} activeIdx={autocompleteIdx} pos={cursorPos} onPick={acceptAutocomplete} onHover={setAutocompleteIdx} />
-
-      <TitlePageModal open={showTitleEditor} onClose={() => setShowTitleEditor(false)} titlePage={titlePage} onChange={handleTitlePageChange} />
-
-      <CharacterBibleModal
-        open={showCharBible} onClose={() => setShowCharBible(false)}
-        chars={chars} charProfiles={charProfiles} setCharProfiles={setCharProfiles} charStats={charStats}
-        castings={castings} projectCrew={projectCrew} crewKnown={crewKnown} crewFailed={crewFailed} onRetryCrew={reloadCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
-        currentScript={currentScript} corrections={corrections} onRefreshWriterMemory={refreshWriterMemory}
-        lines={lines} scenes={parsedScenes} onJumpToLine={jumpToLine} initialSelected={bibleAt}
-      />
-
-      <EditorErrorBoundary onCrash={() => {
-        try { localStorage.setItem(`mc_crash_backup_${currentScript?.id || 'draft'}`, content); } catch {}
-      }}>
-        <AnimatePresence>
-          {showStoryInterview && (
-            <div style={{ position: 'fixed', inset: 0, background: 'var(--scrim-flat)', zIndex: 'var(--z-modal)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))' }} onClick={() => setShowStoryInterview(false)}>
-              <div onClick={(e) => e.stopPropagation()} style={{ background: 'var(--surface)', borderRadius: 20, padding: 32, width: 640, maxWidth: '100%', maxHeight: '90dvh', overflowY: 'auto' }}>
-                <StoryInterview projectId={currentScript?.project_id ?? ''} choice={storyChoice} onApply={applySkeleton} scriptFormat={readingFormat(scriptFormat)} />
-              </div>
-            </div>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {showGoToScene && (
-            <GoToSceneModal
-              sceneCount={scenesList.length}
-              headings={scenesList.map((s) => s.text)}
-              labels={sceneLabels}
-              pages={scriptPages}
-              perScene={sceneCharMap}
-              currentScene={currentSceneIdx}
-              value={goToSceneNum}
-              onChange={setGoToSceneNum}
-              onJump={(target: GoToTarget) => {
-                // A scene or a page is a destination: go, and put the box away.
-                if (target.kind === 'scene') {
-                  setShowGoToScene(false);
-                  setGoToSceneNum('');
-                  jumpToScene(target.scene - 1);
-                  return;
-                }
-                if (target.kind === 'page') {
-                  const row = scriptPages.find((p) => p.page === target.page);
-                  setShowGoToScene(false);
-                  setGoToSceneNum('');
-                  if (row) jumpToLine(row.line);
-                  return;
-                }
-                // A character's scenes come one after another: stay open, so
-                // Enter again (the caret now in that scene) takes the next one.
-                jumpToScene(target.scene);
-              }}
-              onClose={() => setShowGoToScene(false)}
-            />
-          )}
-        </AnimatePresence>
-      </EditorErrorBoundary>
+      <EditorDialogs showDiff={showDiff} setShowDiff={setShowDiff} setDiffRevisionId={setDiffRevisionId} revisions={revisions} diffRevisionId={diffRevisionId} content={content} currentScript={currentScript} sessionUser={sessionUser} activeProject={activeProject} showCompare={showCompare} setShowCompare={setShowCompare} applyWholeText={applyWholeText} revisionsFor={revisionsFor} showAutocomplete={showAutocomplete} autocompleteItems={autocompleteItems} autocompleteIdx={autocompleteIdx} cursorPos={cursorPos} acceptAutocomplete={acceptAutocomplete} setAutocompleteIdx={setAutocompleteIdx} showTitleEditor={showTitleEditor} setShowTitleEditor={setShowTitleEditor} titlePage={titlePage} handleTitlePageChange={handleTitlePageChange} showCharBible={showCharBible} setShowCharBible={setShowCharBible} chars={chars} charProfiles={charProfiles} setCharProfiles={setCharProfiles} charStats={charStats} castings={castings} projectCrew={projectCrew} crewKnown={crewKnown} crewFailed={crewFailed} reloadCrew={reloadCrew} nameToId={nameToId} handleCastCharacter={handleCastCharacter} corrections={corrections} refreshWriterMemory={refreshWriterMemory} lines={lines} parsedScenes={parsedScenes} jumpToLine={jumpToLine} bibleAt={bibleAt} showStoryInterview={showStoryInterview} setShowStoryInterview={setShowStoryInterview} storyChoice={storyChoice} applySkeleton={applySkeleton} scriptFormat={scriptFormat} showGoToScene={showGoToScene} scenesList={scenesList} sceneLabels={sceneLabels} scriptPages={scriptPages} sceneCharMap={sceneCharMap} currentSceneIdx={currentSceneIdx} goToSceneNum={goToSceneNum} setGoToSceneNum={setGoToSceneNum} setShowGoToScene={setShowGoToScene} jumpToScene={jumpToScene} />
 
       <EditorStatusBar
         sprint={sprint}
@@ -784,39 +687,7 @@ export default function EditorPage() {
           above={!phone.landscape ? <PhoneSyncLine inline /> : undefined}
         />
       )}
-      {isMobile && (
-        <>
-          <BottomSheet open={sheet === 'scripts'} onClose={closeSheet} title="Project, script and scenes" keyboard={phone.keyboard} full>
-            <PhoneIdentitySheet ctx={editorCtx} scenes={leftNavEl} onClose={closeSheet} />
-          </BottomSheet>
-          <BottomSheet open={sheet === 'views'} onClose={closeSheet} title="View" keyboard={phone.keyboard}>
-            <div role="group" aria-label="View" style={{ display: 'grid', gap: 8 }}>
-              {(Object.keys(VIEW_LABELS) as Array<keyof typeof VIEW_LABELS>).map((v) => (
-                <button key={v} type="button" aria-pressed={activeView === v} onClick={() => { setActiveView(v); closeSheet(); }}
-                  style={{ minHeight: 48, textAlign: 'left', padding: '0 16px', borderRadius: 14, fontSize: 16, cursor: 'pointer', border: '1px solid rgba(var(--ink-rgb), 0.12)', background: activeView === v ? 'var(--accent)' : 'transparent', color: activeView === v ? 'var(--on-accent)' : 'var(--fg)' }}>{VIEW_LABELS[v]}</button>
-              ))}
-            </div>
-          </BottomSheet>
-          <BottomSheet open={sheet === 'tools'} onClose={closeSheet} title="Tools" keyboard={phone.keyboard} full>{rightPanelsEl}</BottomSheet>
-          <BottomSheet open={sheet === 'more'} onClose={closeSheet} title="More" keyboard={phone.keyboard}>
-            <div style={{ display: 'grid', gap: 8 }}>
-              {[
-                { label: saving ? 'Saving…' : 'Save now', run: () => { void handleSave(); } },
-                { label: 'Find and replace', run: () => setShowFindReplace(true) },
-                { label: 'Character bible', run: () => setShowCharBible(true) },
-                { label: 'Focus mode', run: () => setFocusMode(true) },
-                ...exportChoicesFor(currentScript?.format).map((fmt) => ({ label: `Export ${exportChoiceLabel(fmt)}`, run: () => handleExport(fmt) })),
-              ].map((a) => (
-                <Button key={a.label} type="button" onClick={() => { closeSheet(); a.run(); }}
-                  variant="ghost" size="sm" style={{ textAlign: 'left' }}>{a.label}</Button>
-              ))}
-              <div style={{ minHeight: 48, display: 'flex', alignItems: 'center' }}>
-                <ShareScriptButton script={currentScript} projectCreatorId={activeProject?.id === currentScript?.project_id ? activeProject?.creator_id : null} />
-              </div>
-            </div>
-          </BottomSheet>
-        </>
-      )}
+      <EditorPhoneSheets isMobile={isMobile} sheet={sheet} closeSheet={closeSheet} phone={phone} editorCtx={editorCtx} leftNavEl={leftNavEl} activeView={activeView} setActiveView={setActiveView} rightPanelsEl={rightPanelsEl} saving={saving} handleSave={handleSave} setShowFindReplace={setShowFindReplace} setShowCharBible={setShowCharBible} setFocusMode={setFocusMode} currentScript={currentScript} handleExport={handleExport} activeProject={activeProject} />
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
