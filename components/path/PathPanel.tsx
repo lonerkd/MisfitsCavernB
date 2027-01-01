@@ -88,7 +88,10 @@ export function PathPanel({
 
   const shaping = briefProgress(brief.questions, brief.answers, format);
   const moves = guidanceOff ? 0 : brief.moves.filter((m) => m.kind !== 'ask' || canEdit).length;
-  const showMap = map || !ready;
+  // A guide not yet set up is four questions tall; it waits behind one button until asked for (or until an address names it),
+  // rather than opening a form on every project. A guide put away or turned off keeps its small row, shown as before.
+  const needsSetup = settled && !guidance.state.off && !progress.hidden && !profile;
+  const showMap = map || (!ready && !needsSetup);
 
   return (
     <section id="guide" className={`${g.panel} ${p.path}`} style={accentVars(accent)} aria-label="The Path" data-testid="path">
@@ -99,6 +102,11 @@ export function PathPanel({
       )}
 
       <div className={p.bar}>
+        {needsSetup && (
+          <Button variant="ghost" size="sm" aria-expanded={map} onClick={() => setMap((v) => !v)}>
+            {map ? 'Hide the guide setup' : 'Set up the guide · four questions'}
+          </Button>
+        )}
         {ready && (
           <Button variant="ghost" size="sm" aria-expanded={map} onClick={() => setMap((v) => !v)}>
             {map ? 'Hide the whole path' : 'The whole path'}
