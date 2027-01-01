@@ -16,6 +16,7 @@ import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUp
 import { saveVersion } from '@/lib/review/versions';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
@@ -730,9 +731,9 @@ export function BoardsPanel() {
                       else if (e.key === 'Escape') { e.stopPropagation(); if (query) changeQuery(''); else e.currentTarget.blur(); }
                     }} />
                   <span className={b.count} role="status" aria-live="polite">{matchLabel(query, matchIds.length, current)}</span>
-                  <button type="button" className={b.searchBtn} onClick={() => goMatch(-1)} disabled={!matchIds.length} aria-label="Previous match"><ChevronUp size={14} aria-hidden /></button>
-                  <button type="button" className={b.searchBtn} onClick={() => goMatch(1)} disabled={!matchIds.length} aria-label="Next match"><ChevronDown size={14} aria-hidden /></button>
-                  <button type="button" className={b.searchBtn} onClick={() => { changeQuery(''); searchRef.current?.focus(); }} disabled={!query} aria-label="Clear search"><X size={14} aria-hidden /></button>
+                  <IconButton size="sm" round onClick={() => goMatch(-1)} disabled={!matchIds.length} label="Previous match"><ChevronUp size={14} aria-hidden /></IconButton>
+                  <IconButton size="sm" round onClick={() => goMatch(1)} disabled={!matchIds.length} label="Next match"><ChevronDown size={14} aria-hidden /></IconButton>
+                  <IconButton size="sm" round onClick={() => { changeQuery(''); searchRef.current?.focus(); }} disabled={!query} label="Clear search"><X size={14} aria-hidden /></IconButton>
                 </div>
               )}
               <div ref={canvasRef} className={b.canvas} role="listbox" aria-label={`Board: ${active.name}`} onPointerDown={(e) => { if (e.target === e.currentTarget) { setSelectedId(null); setGroupId(null); setLinkFrom(null); } }}>

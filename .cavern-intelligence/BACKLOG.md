@@ -86,7 +86,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 ## 3. Upgrades (scoped — in suggested order)
 
 - **3.79** The shared core: every record links to the real things it names — L (owner, 2026-12-16: "build a EXTREMELY strong core beforehand"; "GO" 2026-12-17)
-- **3.72** Design upgrade — the waves after primitives — L (owner, 2026-12-10)
 - **3.45** Print and export, one kit for the whole suite — L (owner, 2026-11-08)
 - **3.53** Notifications that know the project — L (owner, 2026-11-22: "design and build around the deep knowledge we can get from these tools and the context")
 - **3.80** The creative core: every kind of creative project, film as the richest pack — XL (owner, 2026-12-19: "the creative space for any and all creative to go to work on any part and all the hardest of a creative project of any kind")

@@ -22,6 +22,15 @@ describe('island state switches', () => {
     expect(islandMode(typing)).toBe('dot');
     expect(islandMode(applyIslandPrefs(typing, { ...DEFAULT_ISLAND_PREFS, typing: false }))).toBe('rest');
   });
+  it('typing has one control: an old switch-off reads as the dial at Stay, so the dial never shows Dot on an island that stays', () => {
+    const stored = toIslandPrefs({ typing: false, dot: 'dot' });
+    expect(stored.dot).toBe('stay');
+    expect(stored.typing).toBe(true);
+    // Turning the dial back to Dot now really shrinks the island again.
+    const typing = { ...busy, typing: true, caps: false, live: false, zone: false, activity: false };
+    expect(islandMode(applyIslandPrefs(typing, { ...stored, dot: 'dot' }))).toBe('dot');
+    expect(toIslandPrefs({ typing: true, dot: 'slim' })).toMatchObject({ typing: true, dot: 'slim' });
+  });
   it('never touches the person’s own opening of the island', () => {
     expect(islandMode(applyIslandPrefs({ ...busy, engaged: true }, { live: false, caps: false, context: false, activity: false, typing: false }))).toBe('open');
   });

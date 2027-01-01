@@ -39,8 +39,10 @@ export const ISLAND_STATE_LABELS: Array<{ key: IslandStateKey; label: string; hi
   { key: 'context', label: 'Page controls', hint: 'Shows a page’s own controls when the pointer is on something that has them.' },
   { key: 'activity', label: 'Running things', hint: 'Holds a sprint, a call, music or the offline queue on the island until it ends.' },
   { key: 'caps', label: 'Caps Lock keys', hint: 'Caps Lock opens the deck with every control on a key. Off also stills the Ctrl/Alt key layers.' },
-  { key: 'typing', label: 'Dot while typing', hint: 'Shrinks to a dot while you type. Off: the island stays as it is.' },
 ];
+// Typing has one control, the "While typing" dial (Dot, Slim, Stay). The old "Dot while typing" switch said the same thing a
+// second way, and the two could disagree: the switch off with the dial on Dot left a dial showing Dot on an island that never
+// shrank (design upgrade 3.72, island truth). A stored `typing: false` now reads as the dial at Stay.
 
 const oneOf = <T extends string>(v: unknown, options: readonly T[], fallback: T): T =>
   options.includes(v as T) ? (v as T) : fallback;
@@ -53,6 +55,8 @@ export function toIslandPrefs(raw: unknown): IslandPrefs {
   out.trigger = oneOf(r.trigger, ['hover', 'intent', 'click'] as const, DEFAULT_ISLAND_PREFS.trigger);
   out.dot = oneOf(r.dot, ['dot', 'slim', 'stay'] as const, DEFAULT_ISLAND_PREFS.dot);
   out.dotIdle = oneOf(r.dotIdle, ['2.5', '6', 'focus'] as const, DEFAULT_ISLAND_PREFS.dotIdle);
+  // One control for typing: a choice made on the old switch lands on the dial, so what the dial shows is what the island does.
+  if (!out.typing) { out.typing = true; out.dot = 'stay'; }
   return out;
 }
 

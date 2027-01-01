@@ -30,6 +30,11 @@ test.describe('Settings search and island dials (local Supabase)', () => {
     await expect(page.getByText('Dot holds', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Account', exact: true })).toHaveCount(0);
 
+    // Typing has one control (3.72): the While typing dial, not a second switch that could disagree with it.
+    await search.fill('typing');
+    await expect(page.getByText('While typing', { exact: true })).toBeVisible();
+    await expect(page.getByText('Dot while typing', { exact: true })).toHaveCount(0);
+
     await search.fill('zzzznope');
     await expect(page.getByText(/Nothing in settings matches/)).toBeVisible();
 

@@ -23,9 +23,10 @@ import { ToolHeader, ToolActionsContext, UnderTabHeaderContext, ShownToolTitleCo
 import { ToolFindProvider, ToolHereContext } from '../toolFind';
 import { usePresence } from '@/lib/os/PresenceContext';
 import type { CrewRow } from '../production/CrewView';
-import s from '../studio.module.css';
 import { PanelLoading } from '@/components/ui/Loading';
 import { TabStrip } from '@/components/ui/TabStrip';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { usePackShape } from '../StudioSections';
 import { shapeShows, toolLabel, viewToolKey } from '@/lib/os/studio-sections';
 
@@ -124,14 +125,6 @@ const CREW_VIEWS: ReadonlySet<View> = new Set<View>(['breakdown', 'money', 'pape
 
 const VIEW_IDS: string[] = VIEWS.map((v) => v.id);
 
-/** The views whose layout has no header of its own: the Production tab gives them one (the rest open with their own ToolHeader). */
-const TAB_HEADED: Partial<Record<View, string>> = {
-  // Breakdown, Schedule and On set open with their own ToolHeader now (live
-  // counts in the summary, design upgrade Wave 2); Readiness still takes the
-  // tab's until its own lands with the IA restructure.
-  readiness: 'What is ready for the next shoot day, and what unblocks the most.',
-};
-
 /** The groups, in the order of the job (lib/os/progress.ts says why). */
 export const GROUPS: readonly ProductionGroup[] = PRODUCTION_GROUPS;
 
@@ -196,8 +189,7 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       <div style={{ marginBottom: 12 }}>
         <ToolHeader as="h2" id="production-title"
           icon={openView ? React.cloneElement(openView.icon as React.ReactElement<{ size?: number }>, { size: 16 }) : undefined}
-          eyebrow={openView ? `${title} · ${openView.group}` : title} title={toolName}
-          purpose={!lock && TAB_HEADED[view] ? TAB_HEADED[view] : undefined} />
+          eyebrow={openView ? `${title} · ${openView.group}` : title} title={toolName} />
       </div>
       <StaleCopyBanner />
       <ProductionLead onView={onView} />
@@ -253,11 +245,12 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
       </UnderTabHeaderContext.Provider>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <input type="search" aria-label="Find a production tool" placeholder="Find a tool…" value={find} onChange={(e) => setFind(e.target.value)}
-                  style={{ width: 'min(100%, 280px)', minHeight: 44, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13 }} />
-                <button type="button" aria-expanded={listOpen} aria-controls="production-tool-list" className={s.btn} style={{ minHeight: 44 }} onClick={() => setShowAll((v) => !v)}>
-                  <ChevronRight size={12} aria-hidden style={{ transform: listOpen ? 'rotate(90deg)' : 'none', transition: 'transform 120ms' }} /> All tools ({VIEWS.filter((v) => inPack(v.id)).length})
-                </button>
+                <Input type="search" size="lg" aria-label="Find a production tool" placeholder="Find a tool…" value={find} onChange={(e) => setFind(e.target.value)}
+                  style={{ width: 'min(100%, 280px)' }} />
+                <Button type="button" variant="quiet" size="lg" aria-expanded={listOpen} aria-controls="production-tool-list" onClick={() => setShowAll((v) => !v)}
+                  leftIcon={<ChevronRight aria-hidden style={{ transform: listOpen ? 'rotate(90deg)' : 'none', transition: 'transform var(--dur-fast)' }} />}>
+                  All tools ({VIEWS.filter((v) => inPack(v.id)).length})
+                </Button>
                 <span style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Open now: <strong style={{ color: 'var(--fg)' }}>{nameOf(view, PRODUCTION_VIEW_LABELS[view])}</strong></span>
               </div>
               {q && !VIEWS.some((v) => v.id !== view && shown(v)) && <p role="status" style={{ margin: 0, fontSize: 12, color: 'var(--fg-dim)' }}>No tool matches “{find}”.</p>}
