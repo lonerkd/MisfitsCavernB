@@ -326,7 +326,10 @@ export async function putStepFileBack(itemId: string, file: { asset_url: string 
   return data;
 }
 
-/** Owner only (RLS): merges `patch` into the project's settings. */
+/**
+ * Owner only (RLS): merges `patch` into the project's settings. Made offline it waits on the device and is sent
+ * later (`QUEUEABLE_RPCS`), and then answers `{}`: callers must not read the answer.
+ */
 export async function patchProjectSettings(projectId: string, patch: Partial<ProjectSettings>): Promise<ProjectSettings> {
   const { data, error } = await supabase.rpc('patch_project_settings', {
     p_project_id: projectId,
