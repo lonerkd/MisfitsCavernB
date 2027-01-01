@@ -2,7 +2,7 @@
 
 Owner ask (2026-12-27): What's new shown by who the viewer is, badges on profiles (owner, admin, VIP, repo contributor, supporter), a Features page for signed-in people, public and demo for everyone.
 
-**Built** (migration `20270101100000_profile_badges_and_post_viewers.sql`, unapplied):
+**Built** (migration `20270101120000_profile_badges_and_post_viewers.sql`, unapplied):
 - `profile_badges`: signed-in people read, only admins grant or remove (`internal.caller_is_admin()`).
 - `hub_posts.viewer` (everyone, supporters, contributors, admins) with one SELECT policy that reads the badges; `hub_posts_narrow_not_important` keeps a narrower post from being important, because an important post notifies every account (the announce functions are definers and were left alone).
 - Kind `feature`: a Features tab in the hub feed.
