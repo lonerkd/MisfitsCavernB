@@ -5,10 +5,13 @@ import { z } from 'zod';
 import { uuidSchema } from './index';
 
 // What the database posts to /api/push/dispatch (internal.push_notification).
-// One notification right after it is written, or a person whose held notifications may now go out (internal.push_release_held).
+// One notification right after it is written, a person whose held notifications may now go out (internal.push_release_held),
+// or a person whose daily email summary may be due.
 export const pushDispatchBodySchema = z.union([
   z.object({ notification_id: uuidSchema }),
   z.object({ release_for: uuidSchema }),
+  // A person whose daily email summary may be due (internal.email_digest_release).
+  z.object({ email_for: uuidSchema }),
 ]);
 
 // A browser's push subscription (PushSubscription.toJSON()), as Settings saves it.
