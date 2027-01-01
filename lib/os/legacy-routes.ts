@@ -25,19 +25,13 @@ export function legacyRouteTarget(pathname: string, search: URLSearchParams): st
     search.forEach((v, k) => { if (k !== 'tab' && k !== 'section' && k !== 'sound') out.append(k, v); });
     return `/studio?${out.toString()}`;
   }
-  const world = /^\/projects\/([^/]+)\/world\/?$/.exec(pathname);
-  if (world) {
-    let id = world[1];
+  const page = /^\/projects\/([^/]+)\/(world|pitch)\/?$/.exec(pathname);
+  if (page) {
+    let id = page[1];
     try { id = decodeURIComponent(id); } catch { /* keep the raw segment */ }
-    const out = new URLSearchParams({ project: id, tab: 'story', view: 'world' });
-    search.forEach((v, k) => { if (k !== 'project' && k !== 'tab' && k !== 'view' && k !== 'section') out.append(k, v); });
-    return `/studio?${out.toString()}`;
-  }
-  const pitch = /^\/projects\/([^/]+)\/pitch\/?$/.exec(pathname);
-  if (pitch) {
-    let id = pitch[1];
-    try { id = decodeURIComponent(id); } catch { /* keep the raw segment */ }
-    const out = new URLSearchParams({ project: id, tab: 'library', section: 'pitch' });
+    const out = page[2] === 'world'
+      ? new URLSearchParams({ project: id, tab: 'story', view: 'world' })
+      : new URLSearchParams({ project: id, tab: 'library', section: 'pitch' });
     search.forEach((v, k) => { if (k !== 'project' && k !== 'tab' && k !== 'view' && k !== 'section') out.append(k, v); });
     return `/studio?${out.toString()}`;
   }

@@ -33,6 +33,10 @@ describe('legacyRouteTarget — the bare world page', () => {
   it('keeps other params but not ones the new address owns', () => {
     expect(go('/projects/abc/world?from=hub&tab=library&section=scenes')).toBe('/studio?project=abc&tab=story&view=world&from=hub');
   });
+  it('decodes an encoded project id, and keeps a malformed segment raw', () => {
+    expect(go('/projects/a%20b/world')).toBe('/studio?project=a+b&tab=story&view=world');
+    expect(go('/projects/%E0%A4%A/world')).toBe('/studio?project=%25E0%25A4%25A&tab=story&view=world');
+  });
   it('leaves every other route alone', () => {
     for (const path of ['/studio', '/projects/abc', '/projects/abc/world/extra', '/projects/abc/pitch/extra', '/soundtracks', '/']) {
       expect(go(path), path).toBeNull();
