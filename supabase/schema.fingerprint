@@ -688,6 +688,7 @@ column notes.updated_at timestamp with time zone default now() not null
 column notifications.body text
 column notifications.created_at timestamp with time zone default now()
 column notifications.created_by uuid default auth.uid()
+column notifications.emailed_at timestamp with time zone
 column notifications.id uuid default uuid_generate_v4() not null
 column notifications.link text
 column notifications.project_id uuid
@@ -2421,6 +2422,8 @@ function internal.current_source() body=2932ca3977af541a73373d403b4bae08
 function internal.current_surface() body=c928a01f52efc8e0e852460b572460c3
 function internal.discord_integrations_ids_guard() body=c839a9c561475335efc25b7f05d8a881
 function internal.discord_resolve(p_discord_user text, p_discord_channel text) body=cf7b272ccc1e6b8baa4a5cb5d8f224ca
+function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) body=379f6d5e446a579c584b6ba7299e8ae7
+function internal.email_digest_release() body=3f451783dd755ab2526cc6b3e0f99dd5
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
@@ -2468,7 +2471,7 @@ function internal.mood_boards_touch() body=494194b90977a002843336ed8dec9f7f
 function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
 function internal.notes_notify() body=769b18be18b40f50d6fcb3e1e8c704e1
 function internal.notifications_project() body=6e29ffdbfd05a13b6545ccccc310d5f6
-function internal.notifications_timing_guard() body=22ad364d5ba92eab613de2b54724b9d6
+function internal.notifications_timing_guard() body=c037d8637bd24edabc7f3b77e76ff299
 function internal.notify_budget_changed() body=85fe57bdf3fe38a683261fe42bfe5323
 function internal.notify_milestones_near() body=7a7a2b76a793b754cf9b98641b76d625
 function internal.notify_open_cut_notes() body=a532d3e573ca86c962728b90fb2e9f43
@@ -2506,7 +2509,7 @@ function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
 function internal.prune_project_events() body=c8e1c3f5ec16b1e35de1a7e35c491bda
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
-function internal.push_release_held() body=0f3373e099c0d41a3c6eda8bcf750197
+function internal.push_release_held() body=1f6cd29c8cc52b25136010bffd1b0edd
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
@@ -2831,6 +2834,8 @@ grant function internal.current_source() postgres
 grant function internal.current_surface() postgres
 grant function internal.discord_integrations_ids_guard() postgres
 grant function internal.discord_resolve(p_discord_user text, p_discord_channel text) postgres
+grant function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) postgres
+grant function internal.email_digest_release() postgres
 grant function internal.entity_sync() postgres
 grant function internal.expenses_guard() postgres
 grant function internal.expenses_sync_actuals() postgres

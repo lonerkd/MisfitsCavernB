@@ -125,6 +125,10 @@ Server-only too, for two-way Discord (`20261228010000`, `scripts/discord-bot/REA
 without it no command is answered), `DISCORD_RELAY_SECRET` (32+ characters; the only key the always-on bot holds for
 `app/api/discord/relay`) and, optionally, `DISCORD_LINK_SECRET` (signs `/link` codes; derived from the service-role key
 when unset) and `DISCORD_APPLICATION_ID` (optional; when set, `/meet` edits only that application's answers). The bot token is not a site variable: it is set only where the bot runs.
+Server-only too, for the daily email summary (BACKLOG 3.53, `20270101230000`, `lib/email/`): `RESEND_API_KEY` (the same Resend key
+the auth mail uses; without it `app/api/push/dispatch` answers an `{email_for}` ask with 503 and nothing is emailed) and, optionally,
+`NOTIFY_EMAIL_FROM` (the sender; default `Misfits Cavern <noreply@misfitscavern.com>`, the verified domain). Links in the email use
+`NEXT_PUBLIC_APP_URL` (https only), else the site's own origin.
 
 CI (`.github/workflows/ci.yml`) reads `NEXT_PUBLIC_SUPABASE_URL` and
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` from Actions **variables** (`vars.*`) — they are

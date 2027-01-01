@@ -156,6 +156,7 @@ export default function SettingsPage() {
   const [quiet, setQuiet] = useState<QuietHours>(DEFAULT_QUIET_HOURS);
   const [digest, setDigest] = useState<Digest>(DEFAULT_NOTIFICATION_PREFS.digest);
   const [readingHour, setReadingHour] = useState(DEFAULT_NOTIFICATION_PREFS.reading_hour);
+  const [emailDigest, setEmailDigest] = useState(DEFAULT_NOTIFICATION_PREFS.email_digest);
   const [kinds, setKinds] = useState<Record<string, boolean>>({});
   // Projects whose notifications the person muted from the bell (3.53), with each one's title when they can still open it.
   const [muted, setMuted] = useState<{ id: string; title: string | null }[]>([]);
@@ -211,6 +212,7 @@ export default function SettingsPage() {
       setQuiet({ ...prefs.quiet, tz: prefs.quiet.on ? prefs.quiet.tz : zone });
       setDigest(prefs.digest);
       setReadingHour(prefs.reading_hour);
+      setEmailDigest(prefs.email_digest);
     });
   }, [router]);
 
@@ -256,6 +258,14 @@ export default function SettingsPage() {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || quiet.tz;
     setDigest(next);
     saveNotificationPrefs(user.id, { digest: next, quiet: { ...quiet, tz: zone } }).then(() => setQuiet((q) => ({ ...q, tz: zone }))).catch((e: unknown) => { setDigest(before); flash(e instanceof Error ? e.message : "Couldn't save that setting. Try again.", false); });
+  };
+
+  // The daily email summary: counted in the digest time's zone, so this device's zone is saved with it, as for the digest.
+  const saveEmailDigest = (v: boolean) => {
+    if (!user) return;
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || quiet.tz;
+    setEmailDigest(v);
+    saveNotificationPrefs(user.id, { email_digest: v, quiet: { ...quiet, tz: zone } }).then(() => setQuiet((q) => ({ ...q, tz: zone }))).catch((e: unknown) => { setEmailDigest(!v); flash(e instanceof Error ? e.message : "Couldn't save that setting. Try again.", false); });
   };
 
   // Quiet hours: show the change, put it back if the save fails (the zone is this device's whenever it is changed).
@@ -654,7 +664,7 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section icon={<Bell />} title="Notifications" keywords="push quiet hours mute bell">
+        <Section icon={<Bell />} title="Notifications" keywords="push quiet hours mute bell email digest">
           <KindGroup title="What reaches you" hint="A kind switched off stays out of the bell and never buzzes your phone." />
           <KindGroup title="People" />
           <Row label="Replies" hint="Someone sends you a direct message, or replies in a Lounge thread you started." control={<Toggle on={notifyReplies} onChange={v => setNotifyPref('replies', v)} />} />
@@ -678,7 +688,8 @@ export default function SettingsPage() {
           <Row label="Push on this device" hint={PUSH_HINT[push.state]} control={push.switchable ? <Toggle on={push.state === 'on'} onChange={(v) => void push.toggle(v)} /> : null} />
           <Row label="Quiet hours" hint={quiet.on ? `No pushes to your phone from ${quiet.start} to ${quiet.end} (${quiet.tz}). They wait in the bell. A call sheet for a shoot always gets through.` : 'Pause pushes to your phone overnight. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={quiet.on} onChange={v => saveQuiet({ on: v })} />} />
           <Row label="Daily digest" hint={digest.on ? `One push to your phone a day, at ${digest.at} (${quiet.tz}), instead of one for each notification. They wait in the bell. A call sheet for a shoot always gets through.` : 'Get one push a day instead of one for each notification. They wait in the bell. A call sheet for a shoot always gets through.'} control={<Toggle on={digest.on} onChange={(v) => saveDigest({ on: v })} />} />
-          {digest.on && (
+          <Row label="Email me a daily summary" hint={emailDigest ? `One email a day at ${digest.at} (${quiet.tz}) to the address you sign in with, listing the notifications you have not read. No email on a day with nothing new.` : 'One email a day listing the notifications you have not read, for when you do not use push. Off unless you turn it on.'} control={<Toggle on={emailDigest} onChange={(v) => saveEmailDigest(v)} />} />
+          {(digest.on || emailDigest) && (
             <Row label="Digest time" hint="Your own morning, in this device’s time zone." control={
               <Input type="time" aria-label="Daily digest time" value={digest.at} onChange={(e) => e.target.value && saveDigest({ at: e.target.value })} size="sm" />
             } />
