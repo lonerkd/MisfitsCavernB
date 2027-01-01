@@ -101,7 +101,6 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.63** The Project OS: one brain that runs every project, and film complete for launch — XL (owner, 2026-12-05)
 - **3.57** One path: the Brief and the Guide as a single development-to-production workflow, with logic that proves itself — L (owner, 2026-12-04)
 - **3.91** Guest review beyond scripts (plan 9) — S left (from the 2026-11-28 audit; the default is decided, below)
-- **3.92** The editor page: its handlers still sit in it (plan 2) — M (from the 2026-11-28 audit; the four state hooks built 2026-12-25)
 - **3.18** Film graph — what's left after steps 1–3 — L (owner: the editor gets cut over)
 - **3.21** The deep brain — the script engine, rung by rung — XL (owner direction, 2026-10-12)
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")

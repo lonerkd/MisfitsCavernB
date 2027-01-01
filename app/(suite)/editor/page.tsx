@@ -1,12 +1,14 @@
 'use client';
 
+import { EditorLeftNavWired } from '@/components/editor/EditorLeftNavWired';
+import { EditorFindBar } from '@/components/editor/EditorFindBar';
+import { EditorCenterColumn } from '@/components/editor/EditorCenterColumn';
 import { EditorPhoneSheets } from '@/components/editor/EditorPhoneSheets';
 import { EditorDialogs } from '@/components/editor/EditorDialogs';
 import { useSearchParams } from 'next/navigation';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { flushSync } from 'react-dom';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Minimize } from 'lucide-react';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useScriptRenames } from '@/components/editor/useScriptRenames';
@@ -29,9 +31,7 @@ import { useBriefAnswer, useCanShape } from '@/lib/brief';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { useHydrated } from '@/lib/hooks/useSearchParam';
 import { toolState, type ToolId } from '@/lib/os/progress';
-import { usePillStage } from '@/lib/os/PillContext';
-import { FindReplaceBar } from '@/components/editor/EditorModals';
-import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
+import { useEditorPill, uniqueLocationsOf } from '@/components/editor/useEditorPill';
 // Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
@@ -49,7 +49,6 @@ import { useScriptCasting } from '@/components/editor/useScriptCasting';
 import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
 // The interview opens on a tap: its questions for every form load then, not with the editor.
-import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
 import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
@@ -58,7 +57,6 @@ import { PhoneEditorBar } from '@/components/editor/PhoneEditorBar';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
-import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
 import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResize';
 
 // The revision diff (and its diff library) loads the first time it's opened.
@@ -73,10 +71,7 @@ import { EditorRightRail } from '@/components/editor/EditorRightRail';
 import { useEditorMargins } from '@/components/editor/useEditorMargins';
 import { useEditorAddress } from '@/components/editor/useEditorAddress';
 import { useSceneNavigation } from '@/components/editor/useSceneNavigation';
-import { WriteView } from '@/components/editor/WriteView';
-import { WriteFooter } from '@/components/editor/WriteFooter';
 import { PhoneSyncLine } from '@/components/editor/SyncStatusChip';
-import { PreviewView } from '@/components/editor/PreviewView';
 import type { EditorCtx } from '@/components/editor/editorCtx';
 import { useCanShareScript } from '@/components/editor/ShareScriptButton';
 import { contextFromProject } from '@/lib/scriptos/context';
@@ -481,34 +476,11 @@ export default function EditorPage() {
   // ── Publish the editor's live state to the Pill ────────────────────────────
 
   const openNotes = () => { setFocusMode(false); setRightPanel('notes'); if (isMobile) setSheet('tools'); else setShowRightSidebar(true); requestNoteFocus(); };
-  usePillStage(
-    {
-      module: 'editor',
-      title: currentScript?.title || 'Untitled',
-      fields: [
-        { label: 'Scene', value: scenesList.length ? `${Math.max(0, currentSceneIdx) + 1} / ${scenesList.length}` : '—', color: 'var(--accent)' },
-        { label: 'Words', value: wordCount.toLocaleString(), color: 'var(--violet)' },
-        { label: 'Pages', value: `${pageEst}` },
-        { label: 'Save', value: saving ? 'Saving…' : syncPending ? 'On device — will sync' : 'Saved', color: saving || syncPending ? 'var(--warn)' : 'var(--ok)' },
-      ],
-      // No island controls (owner, 2026-12-11: the island switches, workflows
-      // control): Focus lives in the header (and the phone More sheet), Find &
-      // replace in the header / phone strip / its chord, notes in the header
-      // and the rail's Notes tab, the sprint in the Writing loop panel.
-    }
-  );
+  useEditorPill({ title: currentScript?.title, sceneCount: scenesList.length, currentSceneIdx, wordCount, pageEst, saving, syncPending });
 
   const actStructure = useMemo(() => actsFromWords(sceneWordCounts), [sceneWordCounts]);
 
-  const uniqueLocations = useMemo(() => {
-    const locs = new Map<string, number>();
-    scenesList.forEach(s => {
-      const match = s.text.toUpperCase().match(/(?:INT\.|EXT\.|INT\/EXT\.)\s*(.+?)(?:\s*-\s*|$)/);
-      const loc = match ? match[1].trim() : s.text.trim();
-      locs.set(loc, (locs.get(loc) || 0) + 1);
-    });
-    return Array.from(locs.entries()).sort((a, b) => b[1] - a[1]);
-  }, [scenesList]);
+  const uniqueLocations = useMemo(() => uniqueLocationsOf(scenesList), [scenesList]);
 
   const cutNotes: EditorCtx['cutNotes'] = { byLine: cutNotesByLine, openLine: cutNoteLine, setOpenLine: setCutNoteLine, resolve: resolveCutNote, canResolve: !!sessionUser?.id };
   // Tools that arrive with the project's phase (a personal script has them all).
@@ -526,21 +498,7 @@ export default function EditorPage() {
   };
 
   const leftNavEl = (
-    <EditorLeftNav
-      onCreateScript={(title: string, initialContent?: string) => { void createAndOpenScript(title, initialContent); if (isMobile) closeSheet(); }}
-      onImportScript={() => fileInputRef.current?.click()}
-      onTitlePage={() => setShowTitleEditor(true)}
-      templateChoices={templateChoices}
-      fileInputRef={fileInputRef} handleImportFile={handleImportFile}
-      scenesList={scenesList} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels}
-      sceneRuntimes={timing.scenes.map((x) => x.runtime)} sceneEighths={timing.scenes.map((x) => x.eighths)}
-      currentSceneIdx={currentSceneIdx}
-      sceneTypeColor={sceneTypeColor} sceneCharMap={sceneCharMap}
-      actStructure={actStructure}
-      jumpToScene={(i: number) => { jumpToScene(i); if (isMobile) closeSheet(); }} reorderScenes={reorderScenes}
-      dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
-      dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx}
-    />
+      <EditorLeftNavWired createAndOpenScript={createAndOpenScript} isMobile={isMobile} closeSheet={closeSheet} fileInputRef={fileInputRef} setShowTitleEditor={setShowTitleEditor} templateChoices={templateChoices} handleImportFile={handleImportFile} scenesList={scenesList} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} timing={timing} currentSceneIdx={currentSceneIdx} sceneCharMap={sceneCharMap} actStructure={actStructure} jumpToScene={jumpToScene} reorderScenes={reorderScenes} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx} dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} />
   );
 
   // The open script's own project (the header's active project may be another one).
@@ -564,19 +522,7 @@ export default function EditorPage() {
         ? <PhoneEditorBar ctx={editorCtx} slim={phone.landscape && typing} onScripts={() => setSheet('scripts')} onViews={() => setSheet('views')} onTools={() => { setRightPanel('scene'); setSheet('tools'); }} onMore={() => setSheet('more')} />
         : <EditorHeader ctx={editorCtx} />)}
 
-      <AnimatePresence>
-        {showFindReplace && (
-          <FindReplaceBar
-            findText={findText} setFindText={setFindText}
-            replaceText={replaceText} setReplaceText={setReplaceText}
-            matchCase={matchCase} setMatchCase={setMatchCase}
-            findCount={findCount}
-            onReplaceOne={handleFindReplaceOne}
-            onReplaceAll={handleFindReplace}
-            onClose={() => setShowFindReplace(false)}
-          />
-        )}
-      </AnimatePresence>
+      <EditorFindBar showFindReplace={showFindReplace} findText={findText} setFindText={setFindText} replaceText={replaceText} setReplaceText={setReplaceText} matchCase={matchCase} setMatchCase={setMatchCase} findCount={findCount} handleFindReplaceOne={handleFindReplaceOne} handleFindReplace={handleFindReplace} setShowFindReplace={setShowFindReplace} />
 
       <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative' }}>
 
@@ -606,50 +552,7 @@ export default function EditorPage() {
         {/* The island floats over the page column alone, so only it makes room; the panels either side run to the foot of the screen. */}
         <div className="mc-editor-center" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: isMobile ? 0 : 'var(--taskbar-height, 0px)' /* a phone reserves the island's room once, below the status line (the root's padding) */, background: 'var(--bg)', position: 'relative' }}>
 
-          {focusMode && (
-            <button aria-label="Minimize" onClick={() => setFocusMode(false)} style={{
-              position: 'absolute', top: 20, right: 20, zIndex: 100,
-              background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer'
-            }}>
-              <Minimize size={20} />
-            </button>
-          )}
-
-          {activeView === 'write' && !focusMode && !typing && !!activeProject && activeProject.id === currentScript?.project_id && (
-            <StoryFirstRun
-              projectId={activeProject.id} projectType={activeProject.project_type}
-              isOwner={!!sessionUser?.id && activeProject.creator_id === sessionUser.id}
-              scriptText={content} interviewLoaded={storyChoice.loaded} answered={storyChoice.answered}
-              onStart={() => setShowStoryInterview(true)}
-            />
-          )}
-
-                    {activeView === 'write' && <WriteView ctx={editorCtx} />}
-
-                    {/* The beat timeline hugs the screen's left edge — only when the story map isn't open there already. */}
-                    {activeView === 'write' && !focusMode && !showSidebar && !typing && <WriteFooter ctx={editorCtx} />}
-
-                    {activeView === 'preview' && <PreviewView ctx={editorCtx} />}
-
-          {activeView === 'board' && (
-            <BoardView
-              scenesList={scenesList} lines={lines} sceneColors={sceneIndex.colors} sceneNotes={sceneIndex.notes}
-              sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} sceneRuntimes={timing.scenes.map((s) => s.runtime)} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx}
-              dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} jumpToScene={jumpToScene}
-              setSceneNote={sceneIndex.setNote} reorderScenes={reorderScenes}
-            />
-          )}
-
-          {activeView === 'outline' && (
-            <OutlineView
-              sceneFilter={sceneFilter} setSceneFilter={setSceneFilter} filteredScenes={filteredScenes}
-              scenesList={scenesList} lines={lines} sceneColors={sceneIndex.colors} sceneNotes={sceneIndex.notes}
-              jumpToScene={jumpToScene} tagScene={sceneIndex.tag}
-              onStoryInterview={() => setShowStoryInterview(true)}
-              story={storyChoice} onApplyStructure={applySkeleton}
-            />
-          )}
-
+      <EditorCenterColumn focusMode={focusMode} setFocusMode={setFocusMode} activeView={activeView} typing={typing} activeProject={activeProject} currentScript={currentScript} sessionUser={sessionUser} content={content} storyChoice={storyChoice} setShowStoryInterview={setShowStoryInterview} editorCtx={editorCtx} showSidebar={showSidebar} scenesList={scenesList} lines={lines} sceneIndex={sceneIndex} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} timing={timing} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx} dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} jumpToScene={jumpToScene} reorderScenes={reorderScenes} sceneFilter={sceneFilter} setSceneFilter={setSceneFilter} filteredScenes={filteredScenes} applySkeleton={applySkeleton} />
         </div>
 
         <AnimatePresence>
