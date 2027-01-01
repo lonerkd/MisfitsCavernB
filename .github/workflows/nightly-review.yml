@@ -2,18 +2,40 @@ name: Nightly review
 
 # One review a night of everything that changed in the day: pull requests merged into main, commits, branches pushed and not merged,
 # production deployments, runs that failed. Claude (claude-code-action, on the owner's Claude token) reads it and writes ONE issue, labelled
-# nightly-review, whose unchecked boxes are the first task of the next working day. It replaces the per-push Copilot review: no Copilot
-# credits are spent, and it costs one run of roughly ten minutes a night instead of a run per push.
+# nightly-review, whose unchecked boxes are the first task of the next working day. Copilot makes its own pass over the same input in the
+# same run (Copilot CLI with GITHUB_TOKEN, read-only tools), posted under "Copilot's pass" in that issue; the per-push Copilot review
+# stays off, so it costs no extra review runs.
+#
+# By hand it also does a deep review: dispatch with deep=true and since/until (e.g. 2026-12-01 to 2027-01-01) and Copilot alone reads
+# one day at a time (scripts/deep-review.mjs), synthesises the passes, and posts one issue labelled deep-review; the raw passes are kept
+# as a workflow artifact. The deep mode needs no Claude token and takes as long as the range needs (job timeout 180 minutes).
 #
 # Safe by construction: it starts only on a schedule or by hand (nothing a stranger can open or comment starts it); the model gets read-only
 # tools plus Write (to produce one file) and cannot push, comment or call the API; the only step with a write token is the posting script,
 # which posts that one file. Everything it reads (PR titles, commits, diffs) is untrusted data, and the prompt says so.
-# Dormant until CLAUDE_CODE_OAUTH_TOKEN is set (tools-and-access.md section 8).
+# Dormant until CLAUDE_CODE_OAUTH_TOKEN is set (tools-and-access.md section 8); the deep mode runs on GITHUB_TOKEN alone.
 on:
   schedule:
     # 07:37 UTC: after the nightly e2e (03:47) and the schema drift check (06:17) have finished, so their results are part of the review.
     - cron: '37 7 * * *'
   workflow_dispatch:
+    inputs:
+      since:
+        description: 'Window start (ISO date or datetime, UTC). Empty: since the last review.'
+        required: false
+        default: ''
+      until:
+        description: 'Window end (ISO date or datetime, UTC; exclusive). Empty: now.'
+        required: false
+        default: ''
+      deep:
+        description: 'Deep review: Copilot alone, one pass per day, posted as a deep-review issue'
+        type: boolean
+        default: false
+      model:
+        description: 'Copilot model for the deep review (auto: Copilot picks)'
+        required: false
+        default: 'claude-sonnet-5.5'
 
 permissions:
   contents: read
@@ -22,6 +44,7 @@ permissions:
   actions: read
   deployments: read
   id-token: write
+  copilot-requests: write
 
 concurrency:
   group: nightly-review
@@ -30,14 +53,18 @@ concurrency:
 jobs:
   review:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 180
     steps:
       - name: Is the token set?
         id: gate
         env:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DEEP: ${{ inputs.deep }}
         run: |
-          if [ -z "$TOKEN" ]; then
+          if [ "$DEEP" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deep review requested: Copilot alone, no Claude token needed."
+          elif [ -z "$TOKEN" ]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set, so no review was made. See tools-and-access.md section 8."
           else
@@ -56,22 +83,44 @@ jobs:
 
       - name: Gather the day's changes
         id: gather
-        if: steps.gate.outputs.enabled == 'true'
+        if: steps.gate.outputs.enabled == 'true' && inputs.deep != true
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          NIGHTLY_SINCE: ${{ inputs.since }}
+          NIGHTLY_UNTIL: ${{ inputs.until }}
         run: node scripts/nightly-review-input.mjs
 
       # The model may Write to the workspace, and the posting step below holds the issue-write token: so the posting script and the
       # library it imports are copied out BEFORE the model runs, and that copy is the one that runs. A prompt-injected run can change
       # what it writes into nightly-review.md, never the code that posts it.
       - name: Freeze the posting script
-        if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet != 'true'
+        if: steps.gate.outputs.enabled == 'true' && inputs.deep != true && steps.gather.outputs.quiet != 'true'
         run: cp scripts/nightly-review-post.mjs scripts/nightly-review-lib.mjs scripts/nightly-review-failure.mjs "$RUNNER_TEMP/"
+
+      # Copilot's pass: Copilot CLI in programmatic mode reads the same nightly-input.md with read-only tools and writes its findings to
+      # copilot-review.md, which the posting script appends under "Copilot's pass". It runs after the scripts are frozen, so it cannot
+      # change how the issue is posted, and continue-on-error keeps a Copilot failure from costing Claude's review.
+      - name: Copilot's pass
+        if: steps.gate.outputs.enabled == 'true' && inputs.deep != true && steps.gather.outputs.quiet != 'true'
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npm install -g @github/copilot
+          copilot -p "$(cat scripts/nightly-review-copilot-prompt.md)" -s --no-ask-user \
+            --allow-tool='read' --deny-tool='write' > copilot-review.md 2> copilot-review.err.log || true
+          if [ -s copilot-review.md ]; then
+            echo "Copilot's pass: $(wc -l < copilot-review.md) line(s) for the posting step."
+          else
+            echo "::notice::Copilot's pass produced nothing; the review continues without it."
+            tail -n 20 copilot-review.err.log || true
+          fi
 
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1 (pinned to the commit the v1 tag pointed at on 2026-12-20; bump on purpose)
         id: review
-        if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet != 'true'
+        if: steps.gate.outputs.enabled == 'true' && inputs.deep != true && steps.gather.outputs.quiet != 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           prompt: |
@@ -103,13 +152,41 @@ jobs:
         run: node "$RUNNER_TEMP/nightly-review-failure.mjs"
 
       - name: Post the review
-        if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet != 'true'
+        if: steps.gate.outputs.enabled == 'true' && inputs.deep != true && steps.gather.outputs.quiet != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           NIGHTLY_REVIEW: ${{ github.workspace }}/nightly-review.md
+          COPILOT_REVIEW: ${{ github.workspace }}/copilot-review.md
         run: node "$RUNNER_TEMP/nightly-review-post.mjs"
 
+      # Deep review (by hand only): Copilot reads each day of the range in its own pass, then synthesises them into one report issue.
+      # Read-only: the script gathers with nightly-review-input.mjs per day (its own frozen copy is not needed: no model writes code here),
+      # calls copilot with read + deny write, and only at the end gains the issue-write token it already has to post the report.
+      - name: Deep review (Copilot, one pass per day)
+        if: steps.gate.outputs.enabled == 'true' && inputs.deep == true
+        timeout-minutes: 170
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          DEEP_SINCE: ${{ inputs.since }}
+          DEEP_UNTIL: ${{ inputs.until }}
+          DEEP_MODEL: ${{ inputs.model }}
+        run: |
+          npm install -g @github/copilot
+          node scripts/deep-review.mjs
+
+      - name: Keep the deep review's raw passes
+        if: always() && inputs.deep == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: deep-review-passes
+          path: |
+            deep-review-*.md
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: A quiet day
-        if: steps.gate.outputs.enabled == 'true' && steps.gather.outputs.quiet == 'true'
+        if: steps.gate.outputs.enabled == 'true' && inputs.deep != true && steps.gather.outputs.quiet == 'true'
         run: 'echo "Nothing changed since ${{ steps.gather.outputs.since }}: no review, no issue."'

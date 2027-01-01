@@ -24,6 +24,18 @@ export function windowStart(previousIso, nowIso, { minHours = 6, maxHours = 72, 
   return new Date(now - back * HOUR).toISOString();
 }
 
+/**
+ * The windows a deep review is made of: [since, until) in steps of at most a day, the last one shortened to the end. Empty when the
+ * range is unreadable or empty. The deep review runs one Copilot pass per window (scripts/deep-review.mjs).
+ */
+export function dayWindows(sinceIso, untilIso, stepMs = 24 * HOUR) {
+  const start = new Date(sinceIso).getTime(), end = new Date(untilIso).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+  const out = [];
+  for (let t = start; t < end; t += stepMs) out.push({ since: new Date(t).toISOString(), until: new Date(Math.min(t + stepMs, end)).toISOString() });
+  return out;
+}
+
 /** Keep the start and the end of a long text (the middle is where a diff is least likely to matter), saying plainly that it was cut. */
 export function cap(text, max) {
   const s = String(text ?? '');
@@ -92,6 +104,17 @@ export function validateReview(text) {
     if (!s.includes(h)) return { ok: false, why: `the review has no "${h}" section` };
   }
   return { ok: true, findings: unchecked(s).length };
+}
+
+/**
+ * Claude's review with Copilot's own pass appended as its own section. Copilot's lines are raw second-opinion checkboxes, kept apart from
+ * the reviewed Findings, and a huge pass is cut so it cannot flood the issue. Empty input leaves the review untouched.
+ */
+export function withCopilotPass(text, copilot, maxChars = 24_000) {
+  let c = String(copilot ?? '').trim();
+  if (!c) return String(text ?? '');
+  if (c.length > maxChars) c = `${c.slice(0, maxChars)}\n\n_[cut at ${maxChars} characters; the full output is in the run log.]_`;
+  return `${String(text ?? '').trimEnd()}\n\n## Copilot's pass\n\n${c}\n`;
 }
 
 /**
