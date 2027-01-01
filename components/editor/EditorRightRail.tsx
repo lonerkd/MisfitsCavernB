@@ -158,7 +158,7 @@ export function EditorRightRail(p: RailProps) {
         analyticsInitiallyOpen={initialPanel === 'script'}
         handleLockRevision={handleLockRevision} revisions={revisions}
         onCompare={() => setShowCompare(true)}
-        revisionProposal={<EditorRevisionProposal projectId={currentScript?.project_id ?? null} scriptId={currentScript?.id ?? null} format={scriptFormat ?? null} revisions={revisions} />}
+        revisionProposal={<EditorRevisionProposal projectId={currentScript?.project_id ?? null} scriptId={currentScript?.id ?? null} format={scriptFormat ?? null} revisions={revisions} stored={sceneIndex.rows.flatMap((r) => (r ? [{ id: r.id, ordinal: r.ordinal ?? 0, scene_number: r.scene_number, heading: r.heading }] : []))} />}
         branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
         onViewRevision={(revisionId) => { setDiffRevisionId(revisionId); setShowDiff(true); }}
         setContent={applyWholeText} toast={toast}

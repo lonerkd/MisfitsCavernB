@@ -36,7 +36,7 @@ describe('the printed lined script', () => {
     expect(first.filter((c) => c === '↓').length).toBe(1);
     expect(second.filter((c) => c === '↑').length).toBe(1);
     expect(first).toContain('|');
-    expect(tables[0].columns[0].label).toBe('3 ●');
+    expect(tables[0].columns[0].label).toBe('4B-3 ●');
     expect(printHtml(doc)).toContain(`Take 3, shot 4B, circled: lines 38 to ${lines.length}`);
   });
 
@@ -53,6 +53,19 @@ describe('the printed lined script', () => {
     const html = printHtml(linedPagesDoc({ ...base, takes: [unlined] }));
     expect(html).toContain('No take has its lines logged yet');
     expect(html).toContain('Action 1.');
+  });
+
+  it('centres a centred line on its page, as the layout draws it', () => {
+    const doc = linedPagesDoc({ ...base, lines: [{ type: 'section', text: '# Act one' }, { type: 'action', text: 'A door.' }], takes: [] });
+    const table = doc.blocks.find((b): b is Extract<typeof b, { type: 'table' }> => b.type === 'table')!;
+    const act = String(table.rows.find((r) => String(r.text).includes('ACT ONE'))!.text);
+    const pad = act.length - act.trimStart().length;
+    expect(pad).toBe(Math.round((4.25 - 1.5) * 10 - 'ACT ONE'.length / 2));
+  });
+
+  it('marks a take that runs through a page on one row with both arrows', () => {
+    const spans = [{ take_id: 'T', page: 1, fromRow: 3, toRow: 3, continuesBefore: true, continuesAfter: true, off_camera: false, circle: false }];
+    expect(barAt(spans, 'T', 1, 3)?.arrow).toBe('↕');
   });
 
   it('finds the same bar the screen draws', () => {

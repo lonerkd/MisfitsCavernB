@@ -24,7 +24,7 @@ export function PagedLinedScript({ lines, takes, label }: { lines: LiningLine[];
                   const piece = bar?.piece;
                   const arrow = bar?.arrow ?? '';
                   return (
-                    <span key={k.id} aria-label={piece ? `Take ${k.take}${k.circle ? ' circled' : ''}${arrow === '↑' ? ', carries on from the page before' : arrow === '↓' ? ', carries on to the next page' : ''}` : undefined}
+                    <span key={k.id} aria-label={piece ? `Take ${k.take}${k.circle ? ' circled' : ''}${arrow === '↕' ? ', carries on from the page before and to the next page' : arrow === '↑' ? ', carries on from the page before' : arrow === '↓' ? ', carries on to the next page' : ''}` : undefined}
                       style={{ display: 'flex', justifyContent: 'center', borderLeft: piece ? `2px ${piece.off_camera ? 'dotted' : 'solid'} ${piece.circle ? 'var(--warn)' : 'var(--fg-muted)'}` : undefined, fontSize: 'var(--text-2xs)', color: 'var(--fg-muted)', marginLeft: 8 }}>{arrow}</span>
                   );
                 })}

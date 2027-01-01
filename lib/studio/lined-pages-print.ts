@@ -19,8 +19,10 @@ export interface LinedPagesPrintInput {
   generated: string;
 }
 
-/** The page's left indent as spaces that survive HTML (the script's own layout, one space to a tenth of an inch from the margin). */
-const indent = (x: number) => '\u00a0'.repeat(Math.max(0, Math.round((x - 1.5) * 10)));
+/** The page's left indent as spaces that survive HTML (the script's own layout, one space to a tenth of an inch from the margin).
+ * A centred line (an act title) is centred on its x, as the page draws it. */
+const indent = (op: { x: number; text: string; center?: boolean }) =>
+  '\u00a0'.repeat(Math.max(0, Math.round((op.x - 1.5) * 10 - (op.center ? op.text.length / 2 : 0))));
 
 export function linedPagesDoc(i: LinedPagesPrintInput): PrintDoc {
   const lined = i.takes.filter((t) => takeSpan(t, i.lines.length));
@@ -45,11 +47,11 @@ export function linedPagesDoc(i: LinedPagesPrintInput): PrintDoc {
       type: 'table',
       title: `Page ${pi + 1} of ${pages.length}`,
       columns: [
-        ...lined.map((t) => ({ key: col(t), label: `${t.take}${t.circle ? ' ●' : ''}`, align: 'center' as const, width: '4%' })),
+        ...lined.map((t) => { const shot = i.shotOf?.(t); return { key: col(t), label: `${shot ? `${shot}-` : ''}${t.take}${t.circle ? ' ●' : ''}`, align: 'center' as const, width: '5%' }; }),
         { key: 'text', label: 'Script' },
       ],
       rows: page.ops.map((op, row) => {
-        const cells: Record<string, string> = { text: `${indent(op.x)}${op.text}` };
+        const cells: Record<string, string> = { text: `${indent(op)}${op.text}` };
         for (const t of lined) {
           const bar = barAt(spans, t.id, pi, row);
           cells[col(t)] = bar ? (bar.arrow || (bar.piece.off_camera ? ':' : '|')) : '';

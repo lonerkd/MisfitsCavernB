@@ -46,7 +46,7 @@ export function afterShoot(input: {
   today: string;
   myScenes?: ReadonlyMap<string, ReadonlySet<string>>;
   principalEnd?: ReadonlyMap<string, string>;
-  /** The sheets that carry the person's own call (their crew call or their character's). */
+  /** The sheets that carry the performer's own call (by their name or their character's). */
   calledOn?: ReadonlySet<string>;
 }): AfterShoot[] {
   const { castings, spots, sheets, today } = input;

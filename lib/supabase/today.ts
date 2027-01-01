@@ -338,7 +338,7 @@ export async function getLiveDayData(projectId: string, today: string): Promise<
   };
 }
 
-/** What is still asked of a performer once the shoot is over (ADR and walla lines for a character they play, and a coming pickup day that calls them), per project. Reads only what RLS lets this person read; a project whose records are closed to them is left out, not guessed. */
+/** What is still asked of a performer once the shoot is over (ADR and walla lines for a character they play, and a coming issued pickup day that calls them), per project. Reads only what RLS lets this person read; a project whose records are closed to them is left out, not guessed. */
 export async function getAfterShoot(userId: string, today: string): Promise<{ items: import('@/lib/studio/after-shoot').AfterShoot[]; titles: Map<string, string> }> {
   const { afterShoot } = await import('@/lib/studio/after-shoot');
   const { listRecords } = await import('@/lib/supabase/productionRecords');
@@ -349,8 +349,9 @@ export async function getAfterShoot(userId: string, today: string): Promise<{ it
   if (projectIds.length === 0) return { items: [], titles: new Map() };
   const characterIds = Array.from(new Set(castings.map((c) => c.character_id)));
   const [sheets, calls, proj, ...records] = await Promise.all([
-    supabase.from('call_sheets').select('id, project_id, shoot_date, pickup').in('project_id', projectIds).not('shoot_date', 'is', null),
-    // The sheets that call this person: their own crew call, or a call for a character they play (a pickup day is named by these).
+    supabase.from('call_sheets').select('id, project_id, shoot_date, pickup').in('project_id', projectIds).not('shoot_date', 'is', null).not('issued_at', 'is', null),
+    // The sheets that call this performer, by their own name or by a character they play (a pickup day is named by these). Only
+    // issued sheets are read above, so a draft never shows as a call.
     supabase.from('call_sheet_calls').select('call_sheet_id').in('project_id', projectIds).or(`crew_user_id.eq.${userId},character_id.in.(${characterIds.join(',')})`),
     supabase.from('projects').select('id, title').in('id', projectIds),
     ...projectIds.map((id) => listRecords(id, 'spotting').then((r) => r.map((x) => ({ ...(x as Record<string, unknown>), project_id: id })), () => [])),

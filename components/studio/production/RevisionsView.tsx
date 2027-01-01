@@ -57,7 +57,7 @@ export function RevisionsView() {
   // The latest lock against the one before it: the scenes it touched and the Changes the plan note it proposes (written only when asked).
   const latest = rows.length > 1 ? rows[rows.length - 1] : null;
   // This script's own stored scenes: the sync numbers each script's scenes from 0, so another script's would match by order too.
-  const stored = scenes.rows.filter((r) => !r.script_id || r.script_id === scriptId).map((r) => ({ id: r.id, ordinal: r.ordinal ?? 0, scene_number: r.scene_number, heading: r.heading }));
+  const stored = scenes.rows.filter((r) => r.script_id === scriptId).map((r) => ({ id: r.id, ordinal: r.ordinal ?? 0, scene_number: r.scene_number, heading: r.heading }));
   const draft = latestRevisionDraft(rows, stored, script.format);
   const already = latest ? noteForRevision(notebook.items, latest.id) : null;
   const addNote = async () => {

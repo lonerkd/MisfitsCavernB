@@ -24,10 +24,12 @@ export function linedPages(lines: LiningLine[], takes: ScriptTake[]): { pages: P
   return { pages, spans: pagedSpans(pages, takes, lines.length) };
 }
 
-/** The piece of a take's bar on this page's row, with its arrow ('↑' carries on from the page before, '↓' to the next). */
-export function barAt(spans: readonly PagedSpan[], takeId: string, page: number, row: number): { piece: PagedSpan; arrow: '' | '↑' | '↓' } | null {
+/** The piece of a take's bar on this page's row, with its arrow ('↑' carries on from the page before, '↓' to the next, '↕' both,
+ * when the take covers this one row of a page it runs through). */
+export function barAt(spans: readonly PagedSpan[], takeId: string, page: number, row: number): { piece: PagedSpan; arrow: '' | '↑' | '↓' | '↕' } | null {
   const piece = spans.find((p) => p.take_id === takeId && p.page === page && row >= p.fromRow && row <= p.toRow);
   if (!piece) return null;
-  const arrow = row === piece.fromRow && piece.continuesBefore ? '↑' : row === piece.toRow && piece.continuesAfter ? '↓' : '';
-  return { piece, arrow };
+  const up = row === piece.fromRow && piece.continuesBefore;
+  const down = row === piece.toRow && piece.continuesAfter;
+  return { piece, arrow: up && down ? '↕' : up ? '↑' : down ? '↓' : '' };
 }

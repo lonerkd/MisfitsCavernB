@@ -68,6 +68,9 @@ export default function MyCallsPage() {
   const today = localDay();
   const upcoming = (calls ?? []).filter((x) => !x.sheet.shoot_date || x.sheet.shoot_date >= today);
   const earlier = (calls ?? []).filter((x) => x.sheet.shoot_date && x.sheet.shoot_date < today).reverse();
+  // A pickup day already under Coming up is not listed again under After the shoot.
+  const listed = (sheetId: string) => upcoming.some((u) => u.sheet.id === sheetId);
+  const afterItems = (after?.items ?? []).filter((x) => x.clear || x.adr.length > 0 || (x.pickup && !listed(x.pickup.sheet_id)));
 
   return (
     <div className={c.page}>
@@ -94,15 +97,15 @@ export default function MyCallsPage() {
             <ul className={c.list}>{earlier.map((x) => <Row key={x.sheet.id} call={x} />)}</ul>
           </section>
         )}
-        {after && after.items.length > 0 && (
+        {afterItems.length > 0 && after && (
           <section aria-labelledby="calls-after" data-testid="after-shoot">
             <h2 id="calls-after" className={c.h2}>After the shoot</h2>
-            {after.items.map((x) => (
+            {afterItems.map((x) => (
               <div key={x.project_id}>
                 <p className={c.callTitle}>{after.titles.get(x.project_id) ?? 'A project'}</p>
                 {x.clear ? <p className={c.dim}>Nothing more is asked of you here.</p> : (
                   <ul className={c.list}>
-                    {x.pickup && (
+                    {x.pickup && !listed(x.pickup.sheet_id) && (
                       <li>
                         <Link href={`/call/${x.pickup.sheet_id}`} className={c.callRow}>
                           <span className={c.callMeta}>
