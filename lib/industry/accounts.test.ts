@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountFor, CHART_OF_ACCOUNTS, groupByAccount, accountsByLine, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from './accounts';
+import { accountFor, CHART_OF_ACCOUNTS, contractLineAccount, contractTotalsByAccount, isChartAccount, groupByAccount, accountsByLine, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from './accounts';
 
 const line = (id: string, category: string, description: string | null, planned: number, paid = 0): AccountedLine => ({ id, category, description, planned, committed: 0, paid, left: planned - paid });
 
@@ -93,5 +93,31 @@ describe('accountsByLine (the one resolver the screen, print and exports share)'
     const by = accountsByLine(lines, o);
     for (const g of groupByAccount(lines, o).accounts) for (const l of g.lines) expect(by.get(l.id)?.number).toBe(g.account.number);
     for (const l of groupByAccount(lines, o).unmapped) expect(by.get(l.id)).toBeNull();
+  });
+});
+
+describe('contract lines on the chart', () => {
+  const byLine = accountsByLine([{ id: 'cam', category: 'Equipment', description: null }, { id: 'odd', category: 'Snacks', description: null }]);
+  const cam = byLine.get('cam');
+  it('files a line by the account it names, else by its budget line, else under none', () => {
+    expect(cam).not.toBeNull();
+    expect(contractLineAccount({ account_number: 1100, budget_item_id: 'cam' }, byLine)?.number).toBe(1100);
+    expect(contractLineAccount({ account_number: null, budget_item_id: 'cam' }, byLine)?.number).toBe(cam!.number);
+    expect(contractLineAccount({ account_number: null, budget_item_id: 'odd' }, byLine)).toBeNull();
+    expect(contractLineAccount({ account_number: null, budget_item_id: null }, byLine)).toBeNull();
+    expect(contractLineAccount({ account_number: 4242, budget_item_id: 'cam' }, byLine)).toBeNull();
+  });
+  it('totals what the contracts commit on each account, and what they file under none', () => {
+    const t = contractTotalsByAccount([
+      { id: '1', amount: 100.1, budget_item_id: 'cam', account_number: null },
+      { id: '2', amount: 0.2, budget_item_id: 'cam', account_number: null },
+      { id: '3', amount: 50, budget_item_id: null, account_number: 1100 },
+      { id: '4', amount: 7, budget_item_id: null, account_number: null },
+    ], byLine);
+    expect(t.byAccount.get(cam!.number)).toBe(100.3);
+    expect(t.byAccount.get(1100)).toBe(50);
+    expect(t.unfiled).toBe(7);
+    expect(isChartAccount(1100)).toBe(true);
+    expect(isChartAccount(4242)).toBe(false);
   });
 });
