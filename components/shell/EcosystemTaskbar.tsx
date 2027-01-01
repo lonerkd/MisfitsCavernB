@@ -892,16 +892,16 @@ export default function EcosystemTaskbar() {
     const kb = focusedId === c.id ? 'true' : undefined;
     if (c.kind === 'toggle') {
       return (
-        <button key={c.id} type="button" className={s.toggle} aria-pressed={!!c.active} data-kb={kb} onClick={c.run}>
+        <button key={c.id} type="button" className={s.toggle} aria-pressed={!!c.active} data-kb={kb} onClick={c.run} title={c.label}>
           <span className={s.check}>{c.active && <Check size={12} strokeWidth={3} aria-hidden />}</span>
-          {c.label}{hint}
+          <span className={s.chipLabel}>{c.label}</span>{hint}
         </button>
       );
     }
     if (c.kind === 'link') {
-      return <Link key={c.id} href={c.href!} prefetch={false} className={`${s.chip} ${s.chipQuiet}`} data-kb={kb}>{c.label}{hint}</Link>;
+      return <Link key={c.id} href={c.href!} prefetch={false} className={`${s.chip} ${s.chipQuiet}`} data-kb={kb} title={c.label}><span className={s.chipLabel}>{c.label}</span>{hint}</Link>;
     }
-    return <button key={c.id} type="button" className={s.chip} data-kb={kb} onClick={c.run}>{c.label}{hint}</button>;
+    return <button key={c.id} type="button" className={s.chip} data-kb={kb} onClick={c.run} title={c.label}><span className={s.chipLabel}>{c.label}</span>{hint}</button>;
   };
 
   const renderFields = (max: number) => fields.slice(0, max).map(f => (
