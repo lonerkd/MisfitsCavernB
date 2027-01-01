@@ -165,6 +165,7 @@ column call_sheets.issued_by uuid
 column call_sheets.location_address text
 column call_sheets.medic text
 column call_sheets.notes text
+column call_sheets.pickup boolean default false not null
 column call_sheets.police_phone text
 column call_sheets.project_id uuid not null
 column call_sheets.reminded_at timestamp with time zone

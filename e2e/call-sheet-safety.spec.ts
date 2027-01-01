@@ -79,12 +79,17 @@ test.describe('Call sheet safety details (local Supabase)', () => {
     await expect(jordan.getByText('St Mary’s, 1 Hospital Way')).toBeVisible();
     await expect(jordan.getByRole('link', { name: '555 0100' })).toHaveAttribute('href', 'tel:5550100');
 
+    // A pickup day is marked on the sheet, saved, and printed at the top.
+    await sam.getByRole('switch', { name: 'Day 1 is a pickup day' }).click();
+    await expect.poll(async () => (await admin.from('call_sheets').select('pickup').eq('project_id', projectId).eq('shoot_day', 1).single()).data?.pickup).toBe(true);
+
     // The printed sheet carries it.
     await sam.getByRole('button', { name: 'Print / PDF: the call sheet' }).click();
     await expect.poll(async () => sam.evaluate(() => ((window as unknown as { __printed?: string[] }).__printed ?? []).join('\n'))).toContain('Nearest hospital');
     const printed = await sam.evaluate(() => ((window as unknown as { __printed?: string[] }).__printed ?? []).join('\n'));
     expect(printed).toContain('St Mary’s, 1 Hospital Way');
     expect(printed).toContain('555 0100');
+    expect(printed).toContain('Pickup day: shots missed or added after the main schedule.');
 
     // Text it: an sms: link with the call page's address and the person's own call.
     const text = sam.getByRole('link', { name: `Text ${crew.name} their call` });

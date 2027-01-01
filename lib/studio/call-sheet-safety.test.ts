@@ -77,4 +77,8 @@ describe('the call as a text message', () => {
     expect(decodeURIComponent(href.slice('sms:?&body='.length))).toBe(body);
     expect(href).toContain(encodeURIComponent('https://x.test/call/abc'));
   });
+  it('says a pickup day at the top, and says nothing on an ordinary day', () => {
+    expect(printHtml(callSheetDoc(input({ pickup: true })))).toContain('Pickup day: shots missed or added after the main schedule.');
+    expect(printHtml(callSheetDoc(input({})))).not.toContain('Pickup day');
+  });
 });

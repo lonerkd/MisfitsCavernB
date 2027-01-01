@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Download, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { Button } from '@/components/ui/Button';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
@@ -138,6 +139,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
       location: sheet?.location_address ?? null, weather: sheet?.weather ?? null, light: lightLine(film.get(day)?.light) ?? '',
       planNotes: [...(film.get(day)?.notes ?? []).filter((n) => n.kind !== 'no-date' && n.kind !== 'no-place').map((n) => lightNoteText(n)), ...looksFor(day).map((l) => `Look change: ${l}`)],
       notes: sheet?.notes ?? null,
+      pickup: sheet?.pickup ?? false,
       emergency: sheet ? { hospitalName: sheet.hospital_name, hospitalAddress: sheet.hospital_address, hospitalPhone: sheet.hospital_phone, policePhone: sheet.police_phone, medic: sheet.medic } : undefined,
       scenes: d.dayScenes.map((sc) => ({ number: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })),
       pages: d.pages, locations: d.locations,
@@ -540,6 +542,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
           </div>
         ))}
         {textField('weather', 'Weather')}
+        <DiscSwitch compact label={`Day ${day} is a pickup day`} text="Pickup day" on={sheet?.pickup ?? false} onChange={(next) => void saveSheet({ pickup: next })} />
         <PaperHead>Emergency</PaperHead>
         <div className={c.pair}>
           {textField('hospital_name', 'Nearest hospital')}{textField('hospital_phone', 'Hospital phone', 'tel')}
