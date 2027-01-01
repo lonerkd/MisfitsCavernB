@@ -91,8 +91,7 @@
   },
   "components/audio/SceneTimeline.tsx": {
     "button": 3,
-    "input": 1,
-    "select": 1
+    "input": 1
   },
   "components/audio/SoundDeck.tsx": {
     "button": 2,
@@ -205,7 +204,7 @@
     "button": 1
   },
   "components/editor/SoundPanel.tsx": {
-    "button": 10,
+    "button": 5,
     "input": 1
   },
   "components/editor/StashTrigger.tsx": {
@@ -230,8 +229,7 @@
     "button": 1
   },
   "components/guides/GuidePanel.tsx": {
-    "button": 1,
-    "select": 1
+    "button": 1
   },
   "components/guides/GuideSetup.tsx": {
     "button": 3,
@@ -340,18 +338,12 @@
   "components/shell/ShortcutsOverlay.tsx": {
     "input": 1
   },
-  "components/story/StoryInterview.tsx": {
-    "button": 4,
-    "textarea": 2
-  },
   "components/studio/boards/BoardsPanel.tsx": {
     "button": 5,
     "input": 1
   },
   "components/studio/CandidateShortlist.tsx": {
-    "button": 4,
-    "input": 3,
-    "select": 2
+    "button": 1
   },
   "components/studio/CastingBoard.tsx": {
     "button": 4,
@@ -374,12 +366,6 @@
   "components/studio/media/AddMedia.tsx": {
     "input": 1
   },
-  "components/studio/media/MediaDetail.tsx": {
-    "button": 4,
-    "input": 2,
-    "select": 1,
-    "textarea": 1
-  },
   "components/studio/media/MediaGrid.tsx": {
     "button": 1,
     "input": 1
@@ -394,9 +380,8 @@
     "button": 6
   },
   "components/studio/post/FinishingPath.tsx": {
-    "button": 7,
-    "input": 2,
-    "select": 1
+    "button": 2,
+    "input": 1
   },
   "components/studio/post/PaperEdit.tsx": {
     "button": 6
@@ -464,13 +449,10 @@
     "input": 1
   },
   "components/studio/tabs/PromosTab.tsx": {
-    "button": 4,
-    "input": 5
+    "button": 1
   },
   "components/studio/tabs/ScenesTab.tsx": {
-    "button": 6,
-    "select": 1,
-    "textarea": 1
+    "button": 3
   },
   "components/studio/tabs/ShareTab.tsx": {
     "button": 4,

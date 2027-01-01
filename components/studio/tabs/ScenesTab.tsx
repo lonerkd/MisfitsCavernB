@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Clapperboard, FileText, PenLine, Plus, RefreshCw, X } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
+import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
@@ -107,9 +109,9 @@ export function ScenesTab() {
               <label className={s.row} style={{ gap: 6 }}>
                 <span className={s.srOnly}>Script</span>
                 {/* Picking a script here opens it in the editor pane too (identity sync, linked or not). Only the picker posts: following the editor's script switch must never echo back. */}
-                <select className={s.select} style={{ height: 34, paddingTop: 0, paddingBottom: 0 }} value={scriptId ?? ''} onChange={(e) => { setScriptId(e.target.value); postToSplit({ type: 'open-script', scriptId: e.target.value }); }}>
+                <Select size="sm" style={{ width: 'auto' }} value={scriptId ?? ''} onChange={(e) => { setScriptId(e.target.value); postToSplit({ type: 'open-script', scriptId: e.target.value }); }}>
                   {scripts.map((sc) => <option key={sc.id} value={sc.id}>{scriptPickerLabel(sc, scripts)}</option>)}
-                </select>
+                </Select>
               </label>
             )}
             {scriptId && <Link href={`/editor?script=${scriptId}`} className={s.btn}><PenLine size={12} /> Open in ScriptOS</Link>}
@@ -120,9 +122,9 @@ export function ScenesTab() {
       <div className={s.toolbar}>
         <div className={s.row}>
           {pill}
-          <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => void sceneSync.run()} disabled={sceneSync.state === 'syncing'}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void sceneSync.run()} disabled={sceneSync.state === 'syncing'}>
             <RefreshCw size={12} /> Re-read
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -261,9 +263,9 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
             {openPostNotes > 0 && <div className={s.sceneMeta} style={{ color: 'var(--warn)' }}>{openPostNotes} open post note{openPostNotes === 1 ? '' : 's'} — see Post</div>}
             <ScenePassport sceneId={scene.id} compact />
           </div>
-          <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => openInScript(scene)} aria-label={`In script — open scene ${scene.scene_number}`}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => openInScript(scene)} aria-label={`In script — open scene ${scene.scene_number}`}>
             <FileText size={12} aria-hidden /> In script
-          </button>
+          </Button>
           <div className={s.swatches} role="group" aria-label="Scene colour">
             {CARD_COLORS.map((c) => (
               <button
@@ -288,17 +290,16 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
               <button type="button" className={s.refRemove} onClick={() => void unlink(m.id)} aria-label={`Unlink ${m.title || 'reference'}`}><X size={12} /></button>
             </div>
           ))}
-          <button type="button" className={s.addRef} onClick={onAdd}>
+          <Button type="button" variant="ghost" size="sm" onClick={onAdd}>
             <Plus size={14} /> Reference
-          </button>
+          </Button>
         </div>
 
 <ShotDesigner scene={scene} notes={shotNotes} doubtful={scene.ordinal != null && doubtfulSceneOrdinals.has(scene.ordinal)} />
 
         <label>
           <span className={s.srOnly}>Scene note</span>
-          <textarea
-            className={cx(s.textarea, s.noteBox)}
+          <Textarea
             rows={1}
             maxLength={5000}
             placeholder="Note for this scene — intent, tone, what the references are for"
