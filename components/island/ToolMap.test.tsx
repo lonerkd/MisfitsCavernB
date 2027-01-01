@@ -67,6 +67,21 @@ describe('the Map', () => {
     expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('view=breakdown'));
   });
 
+  it("offers the stage's places as a hot set when nothing is pinned, and hides it once pinned (3.69)", () => {
+    window.localStorage.clear();
+    render(<ToolMap current="overview" projectId="p1" stage="shoot" compact={false} onGo={() => {}} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: "Pin this stage's places" }));
+    const pinned = JSON.parse(window.localStorage.getItem('mc_place_loadout') ?? '[]');
+    expect(pinned.length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: "Pin this stage's places" })).toBeNull();
+  });
+
+  it('offers no preset without a stage', () => {
+    window.localStorage.clear();
+    render(<ToolMap current="overview" projectId={null} compact={false} onGo={() => {}} onClose={() => {}} />);
+    expect(screen.queryByRole('button', { name: "Pin this stage's places" })).toBeNull();
+  });
+
   it('arrows move spatially across columns', () => {
     window.localStorage.removeItem('mc_place_mru');
     render(<ToolMap current="overview" projectId="p1" compact={false} onGo={() => {}} onClose={() => {}} />);
