@@ -256,6 +256,8 @@ Callable by **signed-in users**:
 | `internal.can_write_script(sid)` | `20261228020000`; a personal script's author, or `script.write` on its project through `has_capability`; read by no policy yet |
 | `internal.require_capability(pid, cap)` | `20261228020000`; raises 42501 with HINT `capability:<key>` unless the caller holds it, so definer code can name the missing permission; called by nothing yet |
 | `internal.sandbox_load(sandbox, owner_may_act)` | not callable by clients; since `20261228000700` it also refuses a revoked or expired agent; raises `not_found` unless the caller owns the sandbox from the same agent (`20261228000600`) |
+| `internal.sandbox_caps()` | not callable by clients; immutable caps snapshot read by `sandbox_open` and `sandbox_stage` (per-agent, per-person-per-project, per-tool and project change caps) (`20261228000600`) |
+| `internal.sandboxes_expire()` | not callable by clients; pg_cron `sandboxes-expire` (04:23 daily) expires open sandboxes past `expires_at` and in-review ones submitted over 30 days ago, then deletes expired/abandoned sandboxes updated over 7 days ago (`20261228000600`) |
 | `internal.sandbox_actor(sandbox)` | not callable by clients; the owner (as `sandbox_load`), or a person who shapes the project while the sandbox is in review; else `not_found` (`20261228000700`) |
 | `internal.sandbox_may_apply(sandbox)` | the owner's own sandbox; true for a person; for an agent, only with no delete or proposal and every touched table's write scope granted with apply mode `direct` (`20261228000700`) |
 | `internal.sandbox_check(sandbox)` | through `sandbox_actor`; locks the touched row heads in order and returns each change's status and column names, never values (`20261228000700`) |
