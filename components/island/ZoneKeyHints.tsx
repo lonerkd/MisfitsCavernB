@@ -39,7 +39,7 @@ export function ZoneKeyHints({ hints, show }: { hints: ZoneKeyHint[]; show: bool
 
   if (typeof document === 'undefined' || !active || !box || hints.length === 0) return null;
   return createPortal(
-    <ul className={s.hints} style={{ top: box.top, left: box.left, transform: box.inside ? 'translateX(-100%)' : 'none' }} aria-hidden data-testid="zone-key-hints">
+    <ul className={s.hints} style={box.inside ? { top: box.top, right: window.innerWidth - box.left } : { top: box.top, left: box.left }} aria-hidden data-testid="zone-key-hints">
       {hints.map((h) => (<li key={h.key + h.label}><kbd>{h.key}</kbd><span>{h.label}</span></li>))}
     </ul>,
     document.body,
