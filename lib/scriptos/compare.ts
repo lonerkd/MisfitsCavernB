@@ -513,6 +513,59 @@ export function compareShares(c: Comparison): CompareShares {
   };
 }
 
+// ── who speaks ─────────────────────────────────────────────────────────────
+
+export interface SpeechRow {
+  name: string;
+  /** Dialogue lines spoken in the earlier / later version (a parenthetical is not a line spoken). */
+  before: number;
+  after: number;
+  /** Whole percent of all the dialogue lines in that version; 0 where the character has none. */
+  shareBefore: number;
+  shareAfter: number;
+}
+
+export interface Speech {
+  rows: SpeechRow[];
+  /** All the dialogue lines in each version: what the shares are shares of. */
+  totals: { before: number; after: number };
+}
+
+function spokenLines(text: string, rename: Map<string, string>): Map<string, number> {
+  const lines = text.split('\n');
+  const types = typeLines(lines);
+  const out = new Map<string, number>();
+  let who: string | null = null;
+  for (let i = 0; i < lines.length; i++) {
+    const t = types[i];
+    if (t === 'character') { const n = cueName(lines[i]); who = n ? (rename.get(n) ?? n) : null; }
+    else if (t === 'dialogue' && who) out.set(who, (out.get(who) ?? 0) + 1);
+    else if (t !== 'parenthetical') who = t === 'empty' || t === 'slug' || t === 'action' || t === 'transition' ? null : who;
+  }
+  return out;
+}
+
+/**
+ * Who speaks how much in each version: dialogue lines per character, and each one's share of the dialogue lines in that
+ * version (owner, 2027-01-01: "lines spoken, as a share of the dialogue lines compared"). A character the comparison read as
+ * renamed is counted under the new name on both sides. Biggest speaker first, by the larger of the two counts.
+ */
+export function compareSpeech(before: string, after: string, renames: readonly Rename[] = []): Speech {
+  const map = new Map(renames.map((r) => [r.from.toUpperCase(), r.to.toUpperCase()]));
+  const b = spokenLines(before, map);
+  const a = spokenLines(after, new Map());
+  const tb = [...b.values()].reduce((n, v) => n + v, 0);
+  const ta = [...a.values()].reduce((n, v) => n + v, 0);
+  const share = (n: number, t: number) => (t > 0 ? Math.round((n / t) * 100) : 0);
+  const names = new Set([...b.keys(), ...a.keys()]);
+  const rows = [...names].map((name) => {
+    const nb = b.get(name) ?? 0;
+    const na = a.get(name) ?? 0;
+    return { name, before: nb, after: na, shareBefore: share(nb, tb), shareAfter: share(na, ta) };
+  }).sort((x, y) => Math.max(y.before, y.after) - Math.max(x.before, x.after) || x.name.localeCompare(y.name));
+  return { rows, totals: { before: tb, after: ta } };
+}
+
 /** "p. 3", or "p. 3 → 4" when the scene now starts on another page; '' for the part before the first scene. */
 export function pageNote(s: Pick<SceneDiff, 'pageBefore' | 'pageAfter'>): string {
   const a = s.pageBefore;
