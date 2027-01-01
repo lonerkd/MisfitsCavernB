@@ -15,8 +15,8 @@ export interface EditorPhoneSheetsProps {
   isMobile: boolean;
   sheet: "scripts" | "views" | "tools" | "more" | null;
   closeSheet: () => void;
-  phone: import("C:/Users/kings/Desktop/MisfitsCavernB-laneA/lib/os/usePhone").PhoneState;
-  editorCtx: import("C:/Users/kings/Desktop/MisfitsCavernB-laneA/components/editor/editorCtx").EditorCtx;
+  phone: import("@/lib/os/usePhone").PhoneState;
+  editorCtx: import("@/components/editor/editorCtx").EditorCtx;
   leftNavEl: React.JSX.Element;
   activeView: "write" | "preview" | "board" | "outline";
   setActiveView: React.Dispatch<React.SetStateAction<"write" | "preview" | "board" | "outline">>;
@@ -26,9 +26,9 @@ export interface EditorPhoneSheetsProps {
   setShowFindReplace: React.Dispatch<React.SetStateAction<boolean>>;
   setShowCharBible: React.Dispatch<React.SetStateAction<boolean>>;
   setFocusMode: React.Dispatch<React.SetStateAction<boolean>>;
-  currentScript: import("C:/Users/kings/Desktop/MisfitsCavernB-laneA/lib/scriptos/storage").StoredScript | null;
+  currentScript: import("@/lib/scriptos/storage").StoredScript | null;
   handleExport: (format: string) => void;
-  activeProject: import("C:/Users/kings/Desktop/MisfitsCavernB-laneA/lib/os/types").Project | null;
+  activeProject: import("@/lib/os/types").Project | null;
 }
 
 export function EditorPhoneSheets(p: EditorPhoneSheetsProps) {
