@@ -18,7 +18,7 @@ import { NextCard } from '@/components/guides/NextCard';
 import { useGuideView } from '@/components/guides/useGuideView';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { briefProgress, type ProjectBrief } from '@/lib/brief';
-import type { ProjectSignals } from '@/lib/os/progress';
+import type { ProjectProgress, ProjectSignals } from '@/lib/os/progress';
 import type { Phase } from '@/lib/os/phases';
 import { TodayOnSet } from './TodayOnSet';
 import g from '@/components/guides/guides.module.css';
@@ -35,7 +35,7 @@ export function pathPartFor(hash: string): 'map' | 'brief' | 'place' | null {
 
 export function PathPanel({
   projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff,
-  brief, projectTitle, phase, canEdit, guidanceOff, hideNextHeadline = false, placeMap = null,
+  brief, projectTitle, phase, canEdit, guidanceOff, hideNextHeadline = false, placeMap = null, milestones = null,
 }: {
   projectId: string;
   signals: ProjectSignals;
@@ -56,6 +56,8 @@ export function PathPanel({
   hideNextHeadline?: boolean;
   /** The stage-by-stage map of the project, folded under the Path so the page has one guidance panel, not two (#map opens it). */
   placeMap?: React.ReactNode;
+  /** The project's milestones, listed with the guide's steps so the Path is the one list. */
+  milestones?: ProjectProgress | null;
 }) {
   const { loaded, progress, progressLoaded, profile, view } = useGuideView(projectId, signals, { isOwner, format, structure, userId, role });
   const guidance = useGuidance(projectId, projectOff);
@@ -126,7 +128,7 @@ export function PathPanel({
 
       {showMap && (
         <GuidePanel embedded projectId={projectId} signals={signals} isOwner={isOwner} format={format} structure={structure}
-          accent={accent} userId={userId} role={role} projectOff={projectOff} onProjectOff={onProjectOff} />
+          accent={accent} userId={userId} role={role} projectOff={projectOff} onProjectOff={onProjectOff} milestones={milestones} />
       )}
       {placeOpen && placeMap}
       {briefOpen && phase && (

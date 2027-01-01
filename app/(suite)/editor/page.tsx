@@ -9,7 +9,6 @@ import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMe
 import { Minimize } from 'lucide-react';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { motion, AnimatePresence } from 'framer-motion';
-import { placeNames } from '@/lib/film/rename-location';
 import { useScriptRenames } from '@/components/editor/useScriptRenames';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, readCompareScripts, type StoredScript } from '@/lib/scriptos/storage';
@@ -35,8 +34,6 @@ import { usePillStage } from '@/lib/os/PillContext';
 import { FindReplaceBar, GoToSceneModal } from '@/components/editor/EditorModals';
 import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
 // Analytics (with the timing table) loads on first open: /editor is at its bundle budget.
-const ScriptAnalytics = lazyPanel(() => import('@/components/editor/ScriptAnalytics').then((m) => m.ScriptAnalytics));
-const CharacterWarnings = lazyPanel(() => import('@/components/editor/CharacterWarnings').then((m) => m.CharacterWarnings));
 import { scriptKnowledge } from '@/lib/scriptos/knowledge';
 import { getSceneType, sceneTypeColor } from '@/lib/scriptos/sceneVisuals';
 import { useEditorPanels } from '@/components/editor/useEditorPanels';
@@ -47,21 +44,16 @@ import { useTypewriterScroll } from '@/components/editor/useTypewriterScroll';
 import { useFilm } from '@/components/editor/useFilm';
 import { useScriptDocument } from '@/components/editor/useScriptDocument';
 import { useScriptSelection } from '@/components/editor/useScriptSelection';
-import { EditorRightPanels, type RightPanelTab } from '@/components/editor/EditorSidePanels';
+import { type RightPanelTab } from '@/components/editor/EditorSidePanels';
 import { useScriptAnnotations } from '@/components/editor/useScriptAnnotations';
 import { useScriptCasting } from '@/components/editor/useScriptCasting';
 import { useFindReplace } from '@/components/editor/useFindReplace';
 import { useTableRead } from '@/components/editor/useTableRead';
-import { SoundPanel } from '@/components/editor/SoundPanel';
 // The interview opens on a tap: its questions for every form load then, not with the editor.
 const StoryInterview = lazyPanel(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview));
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { skeletonFountain, type SkeletonScene } from '@/lib/story/interview';
-import { SceneMusic } from '@/components/editor/SceneMusic';
-import { isTableReadSupported } from '@/lib/scriptos/tableRead';
-import { SceneReferencesPanel } from '@/components/editor/SceneReferencesPanel';
-import { NotesPanel } from '@/components/notes/NotesPanel';
 import { ShareScriptButton } from '@/components/editor/ShareScriptButton';
 import { barAside, keyboardSeen, usePhoneLayout, type BarAside } from '@/lib/os/usePhone';
 import { isTypable } from '@/components/phone/PhoneKeyboard';
@@ -71,23 +63,21 @@ import { PhoneIdentitySheet } from '@/components/editor/PhoneIdentitySheet';
 import { requestNoteFocus } from '@/lib/notes/focus';
 import { useEditorScenes } from '@/components/editor/useEditorScenes';
 import { useEditorBreakdown } from '@/components/editor/breakdown/useEditorBreakdown';
-import { BreakdownPanel } from '@/components/editor/breakdown/BreakdownPanel';
 import { EditorLeftNav } from '@/components/editor/EditorLeftNav';
 import { PanelResizeHandle, useEditorRails } from '@/components/editor/panelResize';
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
 
 // The revision diff (and its diff library) loads the first time it's opened.
 const DiffModal = lazyPanel(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { dialog: true });
-const ScriptBranches = lazyPanel(() => import('@/components/editor/ScriptBranches').then((m) => m.ScriptBranches));
 // Phone only: kept out of the desktop bundle, fetched as soon as the page knows it is on a phone (below), so it is
 // there before the first tap into the script.
-const EditorNextCard = lazyPanel(() => import('@/components/editor/EditorNextCard').then((m) => m.EditorNextCard));
 const loadPhoneToolStrip = () => import('@/components/editor/PhoneToolStrip').then((m) => m.PhoneToolStrip);
 const PhoneToolStrip = lazyPanel(loadPhoneToolStrip);
 const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { useEditorTyping } from '@/components/editor/useEditorTyping';
 import { useElementEditing } from '@/components/editor/useElementEditing';
+import { EditorRightRail } from '@/components/editor/EditorRightRail';
 import { useEditorMargins } from '@/components/editor/useEditorMargins';
 import { useEditorAddress } from '@/components/editor/useEditorAddress';
 import { useSceneNavigation } from '@/components/editor/useSceneNavigation';
@@ -101,11 +91,9 @@ import { contextFromProject } from '@/lib/scriptos/context';
 import { suiteUse, withSuitePriors } from '@/lib/scriptos/suite-priors';
 import { previousDraftUse } from '@/lib/scriptos/previous-draft';
 import { latestRevision, withPreviousDraft } from '@/lib/scriptos/reading-context';
-import { DoubtfulReads } from '@/components/editor/DoubtfulReads';
-import { LineOverrideButton } from '@/components/editor/LineOverrideButton';
 import { doubtfulReads } from '@/lib/scriptos/review';
 import { useWritingLoop } from '@/lib/writing';
-import { WritingLoopPanel, useSprint } from '@/components/editor/WritingLoop';
+import { useSprint } from '@/components/editor/WritingLoop';
 import { useActivity } from '@/lib/island/activities';
 import { sprintActivity } from '@/lib/island/sprintActivity';
 
@@ -117,13 +105,10 @@ import { EditorStatusBar } from '@/components/editor/EditorStatusBar';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 import { useMultiCursor } from '@/components/editor/useMultiCursor';
 import { type Range } from '@/lib/scriptos/multicursor';
-import { SceneNumberLock } from '@/components/editor/SceneNumberLock';
 import EditorLoading from './loading';
 import { ownNumber, sceneNumbers, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
-import {
-  TEMPLATES, 
-} from '@/components/editor/editorPageParts';
+import { TEMPLATES } from '@/components/editor/editorPageParts';
 
 export default function EditorPage() {
   // The router's address, not window.location: during a client-side navigation (a jump from the Studio, a link) the
@@ -573,127 +558,9 @@ export default function EditorPage() {
   const scriptProject = projects.find((p) => p.id === currentScript?.project_id) ?? null;
 
   const rightPanelsEl = (
-    <EditorErrorBoundary onCrash={() => {
-      try { localStorage.setItem(`mc_crash_backup_${currentScript?.id || 'draft'}`, content); } catch {}
-    }}>
-      <EditorRightPanels
-        onRenamePlace={renamePlace}
-        loadPlaceNames={() => (currentScript?.project_id ? placeNames(currentScript.project_id) : Promise.resolve([]))}
-        showBreakdown={tools.breakdown}
-        nextStep={scriptProject ? <EditorNextCard project={scriptProject} signals={editorProgress.signals} /> : null}
-        currentStory={gutter.find((g) => g.line === parsedScenes[currentSceneIdx]?.startIndex) ?? null}
-        rightPanel={rightPanel} setRightPanel={setRightPanel}
-        activeView={activeView} currentSceneIdx={currentSceneIdx} scenesList={scenesList}
-        getSceneType={getSceneType} sceneTypeColor={sceneTypeColor}
-        sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} sceneRuntimes={timing.scenes.map((s) => s.runtime)} sceneCharMap={sceneCharMap}
-        insertElement={insertElement}
-        writingPanel={<WritingLoopPanel loop={writing} sprint={sprint} toast={toast} />}
-        typewriterMode={typewriterMode} setTypewriterMode={setTypewriterMode}
-        nightModePreview={nightModePreview} setNightModePreview={setNightModePreview}
-        analyticsInitiallyOpen={initialPanel === 'script'}
-        handleLockRevision={handleLockRevision} revisions={revisions}
-        onCompare={() => setShowCompare(true)}
-        branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
-        onViewRevision={(revisionId) => { setDiffRevisionId(revisionId); setShowDiff(true); }}
-        setContent={applyWholeText} toast={toast}
-        showSceneNumbers={showSceneNumbers} setShowSceneNumbers={setShowSceneNumbers}
-        showWatermark={showWatermark} setShowWatermark={setShowWatermark}
-        lintIssues={lintIssues} onJumpToLine={jumpToLine}
-        stash={stash} textareaRef={textareaRef}
-        currentScript={currentScript}
-        analyticsPanel={<>
-          <ScriptAnalytics
-            currentScriptTitle={currentScript?.title} wordCount={wordCount} pageEst={pageEst}
-            scenesList={scenesList} uniqueLocations={uniqueLocations} chars={chars} charStats={charStats}
-            dialogueRatio={dialogueRatio} sceneWordCounts={sceneWordCounts} actStructure={actStructure}
-            sceneCharMap={sceneCharMap} currentSceneIdx={currentSceneIdx} lintIssues={lintIssues}
-            timing={timing} characterTiming={characterTiming} knowledge={knowledge} previousDraft={previousDraftUsed}
-            suite={suiteUsed} projectId={currentScript?.project_id ?? null} onCorrected={corrections.upsertLocal}
-            format={scriptFormat ?? null}
-            onJumpToScene={jumpToScene} onRenameCharacter={renameCharacter}
-            onReadFromScene={(i) => { const at = timing.scenes[i]?.start; if (at != null) { jumpToScene(i); startTableRead(at); } }}
-            targetMinutes={typeof targetRuntime === 'number' ? targetRuntime : null}
-            briefHref={currentScript?.project_id ? `/projects/${currentScript.project_id}#brief` : undefined}
-          />
-          <CharacterWarnings
-            lines={lines} scenes={parsedScenes} rejectedNames={rejectedNames} storageKey={currentScript?.id ?? ''}
-            onJump={(line) => { jumpToLine(line); if (isMobile) closeSheet(); }}
-          />
-        </>}
-        readingPanel={
-          <>
-            <DoubtfulReads doubts={doubts} projectId={currentScript?.project_id ?? null} scriptId={currentScript?.id ?? null} onSaved={corrections.upsertLocal} onOverridden={() => { lineOverrides.reload(); }} />
-            <LineOverrideButton
-              projectId={currentScript?.project_id ?? null}
-              scriptId={currentScript?.id ?? null}
-              lineIndex={cursorLine}
-              lineText={lines[cursorLine]?.text}
-              currentType={lines[cursorLine]?.type ?? 'action'}
-              onSaved={() => { lineOverrides.reload(); }}
-            />
-          </>
-        }
-        sceneNumberPanel={<SceneNumberLock content={content} lines={lines} toast={toast} apply={(text) => { stopUndoCapturing(); setContent(text); }} />}
-        breakdownPanel={
-          <BreakdownPanel
-            bd={bd}
-            projectId={currentScript?.project_id ?? null}
-            sceneIdx={currentSceneIdx}
-            heading={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.heading ?? null : null}
-            speakingCast={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.characters ?? [] : []}
-            crew={projectCrew.filter((m) => m.status !== 'declined').map((m) => ({ user_id: m.user_id, username: m.username || 'Crew' }))}
-            openElementId={openElementId}
-            setOpenElementId={setOpenElementId}
-            onJumpToScene={jumpToScene}
-          />
-        }
-        soundPanel={
-          <SoundPanel
-            tableRead={{
-              supported: isTableReadSupported(), playing: tableReadPlaying, lineIdx: tableReadLineIdx, totalLines: lines.length,
-              sceneStartLine: currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.startIndex ?? null : null,
-              start: startTableRead, looping: tableSceneLoop, pause: pauseTableRead, resume: resumeTableRead, stop: stopTableRead,
-            }}
-            sceneLabel={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${sceneLabels[currentSceneIdx]}` : null}
-            sceneBody={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? lines.slice(parsedScenes[currentSceneIdx].startIndex + 1, parsedScenes[currentSceneIdx].endIndex + 1).map((l) => l.text).join('\n') : ''}
-            timeOfDay={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.timeOfDay ?? '' : ''}
-            projectId={activeProject?.id ?? null} userId={sessionUser?.id ?? null}
-            sceneId={currentSceneIdx >= 0 ? sceneIndex.rows[currentSceneIdx]?.id ?? null : null}
-            refs={projectAudioRefs} onRefsChanged={setProjectAudioRefs} playRef={playAudioRef} canTag={canTagMusic} scriptId={currentScript?.id ?? null}
-          />
-        }
-        sceneMusic={
-          <SceneMusic
-            sceneId={currentSceneIdx >= 0 ? sceneIndex.rows[currentSceneIdx]?.id ?? null : null}
-            refs={projectAudioRefs} play={playAudioRef} openSound={() => setRightPanel('audio')}
-          />
-        }
-        notesPanel={
-          <NotesPanel
-            scriptId={currentScript?.id ?? null}
-            projectId={currentScript?.project_id ?? null}
-            userId={sessionUser?.id ?? null}
-            isProjectOwner={!!sessionUser?.id && activeProject?.id === currentScript?.project_id && activeProject?.creator_id === sessionUser.id}
-            sceneId={currentSceneIdx >= 0 ? sceneIndex.rows[currentSceneIdx]?.id ?? null : null}
-            context={currentSceneIdx >= 0 && parsedScenes[currentSceneIdx] ? `Scene ${sceneLabels[currentSceneIdx]} · ${parsedScenes[currentSceneIdx].heading}`.slice(0, 200) : null}
-          />
-        }
-        referencesPanel={
-          <SceneReferencesPanel
-            projectId={currentScript?.project_id ?? null}
-            userId={sessionUser?.id ?? null}
-            sceneNumber={currentSceneIdx >= 0 ? currentSceneIdx + 1 : null}
-            heading={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.heading ?? null : null}
-            row={currentSceneIdx >= 0 ? sceneIndex.rows[currentSceneIdx] ?? null : null}
-            note={currentSceneIdx >= 0 ? sceneIndex.notes[currentSceneIdx] ?? '' : ''}
-            color={currentSceneIdx >= 0 ? sceneIndex.colors[currentSceneIdx] ?? null : null}
-            onNote={(note) => sceneIndex.setNote(currentSceneIdx, note)}
-            onTag={(color) => sceneIndex.tag(currentSceneIdx, color)}
-            syncState={sceneIndex.sync.state}
-          />
-        }
-      />
-    </EditorErrorBoundary>
+    <EditorRightRail
+      currentScript={currentScript} content={content} renamePlace={renamePlace} tools={tools} editorProgress={editorProgress} gutter={gutter} parsedScenes={parsedScenes} currentSceneIdx={currentSceneIdx} rightPanel={rightPanel} setRightPanel={setRightPanel} activeView={activeView} scenesList={scenesList} getSceneType={getSceneType} sceneTypeColor={sceneTypeColor} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} timing={timing} sceneCharMap={sceneCharMap} insertElement={insertElement} writing={writing} sprint={sprint} toast={toast} typewriterMode={typewriterMode} setTypewriterMode={setTypewriterMode} nightModePreview={nightModePreview} setNightModePreview={setNightModePreview} initialPanel={initialPanel} handleLockRevision={handleLockRevision} revisions={revisions} setShowCompare={setShowCompare} applyWholeText={applyWholeText} openScriptById={openScriptById} setDiffRevisionId={setDiffRevisionId} setShowDiff={setShowDiff} setContent={setContent} showSceneNumbers={showSceneNumbers} setShowSceneNumbers={setShowSceneNumbers} showWatermark={showWatermark} setShowWatermark={setShowWatermark} lintIssues={lintIssues} jumpToLine={jumpToLine} stash={stash} textareaRef={textareaRef} wordCount={wordCount} pageEst={pageEst} uniqueLocations={uniqueLocations} chars={chars} charStats={charStats} dialogueRatio={dialogueRatio} actStructure={actStructure} characterTiming={characterTiming} knowledge={knowledge} previousDraftUsed={previousDraftUsed} suiteUsed={suiteUsed} corrections={corrections} scriptFormat={scriptFormat} jumpToScene={jumpToScene} renameCharacter={renameCharacter} startTableRead={startTableRead} targetRuntime={targetRuntime} lines={lines} rejectedNames={rejectedNames} isMobile={isMobile} closeSheet={closeSheet} doubts={doubts} lineOverrides={lineOverrides} cursorLine={cursorLine} stopUndoCapturing={stopUndoCapturing} bd={bd} projectCrew={projectCrew} openElementId={openElementId} setOpenElementId={setOpenElementId} tableReadPlaying={tableReadPlaying} tableReadLineIdx={tableReadLineIdx} tableSceneLoop={tableSceneLoop} pauseTableRead={pauseTableRead} resumeTableRead={resumeTableRead} stopTableRead={stopTableRead} activeProject={activeProject} sessionUser={sessionUser} sceneIndex={sceneIndex} projectAudioRefs={projectAudioRefs} setProjectAudioRefs={setProjectAudioRefs} playAudioRef={playAudioRef} canTagMusic={canTagMusic} scriptProject={scriptProject}
+    />
   );
 
   return (

@@ -27,6 +27,7 @@ import { SoundDeck } from '@/components/audio/SoundDeck';
 import { useCanShape } from '@/lib/brief';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { addAudioRef, getLatestScript, listAudioRefs, listSceneChoices } from '@/lib/supabase/audio';
+import { SoundPost } from '@/components/audio/SoundPost';
 import { ProjectMatches } from '@/components/audio/ProjectMatches';
 import { TagToScene, type SceneChoice } from '@/components/audio/TagToScene';
 import { Button } from '@/components/ui/Button';
@@ -299,7 +300,10 @@ export function SoundRoom({ project, userId }: {
             !project?.id ? (
               <p className="mc-text text-[var(--fg-dim)]">Pick a project — its scenes and their music appear here.</p>
             ) : (
-              <SceneTimeline projectId={project.id} projectTitle={project.title} canTag={canTag} onFind={(q, sceneId) => void findForScene(q, sceneId)} />
+              <>
+                <SoundPost projectId={project.id} />
+                <SceneTimeline projectId={project.id} projectTitle={project.title} canTag={canTag} onFind={(q, sceneId) => void findForScene(q, sceneId)} />
+              </>
             )
           )}
 

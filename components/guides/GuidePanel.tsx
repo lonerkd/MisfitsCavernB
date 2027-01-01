@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { accentVars } from '@/components/progress/Bricks';
-import { placeHref, type ProjectSignals } from '@/lib/os/progress';
+import { placeHref, type ProjectProgress, type ProjectSignals } from '@/lib/os/progress';
+import { MilestoneList } from '@/components/progress/PhasePanel';
 import {
   WORKFLOWS, describeWeeks,
   type GuideProfile, type GuideStep,
@@ -70,7 +71,7 @@ function StepItem({ step, projectId, open, busy, onTick }: {
   );
 }
 
-export function GuidePanel({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff, embedded = false }: {
+export function GuidePanel({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff, embedded = false, milestones = null }: {
   projectId: string;
   signals: ProjectSignals;
   isOwner: boolean;
@@ -86,6 +87,8 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   /** Drawn inside the Path panel (the Brief and the Guide as one panel, BACKLOG 3.57): no frame of its own, and the Next card
       above it carries the current step's heading, so the guide is the map under it. */
   embedded?: boolean;
+  /** The project's milestones: the ones no step stands for are listed with the steps, so the Path is the one list. */
+  milestones?: ProjectProgress | null;
 }) {
   const { toast } = useToast();
   // The guide's computation is shared with the project brain (useGuideView):
@@ -173,6 +176,14 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
   const { next, thisWeek } = view;
   const openIndex = openPhase ?? view.currentIndex;
   const firstWeek = new Set(thisWeek.map((s) => s.id));
+  // A step that stands for a milestone is its tick, so the milestone is listed once, as that step; the others join their phase.
+  const stood = new Set(view.phases.flatMap((p) => p.steps.map((s) => s.milestone).filter((x): x is string => !!x)));
+  const extraOf = (phaseId: string): { index: number; ids: Set<string>; done: number } | null => {
+    const ph = milestones?.phases.find((x) => x.id === phaseId);
+    if (!ph) return null;
+    const own = ph.milestones.filter((m) => !stood.has(m.id) && !m.notFor);
+    return own.length ? { index: ph.index, ids: new Set(own.map((m) => m.id)), done: own.filter((m) => m.done).length } : null;
+  };
   const pace = view.hoursLeft > 0
     ? `${view.totals.done} of ${view.totals.total} steps · about ${Math.ceil(view.hoursLeft)} hours left, ${describeWeeks(view.weeksLeft)} at ${profile.hours}h a week`
     : `All ${view.totals.total} steps done`;
@@ -219,14 +230,15 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
 
       <h3 className={g.sectionTitle}>Every step</h3>
       <div className={g.phases}>
-        {view.phases.filter((p) => p.total > 0).map((p) => {
+        {view.phases.filter((p) => p.total > 0 || extraOf(p.id)).map((p) => {
+          const extra = extraOf(p.id);
           const steps = p.steps.filter((s) => !firstWeek.has(s.id));
           const open = p.index === openIndex;
           return (
             <div key={p.id} className={g.phase}>
               <button type="button" className={g.phaseSummary} aria-expanded={open} onClick={() => setOpenPhase(open ? -1 : p.index)}>
                 <span className={g.phaseLabel}>{p.label}{p.index === view.currentIndex && <span className={g.now}>· now</span>}</span>
-                <span className={g.phaseCount}>{p.done}/{p.total}</span>
+                <span className={g.phaseCount}>{p.done + (extra?.done ?? 0)}/{p.total + (extra?.ids.size ?? 0)}</span>
               </button>
               {open && (steps.length > 0 ? (
                 <ul className={g.steps} aria-label={`${p.label} steps`}>
@@ -234,9 +246,12 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
                     <StepItem key={s.id} step={s} projectId={projectId} open={false} busy={busy} onTick={(d) => tick(s, d)} />
                   ))}
                 </ul>
-              ) : (
+              ) : !extra && (
                 <p className={g.phaseNote}>Everything for this phase is in This week, above.</p>
               ))}
+              {open && extra && milestones && (
+                <MilestoneList progress={milestones} phaseIndex={extra.index} projectId={projectId} only={extra.ids} />
+              )}
             </div>
           );
         })}
