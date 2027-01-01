@@ -17,7 +17,7 @@ import { ISLAND_BRAIN_LIMIT } from '@/lib/brain';
 import type { Recommendations } from '@/lib/brain/rank';
 import type { BrainSuggestion } from '@/lib/brain/suggest';
 import { usePillStage } from '@/lib/os/PillContext';
-import { placeHref } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 
 export function HubIslandControls({ projectId, title, accent, next, suggestions = [] }: {
   /** Ownership as the viewer sees it (previewing a role included), for the "Why this?" sentence. */

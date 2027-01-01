@@ -14,7 +14,8 @@ import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { accentVars } from '@/components/progress/Bricks';
-import { placeHref, type ProjectProgress, type ProjectSignals } from '@/lib/os/progress';
+import { type ProjectProgress, type ProjectSignals } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { MilestoneList } from '@/components/progress/PhasePanel';
 import {
   WORKFLOWS, describeWeeks,
