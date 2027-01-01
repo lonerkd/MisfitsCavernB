@@ -2,7 +2,7 @@
 
 > **Generated** by `npm run island:coverage` from the source — never edit by hand. `lib/island/coverage.test.ts` fails when this file is stale. It is step 0 of [the island plan](plans/2026-11-02-island-at-every-size.md): the island is only as deep as what pages tell it, so this is what the design is argued from.
 
-**14 stages** (a page describing itself to the island) and **30 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
+**14 stages** (a page describing itself to the island) and **31 zones** (a hover or focus area with its own controls) are registered. Areas with no stage get only a fallback name and next places from `lib/island/routes.ts`.
 
 ## Areas with no stage
 
@@ -28,7 +28,7 @@
 | `app/(suite)/projects/page.tsx` | stage | Projects | `Total` | — | — | — |
 | `app/(suite)/settings/page.tsx` | zone | (none) | `Settings` | — | — | **7** `view-…` → … |
 | `app/(suite)/settings/page.tsx` | stage | Settings | `Searching (conditional)` | — | — | — |
-| `app/(suite)/studio/page.tsx` | stage | Studio | `Section` | — | — | — |
+| `app/(suite)/studio/page.tsx` | stage | Studio | `Section` | `(computed)` (computed) | — | — |
 | `app/(suite)/welcome/page.tsx` | zone | (computed) | `Start` | — | — | **1** `welcome-…` → … |
 | `components/audio/SceneTimeline.tsx` | stage | Sound | `Scenes` · `No music` · `Playing (conditional)` | — | — | — |
 | `components/community/YourDay.tsx` | zone | … · Day … | `Call` | — | — | **8** `onset-…` → Open On Set (conditional) · **2** `callsheet-…` → Call sheet |
@@ -42,7 +42,8 @@
 | `components/lounge/ChannelRail.tsx` | zone | (computed) | `Channel` · `Unread (conditional)` | — | — | **1** `open-channel-…` (computed) |
 | `components/lounge/CrewList.tsx` | zone | (computed) | `Role` · `Status` | — | — | **5** `message-…` → Message … |
 | `components/lounge/useLounge.ts` | stage | (computed) | `Online` · `Msgs` · `Unread (conditional)` | — | — | — |
-| `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | `need:…` (computed) (conditional) · `need:…:why` Why this? (conditional) · `suggestion:…` (computed) (conditional) | — | — |
+| `components/progress/NextPress.tsx` | zone | Also open | — | — | — | **9** `why` (computed) |
+| `components/projects/hub/HubIslandControls.tsx` | stage | (none) | — | `need:…` (computed) (conditional) · `suggestion:…` (computed) (conditional) | — | — |
 | `components/studio/boards/BoardsPanel.tsx` | zone | (computed) | `Board` | — | — | **2** `open-board-…` → Open board · **3** `rename-board-…` Rename board (conditional) · **6** `share-board-…` (computed) (conditional) · **9** `delete-board-…` Delete board (conditional) |
 | `components/studio/boards/BoardsPanel.tsx` | zone | (computed) | `Card` · `Pins (conditional)` | — | — | **2** `select-card-…` → Select card · **3** `edit-card-…` Edit note (conditional) · **7** `open-thing-…` Open card (conditional) · **1** `branch-card-…` Branch from here (conditional) · **4** `front-card-…` Bring to front (conditional) · **9** `remove-card-…` Remove from board (conditional) |
 | `components/studio/CrewBoards.tsx` | zone | (computed) | `Role` · `Status` | — | — | **5** `message-crew` → Message in Lounge |
