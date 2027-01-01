@@ -3,7 +3,7 @@
 // P0 (backlog 3.58): Production opens on the work. The lead is what this project needs next — the brain's own ranking,
 // narrowed to the needs whose fix is a Production view — each one tap from its tool. Quiet when nothing is actionable
 // for this viewer; the directory below stays whole.
-import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/Button';
 import { fetchBrainInput, type BrainAssembly } from '@/lib/brain/assemble';
 import { projectNeeds } from '@/lib/brain/needs';
@@ -25,6 +25,22 @@ const subscribeShort = (cb: () => void) => {
   return () => mq.removeEventListener('change', cb);
 };
 const shortSnapshot = () => typeof window.matchMedia === 'function' && window.matchMedia(SHORT).matches;
+
+/**
+ * A tool that leads with its own list of what is owed (the Breakdown's readiness, "Next in Pre-Production") says so here, and the
+ * strip above it stands down: one "next" at the top of a tool, not two stacked (owner, 2026-12-28). The brief's open questions the
+ * strip carries stay on the project page and in the Path.
+ */
+export const OwnLeadContext = createContext<{ own: boolean; setOwn: (own: boolean) => void }>({ own: false, setOwn: () => {} });
+
+/** A tool with a lead of its own calls this while that lead is on screen. */
+export function useOwnsLead(active: boolean) {
+  const { setOwn } = useContext(OwnLeadContext);
+  useEffect(() => {
+    setOwn(active);
+    return () => setOwn(false);
+  }, [active, setOwn]);
+}
 
 export function ProductionLead({ onView }: { onView: (view: ProductionView) => void }) {
   const { project, userId, isOwner } = useStudio();
@@ -49,11 +65,12 @@ export function ProductionLead({ onView }: { onView: (view: ProductionView) => v
   }, [project.id, userId, owner, role]);
 
   const short = useSyncExternalStore(subscribeShort, shortSnapshot, () => false);
+  const { own } = useContext(OwnLeadContext);
   const all = useMemo(
     () => (assembly ? productionLead(projectNeeds(assembly.scenes, assembly.input).needs, { capabilities: caps, isOwner: owner }, { dismissed: memory.dismissed, guidance }) : []),
     [assembly, caps, owner, memory.dismissed, guidance],
   );
-  const items = short ? all.slice(0, 1) : all;
+  const items = own ? [] : short ? all.slice(0, 1) : all;
   if (items.length === 0) return null;
   return (
     <section aria-label="What this project needs next" data-testid="production-lead" style={{ margin: short ? '0 0 8px' : '0 0 16px', padding: short ? '6px 12px' : '12px 16px', borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(var(--ink-rgb), 0.04)' }}>

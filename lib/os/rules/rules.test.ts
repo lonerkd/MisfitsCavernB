@@ -14,7 +14,8 @@ const LEGACY: Record<string, Legacy> = {
   characters: { done: (s) => s.characters > 0 },
   beats: { done: (s) => s.beats >= 3, progress: (s) => ({ value: Math.min(s.beats, 3), of: 3 }) },
   references: { done: (s) => s.media >= 5, progress: (s) => ({ value: Math.min(s.media, 5), of: 5 }) },
-  crew: { done: (s) => s.crew_confirmed > 0 },
+  // 2027-01-01 (3.52): a format can ask for named crew roles; with none asked the answer is the old one.
+  crew: { done: (s) => s.crew_confirmed > 0 && s.crew_roles_filled >= s.crew_roles_required, progress: (s) => ({ value: s.crew_roles_filled, of: s.crew_roles_required }) },
   breakdown: { done: (s) => s.breakdown_elements > 0 },
   'lock-script': { done: (s) => s.revisions > 0 },
   locations: { done: (s) => s.locations > 0 && s.locations_confirmed >= s.locations, progress: (s) => ({ value: s.locations_confirmed, of: s.locations }) },

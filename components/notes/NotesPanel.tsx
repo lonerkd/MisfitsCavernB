@@ -12,6 +12,7 @@ import { NOTE_FOCUS_EVENT, noteFocusDone, noteFocusWanted } from '@/lib/notes/fo
 import { useNoteDraft } from '@/lib/notes/useNoteDraft';
 import { NOTE_SCOPES, addNote, deleteNote, editNote, listNotes, type Note, type NoteScope, type NoteTarget } from '@/lib/supabase/notes';
 import { Textarea } from '@/components/ui/Textarea';
+import { Input } from '@/components/ui/Input';
 
 const ICON = { private: Lock, project: Users, writer: PenLine } as const;
 
@@ -94,7 +95,6 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
     catch (e) { toast(e instanceof Error ? e.message : 'Could not delete the note', 'error'); }
   };
 
-  const field = { width: '100%', background: 'var(--bg)', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, padding: 8, fontSize: 13, fontFamily: 'inherit', resize: 'vertical' as const };
 
   const shown = notes && quick && !showAll ? notes.slice(0, limit) : notes;
 
@@ -103,13 +103,12 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
       {quick ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <input ref={box} aria-label="Quick note" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} placeholder="Jot a note, press Enter…"
-              style={{ ...field, resize: undefined, flex: 1, minWidth: 0, fontSize: 14, padding: '10px 12px' }}
+            <Input ref={box} aria-label="Quick note" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={4000} placeholder="Jot a note, press Enter…"
+              style={{ flex: 1, minWidth: 0 }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); if (draft.trim()) void add(); } }} />
-            <button type="button" onClick={() => void add()} disabled={busy || !draft.trim()}
-              style={{ padding: '6px 12px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: busy || !draft.trim() ? 'default' : 'pointer', opacity: busy || !draft.trim() ? 0.55 : 1 }}>
+            <Button type="button" variant="primary" onClick={() => void add()} disabled={busy || !draft.trim()}>
               {busy ? 'Saving…' : 'Add'}
-            </button>
+            </Button>
           </div>
           {projectId && (
             <span style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--fg-muted)' }}>
@@ -134,10 +133,9 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
       <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>{NOTE_SCOPES[scope].who} can read this{scope !== 'private' ? ', and they are told' : ''}.{context ? ` On ${context}.` : ''}</p>
       <Textarea ref={box} aria-label="New note" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} maxLength={4000} placeholder="Write a note…" 
         onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); void add(); } }} />
-      <button type="button" onClick={() => void add()} disabled={busy || !draft.trim()}
-        style={{ alignSelf: 'flex-end', padding: '6px 12px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: busy || !draft.trim() ? 'default' : 'pointer', opacity: busy || !draft.trim() ? 0.55 : 1 }}>
+      <Button type="button" variant="primary" size="sm" style={{ alignSelf: 'flex-end' }} onClick={() => void add()} disabled={busy || !draft.trim()}>
         {busy ? 'Saving…' : 'Add note'}
-      </button>
+      </Button>
       </>)}
 
       {notes === null ? <p style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Loading notes…</p>

@@ -12,7 +12,8 @@ import { Select } from '@/components/ui/Select';
 import { studio, useSignedUrls, mediaSrc, MEDIA_BUCKET, type Media } from '@/lib/studio';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { useStudio } from '../StudioContext';
-import { Modal, Toggle, cx } from '../ui';
+import { Toggle, cx } from '../ui';
+import { Modal } from '@/components/ui/Modal';
 import { useCanShape } from '@/lib/brief';
 import { MediaViewer } from './MediaViewer';
 import { MediaVersions } from './MediaVersions';
@@ -64,7 +65,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
 
   if (!item) {
     return (
-      <Modal title="Item removed" onClose={onClose} narrow>
+      <Modal title="Item removed" onClose={onClose}>
         <p className={s.hint}>This item was deleted — possibly by a teammate.</p>
       </Modal>
     );
@@ -149,6 +150,7 @@ export function MediaDetail({ mediaId, onClose }: { mediaId: string; onClose: ()
   return (
     <Modal
       title={item.title || 'Untitled'}
+      size="lg"
       onClose={onClose}
       actions={
         <>

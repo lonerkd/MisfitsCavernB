@@ -8,6 +8,7 @@ import { Camera, Check, Clapperboard, CloudOff, FileText, MapPin, Minus, Plus, R
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
 import { coverage } from '@/lib/studio/coverage';
+import { dayOfSheet, scenesOnShootDay } from '@/lib/film/on-day';
 import { studio, useCallSheetCalls, useCallSheets, useSetLog, useSignedUrls, type CallSheet, type CallSheetCall, type SceneRow, type SetLogEntry, type SetLogRow, type Shot } from '@/lib/studio';
 import { changes, draftLogRow, loadSnapshot, onSetScope, saveSnapshot, type DaySnapshot } from '@/lib/studio/onset-offline';
 import { useOnSetSync, type OnSetSync } from '@/lib/studio/useOnSetSync';
@@ -117,7 +118,7 @@ export function OnSetView({ onNavigate }: { onNavigate: (place: Place) => boolea
   const myCall = calls.rows.find((c) => c.call_sheet_id === sheet?.id && c.crew_user_id === userId);
 
   const dayScenes = useMemo(
-    () => scenes.rows.filter((sc) => sheet && sc.shoot_day === sheet.shoot_day).sort((a, b) => a.scene_number - b.scene_number),
+    () => (sheet ? scenesOnShootDay(scenes.rows, dayOfSheet(sheet)) : []).sort((a, b) => a.scene_number - b.scene_number),
     [scenes.rows, sheet],
   );
   const progress = dayProgress(dayScenes, shots.rows);

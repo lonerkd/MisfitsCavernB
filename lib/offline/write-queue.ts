@@ -78,8 +78,10 @@ const WRITE_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
  * (`mark_lounge_read` is not one: replayed later it would mark messages read that arrived while offline and were never seen.)
  * `set_my_ui_prefs` merges the keys it is sent over the account's preferences (a shallow `||`), so the same patch means
  * the same later; `saveUiPrefs` builds the answer from the copy it holds when the save waits.
+ * `patch_project_settings` is the same shallow `||` over a project's settings, and no caller of `patchProjectSettings`
+ * reads its answer (pinned in `write-queue.test.ts`); a patch refused later (not the owner) is told like any other.
  */
-export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit', 'set_my_ui_prefs']);
+export const QUEUEABLE_RPCS: ReadonlySet<string> = new Set(['set_arc_positions', 'set_paper_edit', 'set_my_ui_prefs', 'patch_project_settings']);
 
 /** The table a REST write is for (`rpc/<name>` for an allowed RPC), or null when this request is not one that can be queued. */
 export function queueableTable(method: string, url: string, restBase: string): string | null {

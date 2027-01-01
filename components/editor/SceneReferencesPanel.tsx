@@ -10,7 +10,7 @@ import { studio, useProjectMedia, useSceneMedia, useSignedUrls, mediaSrc, sceneM
 import { MediaPicker } from '@/components/studio/media/MediaPicker';
 import { MediaThumbVisual } from '@/components/studio/media/MediaThumb';
 import { MediaViewer } from '@/components/studio/media/MediaViewer';
-import { Modal } from '@/components/studio/ui';
+import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 
 const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 8 };
@@ -91,7 +91,7 @@ export function SceneReferencesPanel({
 
       <div>
         <div style={label}>References</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+        <div className="mc-rail-grid">
           {refs.map((m) => (
             <div key={m.id} style={{ position: 'relative', aspectRatio: '16 / 10', borderRadius: 8, overflow: 'hidden', border: '1px solid rgba(var(--fg-rgb), 0.12)', background: 'var(--sunken)' }}>
               <button type="button" onClick={() => setViewing(m)} title={m.title} aria-label={`Open ${m.title || 'reference'}`} style={{ width: '100%', height: '100%', padding: 0, border: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-dim)' }}>
@@ -177,7 +177,7 @@ export function SceneReferencesPanel({
         />
       )}
       {viewing && (
-        <Modal title={viewing.title || 'Reference'} onClose={() => setViewing(null)}>
+        <Modal title={viewing.title || 'Reference'} size="lg" onClose={() => setViewing(null)}>
           <MediaViewer media={viewing} src={mediaSrc(viewing, signed)} />
           {viewing.notes && <p style={{ ...hint, marginTop: 12 }}>{viewing.notes}</p>}
         </Modal>

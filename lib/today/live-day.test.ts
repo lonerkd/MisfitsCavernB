@@ -64,6 +64,15 @@ describe('liveDay', () => {
     expect(d.allDone).toBe(false);
   });
 
+  it('reads the day by its record: a scene linked to another day stays off this one, whatever number it carries', () => {
+    const d = liveDay(base({
+      sheet: { id: 'd1', shoot_day: 1, shoot_day_id: 'day-1', shoot_date: '2026-12-20', estimated_wrap: '19:00' },
+      scenes: [scene('a', 1, { status: 'wrapped', shoot_day_id: 'day-1' }), scene('b', 2, { shoot_day_id: 'day-1' }), scene('c', 3, { shoot_day_id: 'day-2' }), scene('x', 9, { shoot_day: 2, shoot_day_id: 'day-1' })],
+    }));
+    expect(d.now?.scene_number).toBe(2);
+    expect(d.left.map((s) => s.scene_number)).toEqual([9]);
+  });
+
   it('shows no gap count when the scene’s lines are not known', () => {
     expect(liveDay(base()).now?.uncoveredLines).toBeNull();
   });

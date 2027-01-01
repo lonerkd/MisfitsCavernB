@@ -37,6 +37,8 @@ import { localDay } from '@/lib/writing/core';
 import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEW_TOOL, STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
 import { addressToolKey, isFullShape, openSectionTool, sectionHome, sectionLabel, sectionTools, shapeForProject, shapeShows, studioSectionOf, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
+import { RailHandle, RailToggle, useRailWidth } from '@/components/studio/RailControls';
+import { railMode, RAIL_DEFAULT } from '@/lib/ui/rail-width';
 import { PackShapeContext, SectionIcon, SectionRail, SectionToolStrip, StudioBreadcrumb } from '@/components/studio/StudioSections';
 import { useFormats } from '@/lib/formats/formats';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
@@ -225,6 +227,9 @@ export default function StudioPage() {
   };
   // The rail shows once there is a project to work on (not over the picker or the outsider preview).
   const studioWaiting = useLoadingHold(isLoading || (loading && !activeProject));
+  const [railPx, setRailPx] = useRailWidth();
+  const [railLive, setRailLive] = useState<number | null>(null);
+  const railShown = railLive ?? railPx;
   const hasRail = !!activeProject && !!user && !isLoading && !(activeProject.creator_id === user.id && viewMode === 'outsider');
   const goSection = (id: StudioSectionId) => { const h = sectionHome(id, shape, library); setTab(h.tab, h.view, h.section); };
   // A link to a tool this project's pack hides (a call sheet in a book, say) lands on its section's first tool the pack
@@ -315,7 +320,9 @@ export default function StudioPage() {
       )}
       </div>
 
-      <div className={page.frame} data-rail={hasRail || undefined}>
+      <div className={page.frame} data-rail={hasRail || undefined} data-rail-mode={railMode(railShown)} style={{ '--rail-w': `${railShown}px` } as React.CSSProperties}>
+      {hasRail && <RailToggle closed={railPx === 0} onToggle={() => setRailPx(railPx === 0 ? RAIL_DEFAULT : 0)} />}
+      {hasRail && railPx !== 0 && <RailHandle width={railPx} onWidth={setRailPx} onLive={setRailLive} />}
       {hasRail && (
         <SectionRail
           sections={sections}

@@ -21,6 +21,14 @@ import s from '../studio.module.css';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
+import { ToolHeader } from '../ToolHeader';
+
+/** The beat board header's line of counts ("4 beats · 3 tied to a scene"). */
+export function beatSummary(beats: ReadonlyArray<{ linked_scene_id?: string | null }>): string {
+  if (!beats.length) return 'No beats yet';
+  const tied = beats.filter((b) => b.linked_scene_id).length;
+  return `${beats.length} beat${beats.length === 1 ? '' : 's'} · ${tied === beats.length ? 'every one' : tied === 0 ? 'none' : tied} tied to a scene`;
+}
 
 /** The story outline (beats). The character bible is its own Story section now; this keeps only the door to it. */
 export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void }) {
@@ -106,10 +114,9 @@ export function StoryView({ onOpenCharacters }: { onOpenCharacters?: () => void 
   return (
     <div className={s.stack} style={{ gap: 32 }}>
       <div>
-        <div className={s.toolbar}>
-          <div className={s.panelTitle} style={{ marginBottom: 0 }}><BookOpen size={14} /> Beat board · {beats.length}</div>
-          <Button type="button" variant="quiet" size="sm" aria-expanded={adding} onClick={() => setAdding((a) => !a)}><Plus size={12} /> New beat</Button>
-        </div>
+        <ToolHeader icon={<BookOpen size={16} />} title="Beat board" purpose="The story in beats, each one tied to the scene that plays it."
+          summary={beatSummary(beats)}
+          actions={<Button type="button" variant="quiet" size="sm" leftIcon={<Plus aria-hidden />} aria-expanded={adding} onClick={() => setAdding((a) => !a)}>New beat</Button>} />
         {adding && (
           <form onSubmit={add} className={s.panel} style={{ marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label className={s.srOnly} htmlFor="beat-title">Beat title</label>
