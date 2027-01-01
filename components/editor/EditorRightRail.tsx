@@ -170,7 +170,7 @@ export function EditorRightRail(p: RailProps) {
             currentScriptTitle={currentScript?.title} wordCount={wordCount} pageEst={pageEst}
             scenesList={scenesList} uniqueLocations={uniqueLocations} chars={chars} charStats={charStats}
             dialogueRatio={dialogueRatio} sceneWordCounts={sceneWordCounts} actStructure={actStructure}
-            sceneCharMap={sceneCharMap} currentSceneIdx={currentSceneIdx} lintIssues={lintIssues}
+            sceneCharMap={sceneCharMap} sceneLabels={sceneLabels} currentSceneIdx={currentSceneIdx} lintIssues={lintIssues}
             timing={timing} characterTiming={characterTiming} knowledge={knowledge} previousDraft={previousDraftUsed}
             suite={suiteUsed} projectId={currentScript?.project_id ?? null} onCorrected={corrections.upsertLocal}
             format={scriptFormat ?? null}
@@ -203,6 +203,7 @@ export function EditorRightRail(p: RailProps) {
             bd={bd}
             projectId={currentScript?.project_id ?? null}
             sceneIdx={currentSceneIdx}
+            sceneLabel={currentSceneIdx >= 0 ? sceneLabels[currentSceneIdx] : undefined}
             heading={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.heading ?? null : null}
             speakingCast={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.characters ?? [] : []}
             crew={projectCrew.filter((m) => m.status !== 'declined').map((m) => ({ user_id: m.user_id, username: m.username || 'Crew' }))}

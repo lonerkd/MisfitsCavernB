@@ -25,8 +25,9 @@ export function binCount(sceneCount: number, maxBars = 72): number {
  * and who speaks how much. Every row fits the rail: no column lives
  * off-screen behind a sideways scroll.
  */
-export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRead, targetMinutes, briefHref, charStats, onRenameCharacter, scenesList = [], sceneWordCounts = [], sceneCharMap = {} }: {
+export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRead, targetMinutes, briefHref, charStats, onRenameCharacter, scenesList = [], sceneWordCounts = [], sceneCharMap = {}, sceneLabels }: {
   charStats?: CharacterStats[];
+  sceneLabels?: string[];
   onRenameCharacter?: (from: string, to: string) => Promise<string | null>;
   timing: ScriptTiming;
   targetMinutes?: number | null;
@@ -237,7 +238,7 @@ export function TimingPanel({ timing, characters, currentSceneIdx, onJump, onRea
                             <span style={{ color: 'var(--fg-muted)' }}>{stat.dialoguePercentage}% of dialogue · ~{stat.avgWordsPerLine} w/line</span>
                           </div>
                           <div style={{ color: 'var(--fg-dim)', marginBottom: 6 }}>
-                            {c.speeches} speeches · first seen scene {c.firstScene + 1}
+                            {c.speeches} speeches · first seen scene {sceneLabels?.[c.firstScene] ?? c.firstScene + 1}
                             {Object.keys(stat.speaksTo).length > 0 && <> · Shares scenes with: {Object.entries(stat.speaksTo).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name).join(', ')}</>}
                           </div>
                           {onRenameCharacter && (renaming?.name === c.name ? (

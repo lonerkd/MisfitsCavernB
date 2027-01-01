@@ -24,8 +24,10 @@ export function ScriptAnalytics({
   wordCount, pageEst, scenesList, uniqueLocations, chars,
   charStats, dialogueRatio, sceneWordCounts, actStructure, sceneCharMap,
   currentSceneIdx, timing, characterTiming, onJumpToScene, onReadFromScene, targetMinutes, briefHref, knowledge, previousDraft,
-  suite, projectId, onCorrected, format, onRenameCharacter,
+  suite, projectId, onCorrected, format, onRenameCharacter, sceneLabels,
 }: {
+  /** What each scene is called (its locked number, else its place); a panel says "scene 12A", not its position. */
+  sceneLabels?: string[];
   onRenameCharacter?: (from: string, to: string) => Promise<string | null>;
   suite?: SuiteUse;
   projectId?: string | null;
@@ -55,6 +57,7 @@ export function ScriptAnalytics({
   /** Validation owns lint counts now; accepted so older callers keep compiling. */
   lintIssues?: unknown;
 }) {
+  const lab = (i: number) => sceneLabels?.[i] ?? String(i + 1);
   const presence = useMemo(() => {
     const byScene = scenesList.map((_, i) => new Set((sceneCharMap[i] || []).map(nameKey)));
     return charStats.slice(0, 8).map((cs) => ({
@@ -90,7 +93,7 @@ export function ScriptAnalytics({
 
       {knowledge && <ScriptKnowledgePanel knowledge={knowledge} previousDraft={previousDraft} suite={suite} projectId={projectId} onCorrected={onCorrected} format={format} />}
 
-      <TimingPanel timing={timing} characters={characterTiming} currentSceneIdx={currentSceneIdx} onJump={onJumpToScene} onRead={onReadFromScene} targetMinutes={targetMinutes} briefHref={briefHref} charStats={charStats} onRenameCharacter={onRenameCharacter} scenesList={scenesList} sceneWordCounts={sceneWordCounts} sceneCharMap={sceneCharMap} />
+      <TimingPanel timing={timing} characters={characterTiming} currentSceneIdx={currentSceneIdx} onJump={onJumpToScene} onRead={onReadFromScene} targetMinutes={targetMinutes} briefHref={briefHref} charStats={charStats} onRenameCharacter={onRenameCharacter} scenesList={scenesList} sceneWordCounts={sceneWordCounts} sceneCharMap={sceneCharMap} sceneLabels={sceneLabels} />
 
       {scenesList.length > 0 && (
         <div style={{ marginBottom: 24 }}>
@@ -111,9 +114,9 @@ export function ScriptAnalytics({
             {timelineBins.map((bin) => (
               <Button
                 variant="ghost" size="sm" key={bin.from} type="button"
-                aria-label={bin.to - bin.from > 1 ? `Jump to scene ${bin.from + 1} (scenes ${bin.from + 1}–${bin.to})` : `Jump to scene ${bin.from + 1}: ${scenesList[bin.from]?.text ?? ''}`}
+                aria-label={bin.to - bin.from > 1 ? `Jump to scene ${lab(bin.from)} (scenes ${lab(bin.from)}–${lab(bin.to - 1)})` : `Jump to scene ${lab(bin.from)}: ${scenesList[bin.from]?.text ?? ''}`}
                 onClick={() => onJumpToScene(bin.from)}
-                title={bin.to - bin.from > 1 ? `Scenes ${bin.from + 1}–${bin.to}` : `Scene ${bin.from + 1}: ${scenesList[bin.from]?.text ?? ''}`}
+                title={bin.to - bin.from > 1 ? `Scenes ${lab(bin.from)}–${lab(bin.to - 1)}` : `Scene ${lab(bin.from)}: ${scenesList[bin.from]?.text ?? ''}`}
                 style={{
                   flex: '1 1 0', minWidth: 0, background: bin.color, padding: 0, height: 'auto', minHeight: 0,
                   borderRadius: 4, cursor: 'pointer', opacity: 0.85,
@@ -167,12 +170,12 @@ export function ScriptAnalytics({
                         <Button
                           variant="ghost" size="sm" key={si} type="button"
                           aria-label={`Jump to scene ${si + 1}: ${cs.name} appears`}
-                          title={`${cs.name} in Scene ${si + 1}`}
+                          title={`${cs.name} in Scene ${lab(si)}`}
                           onClick={() => onJumpToScene(si)}
                           style={{ ...cellStyle, cursor: 'pointer', minHeight: 0 }}
                         />
                       ) : (
-                        <div key={si} title={`Not in Scene ${si + 1}`} style={cellStyle} />
+                        <div key={si} title={`Not in Scene ${lab(si)}`} style={cellStyle} />
                       );
                     })}
                   </div>
