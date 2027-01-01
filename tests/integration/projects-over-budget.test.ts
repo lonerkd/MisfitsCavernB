@@ -2,15 +2,15 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { anonClient, createCast, destroyCast, type Cast } from './support/personas';
 import { createCrewedProject } from './support/project';
 
-// `projects_over_budget`: which projects have spent past the plan, added up in the database. Sam owns both projects, Jordan is crew on
-// the first (no budget rights unless the policy gives them), Riley is an outsider. The rule is the over-budget alert's: lines plus
+// `projects_over_budget`: which projects have spent past the plan, added up in the database. Sam owns the projects and Riley is an
+// outsider; Jordan (crew via createCrewedProject) is not exercised here. The rule is the over-budget alert's: lines plus
 // fringes above zero, every expense counts, strictly more is over.
 let cast: Cast;
 let over: string;
 let under: string;
 let empty: string;
 
-const over_ = (who: 'sam' | 'jordan' | 'riley', ids: string[]) => cast[who].client.rpc('projects_over_budget', { p_projects: ids });
+const over_ = (who: 'sam' | 'riley', ids: string[]) => cast[who].client.rpc('projects_over_budget', { p_projects: ids });
 
 beforeAll(async () => {
   cast = await createCast();
