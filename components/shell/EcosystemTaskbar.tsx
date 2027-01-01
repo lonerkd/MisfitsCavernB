@@ -17,6 +17,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { splitHref } from '@/lib/split/pane';
 import { useProject, useSession } from '@/lib/os';
 import { useSwitchProject } from '@/lib/os/project-switch';
+import { ZoneKeyHints } from '@/components/island/ZoneKeyHints';
 import { usePill, capsLockOn } from '@/lib/os/PillContext';
 import { useTransientContext } from '@/lib/island/transientContext';
 import { stepField, swipeStep } from '@/lib/island/fieldStep';
@@ -998,6 +999,7 @@ export default function EcosystemTaskbar() {
   );
 
   return (
+    <>
     <nav ref={(el) => { dockRef.current = el; mapRootRef.current = el as HTMLDivElement | null; }} aria-label="Suite" className={`mc-dock ${s.dock}`} data-taskbar data-island={mode} data-held-pin={pinHeld && mode === 'context' ? 'true' : undefined} data-compact={surface === 'compact-dock' ? 'true' : undefined} style={{ '--island-scale': scale } as React.CSSProperties}>
       <ActivityBridges />
       <AnimatePresence>
@@ -1245,5 +1247,7 @@ export default function EcosystemTaskbar() {
       </motion.div>
       {capturing && hasCapture && <CaptureSheet start={captureStart} onClose={() => setCapturing(false)} />}
     </nav>
+    <ZoneKeyHints show={keys && contextSource !== 'page'} hints={controls.flatMap((c, i) => (deckKeys[i] ? [{ key: deckKeys[i]!.shift ? `⇧${deckKeys[i]!.key}` : deckKeys[i]!.key, label: c.label }] : []))} />
+    </>
   );
 }
