@@ -44,6 +44,9 @@ CREATE POLICY "script versions add" ON public.script_versions FOR INSERT TO auth
 -- Pruning: a writer may remove an autosave (the function keeps the newest 50); a named version is removed only by the person who saved it.
 CREATE POLICY "script versions remove" ON public.script_versions FOR DELETE TO authenticated
   USING (internal.can_write_script(script_id) AND (kind = 'autosave' OR created_by = (select auth.uid())));
+-- An agent (a sandboxed caller acting for a person) gets no access to a script's history: the table is not in the agent scope map.
+CREATE POLICY "agent scope" ON public.script_versions AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT internal.current_agent()) IS NULL) WITH CHECK ((SELECT internal.current_agent()) IS NULL);
 
 REVOKE ALL ON public.script_versions FROM anon, authenticated;
 GRANT SELECT, DELETE ON public.script_versions TO authenticated;
