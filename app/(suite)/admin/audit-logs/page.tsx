@@ -135,7 +135,7 @@ export default function AuditLogsPage() {
           <p style={{ color: 'var(--fg-muted)', fontSize: 13, margin: '0 0 10px', maxWidth: '60ch' }}>Blocked hosts by directive and day. Paths and queries are never kept; the counts come from the report route (0 to 500 distinct pairs a day).</p>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4, fontFamily: 'var(--mono)', fontSize: 12 }}>
             {cspCounts.data.map((r) => (
-              <li key={`${r.day}-${r.directive}-${r.blocked_host}`}>{r.day} · {r.directive} → {r.blocked_host} — {r.count}</li>
+              <li key={`${r.day}-${r.directive}-${r.blocked_host}`}>{r.day} · {r.directive} → {r.blocked_host}: {r.count}</li>
             ))}
           </ul>
         </section>

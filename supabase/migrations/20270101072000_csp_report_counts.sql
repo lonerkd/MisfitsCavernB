@@ -14,6 +14,8 @@ CREATE TABLE public.csp_report_counts (
   CONSTRAINT csp_report_counts_count_check CHECK (count >= 1)
 );
 CREATE INDEX csp_report_counts_day_count_idx ON public.csp_report_counts USING btree (day, count DESC);
+CREATE TRIGGER csp_report_counts_touch_updated_at BEFORE UPDATE ON public.csp_report_counts
+  FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at();
 ALTER TABLE public.csp_report_counts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "csp counts admin read" ON public.csp_report_counts FOR SELECT TO authenticated
   USING (internal.caller_is_admin());
