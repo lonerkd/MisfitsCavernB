@@ -14,6 +14,7 @@ import c from './[id]/call.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { getAfterShoot } from '@/lib/supabase/today';
 import type { AfterShoot } from '@/lib/studio/after-shoot';
+import { PICKUP_MEANS } from '@/lib/studio/call-sheet';
 
 const shortDate = (d: string | null) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Date to be set');
 
@@ -101,6 +102,17 @@ export default function MyCallsPage() {
                 <p className={c.callTitle}>{after.titles.get(x.project_id) ?? 'A project'}</p>
                 {x.clear ? <p className={c.dim}>Nothing more is asked of you here.</p> : (
                   <ul className={c.list}>
+                    {x.pickup && (
+                      <li>
+                        <Link href={`/call/${x.pickup.sheet_id}`} className={c.callRow}>
+                          <span className={c.callMeta}>
+                            <span className={c.callTitle}>Pickup day · {shortDate(x.pickup.date)}</span>
+                            <span className={c.dim}>{PICKUP_MEANS}</span>
+                          </span>
+                          <span className={`${c.callBadge} ${c.callBadgeAsk}`}>Open</span>
+                        </Link>
+                      </li>
+                    )}
                     {x.adr.map((a) => (
                       <li key={a.id} className={c.callRow}>
                         <span className={c.callMeta}>

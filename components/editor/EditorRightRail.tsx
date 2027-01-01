@@ -2,6 +2,7 @@
 
 // The right rail's panels, wired: the error boundary, the panel switcher and every panel's own props, moved out of the editor page unchanged.
 
+import { EditorRevisionProposal } from './EditorRevisionProposal';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { placeNames } from '@/lib/film/rename-location';
 import { EditorRightPanels } from '@/components/editor/EditorSidePanels';
@@ -157,6 +158,7 @@ export function EditorRightRail(p: RailProps) {
         analyticsInitiallyOpen={initialPanel === 'script'}
         handleLockRevision={handleLockRevision} revisions={revisions}
         onCompare={() => setShowCompare(true)}
+        revisionProposal={<EditorRevisionProposal projectId={currentScript?.project_id ?? null} scriptId={currentScript?.id ?? null} format={scriptFormat ?? null} revisions={revisions} />}
         branchesPanel={<ScriptBranches script={currentScript} content={content} onApply={applyWholeText} onOpen={openScriptById} toast={toast} />}
         onViewRevision={(revisionId) => { setDiffRevisionId(revisionId); setShowDiff(true); }}
         setContent={applyWholeText} toast={toast}

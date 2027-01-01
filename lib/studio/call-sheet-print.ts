@@ -2,6 +2,7 @@
 // the day, the date and the calls in the header strip, then the notes, the scenes and locations, the cast with their calls and the
 // crew with theirs. Pure: the panel hands over plain text and times, so the same day prints the same page.
 import type { PrintBlock, PrintDoc } from '@/lib/print/kit';
+import { PICKUP_LINE } from './call-sheet';
 
 export interface CallSheetPrintInput {
   project: string;
@@ -34,7 +35,7 @@ export interface CallSheetPrintInput {
 
 export function callSheetDoc(i: CallSheetPrintInput): PrintDoc {
   const blocks: PrintBlock[] = [];
-  if (i.pickup) blocks.push({ type: 'note', text: 'Pickup day: shots missed or added after the main schedule.' });
+  if (i.pickup) blocks.push({ type: 'note', text: PICKUP_LINE });
   for (const n of i.planNotes) blocks.push({ type: 'note', text: n });
   if (i.notes?.trim()) blocks.push({ type: 'section', title: 'Notes', blocks: [{ type: 'text', text: i.notes.trim() }] });
 

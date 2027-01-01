@@ -338,7 +338,7 @@ export async function getLiveDayData(projectId: string, today: string): Promise<
   };
 }
 
-/** What is still asked of a performer once the shoot is over (ADR and walla lines for a character they play), per project. Reads only what RLS lets this person read; a project whose records are closed to them is left out, not guessed. */
+/** What is still asked of a performer once the shoot is over (ADR and walla lines for a character they play, and a coming pickup day that calls them), per project. Reads only what RLS lets this person read; a project whose records are closed to them is left out, not guessed. */
 export async function getAfterShoot(userId: string, today: string): Promise<{ items: import('@/lib/studio/after-shoot').AfterShoot[]; titles: Map<string, string> }> {
   const { afterShoot } = await import('@/lib/studio/after-shoot');
   const { listRecords } = await import('@/lib/supabase/productionRecords');
@@ -347,16 +347,21 @@ export async function getAfterShoot(userId: string, today: string): Promise<{ it
   const castings = (cast.data ?? []) as Array<{ project_id: string; character_id: string }>;
   const projectIds = Array.from(new Set(castings.map((c) => c.project_id)));
   if (projectIds.length === 0) return { items: [], titles: new Map() };
-  const [sheets, proj, ...records] = await Promise.all([
-    supabase.from('call_sheets').select('id, project_id, shoot_date').in('project_id', projectIds).not('shoot_date', 'is', null),
+  const characterIds = Array.from(new Set(castings.map((c) => c.character_id)));
+  const [sheets, calls, proj, ...records] = await Promise.all([
+    supabase.from('call_sheets').select('id, project_id, shoot_date, pickup').in('project_id', projectIds).not('shoot_date', 'is', null),
+    // The sheets that call this person: their own crew call, or a call for a character they play (a pickup day is named by these).
+    supabase.from('call_sheet_calls').select('call_sheet_id').in('project_id', projectIds).or(`crew_user_id.eq.${userId},character_id.in.(${characterIds.join(',')})`),
     supabase.from('projects').select('id, title').in('id', projectIds),
     ...projectIds.map((id) => listRecords(id, 'spotting').then((r) => r.map((x) => ({ ...(x as Record<string, unknown>), project_id: id })), () => [])),
   ]);
   if (sheets.error) throw sheets.error;
   if (proj.error) throw proj.error;
+  // A failed read of the calls only loses the pickup line; what is asked (ADR, walla) still shows.
+  const calledOn = new Set(calls.error ? [] : (calls.data ?? []).map((r) => r.call_sheet_id));
   const spots = records.flat() as unknown as import('@/lib/studio/after-shoot').SpotRow[];
   return {
-    items: afterShoot({ castings, spots, sheets: (sheets.data ?? []) as import('@/lib/studio/after-shoot').SheetRow[], today }),
+    items: afterShoot({ castings, spots, sheets: (sheets.data ?? []) as import('@/lib/studio/after-shoot').SheetRow[], today, calledOn }),
     titles: new Map((proj.data ?? []).map((p) => [p.id, p.title])),
   };
 }
