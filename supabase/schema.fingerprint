@@ -2358,6 +2358,8 @@ function internal.discord_resolve(p_discord_user text, p_discord_channel text) b
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
+function internal.guest_thing_text(v jsonb) body=427bd27bba69f6d7a9f7f6dea31970c6
+function internal.guest_thing_view(p jsonb) body=f135c85ce2475ce4ef530aa1d87c29aa
 function internal.has_capability(pid uuid, cap text) body=0de913938b12e1f16c988d8d5b6c2d2f
 function internal.hub_posts_announce() body=7d0397cd28d479e3406649839a993fe2
 function internal.hub_posts_announce_scheduled() body=aa8aeef07e7fce52094f4238f5a78d51
@@ -2523,7 +2525,7 @@ function public.get_press_kit(p_token text) body=1b8aa2b16d608e23c55abae6bc4cdb3
 function public.get_public_showcase(p_limit integer) body=c083fe9d100557aeffbccf0bcf664fe5
 function public.get_published_media(p_media_id uuid) body=a8c209650a5208d121ccff521fa62e36
 function public.get_recent_work(p_limit integer) body=8486a97864943299dde00ad50fff3ab0
-function public.get_review(p_token text) body=dd8dfd305f3af7203b25c41f8e6b1c59
+function public.get_review(p_token text) body=419577907f394bbb5cbda1809e52c65e
 function public.get_review_link_id(p_token text) body=22d1e8284e567775ca1cc1457ccc6a48
 function public.get_shared_board(p_token text) body=119770356bb972c73e88ac8e43164a92
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
@@ -2755,6 +2757,8 @@ grant function internal.discord_resolve(p_discord_user text, p_discord_channel t
 grant function internal.entity_sync() postgres
 grant function internal.expenses_guard() postgres
 grant function internal.expenses_sync_actuals() postgres
+grant function internal.guest_thing_text(v jsonb) postgres
+grant function internal.guest_thing_view(p jsonb) postgres
 grant function internal.has_capability(pid uuid, cap text) authenticated,postgres,service_role
 grant function internal.hub_posts_announce() postgres
 grant function internal.hub_posts_announce_scheduled() postgres

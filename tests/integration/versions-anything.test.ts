@@ -182,6 +182,53 @@ describe('the review link', () => {
   });
 });
 
+describe('what a guest sees of a thing', () => {
+  it('shows only the guest-safe fields of an open kind, in data and in the plain snapshot text; the team keeps the full snapshot', async () => {
+    const item = await db(cast.sam.client).from('project_items').insert({
+      project_id: projectId, kind: 'guest', label: 'Mira', fields: { about: 'Warm and wry', contact: 'mira@example.com', rate: 250, notes: 'private note', split: 10, pro: 'IPI 42' },
+    }).select('id').single();
+    expect(item.error).toBeNull();
+    const saved = await save(cast.sam.client, { kind: 'thing', id: item.data.id }, 'Guest card');
+    expect(saved.error).toBeNull();
+    expect(saved.data.snapshot_data.fields).toMatchObject({ about: 'Warm and wry', contact: 'mira@example.com', rate: 250, notes: 'private note' });
+    expect((await db(cast.sam.client).from('item_versions').update({ status: 'sent' }).eq('id', saved.data.id)).error).toBeNull();
+    const link = await db(cast.sam.client).from('review_links').insert({ project_id: projectId, version_ids: [saved.data.id], label: 'Guest' }).select('token').single();
+    expect(link.error).toBeNull();
+    const anon = anonClient() as any;
+    const review = (await anon.rpc('get_review', { p_token: link.data.token })).data;
+    const v = review.versions.find((x: any) => x.id === saved.data.id);
+    expect(v.snapshot_data.fields).toEqual({ about: 'Warm and wry' });
+    expect(v.snapshot).toBe('Mira\nabout: Warm and wry');
+    expect(JSON.stringify(review)).not.toContain('mira@example.com');
+    expect(JSON.stringify(review)).not.toContain('private note');
+    expect(JSON.stringify(review)).not.toContain('IPI 42');
+  });
+
+  it('shows only the allowlisted columns of a table-backed kind (media notes stay private), including versions sent earlier', async () => {
+    expect((await db(cast.sam.client).from('media').update({ notes: 'Private studio note' }).eq('id', cutId)).error).toBeNull();
+    const saved = await save(cast.sam.client, { kind: 'thing', id: cutId }, 'Cut for guest');
+    expect(saved.error).toBeNull();
+    expect(saved.data.snapshot_data.fields.notes).toBe('Private studio note');
+    expect((await db(cast.sam.client).from('item_versions').update({ status: 'sent' }).eq('id', saved.data.id)).error).toBeNull();
+    const link = await db(cast.sam.client).from('review_links').insert({ project_id: projectId, version_ids: [saved.data.id], label: 'Cut' }).select('token').single();
+    expect(link.error).toBeNull();
+    const anon = anonClient() as any;
+    const review = (await anon.rpc('get_review', { p_token: link.data.token })).data;
+    const v = review.versions.find((x: any) => x.id === saved.data.id);
+    expect(v.snapshot_data.fields).not.toHaveProperty('notes');
+    expect(v.snapshot_data.fields).toMatchObject({ title: 'Rough cut' });
+    expect(v.snapshot_data.media).toMatchObject({ kind: 'video', storage_path: cutPath, mime_type: 'video/mp4' });
+    expect(v.snapshot).not.toContain('Private studio note');
+    expect(JSON.stringify(review)).not.toContain('Private studio note');
+  });
+
+  it('refuses the helpers to API roles', async () => {
+    for (const client of [anonClient(), cast.sam.client]) {
+      expect((await (client as any).rpc('guest_thing_view', { p: {} })).error).not.toBeNull();
+    }
+  });
+});
+
 describe('undo of a deleted draft', () => {
   it('puts a thing’s draft back with its number and snapshot', async () => {
     const d = await save(cast.sam.client, { kind: 'thing', id: trackId }, 'To undo');
