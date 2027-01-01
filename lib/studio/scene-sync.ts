@@ -26,14 +26,14 @@ import type { Scene } from '@/lib/scriptos/types';
 type SceneColumns = Tables<'scenes'>;
 
 /** The parts of a parsed scene (lib/scriptos/parser) the index stores. */
-export type ParsedSceneInput = Pick<Scene, 'heading'> & Partial<Pick<Scene, 'location' | 'timeOfDay' | 'characters' | 'eighths'>> & {
+export type ParsedSceneInput = Pick<Scene, 'heading'> & Partial<Pick<Scene, 'location' | 'timeOfDay' | 'characters' | 'eighths' | 'years' | 'frame'>> & {
   /** The scene's number as a locked script holds it ("12", "12A"); absent or null when the script is not locked. */
   label?: string | null;
 };
 
 /** A scene row as read from public.scenes for one script. */
 export type IndexedScene = Pick<SceneColumns, 'id' | 'heading' | 'ordinal' | 'removed_at'> &
-  Partial<Pick<SceneColumns, 'location' | 'time_of_day' | 'est_duration' | 'scene_label'>> & {
+  Partial<Pick<SceneColumns, 'location' | 'time_of_day' | 'est_duration' | 'scene_label' | 'years' | 'story_layer'>> & {
     /** The upper-case names of the characters linked to the scene (its cast), sorted; absent when not loaded. */
     cast?: string[];
   };
@@ -49,6 +49,9 @@ export type ScenePlanRow = Pick<SceneColumns, 'id' | 'location'> & {
   cast_list: string | null;
   /** The number a locked script holds for the scene; null when the script is not locked. */
   scene_label: string | null;
+  /** The calendar years the heading names, and the layer of a story told in layers; null when it names none. */
+  years: number[] | null;
+  story_layer: string | null;
 };
 
 export interface ScenePlan {
@@ -82,6 +85,8 @@ export function toPlanRow(id: string, scene: ParsedSceneInput, index: number): S
     time_of_day: tod && tod !== 'UNKNOWN' ? tod : 'DAY',
     cast_list: cast || null,
     scene_label: scene.label?.trim() || null,
+    years: scene.years?.length ? scene.years.slice(0, 10) : null,
+    story_layer: scene.frame?.trim().slice(0, 60) || null,
     est_duration: `${Math.max(1, scene.eighths || 1)}/8 pg`,
   };
 }
@@ -217,7 +222,9 @@ export function planSceneSync(existing: IndexedScene[], parsed: ParsedSceneInput
         (cur.time_of_day ?? null) !== row.time_of_day ||
         !sameCast(cur.cast ?? [], row.cast_list) ||
         (cur.est_duration ?? null) !== row.est_duration ||
-        (cur.scene_label ?? null) !== row.scene_label
+        (cur.scene_label ?? null) !== row.scene_label ||
+        JSON.stringify(cur.years ?? null) !== JSON.stringify(row.years) ||
+        (cur.story_layer ?? null) !== row.story_layer
       );
     });
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import { InlineAdd, RecordCard, RecordList, Section } from '../blocks';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -146,6 +147,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
             {lines.length === 0 ? (
               <p className={s.hint}>{runsBudget ? 'No budget lines yet. Start from a template below, add a line, or update from the breakdown.' : 'No budget lines yet.'}</p>
             ) : (
+              <VerticalFadeScroller maxHeight={summary.lines.length > 15 ? '70dvh' : 'none'} aria-label={summary.lines.length > 15 ? 'All budget lines by group' : undefined}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <caption className="sr-only">Each budget line: planned, committed, paid, left</caption>
                 <thead>
@@ -178,6 +180,7 @@ export function MoneyView({ crew }: { crew: CrewName[] }) {
                   </tbody>
                 ))}
               </table>
+              </VerticalFadeScroller>
             )}
           </section>
 

@@ -166,4 +166,35 @@ describe('Compare with another script', () => {
     expect(within(screen.getByRole('list', { name: 'The other characters' })).getAllByRole('listitem')).toHaveLength(3);
     expect(who.textContent).toContain('7 → 8 dialogue lines');
   });
+
+  it('reviews one revision into another as a branch when neither side is the draft', async () => {
+    const onBranch = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    const r1 = rev('r1', 'First', '2026-10-01T10:00:00Z', V1);
+    const r2 = rev('r2', 'Second', '2026-10-02T10:00:00Z', V2);
+    open([r1, r2], 'the draft as it is now', { onBranch, onClose, scriptTitle: 'Kitchen' });
+    // The draft is on neither side: A is the older revision, B the newer.
+    fireEvent.change(screen.getByLabelText('Version A'), { target: { value: 'r1' } });
+    fireEvent.change(screen.getByLabelText('Version B'), { target: { value: 'r2' } });
+    expect(screen.queryByRole('button', { name: 'Review into draft…' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Review into a branch…' }));
+    const review = screen.getByRole('dialog', { name: 'Review “Second” into “First”, as a new branch' });
+    fireEvent.click(within(review).getByRole('button', { name: 'Take every change' }));
+    fireEvent.click(within(review).getByRole('button', { name: /^Branch with \d+ changes?$/ }));
+    await vi.waitFor(() => expect(onBranch).toHaveBeenCalledTimes(1));
+    expect(onBranch.mock.calls[0][0]).toBe(V2);
+    expect(onBranch.mock.calls[0][1]).toBe('Kitchen (First + Second)');
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
+  });
+
+  it('offers no branch review without a way to branch, or with the draft on a side', () => {
+    const r1 = rev('r1', 'First', '2026-10-01T10:00:00Z', V1);
+    open([r1], V2, { onBranch: async () => {} });
+    expect(screen.queryByRole('button', { name: 'Review into a branch…' })).toBeNull(); // the draft is on one side
+    cleanup();
+    open([r1, rev('r2', 'Second', '2026-10-02T10:00:00Z', V2)], V2);
+    fireEvent.change(screen.getByLabelText('Version A'), { target: { value: 'r1' } });
+    fireEvent.change(screen.getByLabelText('Version B'), { target: { value: 'r2' } });
+    expect(screen.queryByRole('button', { name: 'Review into a branch…' })).toBeNull(); // no onBranch
+  });
 });

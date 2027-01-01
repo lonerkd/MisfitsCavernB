@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase/client';
-import { useViewAs, useViewAsRole } from '@/lib/os/viewAs';
+import { previewRights, useViewAs, useViewAsRole } from '@/lib/os/viewAs';
 import { logActivity } from '@/lib/supabase/activity';
 import { logAuditAction } from '@/lib/supabase/audit';
 
@@ -70,7 +70,7 @@ export function useMyCapabilities(projectId: string | null | undefined): { can: 
   }, [projectId]);
   return useMemo(() => {
     if (previewing) {
-      const held = catalog ? resolveCapabilities(catalog.defs, { tier: role.tier, crafts: role.craft ? [role.craft] : [], overrides: {} }, catalog.templates) : new Set<string>();
+      const held = catalog ? resolveCapabilities(catalog.defs, previewRights(role), catalog.templates) : new Set<string>();
       return { caps: held, loading: !catalog, error: false, can: (key: string) => held.has(key) };
     }
     return { caps, loading, error, can: (key: string) => caps.has(key) };

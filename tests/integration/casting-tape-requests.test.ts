@@ -163,6 +163,9 @@ describe('a renamed role (20261215130000)', () => {
     const mine = await cast.riley.client.rpc('my_casting_tapes');
     expect(mine.error).toBeNull();
     expect((mine.data as Array<{ url: string; character_name: string }>).find((t) => t.url === 'https://vimeo.com/juno')?.character_name).toBe('JUNO ROSE');
+    // The project is named while the link is open, as the link itself names it (4.15, 20270101220000).
+    const projectTitle = (await adminClient().from('projects').select('title').eq('id', projectId).single()).data!.title;
+    expect((mine.data as Array<{ url: string; project_title: string | null }>).find((t) => t.url === 'https://vimeo.com/juno')?.project_title).toBe(projectTitle);
     const danaTapes = (await dana.client.rpc('my_casting_tapes')).data as Array<{ url: string }>;
     expect(danaTapes.some((t) => t.url === 'https://vimeo.com/juno')).toBe(false);
     expect((await anonClient().rpc('my_casting_tapes')).error).not.toBeNull();
@@ -186,6 +189,9 @@ describe('a renamed role (20261215130000)', () => {
     expect(left.data).toMatchObject({ character_id: null });
     expect((await get(cast.riley.client, tok)).data).toMatchObject({ character_name: 'JUNO' });
     expect(((await cast.riley.client.rpc('my_casting_tapes')).data as Array<{ url: string; character_name: string }>).find((t) => t.url === 'https://vimeo.com/juno')?.character_name).toBe('JUNO');
+    // Once the link is closed the performer's list stops naming the project: the link would not show it either.
+    await adminClient().from('casting_tape_requests').update({ revoked_at: new Date().toISOString() }).eq('id', reqId);
+    expect(((await cast.riley.client.rpc('my_casting_tapes')).data as Array<{ url: string; project_title: string | null }>).find((t) => t.url === 'https://vimeo.com/juno')?.project_title).toBeNull();
     await adminClient().from('casting_tape_requests').delete().eq('id', reqId);
   });
 });

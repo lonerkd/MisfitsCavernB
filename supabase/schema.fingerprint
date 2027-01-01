@@ -506,6 +506,7 @@ column hub_posts.resolved_at timestamp with time zone
 column hub_posts.severity text
 column hub_posts.title text not null
 column hub_posts.updated_at timestamp with time zone default now() not null
+column hub_posts.viewer text default 'everyone'::text not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
@@ -687,6 +688,7 @@ column notes.updated_at timestamp with time zone default now() not null
 column notifications.body text
 column notifications.created_at timestamp with time zone default now()
 column notifications.created_by uuid default auth.uid()
+column notifications.emailed_at timestamp with time zone
 column notifications.id uuid default uuid_generate_v4() not null
 column notifications.link text
 column notifications.project_id uuid
@@ -815,6 +817,10 @@ column production_records.scene_ids uuid[] default '{}'::uuid[] not null
 column production_records.shoot_day_id uuid
 column production_records.updated_at timestamp with time zone default now() not null
 column production_records.vendor_id uuid
+column profile_badges.badge text not null
+column profile_badges.created_at timestamp with time zone default now() not null
+column profile_badges.granted_by uuid default auth.uid()
+column profile_badges.user_id uuid not null
 column profiles.avatar_url text
 column profiles.bio text
 column profiles.created_at timestamp with time zone default now()
@@ -1129,10 +1135,12 @@ column scenes.shoot_day_id uuid
 column scenes.status text default 'planned'::text not null
 column scenes.story_confirmed boolean default false not null
 column scenes.story_day integer
+column scenes.story_layer text
 column scenes.story_time text
 column scenes.time_of_day text default 'DAY'::text
 column scenes.title text not null
 column scenes.updated_at timestamp with time zone default now() not null
+column scenes.years integer[]
 column schedule_versions.auto boolean default false not null
 column schedule_versions.created_at timestamp with time zone default now() not null
 column schedule_versions.created_by uuid default auth.uid()
@@ -1186,6 +1194,14 @@ column script_stash.id uuid default gen_random_uuid() not null
 column script_stash.script_id uuid not null
 column script_stash.text text not null
 column script_stash.trigger text
+column script_versions.content text not null
+column script_versions.created_at timestamp with time zone default now() not null
+column script_versions.created_by uuid default auth.uid()
+column script_versions.id uuid default gen_random_uuid() not null
+column script_versions.kind text not null
+column script_versions.label text default ''::text not null
+column script_versions.project_id uuid
+column script_versions.script_id uuid not null
 column scripts.branch_base text
 column scripts.branch_of uuid
 column scripts.content text default ''::text
@@ -1719,12 +1735,14 @@ constraint hub_posts.hub_posts_body_check CHECK ((char_length(body) <= 50000))
 constraint hub_posts.hub_posts_cover_url_check CHECK (((cover_url IS NULL) OR (cover_url ~ '^https://'::text)))
 constraint hub_posts.hub_posts_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint hub_posts.hub_posts_incident_shape CHECK ((((kind = 'incident'::text) AND (severity IS NOT NULL)) OR ((kind <> 'incident'::text) AND (severity IS NULL) AND (resolved_at IS NULL))))
-constraint hub_posts.hub_posts_kind_check CHECK ((kind = ANY (ARRAY['update'::text, 'guide'::text, 'incident'::text, 'case_study'::text])))
+constraint hub_posts.hub_posts_kind_check CHECK ((kind = ANY (ARRAY['update'::text, 'guide'::text, 'incident'::text, 'case_study'::text, 'feature'::text])))
+constraint hub_posts.hub_posts_narrow_not_important CHECK (((viewer = 'everyone'::text) OR ((NOT important) AND (kind <> 'incident'::text))))
 constraint hub_posts.hub_posts_pkey PRIMARY KEY (id)
 constraint hub_posts.hub_posts_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
 constraint hub_posts.hub_posts_project_only_case_study CHECK (((project_id IS NULL) OR (kind = 'case_study'::text)))
 constraint hub_posts.hub_posts_severity_check CHECK ((severity = ANY (ARRAY['minor'::text, 'major'::text, 'critical'::text])))
 constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 200)))
+constraint hub_posts.hub_posts_viewer_check CHECK ((viewer = ANY (ARRAY['everyone'::text, 'supporters'::text, 'contributors'::text, 'admins'::text])))
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
@@ -1965,6 +1983,10 @@ constraint production_records.production_records_scene_ids_check CHECK ((cardina
 constraint production_records.production_records_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint production_records.production_records_unique UNIQUE (project_id, kind, item_id)
 constraint production_records.production_records_vendor_fkey FOREIGN KEY (vendor_id, project_id) REFERENCES vendors(id, project_id) ON DELETE SET NULL (vendor_id)
+constraint profile_badges.profile_badges_badge_check CHECK ((badge = ANY (ARRAY['owner'::text, 'admin'::text, 'vip'::text, 'contributor'::text, 'supporter'::text])))
+constraint profile_badges.profile_badges_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint profile_badges.profile_badges_pkey PRIMARY KEY (user_id, badge)
+constraint profile_badges.profile_badges_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint profiles.profiles_daily_word_goal_check CHECK (((daily_word_goal >= 50) AND (daily_word_goal <= 20000)))
 constraint profiles.profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint profiles.profiles_pkey PRIMARY KEY (id)
@@ -2178,8 +2200,10 @@ constraint scenes.scenes_scene_label_check CHECK (((scene_label IS NULL) OR (sce
 constraint scenes.scenes_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint scenes.scenes_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint scenes.scenes_story_day_check CHECK (((story_day IS NULL) OR (story_day >= 1)))
+constraint scenes.scenes_story_layer_check CHECK (((story_layer IS NULL) OR (char_length(story_layer) <= 60)))
 constraint scenes.scenes_story_time_check CHECK (((story_time IS NULL) OR (char_length(story_time) <= 60)))
 constraint scenes.scenes_time_of_day_check CHECK (((char_length(time_of_day) >= 1) AND (char_length(time_of_day) <= 40)))
+constraint scenes.scenes_years_check CHECK (((years IS NULL) OR (cardinality(years) <= 10)))
 constraint schedule_versions.schedule_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint schedule_versions.schedule_versions_label_len CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)))
 constraint schedule_versions.schedule_versions_pkey PRIMARY KEY (id)
@@ -2210,6 +2234,13 @@ constraint script_stash.script_stash_pkey PRIMARY KEY (id)
 constraint script_stash.script_stash_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint script_stash.script_stash_text_len CHECK (((char_length(text) >= 1) AND (char_length(text) <= 20000)))
 constraint script_stash.script_stash_trigger_format CHECK ((trigger ~ '^[a-z0-9][a-z0-9_-]{0,23}$'::text))
+constraint script_versions.script_versions_content_check CHECK ((char_length(content) <= 5000000))
+constraint script_versions.script_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint script_versions.script_versions_kind_check CHECK ((kind = ANY (ARRAY['autosave'::text, 'named'::text])))
+constraint script_versions.script_versions_label_check CHECK ((char_length(label) <= 200))
+constraint script_versions.script_versions_pkey PRIMARY KEY (id)
+constraint script_versions.script_versions_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint script_versions.script_versions_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint scripts.scripts_branch_of_fkey FOREIGN KEY (branch_of) REFERENCES scripts(id) ON DELETE SET NULL
 constraint scripts.scripts_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint scripts.scripts_format_check CHECK ((format = ANY (ARRAY['screenplay'::text, 'teleplay'::text, 'stage-play'::text, 'treatment'::text, 'podcast'::text, 'doc-outline'::text, 'copy'::text, 'video-script'::text, 'prose'::text, 'game-script'::text, 'lyrics'::text])))
@@ -2391,6 +2422,8 @@ function internal.current_source() body=2932ca3977af541a73373d403b4bae08
 function internal.current_surface() body=c928a01f52efc8e0e852460b572460c3
 function internal.discord_integrations_ids_guard() body=c839a9c561475335efc25b7f05d8a881
 function internal.discord_resolve(p_discord_user text, p_discord_channel text) body=cf7b272ccc1e6b8baa4a5cb5d8f224ca
+function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) body=379f6d5e446a579c584b6ba7299e8ae7
+function internal.email_digest_release() body=3f451783dd755ab2526cc6b3e0f99dd5
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
 function internal.expenses_guard() body=80ee6a3a8d25aa09ace84054008b7d38
 function internal.expenses_sync_actuals() body=b08cb6e5ac9531c9ded321dc943b13ac
@@ -2438,7 +2471,7 @@ function internal.mood_boards_touch() body=494194b90977a002843336ed8dec9f7f
 function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
 function internal.notes_notify() body=769b18be18b40f50d6fcb3e1e8c704e1
 function internal.notifications_project() body=6e29ffdbfd05a13b6545ccccc310d5f6
-function internal.notifications_timing_guard() body=22ad364d5ba92eab613de2b54724b9d6
+function internal.notifications_timing_guard() body=c037d8637bd24edabc7f3b77e76ff299
 function internal.notify_budget_changed() body=85fe57bdf3fe38a683261fe42bfe5323
 function internal.notify_milestones_near() body=7a7a2b76a793b754cf9b98641b76d625
 function internal.notify_open_cut_notes() body=a532d3e573ca86c962728b90fb2e9f43
@@ -2476,7 +2509,7 @@ function internal.projects_seed_breakdown() body=54e0ad37a8f72270988db692fbe9e35
 function internal.projects_withdraw_case_study() body=b17b486dadf766b3fbbd63dcb5865493
 function internal.prune_project_events() body=c8e1c3f5ec16b1e35de1a7e35c491bda
 function internal.push_notification() body=1016fc962ce51c07547e0198740baaa3
-function internal.push_release_held() body=0f3373e099c0d41a3c6eda8bcf750197
+function internal.push_release_held() body=1f6cd29c8cc52b25136010bffd1b0edd
 function internal.reading_memory_forget_correction() body=7764bdc57efd2ef63d5de7f8b1b34926
 function internal.reading_memory_from_correction() body=79d958bdf4ac3bf44bb59d82eebf338f
 function internal.reports_notify_outcome() body=77dedb513e1a32c4409a27c0fad693cd
@@ -2494,6 +2527,7 @@ function internal.sandboxes_expire() body=77e2950cf29e678c333dcd1bca2ca447
 function internal.scene_link_follows_text() body=f18c015c89aa93f1e461f17f8c205794
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
 function internal.schedule_versions_immutable() body=8e8394bf3690e02561b452d48fd560b9
+function internal.script_versions_stamp() body=84dcf86793291147e803b2ab719a5b21
 function internal.scripts_branch_guard() body=965a0424b5e8325f20d1e4320f800304
 function internal.scripts_share_guard() body=426aa91b04edd1392d95d5b6af676a6e
 function internal.seed_breakdown_categories(p_project uuid) body=a93a659529362bd028ddeb7291d6aeb3
@@ -2585,7 +2619,7 @@ function public.lounge_unread() body=899c63983f2e7e2d42741fa50e07e9f1
 function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548b93389ff29027e6e7dba3d
 function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=e082316f961b512c675ff739c504c172
 function public.my_capabilities(pid uuid) body=c93a3a94184d4354d8aa9003c0c73d63
-function public.my_casting_tapes() body=3e41b2b9ba170f8021db34a8cd5da721
+function public.my_casting_tapes() body=3fa5fd2b802fe5714af5847c6cdcfdfe
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
 function public.my_latest_script_preview() body=7c0266c03b4fecf781c1a829c202d81d
 function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
@@ -2618,6 +2652,7 @@ function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) body=e9c66e303522
 function public.sandbox_submit(p_sandbox uuid, p_mode text, p_source text) body=bac61aa295207deb6f1249a609ad9cc7
 function public.sandbox_unstage(p_change bigint) body=7a0cf7cb43226ae63021ea12ffa84298
 function public.sandbox_versions(p_sandbox uuid, p_table text, p_ids uuid[]) body=af292d64484455f054a55f49d9da75fc
+function public.save_script_version(p_script uuid, p_content text, p_label text) body=0641a8cb9b298e356250991837d46619
 function public.search_lounge(p_query text, p_channel uuid, p_limit integer) body=eb06476586cc9c7ecf2d318c02705a9a
 function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) body=829bc7223274a5621c55159254b1f5ec
 function public.send_call_sheet_reminders() body=b0bb99c2e6cb4d8a90ec6ed460918650
@@ -2628,7 +2663,7 @@ function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at time
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
 function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=bcb2da8720782af081b586f8ff3badcb
-function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=11d934110709adc567cebee3bca38608
+function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=e1a7db11dc4c99c696c69ec65cf2ce8a
 function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) body=59dc3fbdf93b154c40d6c24603fc8972
 function public.toggle_message_reaction(p_message uuid, p_emoji text) body=7541910170337e67eb33e1f13087fe83
 function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba786d52dc7715f088f3
@@ -2724,6 +2759,10 @@ grant column review_links.project_id authenticated INSERT
 grant column review_links.revoked_at authenticated UPDATE
 grant column review_links.version_ids authenticated INSERT
 grant column script_stash.trigger authenticated UPDATE
+grant column script_versions.content authenticated INSERT
+grant column script_versions.kind authenticated INSERT
+grant column script_versions.label authenticated INSERT
+grant column script_versions.script_id authenticated INSERT
 grant column set_log.at authenticated UPDATE
 grant column set_log.body authenticated UPDATE
 grant column set_log.take authenticated UPDATE
@@ -2795,6 +2834,8 @@ grant function internal.current_source() postgres
 grant function internal.current_surface() postgres
 grant function internal.discord_integrations_ids_guard() postgres
 grant function internal.discord_resolve(p_discord_user text, p_discord_channel text) postgres
+grant function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) postgres
+grant function internal.email_digest_release() postgres
 grant function internal.entity_sync() postgres
 grant function internal.expenses_guard() postgres
 grant function internal.expenses_sync_actuals() postgres
@@ -2898,6 +2939,7 @@ grant function internal.sandboxes_expire() postgres
 grant function internal.scene_link_follows_text() postgres
 grant function internal.scenes_link_place_and_day() postgres
 grant function internal.schedule_versions_immutable() postgres
+grant function internal.script_versions_stamp() postgres
 grant function internal.scripts_branch_guard() postgres
 grant function internal.scripts_share_guard() postgres
 grant function internal.seed_breakdown_categories(p_project uuid) postgres,service_role
@@ -3022,6 +3064,7 @@ grant function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) authenticat
 grant function public.sandbox_submit(p_sandbox uuid, p_mode text, p_source text) authenticated,postgres,service_role
 grant function public.sandbox_unstage(p_change bigint) authenticated,postgres,service_role
 grant function public.sandbox_versions(p_sandbox uuid, p_table text, p_ids uuid[]) authenticated,postgres,service_role
+grant function public.save_script_version(p_script uuid, p_content text, p_label text) authenticated,postgres,service_role
 grant function public.search_lounge(p_query text, p_channel uuid, p_limit integer) authenticated,postgres,service_role
 grant function public.search_suite(p_query text, p_limit integer, p_project uuid, p_board text) authenticated,postgres,service_role
 grant function public.send_call_sheet_reminders() postgres,service_role
@@ -3188,6 +3231,7 @@ grant table production_record_departments anon DELETE,INSERT,REFERENCES,SELECT,T
 grant table production_record_departments authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table production_records anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table production_records authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table profile_badges authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table profiles anon DELETE,INSERT,REFERENCES,TRIGGER,TRUNCATE,UPDATE
 grant table profiles authenticated DELETE,INSERT,REFERENCES,TRIGGER,TRUNCATE,UPDATE
 grant table project_audio_references anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3240,6 +3284,7 @@ grant table script_revisions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCA
 grant table script_revisions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table script_stash anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
 grant table script_stash authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
+grant table script_versions authenticated DELETE,SELECT
 grant table scripts anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table scripts authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table set_log anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE
@@ -3534,6 +3579,7 @@ index CREATE INDEX production_records_project_idx ON public.production_records U
 index CREATE INDEX production_records_scene_ids_idx ON public.production_records USING gin (scene_ids)
 index CREATE INDEX production_records_shoot_day_idx ON public.production_records USING btree (shoot_day_id, project_id)
 index CREATE INDEX production_records_vendor_idx ON public.production_records USING btree (vendor_id, project_id)
+index CREATE INDEX profile_badges_granted_by_idx ON public.profile_badges USING btree (granted_by)
 index CREATE INDEX profiles_role_idx ON public.profiles USING btree (role)
 index CREATE INDEX profiles_sample_idx ON public.profiles USING btree (id) WHERE is_sample
 index CREATE INDEX project_audio_references_added_by_fkey_idx ON public.project_audio_references USING btree (added_by)
@@ -3614,6 +3660,9 @@ index CREATE INDEX script_annotations_created_by_fkey_idx ON public.script_annot
 index CREATE INDEX script_annotations_project_id_fkey_idx ON public.script_annotations USING btree (project_id)
 index CREATE INDEX script_stash_created_by_idx ON public.script_stash USING btree (created_by)
 index CREATE INDEX script_stash_script_idx ON public.script_stash USING btree (script_id, created_at)
+index CREATE INDEX script_versions_created_by_idx ON public.script_versions USING btree (created_by)
+index CREATE INDEX script_versions_project_idx ON public.script_versions USING btree (project_id)
+index CREATE INDEX script_versions_script_idx ON public.script_versions USING btree (script_id, created_at DESC)
 index CREATE INDEX scripts_content_search_idx ON public.scripts USING gin (to_tsvector('simple'::regconfig, COALESCE(content, ''::text)))
 index CREATE INDEX set_log_created_by_idx ON public.set_log USING btree (created_by)
 index CREATE INDEX set_log_day_fkey_idx ON public.set_log USING btree (call_sheet_id, project_id)
@@ -3797,6 +3846,7 @@ index CREATE UNIQUE INDEX post_paths_pkey ON public.post_paths USING btree (proj
 index CREATE UNIQUE INDEX production_record_departments_pkey ON public.production_record_departments USING btree (kind, department)
 index CREATE UNIQUE INDEX production_records_pkey ON public.production_records USING btree (id)
 index CREATE UNIQUE INDEX production_records_unique ON public.production_records USING btree (project_id, kind, item_id)
+index CREATE UNIQUE INDEX profile_badges_pkey ON public.profile_badges USING btree (user_id, badge)
 index CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)
 index CREATE UNIQUE INDEX profiles_username_key ON public.profiles USING btree (username)
 index CREATE UNIQUE INDEX project_audio_references_pkey ON public.project_audio_references USING btree (id)
@@ -3851,6 +3901,7 @@ index CREATE UNIQUE INDEX script_metadata_pkey ON public.script_metadata USING b
 index CREATE UNIQUE INDEX script_revisions_pkey ON public.script_revisions USING btree (id)
 index CREATE UNIQUE INDEX script_stash_pkey ON public.script_stash USING btree (id)
 index CREATE UNIQUE INDEX script_stash_trigger_uniq ON public.script_stash USING btree (script_id, trigger) WHERE (trigger IS NOT NULL)
+index CREATE UNIQUE INDEX script_versions_pkey ON public.script_versions USING btree (id)
 index CREATE UNIQUE INDEX scripts_id_project_key ON public.scripts USING btree (id, project_id)
 index CREATE UNIQUE INDEX scripts_pkey ON public.scripts USING btree (id)
 index CREATE UNIQUE INDEX scripts_share_token_key ON public.scripts USING btree (share_token)
@@ -4142,7 +4193,7 @@ policy public.hub_incident_updates "hub incident updates read" PERMISSIVE SELECT
 policy public.hub_posts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hub_posts "hub posts delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.hub_posts "hub posts insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
-policy public.hub_posts "hub posts read" PERMISSIVE SELECT to authenticated using (((published_at IS NOT NULL) AND (published_at <= now())) OR internal.caller_is_admin()) check -
+policy public.hub_posts "hub posts read" PERMISSIVE SELECT to authenticated using (internal.caller_is_admin() OR ((published_at IS NOT NULL) AND (published_at <= now()) AND ((viewer = 'everyone'::text) OR ((viewer = 'contributors'::text) AND (EXISTS ( SELECT 1 FROM profile_badges b WHERE ((b.user_id = ( SELECT auth.uid() AS uid)) AND (b.badge = ANY (ARRAY['contributor'::text, 'owner'::text])))))) OR ((viewer = 'supporters'::text) AND (EXISTS ( SELECT 1 FROM profile_badges b WHERE ((b.user_id = ( SELECT auth.uid() AS uid)) AND (b.badge = ANY (ARRAY['supporter'::text, 'vip'::text, 'contributor'::text, 'owner'::text]))))))))) check -
 policy public.hub_posts "hub posts update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.hub_reads "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hub_reads "hub reads delete" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
@@ -4294,6 +4345,10 @@ policy public.production_records "production records add" PERMISSIVE INSERT to a
 policy public.production_records "production records edit" PERMISSIVE UPDATE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END)
 policy public.production_records "production records remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check -
 policy public.production_records "production records view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.read'::text))) check -
+policy public.profile_badges "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.profile_badges "profile badges delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
+policy public.profile_badges "profile badges insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
+policy public.profile_badges "profile badges read" PERMISSIVE SELECT to authenticated using true check -
 policy public.profiles "Profiles readable by all" PERMISSIVE SELECT to public using true check -
 policy public.profiles "Users insert own profile" PERMISSIVE INSERT to authenticated using - check (( SELECT auth.uid() AS uid) = id)
 policy public.profiles "Users update own profile" PERMISSIVE UPDATE to authenticated using (( SELECT auth.uid() AS uid) = id) check -
@@ -4461,6 +4516,10 @@ policy public.script_stash "script_stash delete" PERMISSIVE DELETE to authentica
 policy public.script_stash "script_stash insert" PERMISSIVE INSERT to authenticated using - check ((created_by = ( SELECT auth.uid() AS uid)) AND internal.can_access_script(script_id))
 policy public.script_stash "script_stash update" PERMISSIVE UPDATE to authenticated using internal.can_access_script(script_id) check internal.can_access_script(script_id)
 policy public.script_stash "script_stash view" PERMISSIVE SELECT to authenticated using internal.can_access_script(script_id) check -
+policy public.script_versions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.script_versions "script versions add" PERMISSIVE INSERT to authenticated using - check internal.can_write_script(script_id)
+policy public.script_versions "script versions read" PERMISSIVE SELECT to authenticated using internal.can_write_script(script_id) check -
+policy public.script_versions "script versions remove" PERMISSIVE DELETE to authenticated using (internal.can_write_script(script_id) AND ((kind = 'autosave'::text) OR (created_by = ( SELECT auth.uid() AS uid)))) check -
 policy public.scripts "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.scripts "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.scripts "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
@@ -4699,6 +4758,7 @@ rls post_notes enabled=true forced=false
 rls post_paths enabled=true forced=false
 rls production_record_departments enabled=true forced=false
 rls production_records enabled=true forced=false
+rls profile_badges enabled=true forced=false
 rls profiles enabled=true forced=false
 rls project_audio_references enabled=true forced=false
 rls project_beats enabled=true forced=false
@@ -4734,6 +4794,7 @@ rls script_characters enabled=true forced=false
 rls script_metadata enabled=true forced=false
 rls script_revisions enabled=true forced=false
 rls script_stash enabled=true forced=false
+rls script_versions enabled=true forced=false
 rls scripts enabled=true forced=false
 rls set_log enabled=true forced=false
 rls sfx_assets enabled=true forced=false
@@ -5014,6 +5075,7 @@ trigger CREATE TRIGGER scenes_updated_at BEFORE UPDATE ON public.scenes FOR EACH
 trigger CREATE TRIGGER schedule_versions_immutable BEFORE UPDATE ON public.schedule_versions FOR EACH ROW EXECUTE FUNCTION internal.schedule_versions_immutable()
 trigger CREATE TRIGGER script_characters_touch_updated_at BEFORE UPDATE ON public.script_characters FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER script_metadata_touch_updated_at BEFORE UPDATE ON public.script_metadata FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
+trigger CREATE TRIGGER script_versions_stamp BEFORE INSERT ON public.script_versions FOR EACH ROW EXECUTE FUNCTION internal.script_versions_stamp()
 trigger CREATE TRIGGER scripts_branch_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_branch_guard()
 trigger CREATE TRIGGER scripts_share_guard BEFORE INSERT OR UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION internal.scripts_share_guard()
 trigger CREATE TRIGGER scripts_updated_at BEFORE UPDATE ON public.scripts FOR EACH ROW EXECUTE FUNCTION update_updated_at()

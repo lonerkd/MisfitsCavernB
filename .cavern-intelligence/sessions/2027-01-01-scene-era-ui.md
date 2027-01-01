@@ -1,0 +1,5 @@
+# 2027-01-01: a scene's era in the Studio (3.21, stacked on the years and layers columns)
+
+The Scenes tab shows each scene's years and story layer on its card (`1964 · FLASHBACK`), and, when any scene has either, an Era filter (every year and layer with its count, and "No era") and a Sort by era button (earliest year first, undated last, script order for ties). Pure helpers in `lib/studio/scene-era.ts`. No migration of its own: it reads `scenes.years` and `scenes.story_layer` from `20270101234000` (#1972), so **it must not merge before that migration is live on both databases**; on a database without the columns the scene reads would fail.
+
+Verified: typecheck, eslint, unit tests for the helpers, and the new `e2e/scene-era.spec.ts` on a production build against the local stack (card text, filter to one year, sort order). Looked at the Scenes tab at 1280 and 390 px; the first phone look showed "Re-read" wrapping letter by letter and a squeezed Era select, fixed with a wrapping toolbar row and a no-wrap button, and looked at again: clean.

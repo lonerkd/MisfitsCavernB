@@ -3,6 +3,7 @@
 // Consistency checks that need a second source (BACKLOG 3.58, Consistency, slice 3): the script against the project's characters and
 // its Locations tool. Shown beside the script's own character warnings; read-only, derived, nothing stored. A source that has not
 // loaded is never read as empty (it would flag everything), so the check simply waits.
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { checkConsistency, CONSISTENCY_LABELS } from '@/lib/scriptos/consistency-checks';
@@ -33,6 +34,7 @@ export function ProjectConsistency({ chars, scenes }: { chars: ScriptCharacter[]
       {findings.length === 0 ? (
         <p className={s.hint} style={{ margin: 0 }}>{places.rows ? 'Nothing disagrees: every saved character is in a scene and every place is in Locations.' : 'Reading the Locations tool…'}</p>
       ) : (
+        <VerticalFadeScroller maxHeight={findings.length > 4 ? '55dvh' : 'none'} aria-label={findings.length > 4 ? 'All findings' : undefined}>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {findings.map((f) => (
             <li key={f.id} data-testid="consistency-finding" data-rule={f.rule} style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -50,6 +52,7 @@ export function ProjectConsistency({ chars, scenes }: { chars: ScriptCharacter[]
             </li>
           ))}
         </ul>
+        </VerticalFadeScroller>
       )}
     </section>
   );

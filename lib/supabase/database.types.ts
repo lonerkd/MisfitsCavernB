@@ -2948,6 +2948,7 @@ export type Database = {
           severity: string | null;
           title: string;
           updated_at: string;
+          viewer: string;
         };
         ComputedFields: never;
         Insert: {
@@ -2966,6 +2967,7 @@ export type Database = {
           severity?: string | null;
           title: string;
           updated_at?: string;
+          viewer?: string;
         };
         Update: {
           audience?: string;
@@ -2983,6 +2985,7 @@ export type Database = {
           severity?: string | null;
           title?: string;
           updated_at?: string;
+          viewer?: string;
         };
         Relationships: [
           {
@@ -4062,6 +4065,7 @@ export type Database = {
           body: string | null;
           created_at: string | null;
           created_by: string | null;
+          emailed_at: string | null;
           id: string;
           link: string | null;
           project_id: string | null;
@@ -4078,6 +4082,7 @@ export type Database = {
           body?: string | null;
           created_at?: string | null;
           created_by?: string | null;
+          emailed_at?: string | null;
           id?: string;
           link?: string | null;
           project_id?: string | null;
@@ -4093,6 +4098,7 @@ export type Database = {
           body?: string | null;
           created_at?: string | null;
           created_by?: string | null;
+          emailed_at?: string | null;
           id?: string;
           link?: string | null;
           project_id?: string | null;
@@ -4819,6 +4825,36 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "vendors";
             referencedColumns: ["id", "project_id"];
+          },
+        ];
+      };
+      profile_badges: {
+        Row: {
+          badge: string;
+          created_at: string;
+          granted_by: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          badge: string;
+          created_at?: string;
+          granted_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          badge?: string;
+          created_at?: string;
+          granted_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_badges_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -6433,10 +6469,12 @@ export type Database = {
           status: string;
           story_confirmed: boolean;
           story_day: number | null;
+          story_layer: string | null;
           story_time: string | null;
           time_of_day: string | null;
           title: string;
           updated_at: string;
+          years: number[] | null;
         };
         ComputedFields: never;
         Insert: {
@@ -6462,10 +6500,12 @@ export type Database = {
           status?: string;
           story_confirmed?: boolean;
           story_day?: number | null;
+          story_layer?: string | null;
           story_time?: string | null;
           time_of_day?: string | null;
           title: string;
           updated_at?: string;
+          years?: number[] | null;
         };
         Update: {
           color?: string | null;
@@ -6490,10 +6530,12 @@ export type Database = {
           status?: string;
           story_confirmed?: boolean;
           story_day?: number | null;
+          story_layer?: string | null;
           story_time?: string | null;
           time_of_day?: string | null;
           title?: string;
           updated_at?: string;
+          years?: number[] | null;
         };
         Relationships: [
           {
@@ -6828,6 +6870,55 @@ export type Database = {
           },
           {
             foreignKeyName: "script_stash_script_id_fkey";
+            columns: ["script_id"];
+            isOneToOne: false;
+            referencedRelation: "scripts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      script_versions: {
+        Row: {
+          content: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          kind: string;
+          label: string;
+          project_id: string | null;
+          script_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          content: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind: string;
+          label?: string;
+          project_id?: string | null;
+          script_id: string;
+        };
+        Update: {
+          content?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          kind?: string;
+          label?: string;
+          project_id?: string | null;
+          script_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "script_versions_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "script_versions_script_id_fkey";
             columns: ["script_id"];
             isOneToOne: false;
             referencedRelation: "scripts";
@@ -8560,6 +8651,10 @@ export type Database = {
           row_id: string;
           version: number;
         }[];
+      };
+      save_script_version: {
+        Args: { p_content: string; p_label?: string; p_script: string };
+        Returns: string;
       };
       search_lounge: {
         Args: { p_channel?: string; p_limit?: number; p_query: string };

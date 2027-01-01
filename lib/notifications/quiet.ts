@@ -29,18 +29,37 @@ export function inQuietHours(q: QuietHours, now: Date = new Date()): boolean {
   return a < b ? at >= a && at < b : at >= a || at < b;
 }
 
+/** Minutes since the person's quiet hours last ended (0 to 1439), or null when quiet hours are off or not valid (nothing ended). */
+export function minutesSinceQuietEnd(q: QuietHours, now: Date = new Date()): number | null {
+  if (!q.on) return null;
+  const a = minutes(q.start);
+  const b = minutes(q.end);
+  if (a == null || b == null || a === b || !validZone(q.tz)) return null;
+  return (minutesIn(q.tz, now) - b + 1440) % 1440;
+}
+
 /** Should this notification wait in the bell instead of reaching the phone now? Only a non-urgent one, during quiet hours. */
 export function holdPush(type: string, prefs: NotificationPrefs, now: Date = new Date()): boolean {
   return !isUrgent(type) && inQuietHours(prefs.quiet, now);
 }
 
+/** Is `now` in the hour after the person's digest time (their zone, UTC when the zone cannot be read)? */
+function inHourAfterDigestTime(prefs: NotificationPrefs, now: Date): boolean {
+  const a = minutes(prefs.digest.at);
+  if (a == null) return false;
+  const tz = validZone(prefs.quiet.tz) ? prefs.quiet.tz : 'UTC';
+  return (minutesIn(tz, now) - a + 1440) % 1440 < 60;
+}
+
 /** Is `now` in the hour after the person's digest time (their zone)? The worker asks every five minutes, so one ask lands in it. */
 export function inDigestWindow(prefs: NotificationPrefs, now: Date = new Date()): boolean {
-  const a = minutes(prefs.digest.at);
-  const tz = validZone(prefs.quiet.tz) ? prefs.quiet.tz : 'UTC';
-  if (!prefs.digest.on || a == null) return false;
-  const d = (minutesIn(tz, now) - a + 1440) % 1440;
-  return d < 60;
+  return prefs.digest.on && inHourAfterDigestTime(prefs, now);
+}
+
+/** Is the daily email summary due: switched on, and `now` in the hour after the digest time? Its SQL twin is `internal.email_digest_due`
+ *  (tests/integration/notification-email.test.ts compares them): change both together. */
+export function inEmailWindow(prefs: NotificationPrefs, now: Date = new Date()): boolean {
+  return prefs.email_digest && inHourAfterDigestTime(prefs, now);
 }
 
 /** Why a push waits in the bell, or null to send it now. Quiet hours first; then the digest (everything normal waits for its time). */
