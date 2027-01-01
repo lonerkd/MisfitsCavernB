@@ -1,5 +1,6 @@
 'use client';
 
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, EyeOff, RotateCcw } from 'lucide-react';
 import { checkCharacters, RULE_LABELS, type CharacterWarning } from '@/lib/scriptos/character-checks';
@@ -106,7 +107,11 @@ export function CharacterWarnings({ lines, scenes, rejectedNames, storageKey, on
       <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: '0 0 10px' }}>Read from the script itself. Dismissing hides a warning for everyone working on this script.</p>
       {all.length === 0 && <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: 0 }}>Nothing looks inconsistent: no name spelled two ways, no one speaking after dying.</p>}
       {all.length > 0 && shown.length === 0 && <p style={{ fontSize: 12, color: 'var(--fg-muted)', margin: 0 }}>Every warning is dismissed.</p>}
-      {shown.length > 0 && <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{shown.map((w) => item(w, false))}</ul>}
+      {shown.length > 0 && (
+        <VerticalFadeScroller maxHeight={shown.length > 4 ? '55dvh' : 'none'} aria-label={shown.length > 4 ? 'All warnings' : undefined}>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{shown.map((w) => item(w, false))}</ul>
+        </VerticalFadeScroller>
+      )}
       {hidden.length > 0 && (
         <details style={{ marginTop: 10 }}>
           <summary style={{ fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>Dismissed · {hidden.length}</summary>

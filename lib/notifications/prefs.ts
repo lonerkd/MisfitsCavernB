@@ -25,8 +25,10 @@ const SWITCHABLE: ReadonlySet<string> = new Set(SWITCHABLE_KINDS);
 export interface Digest { on: boolean; at: string }
 
 /** `muted` holds the ids of projects the person muted (BACKLOG 3.53): nothing from them reaches the bell or the phone but an always-on kind. */
-export interface NotificationPrefs { replies: boolean; jobs: boolean; product: boolean; leak_check: boolean; quiet: QuietHours; digest: Digest; kinds: Record<string, boolean>; muted: string[] }
-export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = { replies: true, jobs: true, product: false, leak_check: true, quiet: DEFAULT_QUIET_HOURS, digest: { on: false, at: '08:00' }, kinds: {}, muted: [] };
+/** `reading_hour`: when quiet hours end, what they held waits for the first hour the person usually reads things (learned from their own
+ *  `read_at`, at most RELEASE_WAIT_MAX_MIN later, lib/notifications/timing.ts releaseWaits). Off sends it as soon as quiet hours end. */
+export interface NotificationPrefs { replies: boolean; jobs: boolean; product: boolean; leak_check: boolean; reading_hour: boolean; quiet: QuietHours; digest: Digest; kinds: Record<string, boolean>; muted: string[] }
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = { replies: true, jobs: true, product: false, leak_check: true, reading_hour: true, quiet: DEFAULT_QUIET_HOURS, digest: { on: false, at: '08:00' }, kinds: {}, muted: [] };
 /** How many projects one account can mute; past it the oldest drop off, so the stored list stays small. */
 export const MAX_MUTED = 200;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -67,7 +69,7 @@ export function readPrefs(stored: unknown): NotificationPrefs {
   const prefs: NotificationPrefs = { ...DEFAULT_NOTIFICATION_PREFS, quiet: { ...DEFAULT_QUIET_HOURS }, digest: { ...DEFAULT_NOTIFICATION_PREFS.digest }, kinds: {}, muted: [] };
   if (!stored || typeof stored !== 'object') return prefs;
   const src = stored as Record<string, unknown>;
-  for (const key of ['replies', 'jobs', 'product', 'leak_check'] as const) {
+  for (const key of ['replies', 'jobs', 'product', 'leak_check', 'reading_hour'] as const) {
     if (typeof src[key] === 'boolean') prefs[key] = src[key] as boolean;
   }
   // Only a kind that has a switch, and only a real false, is kept: an always-on kind cannot be switched off by a stored value.

@@ -1,10 +1,11 @@
 'use client';
 
+import { castingName, nameMapOf } from '@/lib/film/casting-names';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Users } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
-import { money, useProjectLocations } from '@/lib/studio';
+import { money, useCharacters, useProjectLocations } from '@/lib/studio';
 import { placeResolver } from '@/lib/film/places';
 import { DEFAULT_DAY_CAPACITY_EIGHTHS } from '@/lib/studio/shoot-days';
 import { buildBoard, dayOutOfDays } from '@/lib/studio/stripboard';
@@ -57,16 +58,18 @@ export function LabourSection({ crew, onChange }: { crew: Array<{ user_id: strin
   const dood = useMemo(() => dayOutOfDays(board), [board]);
   const shootDays = board.filter((d) => d.scenes.length).length;
   const nameOf = useMemo(() => new Map(crew.map((c) => [c.user_id, c.username])), [crew]);
+  const people = useCharacters(project.id);
+  const nameById = useMemo(() => nameMapOf(people.rows), [people.rows]);
 
   const plan = useMemo(() => (data ? labourPlan({
     people: data.rates
       .filter((r) => (r.status ?? 'confirmed') === 'confirmed')
       .map((r) => ({ userId: r.user_id, name: nameOf.get(r.user_id) ?? 'Crew member', craft: r.craft, dayRate: r.day_rate })),
     craftDefaults: data.defaults,
-    castings: data.castings.map((c) => ({ characterName: c.character_name, crewUserId: c.crew_user_id })),
+    castings: data.castings.map((c) => ({ characterName: castingName(c, nameById), crewUserId: c.crew_user_id })),
     dood,
     shootDays,
-  }) : null), [data, dood, shootDays, nameOf]);
+  }) : null), [data, dood, shootDays, nameOf, nameById]);
 
   const saveRate = async (row: LabourRow) => {
     const draft = drafts.get(row.userId);
