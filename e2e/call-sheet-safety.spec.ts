@@ -68,6 +68,10 @@ test.describe('Call sheet safety details (local Supabase)', () => {
     await expect.poll(async () => (await admin.from('call_sheets').select('hospital_name, hospital_phone').eq('project_id', projectId).eq('shoot_day', 1).single()).data)
       .toEqual({ hospital_name: 'St Mary’s', hospital_phone: '555 0100' });
 
+    // A pickup day is marked on the sheet, saved, and printed at the top.
+    await sam.getByRole('switch', { name: 'Day 1 is a pickup day' }).click();
+    await expect.poll(async () => (await admin.from('call_sheets').select('pickup').eq('project_id', projectId).eq('shoot_day', 1).single()).data?.pickup).toBe(true);
+
     await sam.getByRole('button', { name: 'Send to crew' }).click();
     await expect(sam.getByRole('status').filter({ hasText: /^Issued v1/ })).toBeVisible();
     const sheet = (await admin.from('call_sheets').select('id').eq('project_id', projectId).eq('shoot_day', 1).single()).data!;
@@ -77,11 +81,8 @@ test.describe('Call sheet safety details (local Supabase)', () => {
     await jordan.goto(`/call/${sheet.id}`);
     await expect(jordan.getByRole('heading', { name: 'Emergency' })).toBeVisible({ timeout: 20_000 });
     await expect(jordan.getByText('St Mary’s, 1 Hospital Way')).toBeVisible();
+    await expect(jordan.getByText('Pickup day: shots missed or added after the main schedule.')).toBeVisible();
     await expect(jordan.getByRole('link', { name: '555 0100' })).toHaveAttribute('href', 'tel:5550100');
-
-    // A pickup day is marked on the sheet, saved, and printed at the top.
-    await sam.getByRole('switch', { name: 'Day 1 is a pickup day' }).click();
-    await expect.poll(async () => (await admin.from('call_sheets').select('pickup').eq('project_id', projectId).eq('shoot_day', 1).single()).data?.pickup).toBe(true);
 
     // The printed sheet carries it.
     await sam.getByRole('button', { name: 'Print / PDF: the call sheet' }).click();

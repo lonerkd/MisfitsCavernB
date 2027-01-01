@@ -81,4 +81,14 @@ describe('the call as a text message', () => {
     expect(printHtml(callSheetDoc(input({ pickup: true })))).toContain('Pickup day: shots missed or added after the main schedule.');
     expect(printHtml(callSheetDoc(input({})))).not.toContain('Pickup day');
   });
+  it('a pickup day is in the snapshot only when it is one, reads back, and a change to it says so', () => {
+    const plain = snapshotOf(sheet, calls);
+    expect('pickup' in plain).toBe(false);
+    const pick = snapshotOf({ ...sheet, pickup: true }, calls);
+    expect(pick.pickup).toBe(true);
+    expect(sameSnapshot(pick, toSnapshot({ ...pick } as never))).toBe(true);
+    expect(sameSnapshot(plain, snapshotOf({ ...sheet, pickup: false }, calls))).toBe(true);
+    expect(changesBetween(plain, pick)).toEqual(['pickup day']);
+    expect(issueState({ ...sheet, pickup: true, version: 1, issued: plain as never }, calls)).toEqual({ status: 'changed', version: 1, changes: ['pickup day'] });
+  });
 });

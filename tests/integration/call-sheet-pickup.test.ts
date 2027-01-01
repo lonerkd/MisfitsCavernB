@@ -28,4 +28,16 @@ describe('pickup day', () => {
     await cast.riley.client.from('call_sheets').update({ pickup: false }).eq('id', sheetId);
     expect((await pickup(cast.sam.client)).data).toEqual([{ pickup: true }]);
   });
+
+  it('goes out with the issued snapshot only when it is a pickup day, and a revision says so', async () => {
+    const issued = async () => (await cast.jordan.client.from('call_sheets').select('issued').eq('id', sheetId).single()).data!.issued as Record<string, unknown>;
+    await cast.sam.client.from('call_sheets').update({ pickup: false }).eq('id', sheetId);
+    expect((await cast.sam.client.rpc('issue_call_sheet', { p_sheet: sheetId })).error).toBeNull();
+    expect(await issued()).not.toHaveProperty('pickup');
+    await cast.sam.client.from('call_sheets').update({ pickup: true }).eq('id', sheetId);
+    expect((await cast.sam.client.rpc('issue_call_sheet', { p_sheet: sheetId })).error).toBeNull();
+    expect(await issued()).toMatchObject({ pickup: true });
+    const bodies = ((await cast.jordan.client.from('notifications').select('body').eq('type', 'call_sheet').order('created_at')).data ?? []).map((n) => n.body as string);
+    expect(bodies.at(-1)).toContain('pickup day');
+  });
 });
