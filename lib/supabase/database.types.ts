@@ -5295,6 +5295,7 @@ export type Database = {
           phase_labels: NonNullable<Json>;
           phased: boolean;
           position: number;
+          required_roles: string[];
           script_format: string;
           skip_milestones: string[];
           skip_phases: string[];
@@ -5314,6 +5315,7 @@ export type Database = {
           phase_labels?: NonNullable<Json>;
           phased?: boolean;
           position?: number;
+          required_roles?: string[];
           script_format?: string;
           skip_milestones?: string[];
           skip_phases?: string[];
@@ -5332,6 +5334,7 @@ export type Database = {
           phase_labels?: NonNullable<Json>;
           phased?: boolean;
           position?: number;
+          required_roles?: string[];
           script_format?: string;
           skip_milestones?: string[];
           skip_phases?: string[];

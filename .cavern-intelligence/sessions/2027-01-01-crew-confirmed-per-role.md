@@ -1,0 +1,9 @@
+# 2027-01-01 · Crew confirmed per role (3.52)
+
+The last buildable part of 3.52, decided by the owner the same day: a format can ask for named crew roles, as data on Admin › Formats. `project_formats.required_roles` (migration `20270101100000`, solo, **not applied anywhere yet**: staging, then production, on the owner's yes, then the drift check) starts with Director, Producer and First assistant director for Feature and Short Film and is empty for every other format, so no other path changes. `project_progress` adds `crew_roles_required`, `crew_roles_filled` and `crew_roles_missing` (with `||`: `jsonb_build_object` takes at most 100 arguments). A role is filled by one confirmed crew row whose **craft** matches (role on that table is the access level, and craft is a foreign key to the fixed `crafts` names, so the Admin field asks for craft names). The *Bring in your crew* milestone needs a confirmed person and every asked-for craft held, shows n of m, and says "Still to confirm: …". It is a hint on the path, not a gate.
+
+Decided here: the owner's two lists (a required-roles hint per format, and crew confirmed per role) are one list, because they are the same data.
+
+Not done, by the owner's decisions: the demo worlds' post items stay typed by hand until a demo cut exists; a picture master's file-type check in `post_step_blockers` is its own solo migration, not bundled here.
+
+Verified: unit (`lib/os/progress.test.ts`, `lib/formats/check.test.ts`), persona test `tests/integration/crew-roles-required.test.ts` (owner reads counts, crew and owner refused writes to the format, outsider reads nothing) and `phase-signals.test.ts` on the local stack; `e2e/admin-formats.spec.ts` (an admin saves the roles) and `approve-and-lock.spec.ts`; the roles field looked at in a screenshot. Not verified: the lock screen's "Still to confirm" line in a browser on a project with a shoot.

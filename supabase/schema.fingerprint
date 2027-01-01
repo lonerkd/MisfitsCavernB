@@ -911,6 +911,7 @@ column project_formats.name text not null
 column project_formats.phase_labels jsonb default '{}'::jsonb not null
 column project_formats.phased boolean default true not null
 column project_formats.position integer default 0 not null
+column project_formats.required_roles text[] default '{}'::text[] not null
 column project_formats.script_format text default 'screenplay'::text not null
 column project_formats.skip_milestones text[] default '{}'::text[] not null
 column project_formats.skip_phases text[] default '{}'::text[] not null
@@ -2570,7 +2571,7 @@ function public.project_changes(p_project uuid, p_before bigint, p_limit integer
 function public.project_context(p_project uuid) body=59544ce37287b5972bd0f86ed2edeee8
 function public.project_event_access(p_project uuid) body=a5dd3893fe07481d7ed44b39d1ffad62
 function public.project_events_since(p_project uuid, p_after_txid xid8, p_after_id bigint, p_limit integer) body=ed36bba4f234b3a70406046aaf14f7bc
-function public.project_progress(p_project uuid) body=2c7b35db45e36a3b965a709165a42c50
+function public.project_progress(p_project uuid) body=806fd60660cf15b0a27bed5b6baa989e
 function public.project_state(p_project uuid) body=d04614a7f6d10dd4e5e26612c1369106
 function public.projects_over_budget(p_projects uuid[]) body=35e6a7a55b2e1d4623f7593e2aba05cc
 function public.projects_progress(p_projects uuid[]) body=ee21868466c414b961563f9fbdafcde4

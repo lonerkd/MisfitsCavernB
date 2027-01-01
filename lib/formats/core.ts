@@ -17,13 +17,15 @@ export interface ProjectFormat {
   kinds: KindDef[];
   /** The layers it takes, the tools it shows and its words for them (`layers`, `tools`, `words`; creative core B). Absent: the whole Studio. */
   shape?: PackShape;
+  /** Crew roles a project in this format is asked to confirm (`project_formats.required_roles`). */
+  required_roles: string[];
 }
 
 /** A database row → a format, with anything malformed read as the default. */
 export function toProjectFormat(row: {
   name: string; blurb: string; icon: string; script_format: string;
   phase_labels: unknown; skip_phases: string[]; skip_milestones: string[]; approval_gates?: string[]; phased?: boolean; position: number; kinds?: unknown;
-  layers?: unknown; tools?: unknown; words?: unknown; stages?: unknown;
+  layers?: unknown; tools?: unknown; words?: unknown; stages?: unknown; required_roles?: unknown;
 }): ProjectFormat {
   return {
     name: row.name,
@@ -35,6 +37,7 @@ export function toProjectFormat(row: {
     kinds: toCustomKinds(row.kinds),
     // A server without the columns yet (the app deployed before the migration) reads as today's Studio.
     shape: readPackShape(row),
+    required_roles: Array.isArray(row.required_roles) ? row.required_roles.filter((r): r is string => typeof r === 'string' && !!r.trim()) : [],
   };
 }
 
