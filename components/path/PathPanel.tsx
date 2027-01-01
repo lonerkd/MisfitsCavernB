@@ -28,14 +28,14 @@ import p from './path.module.css';
 const BriefPanel = lazyPanel(() => import('@/components/brief/BriefPanel').then((m) => m.BriefPanel));
 
 /** Which part an address's hash asks for: the map (#guide) or the brief (#brief). */
-export function pathPartFor(hash: string): 'map' | 'brief' | null {
+export function pathPartFor(hash: string): 'map' | 'brief' | 'place' | null {
   const id = hash.replace(/^#/, '');
-  return id === 'guide' ? 'map' : id === 'brief' ? 'brief' : null;
+  return id === 'guide' ? 'map' : id === 'brief' ? 'brief' : id === 'map' ? 'place' : null;
 }
 
 export function PathPanel({
   projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff,
-  brief, projectTitle, phase, canEdit, guidanceOff, hideNextHeadline = false,
+  brief, projectTitle, phase, canEdit, guidanceOff, hideNextHeadline = false, placeMap = null,
 }: {
   projectId: string;
   signals: ProjectSignals;
@@ -54,6 +54,8 @@ export function PathPanel({
   guidanceOff: boolean;
   /** The hub's one Next slot already headlines the deadline/guide step (§6.4): the Path keeps detail, not a second headline. */
   hideNextHeadline?: boolean;
+  /** The stage-by-stage map of the project, folded under the Path so the page has one guidance panel, not two (#map opens it). */
+  placeMap?: React.ReactNode;
 }) {
   const { loaded, progress, progressLoaded, profile, view } = useGuideView(projectId, signals, { isOwner, format, structure, userId, role });
   const guidance = useGuidance(projectId, projectOff);
@@ -62,6 +64,7 @@ export function PathPanel({
   const ready = loaded && progressLoaded && !!userId && !guidance.state.off && !progress.hidden && !!profile && !!view;
   const [map, setMap] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
+  const [placeOpen, setPlaceOpen] = useState(false);
   // Someone who just set the guide up (or showed it again, or turned guidance back on) is looking at it: keep it open as it turns
   // into the map, rather than folding it away under their hand. A first load that is ready at once opens on the Next card.
   const settled = loaded && progressLoaded && !!userId;
@@ -76,6 +79,7 @@ export function PathPanel({
       const part = pathPartFor(window.location.hash);
       if (part === 'map') setMap(true);
       if (part === 'brief') setBriefOpen(true);
+      if (part === 'place') setPlaceOpen(true);
     };
     open();
     window.addEventListener('hashchange', open);
@@ -100,6 +104,11 @@ export function PathPanel({
             {map ? 'Hide the whole path' : 'The whole path'}
           </Button>
         )}
+        {placeMap && (
+          <Button variant="ghost" size="sm" aria-expanded={placeOpen} onClick={() => setPlaceOpen((v) => !v)}>
+            {placeOpen ? 'Hide the map' : 'The map'}
+          </Button>
+        )}
         {phase && (
           <Button variant="ghost" size="sm" aria-expanded={briefOpen} onClick={() => setBriefOpen((v) => !v)}>
             {`Shaping this project · ${shaping.answered} of ${shaping.of} answered${moves ? ` · ${moves} to look at` : ''}`}
@@ -111,6 +120,7 @@ export function PathPanel({
         <GuidePanel embedded projectId={projectId} signals={signals} isOwner={isOwner} format={format} structure={structure}
           accent={accent} userId={userId} role={role} projectOff={projectOff} onProjectOff={onProjectOff} />
       )}
+      {placeOpen && placeMap}
       {briefOpen && phase && (
         <BriefPanel embedded brief={brief} projectId={projectId} projectTitle={projectTitle} format={format} phase={phase}
           canEdit={canEdit} accent={accent} guidanceOff={guidanceOff} lens={isOwner ? null : role} />
