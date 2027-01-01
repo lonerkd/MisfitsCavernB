@@ -132,6 +132,19 @@ export async function listOpenJobs(): Promise<JobWithRelations[]> {
   return (data as unknown as JobWithRelations[]) ?? [];
 }
 
+/** A project's open casting calls, each with the character it is for (`jobs.character_id`), oldest first. */
+export async function listOpenCastingCalls(projectId: string): Promise<Array<{ id: string; title: string; character_id: string | null }>> {
+  const { data, error } = await supabase
+    .from('jobs')
+    .select('id, title, character_id')
+    .eq('project_id', projectId)
+    .eq('status', 'open')
+    .not('character_id', 'is', null)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
 /** The postings someone made, newest first, each with how many people applied. */
 export async function listJobsPostedBy(userId: string): Promise<JobWithRelations[]> {
   const { data, error } = await supabase

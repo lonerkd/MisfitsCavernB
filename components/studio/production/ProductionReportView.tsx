@@ -5,9 +5,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { FileText, Printer } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
 import { useCallSheets, useSetLog, useShootDays, type CallSheet } from '@/lib/studio';
-import { useLiveRows } from '@/lib/studio/live';
-import { listRecordLinkSummary, type RecordLinkSummary } from '@/lib/supabase/productionRecords';
-import { recordsByTarget } from '@/lib/studio/record-links';
+import { useLinkedRecordCounts } from './LinkedRecords';
 import { dayClock } from '@/lib/studio/onset';
 import { dailyReports, hasWrapText, newWrapNote, type WrapNote } from '@/lib/studio/daily-reports';
 import { productionReportDoc } from '@/lib/studio/production-report-print';
@@ -19,6 +17,9 @@ import s from '../studio.module.css';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
+
+/** A day's own wrap notes are read in full on its report, so they are not counted again beside it. */
+const WRAP_KINDS = ['wraps'] as const;
 
 const shortDate = (iso: string) => new Date(iso + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -35,12 +36,8 @@ export function ProductionReportView() {
   const wraps = useSettingsList('wraps', { find: false });
   const days = useShootDays(project.id);
   // The other records that name each shoot day (media offloads, wrap notes from elsewhere), counted on its report.
-  const linked = useLiveRows<RecordLinkSummary>({
-    scope: project.id, table: 'production_records', filter: `project_id=eq.${project.id}`,
-    load: () => listRecordLinkSummary(project.id), keyOf: (r) => String(r.id),
-    exclude: (r) => !r.shoot_day_id || r.kind === 'wraps', copy: 'production_records-days',
-  });
-  const linkedByDay = useMemo(() => recordsByTarget(linked.rows, 'shoot_day_id'), [linked.rows]);
+  const linked = useLinkedRecordCounts('shoot_day_id', { skipKinds: WRAP_KINDS });
+  const linkedByDay = linked.byId;
   const dayByNumber = useMemo(() => new Map(days.rows.map((d) => [d.day_number, d])), [days.rows]);
   const numberOfDay = useMemo(() => new Map(days.rows.map((d) => [d.id, d.day_number])), [days.rows]);
 
