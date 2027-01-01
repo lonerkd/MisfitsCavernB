@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { beatsFor, clean, matchSceneRef, moveBeat, nextPosition, relationshipsOf, type ArcBeat, type NamedRelationship } from './arcs';
+import { arcBeatsByScene, arcSceneText, beatsFor, clean, matchSceneRef, moveBeat, nextPosition, relationshipsOf, type ArcBeat, type NamedRelationship } from './arcs';
 
 const beat = (id: string, character_id: string, position: number, created_at = '2026-01-01'): ArcBeat => ({ id, character_id, project_id: 'p', position, label: id, note: null, scene_ref: null, scene_id: null, created_by: null, created_at, updated_at: created_at });
 
@@ -62,5 +62,30 @@ describe('matchSceneRef', () => {
     expect(matchSceneRef(scenes, '99')).toBeNull();
     expect(matchSceneRef(scenes, '')).toBeNull();
     expect(matchSceneRef(scenes, null)).toBeNull();
+  });
+});
+
+describe('arcSceneText', () => {
+  const labels = new Map([['s1', '12A']]);
+  it('reads the linked scene by its current label, so a renumbered scene reads right', () => {
+    expect(arcSceneText({ scene_id: 's1', scene_ref: '12' }, labels)).toBe('12A');
+  });
+  it('falls back to the typed text when the link does not resolve or there is none', () => {
+    expect(arcSceneText({ scene_id: 'gone', scene_ref: ' 9 ' }, labels)).toBe('9');
+    expect(arcSceneText({ scene_id: null, scene_ref: '4' }, labels)).toBe('4');
+    expect(arcSceneText({ scene_id: 's1', scene_ref: '12' })).toBe('12');
+    expect(arcSceneText({ scene_id: null, scene_ref: null }, labels)).toBe('');
+  });
+});
+
+describe('arcBeatsByScene', () => {
+  it('groups beats by their linked scene in timeline order, and leaves out beats with no link', () => {
+    const by = arcBeatsByScene([
+      { id: 'b', label: 'Later', scene_id: 's1', position: 2 }, { id: 'a', label: 'First', scene_id: 's1', position: 0 },
+      { id: 'c', label: 'Typed only', scene_id: null, position: 1 }, { id: 'd', label: 'Other', scene_id: 's2', position: 1 },
+    ]);
+    expect(by.get('s1')?.map((b) => b.id)).toEqual(['a', 'b']);
+    expect(by.get('s2')?.map((b) => b.id)).toEqual(['d']);
+    expect(by.size).toBe(2);
   });
 });

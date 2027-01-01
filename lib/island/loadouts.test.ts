@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addDuet, duetLabel, readDuets, readLoadout, removeDuet, togglePin, writeDuets, writeLoadout } from './loadouts';
+import { addDuet, duetLabel, readDuets, readLoadout, removeDuet, stagePreset, togglePin, writeDuets, writeLoadout } from './loadouts';
+import { MAP_PLACES, stageGlow } from './places';
 
 const mem = () => {
   const m = new Map<string, string>();
@@ -50,5 +51,20 @@ describe('duets', () => {
     const s = mem();
     writeDuets([{ a: 'script', b: 'breakdown' }, { a: 'x', b: 'y' }], s);
     expect(readDuets(s)).toEqual([{ a: 'script', b: 'breakdown' }]);
+  });
+});
+
+describe('stage presets (3.69)', () => {
+  it("gives the stage's places in the Map's order, capped, and nothing for an unknown stage", () => {
+    const shoot = stagePreset('shoot');
+    expect(shoot.length).toBeGreaterThan(0);
+    expect(shoot.length).toBeLessThanOrEqual(6);
+    expect(shoot.every((id) => stageGlow('shoot').has(id))).toBe(true);
+    const order = MAP_PLACES.map((p) => p.id);
+    expect([...shoot].sort((a, b) => order.indexOf(a) - order.indexOf(b))).toEqual(shoot);
+    expect(stagePreset('release')).toEqual(MAP_PLACES.filter((p) => stageGlow('release').has(p.id)).map((p) => p.id).slice(0, 6));
+    expect(stagePreset('nope')).toEqual([]);
+    expect(stagePreset(null)).toEqual([]);
+    expect(stagePreset('writing', 2)).toHaveLength(Math.min(2, stageGlow('writing').size));
   });
 });

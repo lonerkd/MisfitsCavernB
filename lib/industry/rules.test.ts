@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOOD_CODES, doodCode, effectiveRules, hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, restHours, stampTime, turnaroundCheck } from './rules';
+import { DOOD_CODES, doodCode, effectiveRules, hoursText, INDUSTRY_RULES, mealDueBy, mealPenalty, penaltyAmount, penaltyTiersText, restHours, secondMealPenalty, stampTime, turnaroundCheck } from './rules';
 
 const day1 = { date: '2026-03-02', call: '07:00', wrap: '19:30' };
 
@@ -38,7 +38,33 @@ describe('industry rules', () => {
   it('counts every started half-hour', () => {
     expect(mealPenalty('07:00', '13:30')?.units).toBe(1);
     expect(mealPenalty('07:00', '13:31')?.units).toBe(2);
-    expect(mealPenalty('07:00', '14:40')).toMatchObject({ minutesLate: 100, units: 4, amountPerPerson: 4 * INDUSTRY_RULES.mealPenaltyAmount });
+    expect(mealPenalty('07:00', '14:40')).toMatchObject({ minutesLate: 100, units: 4 });
+  });
+  it('escalates the price of each unit: the first, the second, then every one after', () => {
+    const { mealPenaltyAmount: a, mealPenaltySecondAmount: b, mealPenaltyLaterAmount: c } = INDUSTRY_RULES;
+    expect(mealPenalty('07:00', '13:01')?.amountPerPerson).toBe(a);
+    expect(mealPenalty('07:00', '13:40')?.amountPerPerson).toBe(a + b);
+    expect(mealPenalty('07:00', '14:40')?.amountPerPerson).toBe(a + b + 2 * c);
+    expect(mealPenalty('07:00', '14:40')?.basis).toMatchObject({ perUnit: a, secondUnit: b, laterUnit: c });
+    expect(penaltyAmount(0, INDUSTRY_RULES)).toBe(0);
+  });
+  it('prices every unit alike when only the first amount is given (rules written before the escalation)', () => {
+    const flat = { mealAfterHours: 6, mealPenaltyGraceMinutes: 0, mealPenaltyPeriodMinutes: 30, mealPenaltyAmount: 25 };
+    expect(mealPenalty('07:00', '14:40', flat)).toMatchObject({ units: 4, amountPerPerson: 100 });
+    expect(penaltyTiersText(mealPenalty('07:00', '14:40', flat)!.basis)).toBe('$25');
+    expect(penaltyAmount(3, { mealPenaltyAmount: 10, mealPenaltySecondAmount: 20 })).toBe(50);
+  });
+  it('words the unit prices as the note prints them', () => {
+    expect(penaltyTiersText(mealPenalty('07:00', '13:40')!.basis)).toBe('$25, then $35, then $50');
+    expect(penaltyTiersText({ perUnit: 25, secondUnit: 40, laterUnit: 40, periodMinutes: 30, graceMinutes: 0 })).toBe('$25, then $40');
+  });
+  it('measures the second meal from the return from the first', () => {
+    // Back from lunch at 13:30: the second meal is due by 19:30; a 20:10 wrap with none logged is 40 min late.
+    expect(secondMealPenalty('13:30', '20:10', INDUSTRY_RULES)).toMatchObject({ minutesLate: 40, units: 2 });
+    expect(secondMealPenalty('13:30', '19:30', INDUSTRY_RULES)?.units).toBe(0);
+    expect(secondMealPenalty('13:30', '20:10', { ...INDUSTRY_RULES, secondMealAfterHours: 7 })?.units).toBe(0);
+    expect(secondMealPenalty(null, '20:10', INDUSTRY_RULES)).toBeNull();
+    expect(secondMealPenalty('19:00', '01:30', INDUSTRY_RULES)).toMatchObject({ minutesLate: 30, units: 1 });
   });
   it('reads a meal earlier on the clock than the call as after midnight', () => {
     expect(mealPenalty('18:00', '00:40')).toMatchObject({ minutesLate: 40, units: 2 });

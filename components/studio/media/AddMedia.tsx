@@ -14,6 +14,7 @@ import type { UploadItem } from './useUploader';
 import { cx } from '../ui';
 import s from '../studio.module.css';
 import { InlineSpinner } from '@/components/ui/Loading';
+import { keepOnce } from '@/lib/intake/keep';
 
 /** "Upload" button backed by a hidden file input. */
 export function UploadButton({ onFiles, primary = true, label = 'Upload' }: { onFiles: (files: File[]) => void; primary?: boolean; label?: string }) {
@@ -46,6 +47,8 @@ export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinbo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pinboard, setPinboard] = useState<{ board: string | null; pins: Pin[] } | null>(initialPinboard ?? null);
+  /** The address this person already keeps on the project (3.87): the form says so and offers to add it again. */
+  const [repeat, setRepeat] = useState<string | null>(null);
 
   const done = (message: string) => {
     toast(message, 'success');
@@ -54,13 +57,19 @@ export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinbo
     onCancel();
   };
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent, again = false) => {
     e.preventDefault();
     if (!url.trim() || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const result = await captureLink(projectId, userId, url, board);
+      // Kept once (3.87), as a paste and Capture are: a link already kept says so, and "Add it again" goes past it
+      // (the person may have removed the library item since, which does not forget the key).
+      const add = () => captureLink(projectId, userId, url, board);
+      const kept = again ? { repeat: false as const, value: await add() } : await keepOnce(projectId, userId, url, add, (r) => r.kind !== 'board');
+      if (kept.repeat) { setRepeat(url); return; }
+      setRepeat(null);
+      const result = kept.value;
       if (result.kind === 'board') {
         setPinboard({ board: result.board, pins: result.pins });
         return;
@@ -94,7 +103,7 @@ export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinbo
       <div className={s.row}>
         <Link2 size={14} className={s.dim} aria-hidden />
         <label className={s.srOnly} htmlFor="studio-add-link">Web address</label>
-        <Input id="studio-add-link" data-autofocus autoFocus style={{ flex: 1, minWidth: 0 }} type="url" inputMode="url" placeholder="Paste a link — an article, Wikipedia, YouTube, Vimeo, an image, a Pinterest pin or board…" value={url} onChange={(e) => { setUrl(e.target.value); setPinboard(null); }} />
+        <Input id="studio-add-link" data-autofocus autoFocus style={{ flex: 1, minWidth: 0 }} type="url" inputMode="url" placeholder="Paste a link — an article, Wikipedia, YouTube, Vimeo, an image, a Pinterest pin or board…" value={url} onChange={(e) => { setUrl(e.target.value); setPinboard(null); setRepeat(null); }} />
         <Button type="submit" size="sm" disabled={busy || !url.trim() || !!pinboard}>{busy && !pinboard ? 'Adding…' : 'Add'}</Button>
         <Button type="button" size="sm" variant="quiet" onClick={onCancel}>Cancel</Button>
       </div>
@@ -104,6 +113,12 @@ export function AddLinkForm({ projectId, userId, board, initialUrl, initialPinbo
             Pinterest board{pinboard.board ? ` “${pinboard.board}”` : ''} · its latest {pinboard.pins.length} pin{pinboard.pins.length === 1 ? '' : 's'}, onto the board “{board || pinboard.board || 'Pinterest'}”.
           </span>
           <Button type="button" size="sm" disabled={busy} onClick={addPins}>{busy ? 'Adding…' : `Add ${pinboard.pins.length} pin${pinboard.pins.length === 1 ? '' : 's'}`}</Button>
+        </div>
+      )}
+      {repeat === url && (
+        <div className={s.row} style={{ marginTop: 10, justifyContent: 'space-between', flexWrap: 'wrap' }} role="status">
+          <span className={s.hint}>You already kept this link in this project.</span>
+          <Button type="button" size="sm" variant="quiet" disabled={busy} onClick={(e) => void submit(e, true)}>Add it again</Button>
         </div>
       )}
       {error && <div className={cx(s.hint, s.queueError)} style={{ marginTop: 8 }} role="alert">{error}</div>}
@@ -146,13 +161,18 @@ export function AddNoteForm({ projectId, userId, board, onAdded, onCancel }: { p
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const submit = async (e: React.FormEvent) => {
+  const [repeat, setRepeat] = useState<string | null>(null);
+  const submit = async (e: React.FormEvent, again = false) => {
     e.preventDefault();
     if (!text.trim() || busy) return;
     setBusy(true);
     setError(null);
     try {
-      onAdded(await studio.addNote(projectId, userId, { title, text, board }));
+      // The same note kept twice is one note (3.87); "Add it again" goes past the check.
+      const add = () => studio.addNote(projectId, userId, { title, text, board });
+      const kept = again ? { repeat: false as const, value: await add() } : await keepOnce(projectId, userId, text, add);
+      if (kept.repeat) { setRepeat(text); return; }
+      onAdded(kept.value);
       toast('Note added to the library', 'success');
       onCancel();
     } catch (err) {
@@ -166,11 +186,17 @@ export function AddNoteForm({ projectId, userId, board, onAdded, onCancel }: { p
       <label className={s.srOnly} htmlFor="studio-note-title">Note title</label>
       <Input id="studio-note-title" placeholder="Title (optional)" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} />
       <label className={s.srOnly} htmlFor="studio-note-text">Note</label>
-      <Textarea id="studio-note-text" data-autofocus autoFocus rows={4} maxLength={5000} placeholder="A line, an idea, what someone said…" value={text} onChange={(e) => setText(e.target.value)} />
+      <Textarea id="studio-note-text" data-autofocus autoFocus rows={4} maxLength={5000} placeholder="A line, an idea, what someone said…" value={text} onChange={(e) => { setText(e.target.value); setRepeat(null); }} />
       <div className={s.row} style={{ justifyContent: 'flex-end', marginTop: 16 }}>
         <Button type="button" size="sm" variant="quiet" onClick={onCancel}>Cancel</Button>
         <Button type="submit" size="sm" disabled={busy || !text.trim()}>{busy ? 'Saving…' : 'Add note'}</Button>
       </div>
+      {repeat === text && (
+        <div className={s.row} style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} role="status">
+          <span className={s.hint}>You already kept this note in this project.</span>
+          <Button type="button" size="sm" variant="quiet" disabled={busy} onClick={(e) => void submit(e, true)}>Add it again</Button>
+        </div>
+      )}
       {error && <div className={cx(s.hint, s.queueError)} role="alert">{error}</div>}
     </form>
   );

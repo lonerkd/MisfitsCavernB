@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Download, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { Button } from '@/components/ui/Button';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
@@ -39,18 +40,20 @@ import c from './callsheet.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Section, StatStrip } from '../blocks';
 import { ProductionRulesSection } from './ProductionRulesSection';
+import { CastingCallLinks, useOpenCastingCalls } from './LinkedRecords';
 
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
-import { effectiveRules, hoursText, mealDueBy, mealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
+import { effectiveRules, hoursText, mealDueBy, mealPenalty, penaltyTiersText, secondMealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
 import type { ProjectSettings } from '@/lib/types/settings';
+import { dayByNumber, scenesOnShootDay, sheetOfDay, type DayRef } from '@/lib/film/on-day';
 const NearestHelp = lazyPanel(() => import('./NearestHelp').then((m) => m.NearestHelp));
 
 type CrewMember = { user_id: string; role: string; username?: string };
 
 const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
 
-function dayFacts(scenes: SceneRow[], day: number, castOf: (sc: SceneRow) => string[], castIdsOf: (sc: SceneRow) => string[], placeOf: (sc: SceneRow) => string, doubtfulOrdinals?: Set<number>) {
-  const dayScenes = scenes.filter((sc) => (sc.shoot_day ?? 1) === day).sort((a, b) => a.scene_number - b.scene_number);
+function dayFacts(scenes: SceneRow[], day: DayRef, castOf: (sc: SceneRow) => string[], castIdsOf: (sc: SceneRow) => string[], placeOf: (sc: SceneRow) => string, doubtfulOrdinals?: Set<number>) {
+  const dayScenes = scenesOnShootDay(scenes, day, 1).sort((a, b) => a.scene_number - b.scene_number);
   const locations = Array.from(new Set(dayScenes.map(placeOf).filter(Boolean)));
   // The day's cast as entries keyed by character id (the name rides along as the label): two characters
   // who share a name stay two entries, and a call saved for one can never be read as the other's.
@@ -104,7 +107,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
     return from ? Object.fromEntries(EMERGENCY_FIELDS.filter((k) => from[k]).map((k) => [k, from[k]])) as CallSheetPatch : {};
   };
   const days = useMemo(() => Array.from(new Set(scenes.map((sc) => sc.shoot_day ?? 1))).sort((a, b) => a - b), [scenes]);
-  const sheetFor = (day: number) => sheets.rows.find((x) => x.shoot_day === day);
+  const sheetFor = (day: number) => sheetOfDay(sheets.rows, dayByNumber(shootDays.rows, day));
   /** The latest earlier day that has a date and a wrap time, which the turnaround rule measures from. */
   const previousSheet = (day: number) => sheets.rows.filter((x) => x.shoot_day < day && x.shoot_date && x.estimated_wrap).sort((a, b) => b.shoot_day - a.shoot_day)[0];
   // Who's away on a dated day — seen by those who plan the production.
@@ -119,13 +122,13 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
   const people = useCharacters(project.id);
   const looksFor = (day: number): string[] => {
     const nameOf = new Map(people.rows.map((p) => [p.id, p.name]));
-    const dayRows = scenes.filter((sc) => (sc.shoot_day ?? 1) === day);
+    const dayRows = scenesOnShootDay(scenes, dayByNumber(shootDays.rows, day), 1);
     return lookChangesOnDay(lookChanges(scenes, sceneStates.rows), dayRows).map((ch) => lookChangeText(nameOf.get(ch.character_id) ?? 'A character', ch));
   };
 
   // The call sheet keeps its local Print / PDF + CSV pair (MIX design): printing the day is part of the day.
   const docFor = (day: number) => {
-    const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
+    const d = dayFacts(scenes, dayByNumber(shootDays.rows, day), castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
     const sheet = sheetFor(day);
     const mine = calls.rows.filter((c) => c.call_sheet_id === sheet?.id);
     const callOf = (t: CallTarget) => findCall(mine, t);
@@ -138,6 +141,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
       location: sheet?.location_address ?? null, weather: sheet?.weather ?? null, light: lightLine(film.get(day)?.light) ?? '',
       planNotes: [...(film.get(day)?.notes ?? []).filter((n) => n.kind !== 'no-date' && n.kind !== 'no-place').map((n) => lightNoteText(n)), ...looksFor(day).map((l) => `Look change: ${l}`)],
       notes: sheet?.notes ?? null,
+      pickup: sheet?.pickup ?? false,
       emergency: sheet ? { hospitalName: sheet.hospital_name, hospitalAddress: sheet.hospital_address, hospitalPhone: sheet.hospital_phone, policePhone: sheet.police_phone, medic: sheet.medic } : undefined,
       scenes: d.dayScenes.map((sc) => ({ number: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })),
       pages: d.pages, locations: d.locations,
@@ -151,7 +155,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
 
   // Each called actor's pages for the day, from the script's saved text.
   const printSides = (day: number) => {
-    const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
+    const d = dayFacts(scenes, dayByNumber(shootDays.rows, day), castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
     const sheet = sheetFor(day);
     const mine = calls.rows.filter((x) => x.call_sheet_id === sheet?.id);
     const sides = buildSides(
@@ -185,7 +189,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
       {(sheets.status === 'error' || calls.status === 'error' || log.status === 'error') && <div className={s.hint} style={{ color: 'var(--danger)' }}>{sheets.error || calls.error || log.error}</div>}
       <div className={c.list}>
         {days.map((day) => {
-          const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
+          const d = dayFacts(scenes, dayByNumber(shootDays.rows, day), castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
           const sheet = sheetFor(day);
           const open = openDay === day;
           const dayCalls = calls.rows.filter((x) => x.call_sheet_id === sheet?.id);
@@ -333,6 +337,8 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
   const { project, openCard, doubtfulSceneOrdinals } = useStudio();
   const rules = effectiveRules((project.settings as ProjectSettings | null)?.industry_rules);
   const { toast } = useToast();
+  // A role on the day that is still being cast shows its open casting call (`jobs.character_id`), on screen, not on paper.
+  const castingCalls = useOpenCastingCalls(project.id);
 
   const saveSheet = async (patch: CallSheetPatch): Promise<CallSheet | null> => {
     // The first save creates the sheet: it starts with the production's emergency details, unless this save sets them.
@@ -448,6 +454,11 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
           placeholder="Remarks" aria-label={`Remarks for ${name}`} defaultValue={remarks} key={`r:${x?.id}:${remarks}`} maxLength={1000}
           onBlur={(e) => { const v = e.target.value.trim(); if (v !== remarks) void saveCall(target, { call_time: time || null, remarks: v || null }); }}
         />
+        {'character_id' in target && castingCalls.byCharacter.has(target.character_id) && (
+          <span className={c.textIt} data-no-print>
+            <CastingCallLinks name={name} calls={castingCalls.byCharacter.get(target.character_id)} className={c.quiet} />
+          </span>
+        )}
         {(() => {
           const body = textBody(target, 'character_id' in target ? target.character_name : null);
           if (!body) return null;
@@ -475,6 +486,13 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
   // Measured from the Lunch stamp; with none, from the Wrap stamp (and worded as conditional). Never from the planned wrap.
   const mealEnd = stampTime(sheet?.shoot_date, sheet?.general_call, clock.lunch ?? clock.wrap);
   const penalty = mealPenalty(sheet?.general_call, mealEnd, rules);
+  // The second meal: due a set time after the crew is back from the first (the Back stamp), checked against the Wrap stamp,
+  // since the set log has no second-meal stamp (so the note is worded as conditional).
+  const backAt = stampTime(sheet?.shoot_date, sheet?.general_call, clock.back);
+  const secondBy = backAt ? mealDueBy(backAt, rules.secondMealAfterHours) : null;
+  const wrapAt = stampTime(sheet?.shoot_date, sheet?.general_call, clock.wrap);
+  const second = secondMealPenalty(backAt, wrapAt, rules);
+  const penaltyText = (p: NonNullable<typeof penalty>) => `${p.minutesLate} min late: ${p.units} ${p.units === 1 ? 'unit' : 'units'}, $${p.amountPerPerson} per person at a default ${penaltyTiersText(p.basis)} per started ${p.basis.periodMinutes} min (not a union's terms).`;
   const stamp = state.status === 'draft' ? <Stamp onSky role="status">Draft</Stamp>
     : state.status === 'issued' ? <Stamp onSky tone="ok" role="status">Issued v{state.version}</Stamp>
     : <Stamp onSky>Changed</Stamp>;
@@ -512,7 +530,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
             : <p key={n.kind} className={c.limit} title={lightNoteText(n)}>{lightNoteBrief(n)}</p>))}
         </div>
 
-        {(rest || mealBy) && (
+        {(rest || mealBy || secondBy) && (
           <div role="group" aria-label={`Day ${day} rules`} className={c.limits}>
             {rest && (rest.short
               ? <p className={c.limit} data-testid="turnaround-note">Only {hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap; the turnaround rule is {rest.required} h.</p>
@@ -520,7 +538,11 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
             {mealBy && <p className={c.quiet} data-testid="meal-note">First meal due by {mealBy}, {rules.mealAfterHours} h after call.</p>}
             {!!penalty?.units && <p className={c.limit} data-testid="meal-penalty-note">
               {clock.lunch ? `Meal penalty: lunch logged at ${mealEnd}` : `No lunch logged by the ${mealEnd} wrap. If no meal was served, meal penalty`}
-              {`, ${penalty.minutesLate} min late: ${penalty.units} ${penalty.units === 1 ? 'unit' : 'units'}, $${penalty.amountPerPerson} per person at a default $${penalty.basis.perUnit} per started ${penalty.basis.periodMinutes} min (not a union's terms).`}
+              {`, ${penaltyText(penalty)}`}
+            </p>}
+            {secondBy && <p className={c.quiet} data-testid="second-meal-note">Second meal due by {secondBy}, {rules.secondMealAfterHours} h after the crew was back from lunch at {backAt}.</p>}
+            {!!second?.units && <p className={c.limit} data-testid="second-meal-penalty-note">
+              {`No second meal logged by the ${wrapAt} wrap. If none was served, meal penalty, ${penaltyText(second)}`}
             </p>}
           </div>
         )}
@@ -540,6 +562,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
           </div>
         ))}
         {textField('weather', 'Weather')}
+        <DiscSwitch compact label={`Day ${day} is a pickup day`} text="Pickup day" on={sheet?.pickup ?? false} onChange={(next) => void saveSheet({ pickup: next })} />
         <PaperHead>Emergency</PaperHead>
         <div className={c.pair}>
           {textField('hospital_name', 'Nearest hospital')}{textField('hospital_phone', 'Hospital phone', 'tel')}

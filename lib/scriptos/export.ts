@@ -1,4 +1,5 @@
 import { pageHeaderText } from './titlepage';
+import { fontStyleOf, parseStyles } from './element-styles';
 import { numbersLocked, sceneNumbers, withoutNumber } from './scene-numbers';
 import { StoredScript } from './storage';
 import { parseScript } from './parser';
@@ -85,7 +86,7 @@ export async function exportScriptAsFdx(script: StoredScript): Promise<void> {
 }
 
 /** jsPDF is large and only needed here, so it loads when a PDF is asked for. */
-export async function exportScriptAsPdf(script: StoredScript, titlePage?: { title?: string; credit?: string; author?: string; draftDate?: string; header?: string }): Promise<void> {
+export async function exportScriptAsPdf(script: StoredScript, titlePage?: { title?: string; credit?: string; author?: string; draftDate?: string; header?: string; styles?: string }): Promise<void> {
   const f = readingFormat(script.format);
   if (f === 'video-script' || f === 'prose' || f === 'game-script') {
     // These print in their own shape through the print kit (a shooting layout for video, an article for
@@ -157,17 +158,20 @@ export async function exportScriptAsPdf(script: StoredScript, titlePage?: { titl
 
   // An optional running header (the Title Page's own line, none by default), drawn small at the top left like the page number.
   const header = pageHeaderText({ header: titlePage?.header ?? '', title: titlePage?.title ?? '', author: titlePage?.author ?? '', draftDate: titlePage?.draftDate ?? '' }, script.title);
+  const styles = parseStyles(titlePage?.styles);
   slots.forEach((slot, n) => {
     if (n > 0) doc.addPage();
     doc.setFontSize(10);
     doc.text(`${slot.label}.`, 7.5, 0.6, { align: 'right' });
     if (header) doc.text(header, PAGE.left, 0.6);
     doc.setFontSize(12);
+    doc.setFont('courier', 'normal');
     if (slot.page === null) {
       doc.text('OMITTED', 4.25, 5.5, { align: 'center' });
       return;
     }
     for (const op of pages[slot.page].ops) {
+      doc.setFont('courier', fontStyleOf(styles, op.type));
       if (op.center) doc.text(op.text, op.x, op.y, { align: 'center' }); else doc.text(op.text, op.x, op.y);
       if (op.line !== null && changed.has(op.line)) doc.text('*', PAGE.left + 6.5, op.y);
       if (op.sceneNumber) {

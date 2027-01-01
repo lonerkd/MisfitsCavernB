@@ -126,17 +126,15 @@ describe('owner-only changes', () => {
 });
 
 describe('patchProjectSettings', () => {
-  it('merges the patch into what is saved, and returns the result', async () => {
-    const merged = { dayLength: 5, unlockAllTools: true };
-    const f = useFake({}, { patch_project_settings: { data: merged } });
-    const result = await patchProjectSettings('p1', { unlockAllTools: true });
-    expect(result).toEqual(merged);
+  it('sends the patch to be merged into what is saved, and answers nothing (it may wait offline)', async () => {
+    const f = useFake({}, { patch_project_settings: { data: { dayLength: 5, unlockAllTools: true } } });
+    await expect(patchProjectSettings('p1', { unlockAllTools: true })).resolves.toBeUndefined();
     expect(f.calls[0].table).toBe('rpc:patch_project_settings');
   });
 
-  it('starts from nothing when no settings are saved yet', async () => {
-    useFake({}, { patch_project_settings: { data: { unlockAllTools: true } } });
-    expect(await patchProjectSettings('p1', { unlockAllTools: true })).toEqual({ unlockAllTools: true });
+  it('treats a queued save (no answer) as saved', async () => {
+    useFake({}, { patch_project_settings: { data: null } });
+    await expect(patchProjectSettings('p1', { unlockAllTools: true })).resolves.toBeUndefined();
   });
 
   it('fails when it cannot read the settings, or is not the owner', async () => {

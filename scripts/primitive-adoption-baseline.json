@@ -282,8 +282,7 @@
     "button": 9
   },
   "components/notes/NotesPanel.tsx": {
-    "button": 3,
-    "input": 1
+    "button": 1
   },
   "components/portfolio/LaurelsEditor.tsx": {
     "button": 1,
@@ -339,7 +338,7 @@
     "input": 1
   },
   "components/studio/boards/BoardsPanel.tsx": {
-    "button": 5,
+    "button": 2,
     "input": 1
   },
   "components/studio/CandidateShortlist.tsx": {
@@ -370,21 +369,11 @@
     "button": 1,
     "input": 1
   },
-  "components/studio/media/MediaPicker.tsx": {
-    "button": 2
-  },
   "components/studio/media/TranscriptPanel.tsx": {
     "button": 2
   },
   "components/studio/post/CutScript.tsx": {
-    "button": 6
-  },
-  "components/studio/post/FinishingPath.tsx": {
-    "button": 2,
-    "input": 1
-  },
-  "components/studio/post/PaperEdit.tsx": {
-    "button": 6
+    "button": 4
   },
   "components/studio/production/BreakdownFocus.tsx": {
     "button": 1
@@ -441,12 +430,10 @@
     "button": 1
   },
   "components/studio/tabs/PostTab.tsx": {
-    "button": 10,
-    "input": 1
+    "button": 3
   },
   "components/studio/tabs/ProductionTab.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 1
   },
   "components/studio/tabs/PromosTab.tsx": {
     "button": 1
@@ -455,21 +442,13 @@
     "button": 3
   },
   "components/studio/tabs/ShareTab.tsx": {
-    "button": 4,
-    "input": 1
+    "button": 1
   },
   "components/studio/tabs/StoryTab.tsx": {
-    "button": 2
-  },
-  "components/studio/TapeRequests.tsx": {
-    "button": 5,
-    "input": 1
+    "button": 1
   },
   "components/studio/ToolHeader.tsx": {
     "input": 1
-  },
-  "components/studio/ui.tsx": {
-    "button": 2
   },
   "components/studio/WorldInsights.tsx": {
     "button": 3

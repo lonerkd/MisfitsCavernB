@@ -63,6 +63,7 @@ export const TABLE_SCOPES = {
   project_locations: { read: 'schedule.read', write: 'schedule.write', key: 'project_id', why: 'schedule.day, entities.get, counts' },
   call_sheets: { read: 'schedule.read', write: 'schedule.write', key: 'project_id', why: 'schedule.day, counts' },
   budget_items: { read: 'budget.read', write: 'budget.write', key: 'project_id', why: 'budget.summary' },
+  contract_lines: { read: 'budget.read', write: 'budget.write', key: 'project_id', why: 'the same scopes as budget_items: a contract line is an amount on a budget line' },
   intake_items: { read: 'intake.read', write: 'intake.write', key: 'project_id', why: 'intake.add, intake.list, intake.remove, intake.state, intake.unfurl' },
   intake_gate: { read: 'intake.read', key: 'any', why: 'intake.list view=sparks (when the source default became capture)' },
   project_events: { read: 'events.read', key: 'project_id', why: 'events.list' },

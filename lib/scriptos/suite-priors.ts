@@ -13,6 +13,11 @@
 //     makeup) is a THING: a line that is only its name is evidence against a cue. Extras, stunts and a project's own
 //     categories say nothing either way (an extra may speak);
 //   - a casting candidate means someone is casting that role: the role is a character;
+//   - what the person reading has tagged as a thing in their OTHER projects (`breakdown_memory()`) is a weaker thing prior:
+//     a person filed it, but for another script, and other people reading the same script have other projects. So it never
+//     changes a reading (the decoder never sees it, and the scene index is the same whoever syncs it): a cue with that name that
+//     the script does not outweigh is made doubtful and offered as action, so the review asks. Its cast entries say nothing here
+//     (a character in another project is not one of this script's), and this project's own breakdown wins a name both name;
 //   - the `characters` and `scene_characters` rows are NOT used: the scene sync writes them from the reader's output.
 //
 // And a person's word always wins over the suite's: a name someone said is not a character is never made a cue by the
@@ -44,7 +49,19 @@ export const THING_CATEGORY_KEYS: ReadonlySet<string> = new Set(['props', 'wardr
 export const CAST_CATEGORY_KEY = 'cast';
 
 export interface SuitePerson { name: string; source: PersonSource; /** For a bible full name: the cue name it belongs to. */ aliasOf?: string }
-export interface SuiteThing { name: string; /** The category's label, as the project calls it ("Props"). */ category: string }
+export interface SuiteThing {
+  name: string;
+  /** The category's label, as the project calls it ("Props"). */
+  category: string;
+  /** Only the reader's own other projects file it this way (`breakdown_memory()`): a weaker prior than this project's breakdown. */
+  remembered?: boolean;
+}
+
+/** The default label of each breakdown category key (`internal.seed_breakdown_categories`), for a thing only remembered from another project. */
+export const CATEGORY_DEFAULT_LABEL: Readonly<Record<string, string>> = {
+  props: 'Props', wardrobe: 'Wardrobe', makeup: 'Hair & makeup', 'set-dressing': 'Set dressing', vehicles: 'Vehicles & animals',
+  sfx: 'Special effects', vfx: 'Visual effects', sound: 'Sound & music', equipment: 'Special equipment',
+};
 export interface Overruled {
   name: string;
   /** What the suite said. */
@@ -71,6 +88,8 @@ export interface SuiteRows {
   elements?: ReadonlyArray<{ name: string; category_key: string; category_label: string }>;
   /** The project's casting candidates (`casting_candidates.character_name`: the role). */
   candidates?: ReadonlyArray<{ character_name: string }>;
+  /** What the person reading tagged in their other projects (`breakdown_memory(p_exclude)`): each thing once, with its usual category. */
+  memory?: ReadonlyArray<{ name: string; category_key: string; projects?: number }>;
 }
 
 /** A name as the reader compares it: capitals, single spaces, no extension. */
@@ -107,6 +126,15 @@ export function suitePriorsFromRows(rows: SuiteRows): SuitePriors {
   for (const c of rows.candidates ?? []) {
     const name = priorKey(c.character_name ?? '');
     if (name) people.push({ name, source: 'casting' });
+  }
+  // The reader's other projects, after this project's own rows, so this project's breakdown wins a name both have (dedupeThings
+  // keeps the first). A name this project knows as a person is never a remembered thing (withSuitePriors keeps a person above it).
+  const labelOf = new Map((rows.elements ?? []).map((e) => [e.category_key, e.category_label]));
+  const ownThings = new Set(things.map((t) => t.name));
+  for (const m of rows.memory ?? []) {
+    const name = priorKey(m.name ?? '');
+    if (!name || ownThings.has(name) || !THING_CATEGORY_KEYS.has(m.category_key)) continue;
+    things.push({ name, category: labelOf.get(m.category_key) || CATEGORY_DEFAULT_LABEL[m.category_key] || m.category_key, remembered: true });
   }
   return { people: dedupePeople(people), things: dedupeThings(things), overruled: [] };
 }
@@ -176,6 +204,8 @@ export interface LineSuiteNote {
   effect: 'for' | 'against' | 'disagrees';
   /** The sources, said the way the explanation says them. */
   said: string[];
+  /** `disagrees` only: the thing is known only from the reader's other projects (the weaker prior: it asks, never decides). */
+  remembered?: boolean;
 }
 
 /** What the suite added to a reading, for the panel: the names it vouched for, the lines it kept from being cues, and where the script and the suite disagree. */
@@ -185,7 +215,7 @@ export interface SuiteUse {
   /** Lines held back from being read as a cue because the production names the thing. */
   heldBack: Array<{ name: string; category: string; lines: number }>;
   /** Names the suite lists as things that the script still has speak (a person should settle it). */
-  disagreements: Array<{ name: string; category: string; cues: number }>;
+  disagreements: Array<{ name: string; category: string; cues: number; /** Known only from the reader's other projects. */ remembered?: boolean }>;
   /** What the suite said that a person's word overrules. */
   overruled: ReadonlyArray<Overruled>;
   /** How many names and things the suite gave the reader at all. */
@@ -195,13 +225,13 @@ export interface SuiteUse {
 export function suiteUse(lines: ReadonlyArray<{ meta?: unknown }>, suite: SuitePriors | undefined): SuiteUse {
   const vouched = new Map<string, { name: string; said: string[]; cues: number }>();
   const held = new Map<string, { name: string; category: string; lines: number }>();
-  const disagree = new Map<string, { name: string; category: string; cues: number }>();
+  const disagree = new Map<string, { name: string; category: string; cues: number; remembered?: boolean }>();
   for (const l of lines) {
     const note = (l.meta as { suite?: LineSuiteNote } | undefined)?.suite;
     if (!note) continue;
     if (note.effect === 'for') { const v = vouched.get(note.name) ?? { name: note.name, said: note.said, cues: 0 }; v.cues++; vouched.set(note.name, v); }
     else if (note.effect === 'against') { const h = held.get(note.name) ?? { name: note.name, category: note.said[0] ?? '', lines: 0 }; h.lines++; held.set(note.name, h); }
-    else { const d = disagree.get(note.name) ?? { name: note.name, category: note.said[0] ?? '', cues: 0 }; d.cues++; disagree.set(note.name, d); }
+    else { const d = disagree.get(note.name) ?? { name: note.name, category: note.said[0] ?? '', cues: 0, ...(note.remembered ? { remembered: true } : {}) }; d.cues++; disagree.set(note.name, d); }
   }
   const byName = <T extends { name: string }>(m: Map<string, T>) => [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
   return {
