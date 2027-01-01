@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RAIL_AREAS, SPLIT_MIN_WIDTH, loungeSplit, paneEmpty, sumUnread, unreadLabel } from './rail';
+import { RAIL_AREAS, SPLIT_MIN_WIDTH, loungeSplit, paneEmpty, pinnedFirst, sumUnread, toggledId, unreadLabel } from './rail';
 
 describe('the Lounge rail', () => {
   it('has three areas in this order, each saying what it is for', () => {
@@ -31,5 +31,21 @@ describe('the Lounge rail', () => {
     expect(paneEmpty({ ...base, canManage: true })).toBe('channel-managers');
     expect(paneEmpty(base)).toBe('channel-members');
     expect(paneEmpty({ ...base, canPost: false })).toBe('channel-readers');
+  });
+
+  it('toggles a channel on a list, newest first, capped at 100', () => {
+    expect(toggledId([], 'a')).toEqual(['a']);
+    expect(toggledId(['a'], 'b')).toEqual(['b', 'a']);
+    expect(toggledId(['b', 'a'], 'b')).toEqual(['a']);
+    const full = Array.from({ length: 100 }, (_, i) => `c${i}`);
+    expect(toggledId(full, 'new')).toHaveLength(100);
+    expect(toggledId(full, 'new')[0]).toBe('new');
+  });
+
+  it('puts pinned channels first and keeps each group in order', () => {
+    const chs = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+    expect(pinnedFirst(chs, ['c', 'a']).map((c) => c.id)).toEqual(['a', 'c', 'b', 'd']);
+    expect(pinnedFirst(chs, []).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(pinnedFirst(chs, ['zzz']).map((c) => c.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

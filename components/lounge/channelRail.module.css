@@ -5,3 +5,9 @@
 .find > span { left: 8px; opacity: 1; color: var(--fg-dim); }
 /* On touch the old frame stood 46: the 44 pt field inside its border. */
 @media (pointer: coarse) { .find input { height: 46px; } }
+
+/* A channel row's own actions (pin, mute) sit over its right edge and show on hover or focus; on touch they are always there. */
+.channelRow { position: relative; }
+.rowActions { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); display: flex; gap: 0; padding: 0 2px; border-radius: var(--radius-sm); background: var(--bg-2); opacity: 0; pointer-events: none; }
+.channelRow:hover .rowActions, .channelRow:focus-within .rowActions { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .rowActions { opacity: 1; pointer-events: auto; position: static; transform: none; background: none; } .channelRow { display: flex; align-items: center; } .channelRow > :first-child { flex: 1; min-width: 0; } }
