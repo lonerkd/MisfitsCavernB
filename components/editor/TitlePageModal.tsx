@@ -51,7 +51,7 @@ export function TitlePageModal({ open, onClose, titlePage, onChange }: {
               )}
             </div>
             <fieldset style={{ border: 'none', margin: '0 0 16px', padding: 0 }}>
-              <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 14 }}>How these print in the PDF (this script only)</legend>
+              <legend style={{ fontSize: 12, color: 'var(--fg-muted)', padding: 0, marginBottom: 16 }}>How these print in the PDF (this script only)</legend>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
                 {STYLED_ELEMENTS.map((el) => (
                   <Select key={el.type} size="sm" label={el.label} value={fontStyleOf(parseStyles(titlePage.styles), el.type)}
