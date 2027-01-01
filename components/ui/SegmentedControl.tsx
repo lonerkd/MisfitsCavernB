@@ -25,8 +25,14 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   const { ref: fadeRef, left: fadeLeft, right: fadeRight } = useEdgeFades<HTMLDivElement>();
   const setEl = useCallback((el: HTMLDivElement | null) => { ref.current = el; fadeRef(el); }, [fadeRef]);
   useEffect(() => {
-    const open = ref.current?.querySelector('[aria-pressed="true"]');
-    if (open && 'scrollIntoView' in open) open.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    // Only the pill scrolls sideways: scrollIntoView would also move the window (and with html's smooth
+    // scrolling, pull the whole page to a control mounted below the fold, e.g. Settings › Agents).
+    const strip = ref.current;
+    const open = strip?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!strip || !open) return;
+    const s = strip.getBoundingClientRect(), o = open.getBoundingClientRect();
+    if (o.left < s.left) strip.scrollLeft -= s.left - o.left;
+    else if (o.right > s.right) strip.scrollLeft += o.right - s.right;
   }, [value]);
   const segmentClass = size === 'lg' ? p.segmentLg : size === 'md' ? p.segmentMd : p.segmentSm;
   return (

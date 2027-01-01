@@ -40,8 +40,14 @@ export function TabStrip<T extends string>({ label, value, onChange, options, cl
   // Stable: an inline ref is a new function every render, so React detaches and re-attaches it and the fade hook's setState loops.
   const setStrip = useCallback((el: HTMLDivElement | null) => { stripRef.current = el; fadeRef(el); }, [fadeRef]);
   useEffect(() => {
-    const open = stripRef.current?.querySelector('[aria-selected="true"]');
-    if (open && 'scrollIntoView' in open) open.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    // Only the strip scrolls sideways: scrollIntoView would also move the window (and with html's smooth
+    // scrolling, pull the whole page to a strip mounted below the fold).
+    const strip = stripRef.current;
+    const open = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !open) return;
+    const s = strip.getBoundingClientRect(), o = open.getBoundingClientRect();
+    if (o.left < s.left) strip.scrollLeft -= s.left - o.left;
+    else if (o.right > s.right) strip.scrollLeft += o.right - s.right;
   }, [value]);
   return (
     <div ref={setStrip} role="tablist" aria-label={label}

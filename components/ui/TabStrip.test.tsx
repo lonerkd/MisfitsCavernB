@@ -46,6 +46,22 @@ describe('TabStrip — navigation is tabs, not pills', () => {
     }
   });
 
+  it('reveals the open tab by scrolling only the strip sideways, never the page', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { rerender } = render(<TabStrip label="Tools" value="a" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />);
+    const strip = screen.getByRole('tablist', { name: 'Tools' });
+    const rect = (left: number, right: number) => ({ left, right, width: right - left, top: 0, bottom: 10, height: 10, x: left, y: 0, toJSON() {} }) as DOMRect;
+    Object.defineProperty(strip, 'scrollLeft', { value: 0, writable: true, configurable: true });
+    strip.getBoundingClientRect = () => rect(0, 100);
+    const b = screen.getByRole('tab', { name: 'B' });
+    b.getBoundingClientRect = () => rect(120, 180);
+    scrollIntoView.mockClear();
+    rerender(<TabStrip label="Tools" value="b" options={[{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]} />);
+    expect(strip.scrollLeft).toBe(80);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it('link tabs keep the tab language for routed sections', () => {
     render(
       <TabStrip
