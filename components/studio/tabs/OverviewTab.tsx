@@ -5,6 +5,7 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Activity as ActivityIcon, DollarSign } from 'lucide-react';
 import { ActivityList, useProjectActivity } from './RecentActivity';
 import { PhasePanel } from '@/components/progress/PhasePanel';
+import { useStudioBrainNeed } from '../StudioBrainNeed';
 import { NextPress } from '@/components/progress/NextPress';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { useProgressContext } from '@/components/progress/LockedTool';
@@ -25,6 +26,7 @@ type TabId = 'library' | 'production' | 'share';
 /** The project at a glance — every number here is counted from live data. */
 export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => void; onNavigate: (place: Place) => boolean }) {
   const { project, media, scenes, links, scripts, isOwner, userId } = useStudio();
+  const brainNeed = useStudioBrainNeed();
   const progressState = useProgressContext();
   const guidance = useGuidance(project.id, project.settings?.guidanceOff === true);
   const activity = useProjectActivity(project.id);
@@ -80,7 +82,7 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
         subtitle={project.description || undefined}
       />
       {progressState?.signals && progressState.progress && !guidance.state.off && (
-        <NextPress projectId={project.id} signals={progressState.signals} progress={progressState.progress} accent={project.accent_color} onNavigate={onNavigate} />
+        <NextPress projectId={project.id} signals={progressState.signals} progress={progressState.progress} accent={project.accent_color} onNavigate={onNavigate} brain={brainNeed ? { label: brainNeed.control.label, place: brainNeed.control.place, need: brainNeed.control.need, isOwner: brainNeed.isOwner } : null} />
       )}
       {progressState && (
         <PhasePanel projectId={project.id} state={progressState} isOwner={isOwner} accent={project.accent_color} onNavigate={onNavigate} />
