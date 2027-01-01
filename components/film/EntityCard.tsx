@@ -26,6 +26,7 @@ const ItemEditor = lazyPanel(() => import('./ItemEditor').then((m) => m.ItemEdit
 import { attachCandidates, cardOf, type CardScene } from '@/lib/film/card';
 import { openBoard } from '@/lib/studio/canvas-nav';
 import { BranchedBoards } from '@/components/film/BranchedBoards';
+import { ProvenancePanel } from '@/components/film/ProvenancePanel';
 import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
@@ -167,6 +168,7 @@ export function EntityCardHost() {
             ? <ItemEditor item={currentItem} def={kindDefOf(kinds, currentItem.kind)} onDone={() => setEditing(false)} onRemoved={() => { void entities.reload(); void links.reload(); closeCard(); }} />
             : <Button type="button" onClick={() => setEditing(true)} variant="ghost" size="sm" style={{ marginTop: 10 }}>Edit details</Button>)}
           <BranchedBoards projectId={project.id} entityId={card.id} onOpen={(boardId) => { closeCard(); openBoard(boardId); }} />
+          <ProvenancePanel projectId={project.id} entityId={card.id} onOpen={(id) => setTrail((t) => [...t, id])} />
           {[...card.connected, ...card.attached].map((g) => (
             <section key={g.title} aria-label={g.title}>
               <h3 style={groupTitle}>{g.title}</h3>

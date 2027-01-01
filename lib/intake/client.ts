@@ -6,8 +6,9 @@
 
 import type { ApiIntakeItem, ListResult } from '@/lib/api/handlers/intake';
 import type { PromoteResult } from '@/lib/api/handlers/promote';
+import type { ProvenanceResult } from '@/lib/api/handlers/provenance';
 
-export type { ApiIntakeItem, ListResult, PromoteResult };
+export type { ApiIntakeItem, ListResult, PromoteResult, ProvenanceResult };
 export type PromoteAs = 'spark' | 'reference' | 'note';
 export type SparkState = 'kept' | 'dismissed' | 'promoted';
 
@@ -43,3 +44,5 @@ export const setIntakeState = (pid: string, id: string, state: 'kept' | 'dismiss
   call<ApiIntakeItem>(`/api/v1/projects/${encodeURIComponent(pid)}/intake/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ state }) });
 export const promoteIntake = (pid: string, id: string, input: { as: PromoteAs; label?: string }) =>
   call<PromoteResult>(`/api/v1/projects/${encodeURIComponent(pid)}/intake/${encodeURIComponent(id)}/promote`, { method: 'POST', body: JSON.stringify(input) });
+export const getProvenance = (pid: string, eid: string, depth = 3) =>
+  call<ProvenanceResult>(`/api/v1/projects/${encodeURIComponent(pid)}/provenance/${encodeURIComponent(eid)}?depth=${depth}`);
