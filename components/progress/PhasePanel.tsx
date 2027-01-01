@@ -308,8 +308,6 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
               <p className={p.note}>
                 {shown.done} of {shown.total} done · <a href="#guide">every step is in the Path below</a>
               </p>
-              {(() => { const nextId = shown.milestones.find((m) => !m.done)?.id;
-                return nextId ? <MilestoneList progress={progress} phaseIndex={shown.index} projectId={projectId} onNavigate={onNavigate} only={new Set([nextId])} /> : null; })()}
             </>
           ) : (
             <MilestoneList progress={progress} phaseIndex={shown.index} projectId={projectId} onNavigate={onNavigate} />
