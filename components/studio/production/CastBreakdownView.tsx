@@ -7,6 +7,7 @@ import { useStudio } from '../StudioContext';
 import { useScriptCharacters } from './useScriptCharacters';
 import { useCharacters, useSceneCharacters, useCastings } from '@/lib/studio';
 import { castByScene } from '@/lib/film/cast';
+import { castingName, nameMapOf } from '@/lib/film/casting-names';
 import { weightsByName } from '@/lib/characters/weight';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { castDoc } from '@/lib/studio/cast-print';
@@ -56,13 +57,14 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
     return m;
   }, [scenes.rows, castByScn]);
 
+  const nameById = useMemo(() => nameMapOf(storyChars.rows), [storyChars.rows]);
   const castingByChar = useMemo(() => {
     const m = new Map<string, string>();
     for (const c of castings.rows) {
-      m.set(c.character_name.toUpperCase(), c.crew_user_id);
+      m.set(castingName(c, nameById), c.crew_user_id);
     }
     return m;
-  }, [castings.rows]);
+  }, [castings.rows, nameById]);
 
   const crewById = useMemo(() => {
     const m = new Map<string, string>();

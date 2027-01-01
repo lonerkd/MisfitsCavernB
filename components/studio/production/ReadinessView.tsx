@@ -6,7 +6,8 @@ import { ArrowRight, Check, ChevronDown, FileText, ListChecks, Minus, PenLine } 
 import { useBreakdown } from '@/lib/breakdown';
 import { dateOfDayMap } from '@/lib/film/dates';
 import { placeResolver } from '@/lib/film/places';
-import { locationKey, useCallSheets, useCastings, useProjectLocations, useShootDays } from '@/lib/studio';
+import { castingName, nameMapOf } from '@/lib/film/casting-names';
+import { locationKey, useCallSheets, useCastings, useCharacters, useProjectLocations, useShootDays } from '@/lib/studio';
 import { READINESS_CHECKS, nextShootDay, type CheckId, type ReadinessDay, type ReadinessInput, type SceneReadiness } from '@/lib/studio/readiness';
 import { projectNeeds } from '@/lib/brain/needs';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
@@ -73,6 +74,8 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
   const bd = useBreakdown(project.id);
   const skipNeeds = useProjectProgress(project.id).signals?.skip_needs;
   const castings = useCastings(project.id);
+  const people = useCharacters(project.id);
+  const nameById = useMemo(() => nameMapOf(people.rows), [people.rows]);
   const sheets = useCallSheets(project.id);
   const locations = useProjectLocations(project.id);
   const shootDays = useShootDays(project.id);
@@ -113,8 +116,8 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
     const dateOfDay = dateOfDayMap(shootDays.rows, sheets.rows);
     const locationMap = new Map(locations.rows.map((l) => [locationKey(l.name), { status: l.status, permit: l.permit }]));
     const doubtfulSceneIds = new Set(scenes.rows.filter((sc) => sc.ordinal != null && doubtfulSceneOrdinals.has(sc.ordinal)).map((sc) => sc.id));
-    return { cast: new Set(castings.rows.map((c) => c.character_name.toUpperCase())), castOf, placeOf: placeResolver(locations.rows), elementsByScene, shotsByScene, refsByScene, dateOfDay, locations: locationMap, doubtfulScenes: doubtfulSceneIds };
-  }, [bd.tags.rows, bd.elementById, shots.rows, mediaByScene, sheets.rows, shootDays.rows, castings.rows, locations.rows, castOf, doubtfulSceneOrdinals, scenes.rows]);
+    return { cast: new Set(castings.rows.map((c) => castingName(c, nameById))), castOf, placeOf: placeResolver(locations.rows), elementsByScene, shotsByScene, refsByScene, dateOfDay, locations: locationMap, doubtfulScenes: doubtfulSceneIds };
+  }, [bd.tags.rows, bd.elementById, shots.rows, mediaByScene, sheets.rows, shootDays.rows, castings.rows, nameById, locations.rows, castOf, doubtfulSceneOrdinals, scenes.rows]);
 
   // The brain's needs-read over the same assembled input (Project Brain
   // B0/B3): its days are this board's days, and its scene needs — ranked by

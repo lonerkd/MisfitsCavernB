@@ -506,6 +506,7 @@ column hub_posts.resolved_at timestamp with time zone
 column hub_posts.severity text
 column hub_posts.title text not null
 column hub_posts.updated_at timestamp with time zone default now() not null
+column hub_posts.viewer text default 'everyone'::text not null
 column hub_reads.post_id uuid not null
 column hub_reads.read_at timestamp with time zone default now() not null
 column hub_reads.user_id uuid default auth.uid() not null
@@ -815,6 +816,10 @@ column production_records.scene_ids uuid[] default '{}'::uuid[] not null
 column production_records.shoot_day_id uuid
 column production_records.updated_at timestamp with time zone default now() not null
 column production_records.vendor_id uuid
+column profile_badges.badge text not null
+column profile_badges.created_at timestamp with time zone default now() not null
+column profile_badges.granted_by uuid default auth.uid()
+column profile_badges.user_id uuid not null
 column profiles.avatar_url text
 column profiles.bio text
 column profiles.created_at timestamp with time zone default now()
@@ -1129,10 +1134,12 @@ column scenes.shoot_day_id uuid
 column scenes.status text default 'planned'::text not null
 column scenes.story_confirmed boolean default false not null
 column scenes.story_day integer
+column scenes.story_layer text
 column scenes.story_time text
 column scenes.time_of_day text default 'DAY'::text
 column scenes.title text not null
 column scenes.updated_at timestamp with time zone default now() not null
+column scenes.years integer[]
 column schedule_versions.auto boolean default false not null
 column schedule_versions.created_at timestamp with time zone default now() not null
 column schedule_versions.created_by uuid default auth.uid()
@@ -1727,12 +1734,14 @@ constraint hub_posts.hub_posts_body_check CHECK ((char_length(body) <= 50000))
 constraint hub_posts.hub_posts_cover_url_check CHECK (((cover_url IS NULL) OR (cover_url ~ '^https://'::text)))
 constraint hub_posts.hub_posts_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
 constraint hub_posts.hub_posts_incident_shape CHECK ((((kind = 'incident'::text) AND (severity IS NOT NULL)) OR ((kind <> 'incident'::text) AND (severity IS NULL) AND (resolved_at IS NULL))))
-constraint hub_posts.hub_posts_kind_check CHECK ((kind = ANY (ARRAY['update'::text, 'guide'::text, 'incident'::text, 'case_study'::text])))
+constraint hub_posts.hub_posts_kind_check CHECK ((kind = ANY (ARRAY['update'::text, 'guide'::text, 'incident'::text, 'case_study'::text, 'feature'::text])))
+constraint hub_posts.hub_posts_narrow_not_important CHECK (((viewer = 'everyone'::text) OR ((NOT important) AND (kind <> 'incident'::text))))
 constraint hub_posts.hub_posts_pkey PRIMARY KEY (id)
 constraint hub_posts.hub_posts_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL
 constraint hub_posts.hub_posts_project_only_case_study CHECK (((project_id IS NULL) OR (kind = 'case_study'::text)))
 constraint hub_posts.hub_posts_severity_check CHECK ((severity = ANY (ARRAY['minor'::text, 'major'::text, 'critical'::text])))
 constraint hub_posts.hub_posts_title_check CHECK (((char_length(btrim(title)) >= 1) AND (char_length(btrim(title)) <= 200)))
+constraint hub_posts.hub_posts_viewer_check CHECK ((viewer = ANY (ARRAY['everyone'::text, 'supporters'::text, 'contributors'::text, 'admins'::text])))
 constraint hub_reads.hub_reads_pkey PRIMARY KEY (user_id, post_id)
 constraint hub_reads.hub_reads_post_id_fkey FOREIGN KEY (post_id) REFERENCES hub_posts(id) ON DELETE CASCADE
 constraint hub_reads.hub_reads_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
@@ -1973,6 +1982,10 @@ constraint production_records.production_records_scene_ids_check CHECK ((cardina
 constraint production_records.production_records_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint production_records.production_records_unique UNIQUE (project_id, kind, item_id)
 constraint production_records.production_records_vendor_fkey FOREIGN KEY (vendor_id, project_id) REFERENCES vendors(id, project_id) ON DELETE SET NULL (vendor_id)
+constraint profile_badges.profile_badges_badge_check CHECK ((badge = ANY (ARRAY['owner'::text, 'admin'::text, 'vip'::text, 'contributor'::text, 'supporter'::text])))
+constraint profile_badges.profile_badges_granted_by_fkey FOREIGN KEY (granted_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint profile_badges.profile_badges_pkey PRIMARY KEY (user_id, badge)
+constraint profile_badges.profile_badges_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
 constraint profiles.profiles_daily_word_goal_check CHECK (((daily_word_goal >= 50) AND (daily_word_goal <= 20000)))
 constraint profiles.profiles_id_fkey FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint profiles.profiles_pkey PRIMARY KEY (id)
@@ -2186,8 +2199,10 @@ constraint scenes.scenes_scene_label_check CHECK (((scene_label IS NULL) OR (sce
 constraint scenes.scenes_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint scenes.scenes_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint scenes.scenes_story_day_check CHECK (((story_day IS NULL) OR (story_day >= 1)))
+constraint scenes.scenes_story_layer_check CHECK (((story_layer IS NULL) OR (char_length(story_layer) <= 60)))
 constraint scenes.scenes_story_time_check CHECK (((story_time IS NULL) OR (char_length(story_time) <= 60)))
 constraint scenes.scenes_time_of_day_check CHECK (((char_length(time_of_day) >= 1) AND (char_length(time_of_day) <= 40)))
+constraint scenes.scenes_years_check CHECK (((years IS NULL) OR (cardinality(years) <= 10)))
 constraint schedule_versions.schedule_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint schedule_versions.schedule_versions_label_len CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)))
 constraint schedule_versions.schedule_versions_pkey PRIMARY KEY (id)
@@ -2601,7 +2616,7 @@ function public.lounge_unread() body=899c63983f2e7e2d42741fa50e07e9f1
 function public.mark_lounge_read(p_channel uuid, p_partner uuid) body=57f11db548b93389ff29027e6e7dba3d
 function public.move_shoot_day(p_project uuid, p_from integer, p_to integer) body=e082316f961b512c675ff739c504c172
 function public.my_capabilities(pid uuid) body=c93a3a94184d4354d8aa9003c0c73d63
-function public.my_casting_tapes() body=3e41b2b9ba170f8021db34a8cd5da721
+function public.my_casting_tapes() body=3fa5fd2b802fe5714af5847c6cdcfdfe
 function public.my_crew_invitations() body=c17ace8e101880790eb1b131beb5a1ee
 function public.my_latest_script_preview() body=7c0266c03b4fecf781c1a829c202d81d
 function public.my_record_kinds(pid uuid) body=60c7c056520b35f1141700666ad1caaf
@@ -2645,7 +2660,7 @@ function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at time
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
 function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=bcb2da8720782af081b586f8ff3badcb
-function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=11d934110709adc567cebee3bca38608
+function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=e1a7db11dc4c99c696c69ec65cf2ce8a
 function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) body=59dc3fbdf93b154c40d6c24603fc8972
 function public.toggle_message_reaction(p_message uuid, p_emoji text) body=7541910170337e67eb33e1f13087fe83
 function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba786d52dc7715f088f3
@@ -3211,6 +3226,7 @@ grant table production_record_departments anon DELETE,INSERT,REFERENCES,SELECT,T
 grant table production_record_departments authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table production_records anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table production_records authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table profile_badges authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table profiles anon DELETE,INSERT,REFERENCES,TRIGGER,TRUNCATE,UPDATE
 grant table profiles authenticated DELETE,INSERT,REFERENCES,TRIGGER,TRUNCATE,UPDATE
 grant table project_audio_references anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3558,6 +3574,7 @@ index CREATE INDEX production_records_project_idx ON public.production_records U
 index CREATE INDEX production_records_scene_ids_idx ON public.production_records USING gin (scene_ids)
 index CREATE INDEX production_records_shoot_day_idx ON public.production_records USING btree (shoot_day_id, project_id)
 index CREATE INDEX production_records_vendor_idx ON public.production_records USING btree (vendor_id, project_id)
+index CREATE INDEX profile_badges_granted_by_idx ON public.profile_badges USING btree (granted_by)
 index CREATE INDEX profiles_role_idx ON public.profiles USING btree (role)
 index CREATE INDEX profiles_sample_idx ON public.profiles USING btree (id) WHERE is_sample
 index CREATE INDEX project_audio_references_added_by_fkey_idx ON public.project_audio_references USING btree (added_by)
@@ -3824,6 +3841,7 @@ index CREATE UNIQUE INDEX post_paths_pkey ON public.post_paths USING btree (proj
 index CREATE UNIQUE INDEX production_record_departments_pkey ON public.production_record_departments USING btree (kind, department)
 index CREATE UNIQUE INDEX production_records_pkey ON public.production_records USING btree (id)
 index CREATE UNIQUE INDEX production_records_unique ON public.production_records USING btree (project_id, kind, item_id)
+index CREATE UNIQUE INDEX profile_badges_pkey ON public.profile_badges USING btree (user_id, badge)
 index CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)
 index CREATE UNIQUE INDEX profiles_username_key ON public.profiles USING btree (username)
 index CREATE UNIQUE INDEX project_audio_references_pkey ON public.project_audio_references USING btree (id)
@@ -4170,7 +4188,7 @@ policy public.hub_incident_updates "hub incident updates read" PERMISSIVE SELECT
 policy public.hub_posts "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hub_posts "hub posts delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
 policy public.hub_posts "hub posts insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
-policy public.hub_posts "hub posts read" PERMISSIVE SELECT to authenticated using (((published_at IS NOT NULL) AND (published_at <= now())) OR internal.caller_is_admin()) check -
+policy public.hub_posts "hub posts read" PERMISSIVE SELECT to authenticated using (internal.caller_is_admin() OR ((published_at IS NOT NULL) AND (published_at <= now()) AND ((viewer = 'everyone'::text) OR ((viewer = 'contributors'::text) AND (EXISTS ( SELECT 1 FROM profile_badges b WHERE ((b.user_id = ( SELECT auth.uid() AS uid)) AND (b.badge = ANY (ARRAY['contributor'::text, 'owner'::text])))))) OR ((viewer = 'supporters'::text) AND (EXISTS ( SELECT 1 FROM profile_badges b WHERE ((b.user_id = ( SELECT auth.uid() AS uid)) AND (b.badge = ANY (ARRAY['supporter'::text, 'vip'::text, 'contributor'::text, 'owner'::text]))))))))) check -
 policy public.hub_posts "hub posts update" PERMISSIVE UPDATE to authenticated using internal.caller_is_admin() check internal.caller_is_admin()
 policy public.hub_reads "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.hub_reads "hub reads delete" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
@@ -4322,6 +4340,10 @@ policy public.production_records "production records add" PERMISSIVE INSERT to a
 policy public.production_records "production records edit" PERMISSIVE UPDATE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END)
 policy public.production_records "production records remove" PERMISSIVE DELETE to authenticated using (internal.can_shape_project(project_id) AND CASE WHEN (kind = ANY (ARRAY['purchaseOrders'::text, 'claims'::text])) THEN internal.has_capability(project_id, 'budget.write'::text) ELSE internal.can_write_record(project_id, kind) END) check -
 policy public.production_records "production records view" PERMISSIVE SELECT to authenticated using (internal.can_access_project(project_id) AND ((kind <> ALL (ARRAY['purchaseOrders'::text, 'claims'::text])) OR internal.has_capability(project_id, 'budget.read'::text))) check -
+policy public.profile_badges "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.profile_badges "profile badges delete" PERMISSIVE DELETE to authenticated using internal.caller_is_admin() check -
+policy public.profile_badges "profile badges insert" PERMISSIVE INSERT to authenticated using - check internal.caller_is_admin()
+policy public.profile_badges "profile badges read" PERMISSIVE SELECT to authenticated using true check -
 policy public.profiles "Profiles readable by all" PERMISSIVE SELECT to public using true check -
 policy public.profiles "Users insert own profile" PERMISSIVE INSERT to authenticated using - check (( SELECT auth.uid() AS uid) = id)
 policy public.profiles "Users update own profile" PERMISSIVE UPDATE to authenticated using (( SELECT auth.uid() AS uid) = id) check -
@@ -4731,6 +4753,7 @@ rls post_notes enabled=true forced=false
 rls post_paths enabled=true forced=false
 rls production_record_departments enabled=true forced=false
 rls production_records enabled=true forced=false
+rls profile_badges enabled=true forced=false
 rls profiles enabled=true forced=false
 rls project_audio_references enabled=true forced=false
 rls project_beats enabled=true forced=false
