@@ -21,6 +21,8 @@ import { promoAssets } from '@/lib/os/lifecycle';
 import { MediaThumbVisual } from '../media/MediaThumb';
 import s from '../studio.module.css';
 import { PillZone } from '@/components/island/PillZone';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 
 const ICON: Record<ProjectVisibility, React.ReactNode> = {
   private: <Lock size={14} />,
@@ -141,8 +143,8 @@ export function ShareTab() {
             ] }}>
             <div className={s.linkBox}>
               <label className={s.srOnly} htmlFor="share-url">Share link</label>
-              <input id="share-url" className={s.input} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
-              <button type="button" className={s.btnPrimary} onClick={copy}>{copied ? <><Check size={12} /> Copied</> : <><Copy size={12} /> Copy</>}</button>
+              <Input id="share-url" size="sm" style={{ flex: 1, minWidth: 0 }} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />
+              <Button type="button" variant="primary" size="sm" leftIcon={copied ? <Check aria-hidden /> : <Copy aria-hidden />} onClick={copy}>{copied ? 'Copied' : 'Copy'}</Button>
               <a className={s.btn} href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12} /> Preview</a>
             </div>
             </PillZone>
@@ -159,14 +161,14 @@ export function ShareTab() {
             In the lookbook · {published.length} of {media.rows.length}
           </div>
           {isOwner && linkedUnpublished.length > 0 && (
-            <button type="button" className={cx(s.btn, s.small)} onClick={() => void setShared(linkedUnpublished, true)}>
+            <Button type="button" variant="quiet" size="sm" onClick={() => void setShared(linkedUnpublished, true)}>
               Include all {linkedUnpublished.length} scene reference{linkedUnpublished.length === 1 ? '' : 's'}
-            </button>
+            </Button>
           )}
         </div>
         {media.rows.length === 0 ? (
           <EmptyState icon={<Globe size={24} />} title="Nothing to share yet" subtitle="Add references in the Library first."
-            action={<button type="button" className={s.btnPrimary} onClick={() => goTo('library')}>Open the Library</button>} />
+            action={<Button type="button" variant="primary" size="sm" onClick={() => goTo('library')}>Open the Library</Button>} />
         ) : (
           <div className={s.stack} style={{ gap: 6 }}>
             {!isOwner && <p className={s.hint}>Only the project owner chooses what goes in the lookbook.</p>}

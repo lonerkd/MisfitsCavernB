@@ -79,6 +79,10 @@ export function scriptKnowledge(read: Pick<ParseResult, 'lines' | 'scenes'>): Sc
       if (l.type === 'character') {
         close();
         cue = { name: String(l.meta?.characterName ?? l.text).trim(), languages: languagesIn(l.text), words: 0 };
+      } else if (l.type === 'dialogue' && typeof l.meta?.speakerTag === 'string') {
+        // A `NAME (Language): speech` line of a podcast, video or game script is a cue and its speech in one.
+        close();
+        cue = { name: String(l.meta.characterName ?? '').trim(), languages: languagesIn(l.meta.speakerTag), words: wordCount(String(l.meta.speech ?? '')) };
       } else if (cue && l.type === 'parenthetical') {
         for (const lang of languagesIn(l.text)) if (!cue.languages.includes(lang)) cue.languages.push(lang);
       } else if (cue && l.type === 'dialogue') {

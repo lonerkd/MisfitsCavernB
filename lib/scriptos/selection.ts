@@ -2,7 +2,7 @@
 // duplicate the lines it covers. Pure — the caller owns the textarea — so the
 // result and the selection that should follow are testable without a browser.
 
-export type SelectionAction = 'upper' | 'lower' | 'duplicate-line';
+export type SelectionAction = 'upper' | 'lower' | 'duplicate-line' | 'parens' | 'note';
 
 const transform = (text: string, action: SelectionAction): string => (
   action === 'upper' ? text.toUpperCase() : text.toLowerCase()
@@ -27,6 +27,17 @@ export function applySelectionAction(
   end: number,
   action: SelectionAction,
 ): { next: string; start: number; end: number } | null {
+  // Wrap the selection, or the caret's own line when nothing is selected, in a pair: (…) for a parenthetical, [[…]] for a note.
+  if (action === 'parens' || action === 'note') {
+    const [open, close] = action === 'parens' ? ['(', ')'] : ['[[', ']]'];
+    let a = start;
+    let b = end;
+    if (b <= a) { const l = lineBounds(content, start); a = l.from; b = l.to; if (a === b) return null; }
+    const text = content.slice(a, b);
+    if (text.trim() === '') return null;
+    const wrapped = open + text + close;
+    return { next: content.slice(0, a) + wrapped + content.slice(b), start: a, end: a + wrapped.length };
+  }
   if (action !== 'duplicate-line') {
     if (end <= start) return null;
     const changed = transform(content.slice(start, end), action);

@@ -103,11 +103,12 @@ export function SectionRail({ sections, current, onSection, lockOf, tools, openT
         role="tab"
         aria-selected={current === id}
         className={cx(page.railItem, page.railSection, current === id && page.railItemOn)}
+        title={L(id)}
         {...railLink(withProject(studioPath(id), projectId), () => onSection(id))}
       >
-        <SectionIcon id={id} /> {L(id)}
+        <SectionIcon id={id} /> <span className={page.railLabel}>{L(id)}</span>
         {stage && stage.section === id && (
-          <StageDot label={stage.label} done={stage.done} total={stage.total} />
+          <span className={page.railStage}><StageDot label={stage.label} done={stage.done} total={stage.total} /></span>
         )}
         {lock && <LockMark phase={lock.phaseLabel} />}
       </Button>

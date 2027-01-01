@@ -21,6 +21,13 @@ describe('the portfolio one-sheet', () => {
     expect(html).toContain('recorded by the film’s own team');
   });
 
+  it('carries their picture as the mark when it is an https image, and nothing otherwise (3.45)', () => {
+    const withPic = (avatar_url: string | null) => printHtml(oneSheet(data({ profile: { ...data().profile, avatar_url } }), 'https://x.test/u/maya', 'd'));
+    expect(withPic('https://cdn.test/a.png')).toContain('<img class="logo" src="https://cdn.test/a.png"');
+    expect(withPic('javascript:alert(1)')).not.toContain('img class="logo"');
+    expect(withPic(null)).not.toContain('img class="logo"');
+  });
+
   it('leaves out what a person has none of, and caps a long list with a note', () => {
     const many = Array.from({ length: 9 }, (_, i) => ({ title: `P${i}`, year: 2020 + i, role: null, category: null, description: null, cover_url: null, accent_color: null, share_token: `t${i}`, laurels: [] }));
     const html = printHtml(oneSheet(data({ pieces: many, credits: [], verified_laurels: [], profile: { username: 'x', role: null, location: null, bio: null, avatar_url: null, status: null } }), 'https://x.test/u/x', 'd'));

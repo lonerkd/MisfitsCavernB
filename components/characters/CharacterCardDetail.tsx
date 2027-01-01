@@ -11,7 +11,7 @@ import { undoableDelete } from '@/lib/os/undo-rows';
 import { CARD_FIELDS, CARD_LABELS, draftFromCard, filledFields, listCharacterCards, saveCharacterCard, type CardDraft, type CharacterCard } from '@/lib/characters/cards';
 import type { CharacterWeight } from '@/lib/characters/weight';
 import {
-  BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipsOf, saveRelationship, setBeatPositions,
+  BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, arcSceneText, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipsOf, saveRelationship, setBeatPositions,
   type ArcBeat, type NamedRelationship,
 } from '@/lib/characters/arcs';
 import type { ScriptCharacter, SavedCharacter } from '@/components/studio/production/useScriptCharacters';
@@ -44,10 +44,12 @@ export function useCharacterDepth(projectId: string): CharacterDepth {
 
 const area: React.CSSProperties = { fontSize: 11 };
 
-export function CharacterCardDetail({ projectId, userId, char, all, depth, ensureRow, canShape, weight }: {
+export function CharacterCardDetail({ projectId, userId, char, all, depth, ensureRow, canShape, weight, sceneLabels }: {
   canShape: boolean; projectId: string; userId: string; char: ScriptCharacter; all: ScriptCharacter[]; depth: CharacterDepth; ensureRow: (c: ScriptCharacter) => Promise<SavedCharacter>;
   /** What the script proves about this character (D-4) — the card's first line when it exists. */
   weight?: CharacterWeight | null;
+  /** scene id → its current label, so a beat linked to a scene shows what the scene is called now. */
+  sceneLabels?: ReadonlyMap<string, string>;
 }) {
   const { toast } = useToast();
   const confirm = useConfirm();
@@ -153,7 +155,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
               {beats.map((b, i) => (
                 <li key={b.id} data-testid="arc-beat" style={{ paddingLeft: 10, fontSize: 12 }}>
                   <div className={s.row} style={{ justifyContent: 'space-between', gap: 4 }}>
-                    <span style={{ color: 'var(--fg)' }}>{b.label}{b.scene_ref ? <span className={s.dim}> · {b.scene_ref}</span> : null}</span>
+                    <span style={{ color: 'var(--fg)' }}>{b.label}{arcSceneText(b, sceneLabels) ? <span className={s.dim}> · {arcSceneText(b, sceneLabels)}</span> : null}</span>
                     {canShape && <span className={s.row} style={{ gap: 2 }}>
                       <IconButton label={`Move ${b.label} earlier`} size="sm" disabled={busy || i === 0} onClick={() => void move(b, -1)}><ArrowUp size={11} /></IconButton>
                       <IconButton label={`Move ${b.label} later`} size="sm" disabled={busy || i === beats.length - 1} onClick={() => void move(b, 1)}><ArrowDown size={11} /></IconButton>

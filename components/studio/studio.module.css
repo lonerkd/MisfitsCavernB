@@ -338,47 +338,12 @@
 .swatchOn { border-color: var(--fg); }
 .noteBox { font-size: 11px; min-height: 38px; }
 
-/* ── Modal ────────────────────────────────────────────── */
-.backdrop {
-  /* Above the Studio header and the suite dock; below confirms and toasts (see --z-modal). */
-  position: fixed; inset: 0; z-index: var(--z-modal);
-  background: var(--glass);
-  backdrop-filter: var(--blur-sm);
-  display: flex; align-items: center; justify-content: center;
-  /* Full-bleed on a phone: keep clear of the notch, the Dynamic Island and the home indicator (landscape puts the camera cut-out on a side). */
-  padding: max(24px, var(--mc-safe-top)) max(24px, var(--mc-safe-right)) calc(max(24px, var(--mc-safe-bottom)) + var(--taskbar-height, 0px)) max(24px, var(--mc-safe-left));
-}
-.modal {
-  width: min(1040px, 100%);
-  max-height: calc(100dvh - 48px - var(--mc-safe-top) - var(--mc-safe-bottom) - var(--taskbar-height, 0px)); outline: none;
-  overflow: auto;
-  background: var(--bg-2);
-  border: 1px solid var(--border-2);
-  border-radius: var(--r-lg);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
-}
-.modalNarrow { width: min(640px, 100%); }
-.modalHead {
-  position: sticky; top: 0; z-index: 2;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 16px 20px; border-bottom: 1px solid var(--border);
-  background: var(--bg-2);
-}
-.modalTitle { font-family: var(--display); font-size: 1.35rem; letter-spacing: -0.02em; min-width: 0; overflow-wrap: anywhere; }
-/* A phone: the title takes its own line(s), the buttons wrap in one row under it, all inside the dialog. */
+/* The Studio's dialogs use the suite's one chrome (components/ui/Modal, 3.72). */
+/* A phone: the library search takes the whole row. */
 @media (max-width: 760px) {
-  .modalHead { flex-wrap: wrap; align-items: flex-start; }
-  .modalHead > .modalTitle { flex: 1 1 100%; }
-  .modalHead > .actions { flex: 1 1 100%; min-width: 0; }
   .search { max-width: none; flex: 1 1 100%; }
   .search > .input { flex: 1; min-width: 0; }
 }
-/* A short title and one button stay on a single row, also on a phone. */
-.modalHead.modalHeadCompact { flex-wrap: nowrap; align-items: center; padding: 10px 16px; }
-.modalHead.modalHeadCompact > .modalTitle { flex: 1 1 auto; font-size: 1.15rem; }
-.modalHead.modalHeadCompact > .actions { flex: 0 0 auto; width: auto; }
-.modalBody { padding: 20px; }
-@media (max-width: 760px) { .modalBody { padding: 16px; } }
 .detail { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 24px; }
 @media (max-width: 960px) { .detail { grid-template-columns: 1fr; } }
 .viewer {
@@ -439,8 +404,8 @@
 
 /* ── Shot list ─────────────────────────────────────────────────────────── */
 .shotsHead { display: flex; align-items: center; justify-content: space-between; }
-.refRemoveInline { background: none; border: none; color: var(--fg-dim); cursor: pointer; padding: 4px; border-radius: 8px; min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
-.refRemoveInline:hover { color: var(--danger); background: var(--panel-2); }
+/* A due date that has passed, on the shared Input (Post, the finishing path). */
+.overdue input { color: var(--danger); }
 
 /* ── Call sheets ───────────────────────────────────────────────────────── */
 
@@ -467,8 +432,6 @@
 .noteTime { font-family: var(--mono); font-size: 11px; color: var(--studio-text); background: var(--studio-dim); border: 1px solid var(--studio-line); border-radius: 8px; padding: 3px 7px; cursor: pointer; flex-shrink: 0; }
 .noteMeta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 3px; }
 .noteBody { font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.iconBtnPlain { background: none; border: none; color: var(--fg-muted); cursor: pointer; padding: 3px; border-radius: 8px; flex-shrink: 0; min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
-.iconBtnPlain:hover { color: var(--fg); background: var(--panel-2); }
 .dept_edit { color: var(--violet); } .dept_sound { color: var(--ok); } .dept_music { color: color-mix(in srgb, #f472b6 70%, var(--fg)); } .dept_color { color: var(--warn); }
 .dept_vfx { color: var(--info); } .dept_titles { color: var(--fg-strong); } .dept_general { color: var(--fg-muted); }
 .postCols { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; align-items: start; }
@@ -478,7 +441,6 @@
 .itemRow > .mc-disc { grid-area: status; }
 .itemRow > .itemTitle { grid-area: title; }
 .itemRow > .itemMeta { grid-area: meta; display: flex; gap: 6px; flex-wrap: wrap; }
-.itemRow > .itemMeta .input { width: 140px; }
 .itemRow > .itemMeta .select { width: 150px; }
 .itemRow > button { grid-area: del; }
 .itemTitle { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }

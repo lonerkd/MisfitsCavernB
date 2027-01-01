@@ -266,7 +266,7 @@ export function EditorRightPanels({
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)', marginBottom: 12 }}>
                         <Wand2 size={14} /> Quick Insert
                       </div>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                      <div className="mc-rail-grid">
                         {['scene', 'action', 'character', 'dialogue', 'transition', 'note'].map(type => (
                           <Button key={type} onClick={() => insertElement(type)} variant="quiet" size="sm" onMouseEnter={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.08)'} onMouseLeave={e => e.currentTarget.style.background = 'rgba(var(--ink-rgb), 0.03)'}>{type}</Button>
                         ))}

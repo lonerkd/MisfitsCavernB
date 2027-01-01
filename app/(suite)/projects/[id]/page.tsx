@@ -270,6 +270,7 @@ export default function ProjectHubPage() {
           style={{ marginBottom: 24 }}
         >
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
+            milestonesInPath={!!(me?.id && guideView.loaded && guideView.progressLoaded && !guidance.state.off && !guideView.progress.hidden && guideView.profile && guideView.view)}
             onFormatChanged={(type) => { setRealProject(p => p ? { ...p, type } : p); refreshProject(id); }} />
         </motion.div>
 
@@ -283,6 +284,7 @@ export default function ProjectHubPage() {
               projectOff={projectGuidanceOff} onProjectOff={ownerView ? flipProjectGuidance : undefined}
               brief={brief} projectTitle={project.title} phase={progressState.progress?.current.id ?? null}
               canEdit={canShape} guidanceOff={guidance.state.off}
+              milestones={progressState.progress ?? null}
               placeMap={progressState.progress?.phased ? (
                 <ProjectPathMap projectId={id} progress={progressState.progress} accent={project.accent || 'var(--accent)'}
                   projectType={progressState.signals?.project_type} packs={progressState.signals?.packs} />

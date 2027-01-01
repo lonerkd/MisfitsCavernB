@@ -374,6 +374,10 @@ export const THRESHOLDS = {
     value: 70,
     what: 'a cue whose name the breakdown lists as a thing is capped at this, so the review asks a person to settle which it is',
   },
+  rememberedThingCueConfidence: {
+    value: 70,
+    what: 'a cue whose name only the reader\'s own breakdowns in other projects list as a thing (breakdown_memory), and that heads fewer speeches than suiteThingOutweighedHeads here, is capped at this and offered as action (a weaker prior: the review asks; the reading is not changed, so the scene index is the same whoever syncs it)',
+  },
   forcedActionConfidence: {
     value: 100,
     what: 'a line led by "!" is forced action (the syntax spells it out, so it is never in doubt)',

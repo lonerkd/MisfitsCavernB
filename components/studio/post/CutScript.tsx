@@ -8,6 +8,7 @@ import { formatTimecode } from '@/lib/studio/timecode';
 import type { ScriptLineLite } from '../StudioContext';
 import type { CutPlayerHandle } from './CutPlayer';
 import c from './cutscript.module.css';
+import { IconButton } from '@/components/ui/IconButton';
 import { sceneLabel } from '@/lib/studio/scene-label';
 
 export interface LinePick { sceneId: string; offset: number; text: string }
@@ -89,11 +90,11 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
   return (
     <section className={c.panel} aria-label="Script beside the cut">
       <div className={c.head}>
-        <button type="button" className={c.nav} onClick={() => go(shown - 1)} disabled={shown <= 0} aria-label="Previous scene"><ChevronLeft size={14} /></button>
+        <IconButton size="sm" tone="outline" onClick={() => go(shown - 1)} disabled={shown <= 0} label="Previous scene"><ChevronLeft size={14} aria-hidden /></IconButton>
         <h3 className={c.title} aria-live="polite">
           <span className={c.num}>Sc {sceneLabel(scene!)}</span> {scene!.heading ?? scene!.title}
         </h3>
-        <button type="button" className={c.nav} onClick={() => go(shown + 1)} disabled={shown >= scenes.length - 1} aria-label="Next scene"><ChevronRight size={14} /></button>
+        <IconButton size="sm" tone="outline" onClick={() => go(shown + 1)} disabled={shown >= scenes.length - 1} label="Next scene"><ChevronRight size={14} aria-hidden /></IconButton>
         <button type="button" className={c.follow} aria-pressed={following} onClick={() => setFollow(true)} disabled={!live}
           title={live ? 'Show the scene the cut is on (predicted from scene lengths and your notes)' : 'This player can’t report its position'}>
           <Crosshair size={12} aria-hidden /> {following ? 'Following' : 'Follow'}

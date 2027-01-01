@@ -61,5 +61,7 @@ export function oneSheet(data: PortfolioPageData, pageUrl: string, generated: st
     blocks,
     footer: pageUrl,
     generated,
+    // Their own picture as the sheet's mark (3.45, the branded one-sheet): the kit shows only an https image and drops anything else.
+    logo: head.avatarUrl,
   };
 }

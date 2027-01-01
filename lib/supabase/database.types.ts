@@ -634,6 +634,7 @@ export type Database = {
           pd_people: number | null;
           pd_rate: number | null;
           project_id: string;
+          scene_id: string | null;
           updated_at: string | null;
         };
         ComputedFields: never;
@@ -658,6 +659,7 @@ export type Database = {
           pd_people?: number | null;
           pd_rate?: number | null;
           project_id: string;
+          scene_id?: string | null;
           updated_at?: string | null;
         };
         Update: {
@@ -681,6 +683,7 @@ export type Database = {
           pd_people?: number | null;
           pd_rate?: number | null;
           project_id?: string;
+          scene_id?: string | null;
           updated_at?: string | null;
         };
         Relationships: [
@@ -704,6 +707,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "projects";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "budget_items_scene_fkey";
+            columns: ["scene_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "scenes";
+            referencedColumns: ["id", "project_id"];
           },
         ];
       };
@@ -2234,6 +2244,78 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "context_notices_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      contract_lines: {
+        Row: {
+          account_number: number | null;
+          amount: number;
+          budget_item_id: string | null;
+          created_at: string;
+          created_by: string | null;
+          description: string;
+          document_id: string;
+          id: string;
+          position: number;
+          project_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_number?: number | null;
+          amount?: number;
+          budget_item_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description: string;
+          document_id: string;
+          id?: string;
+          position?: number;
+          project_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          account_number?: number | null;
+          amount?: number;
+          budget_item_id?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          description?: string;
+          document_id?: string;
+          id?: string;
+          position?: number;
+          project_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contract_lines_budget_item_fkey";
+            columns: ["budget_item_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "budget_items";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "contract_lines_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "contract_lines_document_fkey";
+            columns: ["document_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "project_documents";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "contract_lines_project_id_fkey";
             columns: ["project_id"];
             isOneToOne: false;
             referencedRelation: "projects";

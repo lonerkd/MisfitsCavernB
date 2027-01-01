@@ -25,8 +25,12 @@ test.describe('Call sheet turnaround and meal rules (local Supabase)', () => {
     expect(seeded.error).toBeNull();
     // Lunch as the crew stamped it on set: Day 1 on time (due 13:00), Day 2 40 minutes late (due 11:00).
     const days = (await stack.admin.from('call_sheets').select('id, shoot_day').eq('project_id', project.id)).data!;
-    const stamp = (day: number, local: string) => ({ project_id: project.id, call_sheet_id: days.find((d) => d.shoot_day === day)!.id, kind: 'lunch', at: `${local}Z`, created_by: owner.id });
-    const logged = await stack.admin.from('set_log').insert([stamp(1, '2026-11-03T12:45:00'), stamp(2, '2026-11-04T11:40:00')]);
+    const stamp = (day: number, local: string, kind = 'lunch') => ({ project_id: project.id, call_sheet_id: days.find((d) => d.shoot_day === day)!.id, kind, at: `${local}Z`, created_by: owner.id });
+    // Day 2 is back from lunch at 12:20, so its second meal is due by 18:20; the 18:50 wrap with none logged is 30 min late.
+    const logged = await stack.admin.from('set_log').insert([
+      stamp(1, '2026-11-03T12:45:00'), stamp(2, '2026-11-04T11:40:00'),
+      stamp(2, '2026-11-04T12:20:00', 'back'), stamp(2, '2026-11-04T18:50:00', 'wrap'),
+    ]);
     expect(logged.error).toBeNull();
 
     await signInAs(page, owner);
@@ -37,8 +41,10 @@ test.describe('Call sheet turnaround and meal rules (local Supabase)', () => {
     await expect(page.getByTestId('turnaround-note')).toContainText('Only 9 h of rest since the Day 1 wrap; the turnaround rule is 10 h.');
     await expect(page.getByTestId('meal-note')).toContainText('First meal due by 11:00');
     const penalty = page.getByTestId('meal-penalty-note');
-    await expect(penalty).toContainText('Meal penalty: lunch logged at 11:40, 40 min late: 2 units, $50 per person');
+    await expect(penalty).toContainText('Meal penalty: lunch logged at 11:40, 40 min late: 2 units, $60 per person at a default $25, then $35, then $50 per started 30 min');
     await expect(penalty).toContainText("not a union's terms");
+    await expect(page.getByTestId('second-meal-note')).toContainText('Second meal due by 18:20, 6 h after the crew was back from lunch at 12:20.');
+    await expect(page.getByTestId('second-meal-penalty-note')).toContainText('No second meal logged by the 18:50 wrap. If none was served, meal penalty, 30 min late: 1 unit, $25 per person');
     // The warning style, which also means the sheet's stylesheet is in before the screenshot.
     await expect(penalty).toHaveCSS('font-weight', '700');
     await penalty.scrollIntoViewIfNeeded();

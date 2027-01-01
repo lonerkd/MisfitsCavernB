@@ -5,7 +5,9 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Pencil, Plus, Users } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
 import { useToast } from '@/components/ui/Toast';
-import { studio, useCharacterMedia, useSignedUrls, mediaSrc, characterMediaKey, type Media } from '@/lib/studio';
+import { studio, useCharacterMedia, useCharacters, useSignedUrls, mediaSrc, characterMediaKey, type Media } from '@/lib/studio';
+import { sceneLabel } from '@/lib/studio/scene-label';
+import { CastingCallLinks, LinkedRecords, useLinkedRecordCounts, useOpenCastingCalls } from './production/LinkedRecords';
 import { useStudio } from './StudioContext';
 import { StageHint } from '@/components/progress/StageHint';
 import { useRecordFind } from './toolFind';
@@ -59,6 +61,13 @@ export function CharacterBible() {
   const breakdown = useBreakdown(project.id);
   const looks = useCharacterMedia(project.id);
   const depth = useCharacterDepth(project.id);
+  // What the rest of the project links to each character by id (BACKLOG 3.79): the role tools' records (costumes, makeup,
+  // stills…) and the open casting calls. Those link the project's character, matched to the script's by its name.
+  const storyCharacters = useCharacters(project.id);
+  const storyIdOf = useMemo(() => new Map(storyCharacters.rows.map((r) => [r.name.trim().toUpperCase(), r.id])), [storyCharacters.rows]);
+  const named = useLinkedRecordCounts('character_id');
+  const castingCalls = useOpenCastingCalls(project.id);
+  const sceneLabels = useMemo(() => new Map(scenes.rows.map((r) => [r.id, sceneLabel(r)])), [scenes.rows]);
   const checks = useMemo(() => checkCharacters(reading.lines, reading.scenes, { rejectedNames: reading.rejectedNames }), [reading]);
   const { shown: shownChars } = useRecordFind(useMemo(() => chars.map((c) => ({ name: c.name, full_name: c.row?.full_name ?? '', age: c.row?.age ?? '', arc: c.row?.arc ?? '', description: c.row?.description ?? '' })), [chars]));
   const shownNames = new Set(shownChars.map((c) => c.name));
@@ -127,6 +136,7 @@ export function CharacterBible() {
           <span className={s.hint} role="status">{visible.length} of {chars.length}</span>
         </div>
       )}
+      {named.failed && chars.length > 0 && <p className={s.hint} role="alert" style={{ color: 'var(--warn)' }}>Couldn’t read the production records, so the records naming each character are not shown.</p>}
       {shown === 'ready' && chars.length > 0 && visible.length === 0 && <p className={s.hint}>No character matches “{jump.trim()}”.</p>}
       {shown === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
       {shown === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
@@ -161,6 +171,10 @@ export function CharacterBible() {
                   {!c.row?.full_name && !c.row?.age && !c.row?.arc && !c.row?.description && <div className={s.dim}>No bio yet.</div>}
                 </div>
               )}
+              {(() => {
+                const id = storyIdOf.get(c.name.toUpperCase());
+                return id ? <><LinkedRecords name={c.name} counts={named.byId.get(id)} /><CastingCallLinks name={c.name} calls={castingCalls.byCharacter.get(id)} /></> : null;
+              })()}
               <Wardrobe items={wardrobeOf(scenes.rows.filter((row) => castOf(row).includes(c.name.toUpperCase())).map((row) => row.id), scenes.rows, breakdown.categories.rows, breakdown.elements.rows, breakdown.tags.rows)} />
               {warningsFor(checks, c.name).length > 0 && <div data-testid="card-warnings" style={{ marginTop: 6, fontSize: 11, color: 'var(--warn)' }}>{warningsFor(checks, c.name).map((w) => <div key={w.id}>{w.message}</div>)}</div>}
               <div className={s.refs} style={{ marginTop: 10 }}>
@@ -174,7 +188,7 @@ export function CharacterBible() {
                 ))}
                 <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>
               </div>
-              <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} weight={weightByName.get(c.name.toUpperCase()) ?? null} />
+              <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} weight={weightByName.get(c.name.toUpperCase()) ?? null} sceneLabels={sceneLabels} />
             </div>
           );
         })}

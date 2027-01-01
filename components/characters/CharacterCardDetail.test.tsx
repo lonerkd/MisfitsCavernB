@@ -41,4 +41,16 @@ describe('a character card', () => {
     expect(screen.getByRole('button', { name: 'Remove The turn' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Fill the card' })).toBeTruthy();
   });
+
+  it('names the linked scene of a beat by the label the scene carries now, and the typed text when it is not linked', () => {
+    const linked = { ...depth, beats: [
+      { id: 'b1', character_id: 'm', label: 'The turn', note: null, scene_ref: '12', scene_id: 's1', position: 0, created_at: '' },
+      { id: 'b2', character_id: 'm', label: 'The end', note: null, scene_ref: '40', scene_id: null, position: 1, created_at: '' },
+    ] } as unknown as CharacterDepth;
+    render(<CharacterCardDetail canShape={false} projectId="p" userId="u" char={char('MAYA', 'm')} all={[char('MAYA', 'm')]} depth={linked} ensureRow={async () => ({ id: 'm' }) as never} sceneLabels={new Map([['s1', '12A']])} />);
+    fireEvent.click(screen.getByRole('button', { name: /Card, arc and relationships/ }));
+    const beats = screen.getAllByTestId('arc-beat').map((b) => b.textContent);
+    expect(beats[0]).toContain('The turn · 12A');
+    expect(beats[1]).toContain('The end · 40');
+  });
 });

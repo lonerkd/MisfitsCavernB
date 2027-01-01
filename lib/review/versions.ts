@@ -77,13 +77,18 @@ export const reviewUrl = (origin: string, token: string) => `${origin.replace(/\
  * and for every script that has been sent, its latest sent version is approved
  * by the client and confirmed by the team.
  */
-export function approvalBlocker(versions: Array<Pick<VersionRow, 'script_id' | 'number' | 'status' | 'guest_decision' | 'confirmed_at'>>): string | null {
+export function approvalBlocker(
+  versions: Array<Pick<VersionRow, 'script_id' | 'number' | 'status' | 'guest_decision' | 'confirmed_at'> & { entity_id?: string | null }>,
+  /** The things (entity ids) whose kind the pack declares: a version of one of them is gated like a script's. */
+  thingIds: ReadonlySet<string> = new Set(),
+): string | null {
   const latest = new Map<string, (typeof versions)[number]>();
   for (const v of versions) {
-    // The gates read scripts (and a deliverable's copy) only: a version of a board or a thing neither passes nor blocks one.
-    if (v.status !== 'sent' || !v.script_id) continue;
-    const have = latest.get(v.script_id);
-    if (!have || v.number > have.number) latest.set(v.script_id, v);
+    // The gates read scripts, the things of a pack's declared kinds (`project_formats.kinds`) and a deliverable's copy: a version of a board, or of a thing of another kind, neither passes nor blocks one.
+    const subject = v.script_id ?? (v.entity_id && thingIds.has(v.entity_id) ? v.entity_id : null);
+    if (v.status !== 'sent' || !subject) continue;
+    const have = latest.get(subject);
+    if (!have || v.number > have.number) latest.set(subject, v);
   }
   if (latest.size === 0) return 'Nothing has been sent to the client yet. Send a version for review first.';
   const waiting = [...latest.values()].filter((v) => v.guest_decision !== 'approved' || !v.confirmed_at);
@@ -91,6 +96,12 @@ export function approvalBlocker(versions: Array<Pick<VersionRow, 'script_id' | '
   const unapproved = waiting.filter((v) => v.guest_decision !== 'approved').length;
   if (unapproved > 0) return `The client has not approved ${unapproved === 1 ? 'a piece' : `${unapproved} pieces`} yet.`;
   return `${waiting.length === 1 ? 'An approval is' : `${waiting.length} approvals are`} waiting for the team to confirm it in Share › Review.`;
+}
+
+/** The ids of the things whose kind one of the formats declares (`project_formats.kinds`), as the database's gate reads them. */
+export function gatedThingIds(entities: ReadonlyArray<{ id: string; kind: string }>, declaredKinds: Iterable<string>): Set<string> {
+  const kinds = new Set(declaredKinds);
+  return new Set(entities.filter((e) => kinds.has(e.kind)).map((e) => e.id));
 }
 
 export function linkLive(l: Pick<ReviewLinkRow, 'revoked_at' | 'expires_at'>, now = Date.now()): boolean {
