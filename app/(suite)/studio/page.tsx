@@ -16,7 +16,6 @@ import { useLocationSearch } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { Lock } from 'lucide-react';
-import { useToast } from '@/components/ui/Toast';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import { PanelLoading } from '@/components/ui/Loading';
 import { useOSGate, useProject } from '@/lib/os';
@@ -107,7 +106,6 @@ function useTab(valid: TabId[]): [TabId, ProductionView | null, StudioSection | 
 }
 
 export default function StudioPage() {
-  const { toast } = useToast();
   const { isLoading, user } = useOSGate();
   const { activeProject, projects, setActiveProject, loading } = useProject();
   const modules = getProjectModules(activeProject?.settings);
@@ -275,11 +273,8 @@ export default function StudioPage() {
           // gone (the Map, Caps+0, jumps by name), and Add a note lives on the
           // Overview's notes panel (owner, 2026-12-11: the island switches,
           // workflows control).
-          // Why this? (owner default A, 2026-12-21): each need's second pill button says why it is offered.
-          jumps: brain.flatMap((c) => [
-            { id: c.id, label: c.label, onClick: () => { navigate(c.place); } },
-            ...(c.why ? [{ id: `${c.id}:why`, label: 'Why this?', onClick: () => { toast(c.why!, 'info'); } }] : []),
-          ]),
+          // The reason for a need lives on the Overview's Next press (Why this?), not here as a second pill.
+          jumps: brain.map((c) => ({ id: c.id, label: c.label, onClick: () => { navigate(c.place); } })),
         }
       : null,
   );
