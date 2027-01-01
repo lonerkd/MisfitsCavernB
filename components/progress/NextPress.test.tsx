@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 afterEach(cleanup);
-import { computeProgress, EMPTY_SIGNALS, placeHref, type ProjectSignals } from '@/lib/os/progress';
+import { computeProgress, EMPTY_SIGNALS, type ProjectSignals } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { NextPress } from './NextPress';
 
 const signals = (patch: Partial<ProjectSignals> = {}): ProjectSignals =>

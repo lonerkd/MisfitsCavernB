@@ -1,9 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { PHASES, type FormatRules } from './phases';
-import {
-  computeProgress, toolsOpenedAt, toolState, toSignals, placeHref, EMPTY_SIGNALS, MILESTONES, TOOLS,
-  type ProjectProgress, type ProjectSignals, type ToolId,
-} from './progress';
+import { computeProgress, toolsOpenedAt, toolState, toSignals, EMPTY_SIGNALS, MILESTONES, TOOLS, type ProjectProgress, type ProjectSignals, type ToolId } from './progress';
+import { placeHref } from './place-href';
 
 const signals = (patch: Partial<ProjectSignals> = {}): ProjectSignals => ({ ...EMPTY_SIGNALS, status: 'concept', project_type: 'Short Film', ...patch });
 

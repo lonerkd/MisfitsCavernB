@@ -7,7 +7,8 @@ import {
   Lock, Maximize2, Megaphone, Music, PenTool, Tags, Timer, Trophy, UserSquare, Users, type LucideIcon,
 } from 'lucide-react';
 import { readable, textOnReadable } from '@/lib/util/color';
-import { placeHref, type Place, type ToolId, type ToolState } from '@/lib/os/progress';
+import { type Place, type ToolId, type ToolState } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { postToSplit } from '@/lib/split/pane';
 import { useProject } from '@/lib/os/hooks';
 import p from './progress.module.css';

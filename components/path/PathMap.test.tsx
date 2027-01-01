@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { FormatRules } from '@/lib/os/phases';
-import { computeProgress, EMPTY_SIGNALS, placeHref, type ProjectSignals } from '@/lib/os/progress';
+import { computeProgress, EMPTY_SIGNALS, type ProjectSignals } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { PathMap } from './PathMap';
 import type { MapPack } from './map';
 

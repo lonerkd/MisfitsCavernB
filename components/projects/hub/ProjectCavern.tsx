@@ -16,7 +16,7 @@ import type { CavernRoom } from '@/lib/brain/cavern';
 import type { ProjectNeed } from '@/lib/brain/needs';
 import type { Recommendations } from '@/lib/brain/rank';
 import type { BrainSuggestion } from '@/lib/brain/suggest';
-import { placeHref } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
 import { WhyThisToggle } from '@/components/brain/WhyThis';

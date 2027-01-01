@@ -5,7 +5,8 @@
 // it (ISLAND-SWITCHING.md). Hrefs are Places, resolved by placeHref, so a
 // cell can never disagree with the address the Studio itself emits.
 
-import { placeHref, PRODUCTION_VIEW_LABELS, type Place, type ProductionView } from '@/lib/os/progress';
+import { PRODUCTION_VIEW_LABELS, type Place, type ProductionView } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 
 export interface MapPlace {
   id: string;
