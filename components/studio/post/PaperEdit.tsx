@@ -11,7 +11,8 @@ import EmptyState from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { studio, useTranscriptLines, paperEdit, paperRuntime, paperEditText, moveSelect, formatStamp } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
-import { cx } from '../ui';
+import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 import s from '../studio.module.css';
 import t from '../media/transcript.module.css';
 
@@ -61,7 +62,7 @@ export function PaperEdit() {
         icon={<FileText size={22} aria-hidden />}
         title="No paper edit yet"
         subtitle="Star the lines that tell the story, from any transcript."
-        action={<button type="button" className={s.btnPrimary} onClick={() => goTo('library')}><FileText size={12} aria-hidden /> Open the Library</button>}
+        action={<Button type="button" variant="primary" size="sm" leftIcon={<FileText aria-hidden />} onClick={() => goTo('library')}>Open the Library</Button>}
       />
     );
   }
@@ -73,8 +74,8 @@ export function PaperEdit() {
           {selects.length} select{selects.length === 1 ? '' : 's'} · about {formatStamp(ms)}{untimed ? ` + ${untimed} untimed` : ''}{saving ? ' · saving…' : ''}
         </span>
         <div className={s.row}>
-          <button type="button" className={cx(s.btn, s.small)} onClick={copy}><Copy size={12} aria-hidden /> Copy</button>
-          <button type="button" className={cx(s.btn, s.small)} onClick={download}><Download size={12} aria-hidden /> Download .txt</button>
+          <Button type="button" variant="quiet" size="sm" leftIcon={<Copy aria-hidden />} onClick={copy}>Copy</Button>
+          <Button type="button" variant="quiet" size="sm" leftIcon={<Download aria-hidden />} onClick={download}>Download .txt</Button>
         </div>
       </div>
       <ol className={t.paper}>
@@ -88,9 +89,9 @@ export function PaperEdit() {
               <p className={t.words}>{l.speaker && <span className={t.speaker}>{l.speaker}</span>}{l.text}</p>
             </div>
             <span className={t.acts}>
-              <button type="button" className={s.iconBtn} disabled={i === 0 || saving} onClick={() => void save(moveSelect(ids, l.id, -1))} aria-label={`Move select ${i + 1} up`}><ArrowUp size={14} aria-hidden /></button>
-              <button type="button" className={s.iconBtn} disabled={i === selects.length - 1 || saving} onClick={() => void save(moveSelect(ids, l.id, 1))} aria-label={`Move select ${i + 1} down`}><ArrowDown size={14} aria-hidden /></button>
-              <button type="button" className={s.iconBtn} disabled={saving} onClick={() => void save(ids.filter((x) => x !== l.id))} aria-label={`Take select ${i + 1} out`}><X size={14} aria-hidden /></button>
+              <IconButton size="sm" disabled={i === 0 || saving} onClick={() => void save(moveSelect(ids, l.id, -1))} label={`Move select ${i + 1} up`}><ArrowUp size={14} aria-hidden /></IconButton>
+              <IconButton size="sm" disabled={i === selects.length - 1 || saving} onClick={() => void save(moveSelect(ids, l.id, 1))} label={`Move select ${i + 1} down`}><ArrowDown size={14} aria-hidden /></IconButton>
+              <IconButton size="sm" tone="danger" disabled={saving} onClick={() => void save(ids.filter((x) => x !== l.id))} label={`Take select ${i + 1} out`}><X size={14} aria-hidden /></IconButton>
             </span>
           </li>
         ))}

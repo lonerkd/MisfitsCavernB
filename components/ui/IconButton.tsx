@@ -12,8 +12,9 @@ import b from './iconButton.module.css';
 export interface IconButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'> {
   label: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  /** muted: quiet chrome. ink: full-strength glyph. filled: tinted. outline: hairline. solid: the one primary action. */
-  tone?: 'muted' | 'ink' | 'filled' | 'outline' | 'solid';
+  /** muted: quiet chrome. ink: full-strength glyph. filled: tinted. outline: hairline. solid: the one primary action.
+      danger: quiet until the pointer is on it, then the danger colour (a delete or remove in a row). */
+  tone?: 'muted' | 'ink' | 'filled' | 'outline' | 'solid' | 'danger';
   round?: boolean;
   ref?: React.Ref<HTMLButtonElement>;
 }

@@ -39,9 +39,10 @@ import c from './callsheet.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { Section, StatStrip } from '../blocks';
 import { ProductionRulesSection } from './ProductionRulesSection';
+import { CastingCallLinks, useOpenCastingCalls } from './LinkedRecords';
 
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
-import { effectiveRules, hoursText, mealDueBy, mealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
+import { effectiveRules, hoursText, mealDueBy, mealPenalty, penaltyTiersText, secondMealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
 import type { ProjectSettings } from '@/lib/types/settings';
 const NearestHelp = lazyPanel(() => import('./NearestHelp').then((m) => m.NearestHelp));
 
@@ -333,6 +334,8 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
   const { project, openCard, doubtfulSceneOrdinals } = useStudio();
   const rules = effectiveRules((project.settings as ProjectSettings | null)?.industry_rules);
   const { toast } = useToast();
+  // A role on the day that is still being cast shows its open casting call (`jobs.character_id`), on screen, not on paper.
+  const castingCalls = useOpenCastingCalls(project.id);
 
   const saveSheet = async (patch: CallSheetPatch): Promise<CallSheet | null> => {
     // The first save creates the sheet: it starts with the production's emergency details, unless this save sets them.
@@ -448,6 +451,11 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
           placeholder="Remarks" aria-label={`Remarks for ${name}`} defaultValue={remarks} key={`r:${x?.id}:${remarks}`} maxLength={1000}
           onBlur={(e) => { const v = e.target.value.trim(); if (v !== remarks) void saveCall(target, { call_time: time || null, remarks: v || null }); }}
         />
+        {'character_id' in target && castingCalls.byCharacter.has(target.character_id) && (
+          <span className={c.textIt} data-no-print>
+            <CastingCallLinks name={name} calls={castingCalls.byCharacter.get(target.character_id)} className={c.quiet} />
+          </span>
+        )}
         {(() => {
           const body = textBody(target, 'character_id' in target ? target.character_name : null);
           if (!body) return null;
@@ -475,6 +483,13 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
   // Measured from the Lunch stamp; with none, from the Wrap stamp (and worded as conditional). Never from the planned wrap.
   const mealEnd = stampTime(sheet?.shoot_date, sheet?.general_call, clock.lunch ?? clock.wrap);
   const penalty = mealPenalty(sheet?.general_call, mealEnd, rules);
+  // The second meal: due a set time after the crew is back from the first (the Back stamp), checked against the Wrap stamp,
+  // since the set log has no second-meal stamp (so the note is worded as conditional).
+  const backAt = stampTime(sheet?.shoot_date, sheet?.general_call, clock.back);
+  const secondBy = backAt ? mealDueBy(backAt, rules.secondMealAfterHours) : null;
+  const wrapAt = stampTime(sheet?.shoot_date, sheet?.general_call, clock.wrap);
+  const second = secondMealPenalty(backAt, wrapAt, rules);
+  const penaltyText = (p: NonNullable<typeof penalty>) => `${p.minutesLate} min late: ${p.units} ${p.units === 1 ? 'unit' : 'units'}, $${p.amountPerPerson} per person at a default ${penaltyTiersText(p.basis)} per started ${p.basis.periodMinutes} min (not a union's terms).`;
   const stamp = state.status === 'draft' ? <Stamp onSky role="status">Draft</Stamp>
     : state.status === 'issued' ? <Stamp onSky tone="ok" role="status">Issued v{state.version}</Stamp>
     : <Stamp onSky>Changed</Stamp>;
@@ -512,7 +527,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
             : <p key={n.kind} className={c.limit} title={lightNoteText(n)}>{lightNoteBrief(n)}</p>))}
         </div>
 
-        {(rest || mealBy) && (
+        {(rest || mealBy || secondBy) && (
           <div role="group" aria-label={`Day ${day} rules`} className={c.limits}>
             {rest && (rest.short
               ? <p className={c.limit} data-testid="turnaround-note">Only {hoursText(rest.hours)} of rest since the Day {previous?.shoot_day} wrap; the turnaround rule is {rest.required} h.</p>
@@ -520,7 +535,11 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
             {mealBy && <p className={c.quiet} data-testid="meal-note">First meal due by {mealBy}, {rules.mealAfterHours} h after call.</p>}
             {!!penalty?.units && <p className={c.limit} data-testid="meal-penalty-note">
               {clock.lunch ? `Meal penalty: lunch logged at ${mealEnd}` : `No lunch logged by the ${mealEnd} wrap. If no meal was served, meal penalty`}
-              {`, ${penalty.minutesLate} min late: ${penalty.units} ${penalty.units === 1 ? 'unit' : 'units'}, $${penalty.amountPerPerson} per person at a default $${penalty.basis.perUnit} per started ${penalty.basis.periodMinutes} min (not a union's terms).`}
+              {`, ${penaltyText(penalty)}`}
+            </p>}
+            {secondBy && <p className={c.quiet} data-testid="second-meal-note">Second meal due by {secondBy}, {rules.secondMealAfterHours} h after the crew was back from lunch at {backAt}.</p>}
+            {!!second?.units && <p className={c.limit} data-testid="second-meal-penalty-note">
+              {`No second meal logged by the ${wrapAt} wrap. If none was served, meal penalty, ${penaltyText(second)}`}
             </p>}
           </div>
         )}

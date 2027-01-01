@@ -38,6 +38,8 @@ export function suiteNote(reasoning: string): string {
   if (known) return `the project has it ${known[1]}`;
   const disagree = /The breakdown lists (.+?) as ([^,;]+), but (?:the script has it speak (\d+) times|this line reads as its cue)/.exec(reasoning);
   if (disagree) return `the breakdown lists it as ${disagree[2]}`;
+  const remembered = /Your breakdowns in other projects list (.+?) as ([^,;]+), but this line reads as its cue/.exec(reasoning);
+  if (remembered) return `your breakdowns in other projects list it as ${remembered[2]}`;
   const thing = /The breakdown lists (.+?) as ([^:;]+): not read as a speaker/.exec(reasoning);
   return thing ? `the breakdown lists it as ${thing[2]}` : '';
 }

@@ -6,6 +6,7 @@ import { recordTotal } from '@/lib/studio/record-links';
 import { useStudio } from '@/components/studio/StudioContext';
 import s from '@/components/studio/studio.module.css';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { useArcBeatsByScene } from '@/lib/characters/useArcBeatsByScene';
 
 interface ScenePassportProps {
   sceneId: string;
@@ -27,6 +28,7 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
   const shotCount = shots.rows.filter((sh) => sh.scene_id === sceneId).length;
   const shootDay = scene?.shoot_day ?? null;
   const isDoubtful = scene?.ordinal != null && doubtfulSceneOrdinals.has(scene.ordinal);
+  const arcBeats = useArcBeatsByScene(project.id).get(sceneId) ?? [];
 
   // Breakdown elements count — not available on SceneRow (stored in breakdown_elements table)
   // Budget: count of budget_items whose description mentions this scene number
@@ -58,6 +60,11 @@ export function ScenePassport({ sceneId, compact = true }: ScenePassportProps) {
   const beatTitles = (project.beats ?? []).filter((b) => b.linked_scene_id === sceneId).map((b) => b.title || 'Untitled beat');
   if (beatTitles.length > 0) {
     chips.push({ icon: null, label: 'Beats', value: beatTitles.length, title: beatTitles.join(', ') });
+  }
+
+  // Character arc beats that name this scene by id (a character's card on Characters), with whose arc each is.
+  if (arcBeats.length > 0) {
+    chips.push({ icon: null, label: 'Arcs', value: arcBeats.length, title: arcBeats.map((b) => (b.character ? `${b.character}: ${b.label}` : b.label)).join(', ') });
   }
 
   if (shootDay != null) {

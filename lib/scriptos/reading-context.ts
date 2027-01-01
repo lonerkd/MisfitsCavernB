@@ -19,7 +19,10 @@ const cache = new Map<string, PreviousDraft>();
  * format and the context, so it is read again only when one of them changes.
  */
 export function readPreviousDraft(snapshot: string, format: string | null | undefined, context: ParseContext | undefined): PreviousDraft {
-  const base: ParseContext = { ...context, previousDraft: undefined };
+  // Without the things only the reader's other projects name: that weaker prior moves a line's confidence, and the previous draft's
+  // confident lines are evidence, so leaving it out here keeps the reading itself the same whoever reads (suite-priors.ts).
+  const suite = context?.suite && { ...context.suite, things: context.suite.things.filter((t) => !t.remembered) };
+  const base: ParseContext = { ...context, previousDraft: undefined, ...(suite ? { suite } : {}) };
   const key = `${format ?? ''}|${contextKey(base)}|${snapshot.length}:${digest(snapshot)}`;
   const hit = cache.get(key);
   if (hit) { cache.delete(key); cache.set(key, hit); return hit; }

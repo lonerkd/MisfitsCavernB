@@ -605,8 +605,8 @@ export default function EditorPage() {
                 background: 'var(--surface)',
                 borderRight: '1px solid rgba(var(--ink-rgb), 0.05)',
                 display: 'flex', flexDirection: 'column', flexShrink: 0, position: 'relative',
-                containerType: 'inline-size',
               }}
+              className="mc-rail"
             >
               {leftNavEl}
               <PanelResizeHandle side="left" width={rails.widths.left} otherWidth={showRightSidebar ? rails.widths.right : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('left', w)} />
@@ -670,7 +670,8 @@ export default function EditorPage() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: rails.widths.right, opacity: 0 }}
               transition={{ duration: DUR.slow, ease: EASE_EXPO }}
-              style={{ width: rails.widths.right, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', overflowX: 'hidden', position: 'relative', flexShrink: 0, containerType: 'inline-size' }}
+              style={{ width: rails.widths.right, maxWidth: '86vw', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.05)', display: 'flex', flexDirection: 'column', overflowY: 'hidden', overflowX: 'hidden', position: 'relative', flexShrink: 0 }}
+              className="mc-rail"
             >
               <PanelResizeHandle side="right" width={rails.widths.right} otherWidth={showSidebar ? rails.widths.left : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('right', w)} />
               {rightPanelsEl}

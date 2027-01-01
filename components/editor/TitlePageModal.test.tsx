@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 const page: TitlePage = {
   title: 'The Pier', credit: 'Written by', author: 'Alex Writer', source: '',
-  draftDate: 'December 12, 2026', contact: '', copyright: '', notes: '', header: '',
+  draftDate: 'December 12, 2026', contact: '', copyright: '', notes: '', header: '', styles: '',
 };
 
 describe('TitlePageModal (S5 preview-first)', () => {
@@ -24,6 +24,17 @@ describe('TitlePageModal (S5 preview-first)', () => {
     render(<TitlePageModal open onClose={() => {}} titlePage={page} onChange={() => {}} />);
     expect(screen.getByLabelText('Draft date')).toBeTruthy();
     expect(screen.getByLabelText('Title')).toBeTruthy();
+  });
+
+  it('choosing how an element prints reports the whole styles line', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<TitlePageModal open onClose={() => {}} titlePage={page} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Scene heading'), { target: { value: 'bold' } });
+    expect(onChange).toHaveBeenLastCalledWith('styles', 'slug=bold');
+    rerender(<TitlePageModal open onClose={() => {}} titlePage={{ ...page, styles: 'slug=bold' }} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText('Transition'), { target: { value: 'italic' } });
+    expect(onChange).toHaveBeenLastCalledWith('styles', 'slug=bold;transition=italic');
+    expect((screen.getByLabelText('Scene heading') as HTMLSelectElement).value).toBe('bold');
   });
 
   it('typing reports the field', () => {

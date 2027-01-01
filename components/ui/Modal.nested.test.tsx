@@ -7,7 +7,7 @@ vi.mock('@/lib/os/usePhone', () => ({ usePhoneLayout: () => ({ phone: false, lan
 vi.mock('@/lib/supabase/reports', () => ({ REASON_MAX: 500, KIND_NOUN: { media: 'media item' }, reportItem: vi.fn() }));
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
-import { Modal } from './ui';
+import { Modal } from './Modal';
 import { ReportButton } from '@/components/ui/ReportButton';
 
 afterEach(cleanup);
