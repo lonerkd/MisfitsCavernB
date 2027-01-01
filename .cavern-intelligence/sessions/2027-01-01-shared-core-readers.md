@@ -10,4 +10,4 @@ The shared core's link columns had writers and only some readers, and the reader
 
 No migration. Left (in BACKLOG 3.79): Locations onto the shared reader and budget lines counting their records (both in other lanes' files), the contract-line mapping and a real scene link for budget lines (both need a migration).
 
-Verified: see the PR's Verified line.
+Verified: see the PR's Verified line. The browser look and the call-sheet spec were skipped by the owner's ruling of 2027-01-01 and wait in BACKLOG §2.
