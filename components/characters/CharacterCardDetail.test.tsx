@@ -42,6 +42,30 @@ describe('a character card', () => {
     expect(screen.getByRole('button', { name: 'Fill the card' })).toBeTruthy();
   });
 
+  it('reads a relationship from both sides when the other side was named, and lists the voice samples a reader may play but not change', () => {
+    const rich = { ...depth, rels: [{ id: 'r1', character_id: 'm', other_id: 'l', kind: 'Mentor', kind_back: 'Student' }],
+      voices: [{ id: 'v1', character_id: 'm', label: 'Angry, in the kitchen', duration_seconds: 75.4, storage_path: 'p/m/x.webm', created_at: '' }] } as unknown as CharacterDepth;
+    render(<CharacterCardDetail canShape={false} projectId="p" userId="u" char={char('MAYA', 'm')} all={[char('MAYA', 'm'), char('LEO', 'l')]} depth={rich} ensureRow={async () => ({ id: 'm' }) as never} />);
+    fireEvent.click(screen.getByRole('button', { name: /Card, arc and relationships/ }));
+    expect(screen.getByTestId('named-relationship').textContent).toContain('Mentor · LEO');
+    expect(screen.getByTestId('named-relationship').textContent).toContain('LEO is student to MAYA');
+    const sample = screen.getByTestId('voice-sample');
+    expect(sample.textContent).toContain('Angry, in the kitchen');
+    expect(sample.textContent).toContain('1:15');
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Remove the voice sample/ })).toBeNull();
+    expect(screen.queryByLabelText('A recording of MAYA')).toBeNull();
+  });
+
+  it('gives a writer the upload, the naming and the remove for a sample', () => {
+    const rich = { ...depth, voices: [{ id: 'v1', character_id: 'm', label: 'Calm', duration_seconds: null, storage_path: 'p/m/x.webm', created_at: '' }] } as unknown as CharacterDepth;
+    render(<CharacterCardDetail canShape projectId="p" userId="u" char={char('MAYA', 'm')} all={[char('MAYA', 'm'), char('LEO', 'l')]} depth={rich} ensureRow={async () => ({ id: 'm' }) as never} />);
+    fireEvent.click(screen.getByRole('button', { name: /Card, arc and relationships/ }));
+    expect(screen.getByLabelText('A recording of MAYA')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove the voice sample Calm' })).toBeTruthy();
+    expect(screen.getByLabelText('What they are to you (optional)')).toBeTruthy();
+  });
+
   it('names the linked scene of a beat by the label the scene carries now, and the typed text when it is not linked', () => {
     const linked = { ...depth, beats: [
       { id: 'b1', character_id: 'm', label: 'The turn', note: null, scene_ref: '12', scene_id: 's1', position: 0, created_at: '' },

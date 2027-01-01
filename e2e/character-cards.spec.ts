@@ -53,8 +53,18 @@ test.describe('Character cards (local Supabase)', () => {
 
     await maya.getByLabel('Relationship', { exact: true }).selectOption('Rival');
     await maya.getByLabel('With').selectOption('LUIS');
+    await maya.getByLabel('What they are to you (optional)').fill('Former ally');
     await maya.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(maya.getByTestId('named-relationship')).toContainText('Rival · LUIS');
+    await expect(maya.getByTestId('named-relationship')).toContainText('LUIS is former ally to MAYA');
+
+    // A voice sample: a recording with a name, heard back through a short-lived link.
+    await maya.getByLabel('A recording of MAYA').setInputFiles({ name: 'angry_kitchen.webm', mimeType: 'audio/webm', buffer: Buffer.alloc(2048, 1) });
+    await expect(maya.getByLabel('Name this sample')).toHaveValue('angry kitchen');
+    await maya.getByRole('button', { name: 'Add sample' }).click();
+    await expect(maya.getByTestId('voice-sample')).toContainText('angry kitchen');
+    await maya.getByRole('button', { name: 'Play' }).click();
+    await expect(maya.locator('audio')).toHaveAttribute('src', /character-voices/);
 
     // Compare two characters.
     const compare = page.getByTestId('character-compare');
@@ -72,6 +82,8 @@ test.describe('Character cards (local Supabase)', () => {
     await expect(again).toContainText('Ferry pilot');
     await expect(again.getByTestId('arc-beat').first()).toContainText('Leaves the harbour');
     await expect(again.getByTestId('named-relationship')).toContainText('Rival · LUIS');
+    await expect(again.getByTestId('named-relationship')).toContainText('LUIS is former ally to MAYA');
+    await expect(again.getByTestId('voice-sample')).toContainText('angry kitchen');
 
     // A phone: nothing scrolls sideways.
     await page.setViewportSize({ width: 390, height: 844 });
