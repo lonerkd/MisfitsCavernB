@@ -6,6 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { dialogueOf, speakers } from '@/lib/scriptos/dialogue';
 import { Button } from '@/components/ui/Button';
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import { Select } from '@/components/ui/Select';
 import { useStudio } from './StudioContext';
 import type { ScriptLine, Scene } from '@/lib/scriptos/types';
@@ -33,7 +34,8 @@ export function CharacterDialogue({ reading }: { reading: { lines: ScriptLine[];
           <Select label="Character" size="sm" value={who} onChange={(e) => setPicked(e.target.value)} data-testid="dialogue-picker">
             {names.map((n) => <option key={n} value={n}>{n}</option>)}
           </Select>
-          <ol style={{ listStyle: 'none', margin: '10px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <VerticalFadeScroller maxHeight={read.speeches.length > 6 ? '55dvh' : 'none'} aria-label={read.speeches.length > 6 ? 'All speeches' : undefined} style={{ marginTop: 10 }}>
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {read.speeches.map((sp) => (
               <li key={sp.line} data-testid="dialogue-speech" style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)', display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap' }}>
                 <span style={{ fontSize: 11, color: 'var(--fg-muted)', minWidth: 64 }}>{sp.scene === null ? 'Before scene 1' : `Scene ${sp.sceneNumber || sp.scene + 1}`}</span>
@@ -48,6 +50,7 @@ export function CharacterDialogue({ reading }: { reading: { lines: ScriptLine[];
               </li>
             ))}
           </ol>
+          </VerticalFadeScroller>
         </>
       )}
     </section>

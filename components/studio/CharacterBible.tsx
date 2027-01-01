@@ -22,6 +22,8 @@ import { CharacterCardDetail, useCharacterDepth } from '@/components/characters/
 import { useCanShape } from '@/lib/brief';
 import { CharacterCompare } from '@/components/characters/CharacterCompare';
 import { checkCharacters, warningsFor } from '@/lib/scriptos/character-checks';
+import { Button } from '@/components/ui/Button';
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import s from './studio.module.css';
 import { LoadingText, SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
@@ -30,13 +32,21 @@ const CharacterInsights = lazyPanel(() => import('./CharacterInsights').then((m)
 
 /** What the breakdown says this character wears, with the scenes it is tagged on. Read-only: tag it in the breakdown. */
 function Wardrobe({ items }: { items: { id: string; name: string; scenes: string[] }[] }) {
+  const [all, setAll] = useState(false);
   if (items.length === 0) return null;
+  const shownItems = all ? items : items.slice(0, WARDROBE_SHOWN);
   return (
     <div data-testid="card-wardrobe" className={s.mono} style={{ marginTop: 6, fontSize: 11, color: 'var(--fg-muted)', lineHeight: 1.7 }}>
-      <span className={s.dim}>Wardrobe:</span> {items.map((w) => `${w.name} (sc. ${w.scenes.join(', ')})`).join(' · ')}
+      <span className={s.dim}>Wardrobe:</span> {shownItems.map((w) => `${w.name} (sc. ${w.scenes.length > SCENES_SHOWN && !all ? `${w.scenes.slice(0, SCENES_SHOWN).join(', ')} +${w.scenes.length - SCENES_SHOWN}` : w.scenes.join(', ')})`).join(' · ')}
+      {(items.length > WARDROBE_SHOWN || items.some((w) => w.scenes.length > SCENES_SHOWN)) && (
+        <> <Button type="button" variant="ghost" size="sm" aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'Show less' : 'Show all'}</Button></>
+      )}
     </div>
   );
 }
+/** A card shows this much wardrobe and this many scene numbers per item before "Show all". */
+const WARDROBE_SHOWN = 3;
+const SCENES_SHOWN = 6;
 
 type Draft = { full_name: string; age: string; arc: string; description: string };
 
@@ -131,8 +141,8 @@ export function CharacterBible() {
       {shown === 'loading' && <SkeletonList label="Loading characters" rows={3} height={56} />}
       {shown === 'error' && <p className={s.hint}>Couldn’t read the script’s characters.</p>}
       {shown === 'ready' && chars.length === 0 && <><p className={s.hint}>Characters appear here once they speak in the screenplay.</p><StageHint surface="characters" /></>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 }}>
-        {(waiting ? [] : visible).map((c) => {
+      {(() => {
+        const card = (c: (typeof visible)[number]) => {
           const isEditing = editing === c.name && draft;
           const charLooks = c.row ? looksByChar.get(c.row.id) ?? [] : [];
           return (
@@ -177,8 +187,27 @@ export function CharacterBible() {
               <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} weight={weightByName.get(c.name.toUpperCase()) ?? null} />
             </div>
           );
-        })}
-      </div>
+        };
+        const gridStyle = { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 12 } as const;
+        const list = waiting ? [] : visible;
+        if (list.length <= 12) return <div style={gridStyle}>{list.map(card)}</div>;
+        // A long cast: the characters with the most scenes stay on show; everyone else scrolls in a fading window.
+        const pull = (n: string) => weightByName.get(n.toUpperCase())?.scenes ?? 0;
+        const top = Math.max(...list.map((c) => pull(c.name)));
+        const ranked = [...list].sort((a, b) => pull(b.name) - pull(a.name));
+        const lead = ranked.filter((c) => pull(c.name) >= Math.max(2, top / 2)).slice(0, 5);
+        const leadNames = new Set(lead.map((c) => c.name));
+        const rest = list.filter((c) => !leadNames.has(c.name));
+        return (
+          <div className={s.stack} style={{ gap: 12 }}>
+            {lead.length > 0 && <><div className={s.hint} style={{ fontWeight: 700 }}>Leads</div><div style={gridStyle}>{lead.map(card)}</div></>}
+            <div className={s.hint} style={{ fontWeight: 700 }}>{lead.length > 0 ? `Everyone else (${rest.length})` : `All characters (${rest.length})`}</div>
+            <VerticalFadeScroller maxHeight="70dvh" aria-label="More characters" style={{ padding: 2 }}>
+              <div style={gridStyle}>{rest.map(card)}</div>
+            </VerticalFadeScroller>
+          </div>
+        );
+      })()}
 
       {shown === 'ready' && chars.length > 1 && <CharacterCompare chars={chars} reading={reading} depth={depth} />}
       {shown === 'ready' && chars.length > 0 && <CharacterInsights chars={chars} reading={reading} depth={depth} />}
