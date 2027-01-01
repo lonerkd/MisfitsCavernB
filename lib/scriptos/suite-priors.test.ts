@@ -286,7 +286,8 @@ describe('the reader’s other projects, a weaker thing prior', () => {
     const alone = read(OBJECT_BEAT);
     const r = read(OBJECT_BEAT, ctx({ memory: [memory('Briefcase')] }));
     expect(r.lines.map((l) => l.type)).toEqual(alone.lines.map((l) => l.type));
-    expect(r.scenes).toEqual(alone.scenes);
+    const withoutId = (scenes: typeof alone.scenes) => scenes.map(({ id: _id, ...rest }) => rest); // a scene's id is new on every read
+    expect(withoutId(r.scenes)).toEqual(withoutId(alone.scenes));
     expect(r.characters.map((c) => c.name)).toEqual(alone.characters.map((c) => c.name));
   });
 
