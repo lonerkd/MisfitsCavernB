@@ -41,7 +41,7 @@ service is chosen.
 | 5 | Characters: arcs, relationships, consistency (4.8) | ●●●●● | ●●●○○ | in-house | M | Depth |
 | 6 | Mood boards as objects (4.5) | ●●●●● | ●●●○○ | in-house | M/L | Depth |
 | 7 | Editor navigation and power editing (4.7) | ●●●○○ | ●●●●● | in-house | S/M | Depth (quick wins) |
-| 8 | Casting (4.15) | ●●●○○ | ●●●○○ | in-house | M | Depth |
+| 8 | Casting (4.15, closed 2027-01-01) | ●●●○○ | ●●●○○ | in-house | M | Depth |
 | 9 | Offline and installable, the rest (4.13, closed 2027-01-01) | ●●●○○ | ●●●●○ | in-house (+3.13 push setup) | M | Depth |
 | 10 | World building and locations (4.11) | ●●●○○ | ●●○○○ | in-house | M/L | Worlds |
 | 11 | Table read with AI voices (4.14) | ●●●●● | ●●●○○ | **needs a voice service** | L | Blocked |
@@ -243,6 +243,8 @@ land any time:**
    better tests.
 
 ## 8. Casting (4.15) — M, two slices
+
+**Closed 2027-01-01** (`sessions/2027-01-01-casting-closed.md`): both slices and the self-tapes are built; what is left is three calls of the owner's (BACKLOG §1).
 
 1. Drag crew onto roles; side-by-side candidates (photos, reels, notes per
    candidate per role); decision history. Schema: `casting_candidates`.
