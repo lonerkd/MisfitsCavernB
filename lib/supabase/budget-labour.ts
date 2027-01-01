@@ -7,7 +7,7 @@ const failing = (error: { code?: string; message?: string }, fallback: string) =
   Object.assign(new Error(fallback), { code: error.code });
 
 export interface CrewRate { user_id: string; craft: string | null; day_rate: number | null; status: string | null }
-export interface CastingLink { character_name: string; crew_user_id: string }
+export interface CastingLink { character_id?: string | null; character_name: string; crew_user_id: string }
 
 /** The project's crew rows with their day rates (money slice 2), for the labour plan. */
 export async function listCrewRates(projectId: string): Promise<CrewRate[]> {
@@ -27,7 +27,7 @@ export async function listCraftDefaults(): Promise<Array<{ name: string; default
 /** Who plays whom: a character's name to the crew user who plays them, so the day out of days can price a person. */
 export async function listCastings(projectId: string): Promise<CastingLink[]> {
   const { data, error } = await supabase.from('character_castings')
-    .select('character_name, crew_user_id').eq('project_id', projectId);
+    .select('character_id, character_name, crew_user_id').eq('project_id', projectId);
   if (error) throw failing(error, 'Couldn’t load who plays whom.');
   return data ?? [];
 }
