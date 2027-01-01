@@ -3,7 +3,7 @@
 // public tables with RLS from the local database and writes this text between the two markers of a migration file.
 // A scoped table gets three or four restrictive policies: `add`, `change` and `remove` always, and `read` unless the
 // table is `self`-keyed (its own read policy already narrows an agent to its rows, so a generated read rule could only
-// be `true`, which reads like a check and checks nothing; nightly #1885). A read scope never passes an insert, an
+// be `true`, which reads like a check and checks nothing; nightly review 1885). A read scope never passes an insert, an
 // update or a delete (build pack 7-9 Λ17); every other table gets one that closes it to agents. A person's request
 // passes each at the cost of one initplan, `(SELECT internal.current_agent()) IS NULL`.
 import type { TableScope } from './table-scopes';
