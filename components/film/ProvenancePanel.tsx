@@ -61,9 +61,9 @@ export function ProvenancePanel({ projectId, entityId, onOpen }: {
                       return (
                         <li key={n.id}>
                           {onOpen ? (
-                            <button type="button" onClick={() => onOpen(n.id)} style={{ width: '100%', textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>{label}</button>
+                            <Button type="button" variant="ghost" size="sm" fullWidth style={{ justifyContent: 'flex-start', textAlign: 'left' }} onClick={() => onOpen(n.id)}>{label}</Button>
                           ) : (
-                            <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', fontSize: 14 }}>{label}</div>
+                            <p style={{ margin: 0, fontSize: 14 }}>{label}</p>
                           )}
                         </li>
                       );
