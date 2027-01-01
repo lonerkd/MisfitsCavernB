@@ -20,7 +20,8 @@ import {
   addTeamComment, confirmVersion, createLink, deleteDraft, restoreDraft, linkLive, listComments, listLinks, listVersions, reviewUrl,
   revokeLink, saveVersion, sendVersion, STATE_LABEL, subjectKey, subjectOf, versionState, type VersionRow, type VersionSubject,
 } from '@/lib/review/versions';
-import { previousOf, readVersionData, thingFields, versionChanges } from '@/lib/review/compare';
+import { previousOf, readVersionData, thingFields, versionChanges, type BoardData } from '@/lib/review/compare';
+import { BoardVersionMap } from './BoardVersionMap';
 import { readableKind } from '@/lib/studio/canvas';
 import { listEntities } from '@/lib/film/links';
 import { studio } from '@/lib/studio';
@@ -168,10 +169,13 @@ export function ReviewPanel() {
   const commentsOf = (id: string) => (comments.data ?? []).filter((c) => c.version_id === id);
   const keyed = useMemo(() => list.map((v) => ({ id: v.id, number: v.number, key: subjectKey(v), v })), [list]);
   /** What changed since the version before it of the same thing (null for a first version). */
-  const changesOf = (v: VersionRow): { from: number; lines: string[] } | null => {
+  const changesOf = (v: VersionRow): { from: number; lines: string[]; boards?: { before: BoardData; after: BoardData } } | null => {
     const mine = keyed.find((k) => k.id === v.id);
     const prev = mine ? previousOf(keyed, mine) : null;
-    return prev ? { from: prev.number, lines: versionChanges(prev.v, v) } : null;
+    if (!prev) return null;
+    const a = readVersionData(prev.v.snapshot_data);
+    const b = readVersionData(v.snapshot_data);
+    return { from: prev.number, lines: versionChanges(prev.v, v), boards: a?.type === 'board' && b?.type === 'board' ? { before: a, after: b } : undefined };
   };
 
   return (
@@ -214,6 +218,7 @@ export function ReviewPanel() {
                     <summary className={s.hint} style={{ cursor: 'pointer' }}>
                       {changes.lines.length === 0 ? `The same as version ${changes.from}` : `What changed since version ${changes.from} (${changes.lines.length})`}
                     </summary>
+                    {changes.boards && <BoardVersionMap before={changes.boards.before} after={changes.boards.after} fromNumber={changes.from} toNumber={v.number} />}
                     {changes.lines.length > 0 && <ul className={s.hint} style={{ margin: '4px 0 0', paddingLeft: 16 }}>{changes.lines.map((line, i) => <li key={i}>{line}</li>)}</ul>}
                   </details>
                 )}

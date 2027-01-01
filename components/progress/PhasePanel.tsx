@@ -8,7 +8,8 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { useToast } from '@/components/ui/Toast';
 import { suggestPhase, toolsOpenedAt, type Place, type ProjectProgress, type ToolState } from '@/lib/os/progress';
 import type { ProjectProgressState } from '@/lib/hooks/useProjectProgress';
-import { listVersions, approvalBlocker } from '@/lib/review/versions';
+import { listVersions, approvalBlocker, gatedThingIds } from '@/lib/review/versions';
+import { listEntities } from '@/lib/film/links';
 import { findFormat, useFormats } from '@/lib/formats/formats';
 import { gatesFor } from '@/lib/os/packs';
 import { advancePhase, listWorkingMedia, setProjectFormat, setProjectPhase, setUnlockAllTools } from '@/lib/supabase/progress';
@@ -117,7 +118,12 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
       if (leaving.some((id) => gates.includes(id))) {
         setBusy(true);
         let blocker: string | null = null;
-        try { blocker = approvalBlocker(await listVersions(projectId)); }
+        try {
+          // A pack that declares its kinds gates on the latest sent version of those things too (the database's rule).
+          const declared = [signals.project_type, ...(signals.packs ?? [])].flatMap((n) => findFormat(formats, n)?.kinds.map((k) => k.kind) ?? []);
+          const things = declared.length ? gatedThingIds(await listEntities(projectId), declared) : undefined;
+          blocker = approvalBlocker(await listVersions(projectId), things);
+        }
         catch (e) { setBusy(false); toast(e instanceof Error ? e.message : 'Could not check the client’s approval', 'error'); return; }
         setBusy(false);
         if (blocker) { toast(`Not yet: ${blocker}`, 'error'); return; }
