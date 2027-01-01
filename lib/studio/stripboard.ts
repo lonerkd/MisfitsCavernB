@@ -102,6 +102,45 @@ export function dayOutOfDays(board: BoardDay[]): Array<{ name: string; cells: Do
     .sort((a, b) => b.worked - a.worked || a.name.localeCompare(b.name));
 }
 
+/** A rehearsal as the day out of days reads it: its date, the character it is linked to, and its free "Who" line. */
+export interface RehearsalCall { date?: string | null; character_id?: string | null; participants?: string | null }
+
+/** The rehearse (R) days: each dated rehearsal day in date order, and per cast member the dates they are called. */
+export interface RehearsalDays { dates: string[]; called: Map<string, Set<string>> }
+
+const WHO_SPLIT = /\s*(?:[,;/&+\n]|\band\b)\s*/i;
+
+/**
+ * R (rehearse) for the day out of days (owner, 2027-01-01: "add R from rehearsals"). A cast member is called to a rehearsal
+ * when the record is linked to their character, or when its Who line names them (a whole name, any case; "Anna and JUNO",
+ * "JUNO, TOM"). Only rehearsals with a date count, and only names on the board's cast; T and WT stay out (nothing records
+ * travel). The shoot-day cells are not touched: rehearsal days are their own columns.
+ */
+export function rehearsalDays(rehearsals: readonly RehearsalCall[], cast: readonly string[], nameOfId: ReadonlyMap<string, string>): RehearsalDays {
+  const names = new Set(cast);
+  const called = new Map<string, Set<string>>();
+  const dates = new Set<string>();
+  for (const r of rehearsals) {
+    const date = (r.date ?? '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const who = new Set<string>();
+    const linked = r.character_id ? nameOfId.get(r.character_id) : undefined;
+    if (linked && names.has(linked)) who.add(linked);
+    for (const part of (r.participants ?? '').split(WHO_SPLIT)) {
+      const n = part.trim().toUpperCase();
+      if (n && names.has(n)) who.add(n);
+    }
+    if (!who.size) continue;
+    dates.add(date);
+    for (const n of who) {
+      const set = called.get(n) ?? new Set<string>();
+      set.add(date);
+      called.set(n, set);
+    }
+  }
+  return { dates: [...dates].sort(), called };
+}
+
 /**
  * The Schedule header's line: how many scenes, over how many days. A board where
  * every scene still sits on day 1 has not been split into days yet (the board
