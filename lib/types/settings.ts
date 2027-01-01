@@ -36,6 +36,9 @@ export interface ProjectSettings {
   /** Budget line id → the chart-of-accounts number the owner filed it under; beats the chart's default (owner only; `lib/industry/accounts.ts`). */
   accountOverrides?: Record<string, number>;
 
+  /** The world's plain-text basics: period, technology, magic, currency, culture (owner only; `lib/world/basics.ts`). */
+  worldBasics?: Partial<Record<'period' | 'technology' | 'magic' | 'currency' | 'culture', string>>;
+
   defaultScriptFormat?: ScriptFormat;
   modules: EcosystemModules;
   /** Open every tool now instead of phase by phase (lib/os/progress). */

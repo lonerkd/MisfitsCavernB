@@ -5,6 +5,9 @@ import s from './worldEditor.module.css';
 import React, { useEffect, useRef, useState } from 'react';
 import { emptyWorld, addLocation, type World, type WorldLocation, type WorldLore, type WorldRule, type WorldTimelineEvent } from '@/lib/world/world';
 import { getWorld, saveWorld } from '@/lib/supabase/world';
+import { readProjectSettings, patchProjectSettings } from '@/lib/supabase/progress';
+import { WORLD_BASICS, readBasics, withBasic, type WorldBasics, type WorldBasicKey } from '@/lib/world/basics';
+import { Textarea } from '@/components/ui/Textarea';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { worldNotesDoc } from '@/lib/world/print';
 import { useToast } from '@/components/ui/Toast';
@@ -34,6 +37,8 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
   const [loadTry, setLoadTry] = useState(0);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveTry, setSaveTry] = useState(0);
+  const [basics, setBasics] = useState<WorldBasics>({});
+  const savedBasics = useRef<WorldBasics>({});
   const { toast } = useToast();
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // What the database holds, as JSON: only a world that differs from it is saved (opening the tab writes nothing).
@@ -56,6 +61,26 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
     });
     return () => { active = false; };
   }, [projectId, loadTry]);
+
+  // The plain-text basics live on the project's settings (owner-only write, like the world).
+  useEffect(() => {
+    let active = true;
+    readProjectSettings(projectId).then((st) => {
+      if (!active) return;
+      const b = readBasics(st);
+      savedBasics.current = b;
+      setBasics(b);
+    }, () => { /* the basics stay empty; the rest of the world still works */ });
+    return () => { active = false; };
+  }, [projectId]);
+
+  const saveBasic = (key: WorldBasicKey) => {
+    if ((basics[key] ?? '') === (savedBasics.current[key] ?? '')) return;
+    const next = basics;
+    patchProjectSettings(projectId, { worldBasics: next }).then(() => { savedBasics.current = next; }, (e) => {
+      toast(`The basics weren’t saved: ${(e as { message?: string } | null)?.message || 'try again'}`, 'error');
+    });
+  };
 
   useEffect(() => {
     if (load !== 'ready' || !canEdit) return;
@@ -100,11 +125,17 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
           </span>
         )}
         <span style={{ marginLeft: 'auto' }}>
-          <PrintButton label="the world notes" build={() => worldNotesDoc({ world, project: projectTitle, accent, logo, generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) })} />
+          <PrintButton label="the world notes" build={() => worldNotesDoc({ world, basics, project: projectTitle, accent, logo, generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) })} />
         </span>
       </div>
       <fieldset disabled={!canEdit} aria-label="World" style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
+      <section aria-label="The basics" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8 }}>
+        {WORLD_BASICS.map((b) => (
+          <Textarea key={b.key} label={b.label} rows={2} maxLength={1000} value={basics[b.key] ?? ''} placeholder={b.hint}
+            onChange={(e) => setBasics((cur) => withBasic(cur, b.key, e.target.value))} onBlur={() => saveBasic(b.key)} />
+        ))}
+      </section>
       <div style={{ display: 'flex', gap: 8 }}>
         <Input className={`${s.field} ${s.place}`} style={{ flex: 1, minWidth: 0 }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Location name" />
         <Button type="button" onClick={() => { if (!name.trim()) return; setWorld((w) => addLocation(w, { id: crypto.randomUUID(), name: name.trim(), description: '', mood: '' })); setName(''); }} variant="primary" size="sm">Add</Button>
