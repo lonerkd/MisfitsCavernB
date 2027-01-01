@@ -7,6 +7,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useCallSheets, useSetLog, useShootDays, type CallSheet } from '@/lib/studio';
 import { useLinkedRecordCounts } from './LinkedRecords';
 import { dayClock } from '@/lib/studio/onset';
+import { scenesOnShootDay } from '@/lib/film/on-day';
 import { dailyReports, hasWrapText, newWrapNote, type WrapNote } from '@/lib/studio/daily-reports';
 import { productionReportDoc } from '@/lib/studio/production-report-print';
 import { printDocument } from '@/lib/print/print';
@@ -44,7 +45,7 @@ export function ProductionReportView() {
   const rows = useMemo(() => dailyReports(sheets.rows, wraps.items as WrapNote[], (id) => numberOfDay.get(id)), [sheets.rows, wraps.items, numberOfDay]);
 
   const figures = (day: number, sheet: CallSheet | null) => {
-    const dayScenes = scenes.rows.filter((sc) => sc.shoot_day === day);
+    const dayScenes = scenesOnShootDay(scenes.rows, { id: dayByNumber.get(day)?.id ?? null, day_number: day });
     const dayShots = shots.rows.filter((sh) => dayScenes.some((sc) => sc.id === sh.scene_id));
     const clock = dayClock(sheet ? log.rows.filter((r) => r.call_sheet_id === sheet.id) : []);
     const eighths = dayScenes.reduce((t, sc) => { const m = String(sc.est_duration || '').match(/(\d+)\/8/); return t + (m ? Number(m[1]) : 0); }, 0);

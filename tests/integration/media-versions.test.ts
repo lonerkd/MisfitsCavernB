@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { adminClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
+import { createCrewedProject, setVisibility } from './support/project';
 
 // Media versions (3.91): everyone who can see a media item sees its versions and which one is approved; only
 // people who shape the project add or remove them, and only the owner approves or withdraws; one approved version at a time; the
@@ -108,5 +108,36 @@ describe('media versions', () => {
     const d = await sam().from('media_versions').delete().eq('id', v1).select('id');
     expect(d.data).toHaveLength(1);
     expect((await adminClient().from('media_versions').select('id').eq('media_id', mediaId)).data).toHaveLength(1);
+  });
+
+  it('a shared board shows a guest the approved version of a card\'s media, and nothing else changes', async () => {
+    const mid = (await sam().from('media').insert({ project_id: projectId, kind: 'link', title: 'Card', external_url: 'https://example.com/original', created_by: cast.sam.id }).select('id').single()).data!.id;
+    const board = (await sam().from('mood_boards').insert({ project_id: projectId, name: 'Guests', template: 'free', created_by: cast.sam.id }).select('id').single()).data!.id;
+    expect((await sam().from('mood_board_items').insert({ board_id: board, project_id: projectId, media_id: mid, x: 5, y: 5 })).error).toBeNull();
+    const share = await sam().from('mood_board_shares').insert({ board_id: board, project_id: projectId }).select('token').single();
+    expect(share.error).toBeNull();
+    const anon = anonClient() as any;
+    const cardMedia = async () => (await anon.rpc('get_shared_board', { p_token: share.data!.token })).data.items[0].media;
+    const v = await sam().from('media_versions').insert({ media_id: mid, label: 'cut', external_url: 'https://example.com/approved' }).select('id').single();
+    expect(v.error).toBeNull();
+    expect(await cardMedia()).toMatchObject({ external_url: 'https://example.com/original' });
+    expect((await sam().from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v.data!.id)).error).toBeNull();
+    expect(await cardMedia()).toMatchObject({ id: mid, external_url: 'https://example.com/approved' });
+    expect((await sam().from('media_versions').update({ approved_at: null }).eq('id', v.data!.id)).error).toBeNull();
+    expect(await cardMedia()).toMatchObject({ external_url: 'https://example.com/original' });
+  });
+
+  it('the link-share lookbook shows a guest the approved version too', async () => {
+    const shared = await createCrewedProject(cast, 'Lookbook project');
+    await setVisibility(cast, shared.projectId, 'link');
+    const mid = (await sam().from('media').insert({ project_id: shared.projectId, kind: 'link', title: 'Look', external_url: 'https://example.com/look-original', shared: true, created_by: cast.sam.id }).select('id').single()).data!.id;
+    const anon = anonClient() as any;
+    const urlOf = async () => (await anon.rpc('get_shared_lookbook', { p_token: shared.shareToken })).data.media.find((m: any) => m.id === mid).external_url;
+    expect(await urlOf()).toBe('https://example.com/look-original');
+    const v = await sam().from('media_versions').insert({ media_id: mid, label: 'final', external_url: 'https://example.com/look-approved' }).select('id').single();
+    expect(v.error).toBeNull();
+    expect(await urlOf()).toBe('https://example.com/look-original');
+    expect((await sam().from('media_versions').update({ approved_at: new Date().toISOString() }).eq('id', v.data!.id)).error).toBeNull();
+    expect(await urlOf()).toBe('https://example.com/look-approved');
   });
 });

@@ -881,6 +881,7 @@ export type Database = {
           location_address: string | null;
           medic: string | null;
           notes: string | null;
+          pickup: boolean;
           police_phone: string | null;
           project_id: string;
           reminded_at: string | null;
@@ -908,6 +909,7 @@ export type Database = {
           location_address?: string | null;
           medic?: string | null;
           notes?: string | null;
+          pickup?: boolean;
           police_phone?: string | null;
           project_id: string;
           reminded_at?: string | null;
@@ -934,6 +936,7 @@ export type Database = {
           location_address?: string | null;
           medic?: string | null;
           notes?: string | null;
+          pickup?: boolean;
           police_phone?: string | null;
           project_id?: string;
           reminded_at?: string | null;
@@ -8241,6 +8244,7 @@ export type Database = {
           location_address: string | null;
           medic: string | null;
           notes: string | null;
+          pickup: boolean;
           police_phone: string | null;
           project_id: string;
           reminded_at: string | null;

@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Check, Download, ExternalLink, Printer, Send } from 'lucide-react';
 import { useToast } from '@/components/ui/Toast';
+import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { Button } from '@/components/ui/Button';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
 import { useCanShape } from '@/lib/brief';
@@ -44,14 +45,15 @@ import { CastingCallLinks, useOpenCastingCalls } from './LinkedRecords';
 // The nearest hospital and police offer loads on its own: it only matters once a day's location has a pin.
 import { effectiveRules, hoursText, mealDueBy, mealPenalty, penaltyTiersText, secondMealPenalty, stampTime, turnaroundCheck } from '@/lib/industry/rules';
 import type { ProjectSettings } from '@/lib/types/settings';
+import { dayByNumber, scenesOnShootDay, sheetOfDay, type DayRef } from '@/lib/film/on-day';
 const NearestHelp = lazyPanel(() => import('./NearestHelp').then((m) => m.NearestHelp));
 
 type CrewMember = { user_id: string; role: string; username?: string };
 
 const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '');
 
-function dayFacts(scenes: SceneRow[], day: number, castOf: (sc: SceneRow) => string[], castIdsOf: (sc: SceneRow) => string[], placeOf: (sc: SceneRow) => string, doubtfulOrdinals?: Set<number>) {
-  const dayScenes = scenes.filter((sc) => (sc.shoot_day ?? 1) === day).sort((a, b) => a.scene_number - b.scene_number);
+function dayFacts(scenes: SceneRow[], day: DayRef, castOf: (sc: SceneRow) => string[], castIdsOf: (sc: SceneRow) => string[], placeOf: (sc: SceneRow) => string, doubtfulOrdinals?: Set<number>) {
+  const dayScenes = scenesOnShootDay(scenes, day, 1).sort((a, b) => a.scene_number - b.scene_number);
   const locations = Array.from(new Set(dayScenes.map(placeOf).filter(Boolean)));
   // The day's cast as entries keyed by character id (the name rides along as the label): two characters
   // who share a name stay two entries, and a call saved for one can never be read as the other's.
@@ -105,7 +107,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
     return from ? Object.fromEntries(EMERGENCY_FIELDS.filter((k) => from[k]).map((k) => [k, from[k]])) as CallSheetPatch : {};
   };
   const days = useMemo(() => Array.from(new Set(scenes.map((sc) => sc.shoot_day ?? 1))).sort((a, b) => a - b), [scenes]);
-  const sheetFor = (day: number) => sheets.rows.find((x) => x.shoot_day === day);
+  const sheetFor = (day: number) => sheetOfDay(sheets.rows, dayByNumber(shootDays.rows, day));
   /** The latest earlier day that has a date and a wrap time, which the turnaround rule measures from. */
   const previousSheet = (day: number) => sheets.rows.filter((x) => x.shoot_day < day && x.shoot_date && x.estimated_wrap).sort((a, b) => b.shoot_day - a.shoot_day)[0];
   // Who's away on a dated day — seen by those who plan the production.
@@ -120,13 +122,13 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
   const people = useCharacters(project.id);
   const looksFor = (day: number): string[] => {
     const nameOf = new Map(people.rows.map((p) => [p.id, p.name]));
-    const dayRows = scenes.filter((sc) => (sc.shoot_day ?? 1) === day);
+    const dayRows = scenesOnShootDay(scenes, dayByNumber(shootDays.rows, day), 1);
     return lookChangesOnDay(lookChanges(scenes, sceneStates.rows), dayRows).map((ch) => lookChangeText(nameOf.get(ch.character_id) ?? 'A character', ch));
   };
 
   // The call sheet keeps its local Print / PDF + CSV pair (MIX design): printing the day is part of the day.
   const docFor = (day: number) => {
-    const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
+    const d = dayFacts(scenes, dayByNumber(shootDays.rows, day), castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
     const sheet = sheetFor(day);
     const mine = calls.rows.filter((c) => c.call_sheet_id === sheet?.id);
     const callOf = (t: CallTarget) => findCall(mine, t);
@@ -139,6 +141,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
       location: sheet?.location_address ?? null, weather: sheet?.weather ?? null, light: lightLine(film.get(day)?.light) ?? '',
       planNotes: [...(film.get(day)?.notes ?? []).filter((n) => n.kind !== 'no-date' && n.kind !== 'no-place').map((n) => lightNoteText(n)), ...looksFor(day).map((l) => `Look change: ${l}`)],
       notes: sheet?.notes ?? null,
+      pickup: sheet?.pickup ?? false,
       emergency: sheet ? { hospitalName: sheet.hospital_name, hospitalAddress: sheet.hospital_address, hospitalPhone: sheet.hospital_phone, policePhone: sheet.police_phone, medic: sheet.medic } : undefined,
       scenes: d.dayScenes.map((sc) => ({ number: sceneLabel(sc), heading: sc.heading ?? sc.title ?? '' })),
       pages: d.pages, locations: d.locations,
@@ -152,7 +155,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
 
   // Each called actor's pages for the day, from the script's saved text.
   const printSides = (day: number) => {
-    const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
+    const d = dayFacts(scenes, dayByNumber(shootDays.rows, day), castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
     const sheet = sheetFor(day);
     const mine = calls.rows.filter((x) => x.call_sheet_id === sheet?.id);
     const sides = buildSides(
@@ -186,7 +189,7 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
       {(sheets.status === 'error' || calls.status === 'error' || log.status === 'error') && <div className={s.hint} style={{ color: 'var(--danger)' }}>{sheets.error || calls.error || log.error}</div>}
       <div className={c.list}>
         {days.map((day) => {
-          const d = dayFacts(scenes, day, castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
+          const d = dayFacts(scenes, dayByNumber(shootDays.rows, day), castOf, castIdsOf, placeOf, doubtfulSceneOrdinals);
           const sheet = sheetFor(day);
           const open = openDay === day;
           const dayCalls = calls.rows.filter((x) => x.call_sheet_id === sheet?.id);
@@ -559,6 +562,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
           </div>
         ))}
         {textField('weather', 'Weather')}
+        <DiscSwitch compact label={`Day ${day} is a pickup day`} text="Pickup day" on={sheet?.pickup ?? false} onChange={(next) => void saveSheet({ pickup: next })} />
         <PaperHead>Emergency</PaperHead>
         <div className={c.pair}>
           {textField('hospital_name', 'Nearest hospital')}{textField('hospital_phone', 'Hospital phone', 'tel')}

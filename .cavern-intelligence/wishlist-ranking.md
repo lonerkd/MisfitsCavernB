@@ -37,7 +37,7 @@ service is chosen.
 | 1 | The island's live activities (4.1) | ●●●●● | ●●●●○ | all in-house | L | **Signature** |
 | 2 | Money: templates, per-scene cost, rates × days, reports (4.6) | ●●●●○ | ●●●●● | in-house | L | **Signature** |
 | 3 | Comparing versions (4.12) | ●●●●○ | ●●●●○ | in-house | M | **Signature** |
-| 4 | Industry interchange: formats and reports (4.9, 4.10) | ●●●●○ | ●●●●● | in-house | M/L | **Signature** |
+| 4 | Industry interchange: formats and reports (4.9; 4.10 closed 2027-01-01) | ●●●●○ | ●●●●● | in-house | M/L | **Signature** |
 | 5 | Characters: arcs, relationships, consistency (4.8) | ●●●●● | ●●●○○ | in-house | M | Depth |
 | 6 | Mood boards as objects (4.5) | ●●●●● | ●●●○○ | in-house | M/L | Depth |
 | 7 | Editor navigation and power editing (4.7) | ●●●○○ | ●●●●● | in-house | S/M | Depth (quick wins) |

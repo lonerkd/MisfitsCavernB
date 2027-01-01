@@ -1,0 +1,8 @@
+# 2027-01-01 — Breakdown and scheduling closed (4.10)
+
+**What:** the owner's decision of 2027-01-01 ("add R from rehearsals, leave T / WT out until a schedule has a travel day") built, and the section closed.
+
+- **R in the day out of days.** `rehearsalDays` (`lib/studio/stripboard.ts`) reads the project's rehearsal records: a cast member is called when the record is linked to their character, or when its Who line names them as a whole name (any case; split on commas, semicolons, slashes, `&`, `+` and "and"). Only dated rehearsals and only names on the board's cast count. `useRehearsalDays` loads them once (a failed read leaves R out; the shoot days never wait). `DoodTable` shows one column per rehearsal day, in date order, before the shoot days, with R where the person is called and R in the legend; the shoot-day cells and the days-worked count are unchanged. The printed day out of days (`doodDoc`) carries the same columns, a Rehearsal days count and R in its note. The Stripboard's table and the Day out of days view both get it.
+- **Closed 4.10.** Everything else was built or decided: T / WT stay out (nothing records travel), Movie Magic Scheduling and Gorilla export is "not yet", the noticed word list stays and grows from what crews accept. The nearest-hospital lookup and server-side SMS stay on BACKLOG §1 (paid services). The by-eye look at R, and the element and location reports' Print / PDF, are in To verify.
+
+**Verified:** `npx vitest run components/studio lib/studio` (1,153 passed; new tests for `rehearsalDays`, the table's R columns and the print), typecheck, lint, the gate. Not looked at in a browser (owner's ruling, 2027-01-01).
