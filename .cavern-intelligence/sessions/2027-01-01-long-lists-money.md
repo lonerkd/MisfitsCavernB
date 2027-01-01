@@ -5,4 +5,4 @@ Measured on a seeded script (60 scenes, 40 places) with 40 crew, 80 budget lines
 - Money: past 15 lines the budget-vs-spend table scrolls in a fading window; past 12 the editable budget lines do (`VerticalFadeScroller`). Every line stays reachable.
 - Locations: the world warnings list scrolls past four (`WorldInsights`).
 - Spec: `e2e/long-lists-money.spec.ts`. Looked at only through the spec, not by eye, on this pass.
-- Not done: the by-account table (`AccountsSection`) is behind its own toggle and was not measured; Crew with 40 people measured small, so was left alone.
+- By-account table (`AccountsSection`, behind its own toggle) measured with 40 lines and now windowed past 15 lines (70dvh, "All accounts"). Crew with 40 people measured small, so was left alone.

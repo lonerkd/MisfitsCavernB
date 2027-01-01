@@ -16,6 +16,8 @@ test.describe('Long lists in Money (local Supabase)', () => {
     await page.goto(`/studio?project=${project.id}&tab=production&view=money`);
     await expect(page.getByLabel('All budget lines', { exact: true })).toBeVisible({ timeout: 60_000 });
     await expect(page.getByLabel('All budget lines by group')).toBeVisible();
+    await page.getByText('Budget by account').click();
+    await expect(page.getByLabel('All accounts', { exact: true })).toBeVisible();
     // The last line is reachable by scrolling its window.
     await page.getByLabel('All budget lines', { exact: true }).evaluate((e) => { e.scrollTop = e.scrollHeight; });
     await expect(page.getByText('Line 40', { exact: true }).first()).toBeVisible();
