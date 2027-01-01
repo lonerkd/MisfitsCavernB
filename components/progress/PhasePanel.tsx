@@ -8,7 +8,8 @@ import { useConfirm } from '@/components/ui/Confirm';
 import { useToast } from '@/components/ui/Toast';
 import { suggestPhase, toolsOpenedAt, type Place, type ProjectProgress, type ToolState } from '@/lib/os/progress';
 import type { ProjectProgressState } from '@/lib/hooks/useProjectProgress';
-import { listVersions, approvalBlocker } from '@/lib/review/versions';
+import { listVersions, approvalBlocker, gatedThingIds } from '@/lib/review/versions';
+import { listEntities } from '@/lib/film/links';
 import { findFormat, useFormats } from '@/lib/formats/formats';
 import { gatesFor } from '@/lib/os/packs';
 import { advancePhase, listWorkingMedia, setProjectFormat, setProjectPhase, setUnlockAllTools } from '@/lib/supabase/progress';
@@ -41,13 +42,16 @@ const SEEN_KEY = (projectId: string) => `mc_seen_phase:${projectId}`;
  * unlocked — the project built up phase by phase. Everything is read from
  * the project's data; only the owner moves it between phases.
  */
-export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFormatChanged, headingLevel = 2 }: {
+export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFormatChanged, headingLevel = 2, milestonesInPath = false }: {
   projectId: string;
   state: ProjectProgressState;
   isOwner: boolean;
   accent?: string | null;
   /** Handle a place in-page (return true), e.g. the Studio switching tabs. */
   onNavigate?: (place: Place) => boolean;
+  /** The Path below lists every milestone next to the guide's steps (the guide is set up): this panel keeps its actions and the one milestone
+      that is next, with a line that points to the rest, instead of a second list. */
+  milestonesInPath?: boolean;
   /** After the owner changes the project's format. */
   onFormatChanged?: (format: string) => void;
   headingLevel?: 2 | 3;
@@ -117,7 +121,12 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
       if (leaving.some((id) => gates.includes(id))) {
         setBusy(true);
         let blocker: string | null = null;
-        try { blocker = approvalBlocker(await listVersions(projectId)); }
+        try {
+          // A pack that declares its kinds gates on the latest sent version of those things too (the database's rule).
+          const declared = [signals.project_type, ...(signals.packs ?? [])].flatMap((n) => findFormat(formats, n)?.kinds.map((k) => k.kind) ?? []);
+          const things = declared.length ? gatedThingIds(await listEntities(projectId), declared) : undefined;
+          blocker = approvalBlocker(await listVersions(projectId), things);
+        }
         catch (e) { setBusy(false); toast(e instanceof Error ? e.message : 'Could not check the client’s approval', 'error'); return; }
         setBusy(false);
         if (blocker) { toast(`Not yet: ${blocker}`, 'error'); return; }
@@ -294,7 +303,17 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           <div className={p.sectionTitle}>
             <Sub className={p.sectionHeading}>{isCurrent ? 'Milestones' : `${shown.label} milestones`}</Sub>
           </div>
-          <MilestoneList progress={progress} phaseIndex={shown.index} projectId={projectId} onNavigate={onNavigate} />
+          {milestonesInPath && shown.milestones.length > 0 ? (
+            <>
+              <p className={p.note}>
+                {shown.done} of {shown.total} done · <a href="#guide">every step is in the Path below</a>
+              </p>
+              {(() => { const nextId = shown.milestones.find((m) => !m.done)?.id;
+                return nextId ? <MilestoneList progress={progress} phaseIndex={shown.index} projectId={projectId} onNavigate={onNavigate} only={new Set([nextId])} /> : null; })()}
+            </>
+          ) : (
+            <MilestoneList progress={progress} phaseIndex={shown.index} projectId={projectId} onNavigate={onNavigate} />
+          )}
           <div className={p.advance}>
             {isOwner && isCurrent && progress.next && (
               <Button variant="primary" size="sm" disabled={busy} onClick={() => moveTo(progress.currentIndex + 1)}>
@@ -346,11 +365,13 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
   );
 }
 
-export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
+export function MilestoneList({ progress, phaseIndex, projectId, onNavigate, only }: {
   progress: ProjectProgress;
   phaseIndex: number;
   projectId: string;
   onNavigate?: (place: Place) => boolean;
+  /** Only these milestones are drawn (the Path lists the ones no guide step stands for); "next" is still the phase's own. */
+  only?: ReadonlySet<string>;
 }) {
   // The crafts a milestone names are film crew: a pack without the production layer does not name them.
   const withProduction = usePackShape().layers.includes('production');
@@ -360,7 +381,7 @@ export function MilestoneList({ progress, phaseIndex, projectId, onNavigate }: {
   const next = phase.milestones.find((m) => !m.done)?.id;
   return (
     <ul className={p.list}>
-      {phase.milestones.map((m) => (
+      {phase.milestones.filter((m) => !only || only.has(m.id)).map((m) => (
         <li key={m.id} className={`${p.milestone} ${m.done ? p.milestoneDone : ''} ${m.id === next ? p.milestoneNow : ''}`}>
           <span className={`${p.check} ${m.done ? p.checkDone : ''}`} aria-hidden><Check size={12} strokeWidth={3} /></span>
           <div style={{ minWidth: 0 }}>

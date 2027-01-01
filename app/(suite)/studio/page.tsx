@@ -28,6 +28,7 @@ import { StudioProvider } from '@/components/studio/StudioContext';
 // The brain's island controls load on demand: their read (assembly,
 // memory, guidance) is deck furniture, not first paint — and the Studio
 // page sits at its bundle cap, so the weight rides in its own chunk.
+import { StudioBrainNeedProvider } from '@/components/studio/StudioBrainNeed';
 const BrainIslandControls = lazyPanel(() => import('@/components/studio/BrainIslandControls').then((m) => m.BrainIslandControls));
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
@@ -350,7 +351,7 @@ export default function StudioPage() {
           </div>
         ) : (
           activeProject.creator_id === user.id && viewMode === 'outsider' ? <OutsiderPreview projectId={activeProject.id} /> :
-          <StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
+          <StudioBrainNeedProvider value={(() => { const c = brain.find((b) => b.need); return c ? { control: c, isOwner: activeProject.creator_id === user.id } : null; })()}><StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
             <BrainIslandControls shownTabs={shownTabs} onControls={setBrain} />
             <ProgressContext.Provider value={progressState}>
               <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} project={{ id: activeProject.id, title: activeProject.title }} />
@@ -389,7 +390,7 @@ export default function StudioPage() {
                 )}
               </div>
             </ProgressContext.Provider>
-          </StudioProvider>
+          </StudioProvider></StudioBrainNeedProvider>
         )}
       </div>
       </div>
