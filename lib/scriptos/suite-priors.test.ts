@@ -263,3 +263,58 @@ describe('a rejected name and its other spellings', () => {
     expect(withSuitePriors({ rejectedNames: ['LEO VANCE'] }, priors).characters).toEqual(['LEO']);
   });
 });
+
+// BACKLOG 3.21 B7c: the breakdown's memory across projects (breakdown_memory()) as a weaker thing prior. What the reader filed as a
+// thing in their own other projects never changes a reading (other people reading the same script have other projects, and the scene
+// index must be one reading whoever syncs it); it only makes a cue with that name doubtful, so the review asks.
+describe('the reader’s other projects, a weaker thing prior', () => {
+  const memory = (name: string, key = 'props', projects = 2) => ({ name, category_key: key, projects });
+
+  it('remembered things are things with the default label, cast memory says nothing, and this project’s breakdown wins a name both have', () => {
+    const p = suitePriorsFromRows({ memory: [memory('Lantern'), memory('Maya', 'cast'), memory('Saddle', 'vehicles'), memory('Briefcase', 'wardrobe')], elements: [prop('Briefcase')] });
+    expect(p.people).toEqual([]);
+    expect(p.things).toEqual([
+      { name: 'BRIEFCASE', category: 'Props' },
+      { name: 'LANTERN', category: 'Props', remembered: true },
+      { name: 'SADDLE', category: 'Vehicles & animals', remembered: true },
+    ]);
+    // The project's own label for a key, when it has one.
+    expect(suitePriorsFromRows({ memory: [memory('Lamp')], elements: [prop('Cup', 'Hand props')] }).things).toContainEqual({ name: 'LAMP', category: 'Hand props', remembered: true });
+  });
+
+  it('never changes a reading: every line keeps its type, and the scenes and the characters are the same', () => {
+    const alone = read(OBJECT_BEAT);
+    const r = read(OBJECT_BEAT, ctx({ memory: [memory('Briefcase')] }));
+    expect(r.lines.map((l) => l.type)).toEqual(alone.lines.map((l) => l.type));
+    expect(r.scenes).toEqual(alone.scenes);
+    expect(r.characters.map((c) => c.name)).toEqual(alone.characters.map((c) => c.name));
+  });
+
+  it('makes the cue doubtful, offers it as action and says where the doubt comes from', () => {
+    const r = read(OBJECT_BEAT, ctx({ memory: [memory('Briefcase')] }));
+    const cue = r.lines[4];
+    expect(cue.type).toBe('character');
+    expect(cue.confidence).toBeLessThanOrEqual(70);
+    expect(cue.meta?.alternative).toBe('action');
+    expect(cue.reasoning).toMatch(/Your breakdowns in other projects list BRIEFCASE as Props, but this line reads as its cue/);
+    expect(cue.meta?.suite).toMatchObject({ effect: 'disagrees', said: ['Props'], remembered: true });
+    expect(doubtfulReads(r.lines).find((d) => d.index === cue.index)?.why).toMatch(/your breakdowns in other projects list it as Props/);
+    const u = suiteUse(r.lines, ctx({ memory: [memory('Briefcase')] }).suite);
+    expect(u.disagreements).toHaveLength(1);
+    expect(u.disagreements[0]).toMatchObject({ category: 'Props', cues: 1, remembered: true });
+    expect(u.heldBack).toEqual([]);
+  });
+
+  it('asks nothing when the script makes the name speak again and again, or a person said it is a character', () => {
+    const lines = ['INT. LAB - NIGHT', ''];
+    for (let i = 0; i < 3; i++) lines.push('ROBOT', `Beep number ${i + 1}.`, '', 'Maya nods.', '');
+    const spoken = read(lines.join('\n'), ctx({ memory: [memory('Robot')] }));
+    expect(spoken.lines.filter((l) => l.text === 'ROBOT').every((l) => l.type === 'character' && l.meta?.suite === undefined)).toBe(true);
+    const confirmed = read(OBJECT_BEAT, ctx({ memory: [memory('The briefcase')] }, [{ character_name: 'The Briefcase' }]));
+    expect((confirmed.lines[4].meta?.suite as { remembered?: boolean } | undefined)?.remembered).toBeUndefined();
+  });
+
+  it('is left out of the previous draft’s read, so the evidence it carries is the same whoever reads', () => {
+    expect(readPreviousDraft(OBJECT_BEAT, 'screenplay', ctx({ memory: [memory('Briefcase')] }))).toEqual(readPreviousDraft(OBJECT_BEAT, 'screenplay', {}));
+  });
+});
