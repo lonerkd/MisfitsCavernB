@@ -6,6 +6,7 @@ import { Clapperboard, FileText, PenLine, Plus, RefreshCw, X } from 'lucide-reac
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
+import { eraChoices, eraLabel, matchesEra, sortByEra } from '@/lib/studio/scene-era';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { pushUndo, undoOrigin } from '@/lib/os/undo';
@@ -44,6 +45,16 @@ export function ScenesTab() {
     document.getElementById(`scene-${followScene.sceneId}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [followScene]);
   const [pickFor, setPickFor] = useState<SceneRow | null>(null);
+
+  // Era: the years and layer the reader found in the headings. A filter and an order, only offered when a scene has either.
+  const [era, setEra] = useState('');
+  const [byEra, setByEra] = useState(false);
+  const eras = useMemo(() => eraChoices(scenes.rows), [scenes.rows]);
+  const undated = useMemo(() => scenes.rows.filter((r) => matchesEra(r, 'none')).length, [scenes.rows]);
+  const eraScenes = useMemo(() => {
+    const kept = (shownScenes as unknown as typeof scenes.rows).filter((r) => matchesEra(r, era));
+    return byEra ? sortByEra(kept) : kept;
+  }, [shownScenes, scenes.rows, era, byEra]);
 
   // Which script line each shot came from ("Shot" margin notes). Re-read when shots come and go.
   const { shots } = useStudio();
@@ -120,11 +131,26 @@ export function ScenesTab() {
       />
 
       <div className={s.toolbar}>
-        <div className={s.row}>
+        <div className={s.row} style={{ flexWrap: 'wrap' }}>
           {pill}
-          <Button type="button" variant="ghost" size="sm" onClick={() => void sceneSync.run()} disabled={sceneSync.state === 'syncing'}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void sceneSync.run()} disabled={sceneSync.state === 'syncing'} style={{ whiteSpace: 'nowrap' }}>
             <RefreshCw size={12} /> Re-read
           </Button>
+          {eras.length > 0 && (
+            <>
+              <label className={s.row} style={{ gap: 6 }}>
+                <span className={s.srOnly}>Era</span>
+                <Select size="sm" style={{ width: 'auto' }} value={era} onChange={(e) => setEra(e.target.value)}>
+                  <option value="">All eras</option>
+                  {eras.map((c) => <option key={c.key} value={c.key}>{c.label} ({c.count})</option>)}
+                  {undated > 0 && <option value="none">No era ({undated})</option>}
+                </Select>
+              </label>
+              <Button type="button" variant={byEra ? 'primary' : 'ghost'} size="sm" aria-pressed={byEra} onClick={() => setByEra((v) => !v)}>
+                Sort by era
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -146,7 +172,8 @@ export function ScenesTab() {
         />
       ) : (
         <div className={s.sceneList}>
-          {(shownScenes as unknown as typeof scenes.rows).map((sc) => (
+          {eraScenes.length === 0 && <p className={s.sceneMeta}>No scene matches that era.</p>}
+          {eraScenes.map((sc) => (
             <SceneCard
               key={sc.id}
               scene={sc}
@@ -244,7 +271,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
     }
   };
 
-  const meta = [scene.time_of_day, castOf(scene).join(', '), scene.est_duration].filter(Boolean).join(' · ');
+  const meta = [scene.time_of_day, eraLabel(scene), castOf(scene).join(', '), scene.est_duration].filter(Boolean).join(' · ');
   return (
     <article id={`scene-${scene.id}`} className={cx(s.scene, following && s.sceneFollow)} aria-label={`Scene ${sceneLabel(scene)}: ${scene.heading ?? scene.title}`} aria-current={following ? 'location' : undefined}>
       <div className={s.sceneBar} style={scene.color ? { background: scene.color } : undefined} />
