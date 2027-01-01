@@ -49,7 +49,7 @@ export function HubFeed() {
     const qs = q.toString();
     window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
   };
-  const kinds: HubKind[] = ['update', 'guide', 'incident', 'case_study'];
+  const kinds: HubKind[] = ['update', 'feature', 'guide', 'incident', 'case_study'];
 
   const shown = useMemo(() => {
     const posts = loaded.data?.posts ?? [];

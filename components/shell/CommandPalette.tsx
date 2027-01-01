@@ -209,7 +209,10 @@ export default function CommandPalette() {
       ? EDITOR_COMMANDS.map((c): Command => ({
           id: c.id, label: c.label, hint: c.hint, icon: HIT_ICON.script, group: 'Editor', keywords: c.keywords,
           run: () => { setOpen(false); setTimeout(() => sendEditorCommand(c.action), 60); },
-        }))
+        })).concat([{
+          id: 'editor-history', label: 'Script history', hint: 'Autosaved versions: compare and restore', icon: HIT_ICON.script, group: 'Editor', keywords: 'versions autosave restore undo earlier draft',
+          run: () => { setOpen(false); setTimeout(() => window.dispatchEvent(new Event('cavern:script-history')), 60); },
+        }])
       : [];
     const proj: Command[] = projects.map(p => ({
       id: `proj-${p.id}`,

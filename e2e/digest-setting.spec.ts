@@ -33,4 +33,29 @@ test.describe('Daily digest (local Supabase)', () => {
     await page.getByRole('switch', { name: 'Daily digest' }).click();
     await expect(page.getByLabel('Daily digest time')).toHaveCount(0);
   });
+
+  test('the daily email summary: off by default, on shows the time, stored with a zone and kept on reload', async ({ page, stack }) => {
+    test.setTimeout(120_000);
+    const sam = await stack.createUser({ label: 'email-digest' });
+    await signInAs(page, sam);
+    await page.goto('/settings');
+    const toggle = page.getByRole('switch', { name: 'Email me a daily summary' });
+    await expect(toggle).toHaveAttribute('aria-checked', 'false', { timeout: 30_000 });
+    await expect(page.getByLabel('Daily digest time')).toHaveCount(0);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByText(/One email a day at 08:00/)).toBeVisible();
+    await page.getByLabel('Daily digest time').fill('06:45');
+    await expect(page.getByText(/One email a day at 06:45/)).toBeVisible();
+    await expect.poll(async () => {
+      const p = (await stack.admin.from('profiles').select('notification_prefs').eq('id', sam.id).single()).data?.notification_prefs;
+      return p ? { email: p.email_digest, at: p.digest?.at, pushDigest: p.digest?.on, hasZone: typeof p.quiet?.tz === 'string' && p.quiet.tz.length > 0 } : null;
+    }).toEqual({ email: true, at: '06:45', pushDigest: false, hasZone: true });
+
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Email me a daily summary' })).toHaveAttribute('aria-checked', 'true', { timeout: 30_000 });
+    await page.getByRole('switch', { name: 'Email me a daily summary' }).click();
+    await expect(page.getByLabel('Daily digest time')).toHaveCount(0);
+  });
 });

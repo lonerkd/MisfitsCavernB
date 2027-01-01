@@ -19,7 +19,6 @@
 | `app/(suite)/crew/page.tsx` | zone | (computed) | `Craft` · `Status` | — | — | **2** `open-crew-…` → Open profile · **5** `message-crew-…` → Message in Lounge |
 | `app/(suite)/crew/page.tsx` | stage | Crew | `On this project (conditional)` · `Shown (conditional)` · `Open to work (conditional)` | — | — | — |
 | `app/(suite)/direct/[projectId]/page.tsx` | stage | (computed) | `Day (conditional)` · `Now (conditional)` | — | — | — |
-| `app/(suite)/editor/page.tsx` | stage | (computed) | `Scene` · `Words` · `Pages` · `Save` | — | — | — |
 | `app/(suite)/jobs/page.tsx` | stage | (computed) | `Open` · `Shown (conditional)` · `Mine (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | stage | (computed) | `Works (conditional)` | — | — | — |
 | `app/(suite)/portfolio/page.tsx` | zone | (computed) | `Role` · `Year (conditional)` | — | — | **2** `open-work-…` (computed) · **6** `share-work-…` Open link (conditional) |
@@ -37,6 +36,7 @@
 | `components/community/YourDay.tsx` | zone | (computed) | `Unread` | — | — | **5** `open-unread-…` → Open in Lounge |
 | `components/community/YourDay.tsx` | zone | (computed) | `Update` | — | — | **2** `open-update-…` → Open update |
 | `components/editor/EditorCenterViews.tsx` | zone | (computed) | `Cast` · `Words` | — | — | **2** `jump-scene` → Jump to Scene |
+| `components/editor/useEditorPill.ts` | stage | (computed) | `Scene` · `Words` · `Pages` · `Save` | — | — | — |
 | `components/jobs/JobCards.tsx` | zone | (computed) | `Role` · `Posted` | — | — | **2** `open-job-…` → Open posting · **1** `apply-job-…` Apply (conditional) · **9** `more-job-…` More actions |
 | `components/jobs/JobCards.tsx` | zone | (computed) | `Role` · `Status` | — | — | **9** `close-job-…` Close posting (conditional) |
 | `components/lounge/ChannelRail.tsx` | zone | (computed) | `Channel` · `Unread (conditional)` | — | — | **1** `open-channel-…` (computed) |
