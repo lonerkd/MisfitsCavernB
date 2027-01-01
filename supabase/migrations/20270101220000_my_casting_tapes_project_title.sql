@@ -4,7 +4,8 @@
 -- public.projects. But get_casting_tape_request already shows that title to any signed-in person holding an open link
 -- (not closed, not expired), and the performer reached their tape through that link. So the list now carries the same
 -- title under the same rule: while the tape's link is open, and null once it is closed or has expired, so a performer
--- learns nothing after the link shuts that the link itself would not have shown. Nothing else changes: the rows are still
+-- learns nothing after the link shuts that the link itself would not have shown. (If the team reopens the link by moving
+-- its expiry, the title shows again, as the link itself would.) Nothing else changes: the rows are still
 -- only the caller's own (auth.uid()), and the character name still resolves through character_id. Drops nothing.
 
 CREATE OR REPLACE FUNCTION public.my_casting_tapes()
