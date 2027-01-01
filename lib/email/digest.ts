@@ -33,11 +33,11 @@ export function toDigestEmail(rows: readonly DigestRow[], appUrl: string): Omit<
     ...(more > 0 ? [`And ${more} more in the bell: ${absoluteLink('/', appUrl)}`] : []),
     footer,
   ].join('\n\n');
-  const li = shown.map((r) => `<li style="margin:0 0 14px"><a href="${escapeHtml(absoluteLink(r.link, appUrl))}" style="color:#111;font-weight:600">${escapeHtml(r.title)}</a>${r.body ? `<br><span style="color:#444">${escapeHtml(r.body.slice(0, 300))}</span>` : ''}</li>`).join('');
-  const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45;color:#111;max-width:560px">`
+  const li = shown.map((r) => `<li style="margin:0 0 14px"><a href="${escapeHtml(absoluteLink(r.link, appUrl))}" style="font-weight:600">${escapeHtml(r.title)}</a>${r.body ? `<br><span>${escapeHtml(r.body.slice(0, 300))}</span>` : ''}</li>`).join('');
+  const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.45;max-width:560px">`
     + `<ul style="list-style:none;padding:0;margin:0 0 18px">${li}</ul>`
     + (more > 0 ? `<p style="margin:0 0 18px">And ${more} more in <a href="${escapeHtml(absoluteLink('/', appUrl))}">the bell</a>.</p>` : '')
-    + `<p style="color:#666;font-size:13px;margin:0">You get this once a day because “Email me a daily summary” is on in <a href="${escapeHtml(settings)}">Settings › Notifications</a>. Turn it off there.</p></div>`;
+    + `<p style="font-size:13px;margin:0">You get this once a day because “Email me a daily summary” is on in <a href="${escapeHtml(settings)}">Settings › Notifications</a>. Turn it off there.</p></div>`;
   return { subject, text, html };
 }
 

@@ -65,7 +65,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Supabase</strong> — our database, sign-in and file storage.</li>
         <li><strong>Vercel</strong> — hosts the app, and provides the analytics described above.</li>
-        <li><strong>Resend</strong> — sends our email: sign-in and account messages and, only if you turn it on
+        <li><strong>Resend</strong> sends our email: sign-in and account messages and, only if you turn it on
           in Settings, a daily summary of the notifications you have not read.</li>
         <li><strong>Discord</strong> — only if you sign in with Discord, or connect a project channel to a
           Discord webhook (messages you post there are then sent to that Discord channel).</li>
