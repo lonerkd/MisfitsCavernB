@@ -26,9 +26,16 @@ import { Button } from '@/components/ui/Button';
 import { AssemblyList } from '../post/AssemblyList';
 
 /** A new package id: a UUID where the browser has one, so two sends in the same millisecond cannot collide. */
+let packageIdSeq = 0;
 function newPackageId(): string {
-  const uuid = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  return `ed-${uuid}`;
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') return `ed-${c.randomUUID()}`;
+  if (c && typeof c.getRandomValues === 'function') {
+    const bytes = c.getRandomValues(new Uint8Array(16));
+    return `ed-${Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')}`;
+  }
+  packageIdSeq += 1;
+  return `ed-${Date.now()}-${packageIdSeq}`;
 }
 
 export function EditorPackagePanel({ editorialItems, onSaveEditorial }: { editorialItems: ReadonlyArray<Entry>; onSaveEditorial: (next: Entry[]) => Promise<boolean> }) {
