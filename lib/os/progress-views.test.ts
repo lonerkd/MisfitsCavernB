@@ -54,3 +54,12 @@ describe('PRODUCTION_VIEWS', () => {
     for (const v of PRODUCTION_VIEWS) expect(PRODUCTION_VIEW_TOOL[v], v).toBe(expected[v]);
   });
 });
+
+describe('placeHref anchors', () => {
+  it('opens the cast view on the casting board, whoever builds the link', () => {
+    expect(placeHref({ kind: 'studio', tab: 'production', view: 'cast' }, 'p1')).toBe('/studio?tab=production&view=cast&project=p1#casting-board');
+  });
+  it('leaves other views without an anchor', () => {
+    expect(placeHref({ kind: 'studio', tab: 'production', view: 'crew' }, 'p1')).not.toContain('#');
+  });
+});
