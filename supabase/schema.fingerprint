@@ -1134,10 +1134,12 @@ column scenes.shoot_day_id uuid
 column scenes.status text default 'planned'::text not null
 column scenes.story_confirmed boolean default false not null
 column scenes.story_day integer
+column scenes.story_layer text
 column scenes.story_time text
 column scenes.time_of_day text default 'DAY'::text
 column scenes.title text not null
 column scenes.updated_at timestamp with time zone default now() not null
+column scenes.years integer[]
 column schedule_versions.auto boolean default false not null
 column schedule_versions.created_at timestamp with time zone default now() not null
 column schedule_versions.created_by uuid default auth.uid()
@@ -2197,8 +2199,10 @@ constraint scenes.scenes_scene_label_check CHECK (((scene_label IS NULL) OR (sce
 constraint scenes.scenes_script_id_fkey FOREIGN KEY (script_id) REFERENCES scripts(id) ON DELETE CASCADE
 constraint scenes.scenes_shoot_day_fkey FOREIGN KEY (shoot_day_id, project_id) REFERENCES shoot_days(id, project_id) ON DELETE SET NULL (shoot_day_id)
 constraint scenes.scenes_story_day_check CHECK (((story_day IS NULL) OR (story_day >= 1)))
+constraint scenes.scenes_story_layer_check CHECK (((story_layer IS NULL) OR (char_length(story_layer) <= 60)))
 constraint scenes.scenes_story_time_check CHECK (((story_time IS NULL) OR (char_length(story_time) <= 60)))
 constraint scenes.scenes_time_of_day_check CHECK (((char_length(time_of_day) >= 1) AND (char_length(time_of_day) <= 40)))
+constraint scenes.scenes_years_check CHECK (((years IS NULL) OR (cardinality(years) <= 10)))
 constraint schedule_versions.schedule_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint schedule_versions.schedule_versions_label_len CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)))
 constraint schedule_versions.schedule_versions_pkey PRIMARY KEY (id)
@@ -2656,7 +2660,7 @@ function public.set_paper_edit(p_project uuid, p_line_ids uuid[], p_made_at time
 function public.set_user_admin(p_user uuid, p_admin boolean) body=ed1838073cc2716c80d87a696cd66211
 function public.sign_document(p_token text, p_name text, p_agree boolean) body=fd7fb376ecb39e1631034a1464e7f5ca
 function public.submit_casting_tape(p_token text, p_name text, p_url text, p_note text) body=bcb2da8720782af081b586f8ff3badcb
-function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=11d934110709adc567cebee3bca38608
+function public.sync_script_scenes(p_script_id uuid, p_base_ids uuid[], p_scenes jsonb) body=e1a7db11dc4c99c696c69ec65cf2ce8a
 function public.tag_scene_element(p_scene uuid, p_name text, p_category uuid) body=59dc3fbdf93b154c40d6c24603fc8972
 function public.toggle_message_reaction(p_message uuid, p_emoji text) body=7541910170337e67eb33e1f13087fe83
 function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba786d52dc7715f088f3
