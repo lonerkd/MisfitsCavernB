@@ -50,6 +50,13 @@ describe('every island dial works', () => {
     expect(page).toContain('label="Caps Lock hints"');
     expect(taskbar).toContain("keys && statePrefs.hints");
   });
+  it('typing has one control on the page: the dial, not a second switch', () => {
+    const island = page.slice(page.indexOf('title="Island"'), page.indexOf('title="Notifications"'));
+    expect(island).not.toContain('Dot while typing');
+    expect(island).toContain('label="While typing"');
+    // The hold means nothing while the dial is at Stay, so it says so instead of turning in vain.
+    expect(island).toContain("disabled={islandStates.dot === 'stay'}");
+  });
   it('typing behaviour and dot hold reach the dot', () => {
     expect(page).toContain('label="While typing"');
     expect(page).toContain('label="Dot holds"');

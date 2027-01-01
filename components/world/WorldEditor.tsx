@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import s from './worldEditor.module.css';
 import React, { useEffect, useRef, useState } from 'react';
-import { emptyWorld, addLocation, type World, type WorldLocation, type WorldLore, type WorldRule, type WorldTimelineEvent } from '@/lib/world/world';
+import { emptyWorld, addLocation, worldSummary, type World, type WorldLocation, type WorldLore, type WorldRule, type WorldTimelineEvent } from '@/lib/world/world';
 import { getWorld, saveWorld } from '@/lib/supabase/world';
 import { readProjectSettings, patchProjectSettings } from '@/lib/supabase/progress';
 import { WORLD_BASICS, readBasics, withBasic, type WorldBasics, type WorldBasicKey } from '@/lib/world/basics';
@@ -25,7 +25,11 @@ const project = (lat: number, lng: number) => ({
  * Only the project's creator may write a world (migration 20261110000200), so everyone else reads it.
  * A failed load never autosaves (that would write an empty world over the real one), and a refused save says so.
  */
-export function WorldEditor({ projectId, projectTitle, accent = null, logo = null, canEdit = true }: { projectId: string; projectTitle?: string; accent?: string | null; logo?: string | null; canEdit?: boolean }) {
+export function WorldEditor({ projectId, projectTitle, accent = null, logo = null, canEdit = true, header }: {
+  projectId: string; projectTitle?: string; accent?: string | null; logo?: string | null; canEdit?: boolean;
+  /** The surface's own header (the Studio's ToolHeader), given the world's counts and its print button. Without one the print button sits in the row. */
+  header?: (parts: { summary: string | null; print: React.ReactNode }) => React.ReactNode;
+}) {
   const [world, setWorld] = useState<World>(() => emptyWorld(projectId));
   const [name, setName] = useState('');
   const [loreTitle, setLoreTitle] = useState('');
@@ -102,21 +106,25 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
   }, [world, load, canEdit, saveTry, toast]);
 
-  if (load === 'loading') return <SkeletonList label="Loading the world" rows={3} height={40} />;
+  // The header stands while the world loads or fails, so the tool never opens headless; counts come once it is read.
+  if (load === 'loading') return <>{header?.({ summary: null, print: null })}<SkeletonList label="Loading the world" rows={3} height={40} /></>;
   if (load === 'error') {
     return (
+      <>{header?.({ summary: 'Not loaded', print: null })}
       <p role="alert" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontSize: 13, color: 'var(--warn)', margin: 0 }}>
         The world didn’t load, so it can’t be edited yet. Nothing was changed. {loadError}
         <Button variant="quiet" size="sm" onClick={() => { setLoad('loading'); setLoadTry((n) => n + 1); }}>Try again</Button>
-      </p>
+      </p></>
     );
   }
 
   const located = world.locations.filter((l) => typeof l.lat === 'number' && typeof l.lng === 'number');
   const patch = (id: string, p: Partial<WorldLocation>) => setWorld((w) => ({ ...w, locations: w.locations.map((l) => (l.id === id ? { ...l, ...p } : l)) }));
+  const print = <PrintButton label="the world notes" build={() => worldNotesDoc({ world, basics, project: projectTitle, accent, logo, generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) })} />;
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      {header?.({ summary: worldSummary(world), print })}
+      {(!header || !canEdit || saveError) && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         {!canEdit && <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>Only the project owner can change the world. You can read and print it.</span>}
         {saveError && (
           <span role="alert" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--warn)' }}>
@@ -124,10 +132,8 @@ export function WorldEditor({ projectId, projectTitle, accent = null, logo = nul
             <Button variant="quiet" size="sm" onClick={() => setSaveTry((n) => n + 1)}>Try again</Button>
           </span>
         )}
-        <span style={{ marginLeft: 'auto' }}>
-          <PrintButton label="the world notes" build={() => worldNotesDoc({ world, basics, project: projectTitle, accent, logo, generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) })} />
-        </span>
-      </div>
+        {!header && <span style={{ marginLeft: 'auto' }}>{print}</span>}
+      </div>}
       <fieldset disabled={!canEdit} aria-label="World" style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
       <section aria-label="The basics" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8 }}>

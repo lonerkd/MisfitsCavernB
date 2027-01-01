@@ -11,14 +11,15 @@ export function CavernSkeleton({ phone = false }: { phone?: boolean }) {
   return (
     <div role="status" aria-busy="true" aria-label="Loading the project cavern" style={{ marginBottom: 24 }}>
       <Skeleton height={14} width="34%" radius="xs" style={{ marginBottom: 12 }} />
-      <div aria-hidden style={{ display: 'grid', gridTemplateColumns: phone ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 12 }}>
+      {/* The rooms' own grid (globals.css .mc-hub-rooms), so the frame is the shape the rooms arrive in. */}
+      <div aria-hidden className="mc-hub"><div className="mc-hub-rooms">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
           <div key={i}>
             <Skeleton height={phone ? 92 : 104} radius="md" style={{ marginBottom: 8 }} />
             <Skeleton height={10} width={i % 2 ? '58%' : '76%'} radius="xs" />
           </div>
         ))}
-      </div>
+      </div></div>
     </div>
   );
 }

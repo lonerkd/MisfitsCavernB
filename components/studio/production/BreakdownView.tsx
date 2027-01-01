@@ -23,7 +23,8 @@ import { isUnsplitBoard, pages, stripKind, STRIP_LABEL } from '@/lib/studio/stri
 import type { SceneRow } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { useOnChange } from '@/lib/hooks/useOnChange';
-import { ErrorBar, Modal, cx } from '../ui';
+import { ErrorBar, cx } from '../ui';
+import { Modal } from '@/components/ui/Modal';
 // The print-sheet and report builders load on demand (see printSheets
 // and the report factories below): they are click-time weight, and the
 // Studio page sits at its bundle cap.
@@ -592,7 +593,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
   };
 
   return (
-    <Modal title="Categories & rates" compact onClose={onClose} actions={<Button type="button" variant="primary" size="sm" onClick={onClose}>Done</Button>}>
+    <Modal title="Categories & rates" size="md" onClose={onClose} actions={<Button type="button" variant="primary" size="sm" onClick={onClose}>Done</Button>}>
       <p className={s.hint} style={{ marginTop: 0 }}>A unit cost prices any element in the category that has none of its own.</p>
       <div className={v.edRows}>
         {cats.map((c, i) => (
