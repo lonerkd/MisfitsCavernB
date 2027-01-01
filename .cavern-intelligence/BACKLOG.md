@@ -18,7 +18,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **Decided 2027-01-01 (owner accepted the recommendations; to build, no owner action):**
   - **Drop `guide_progress.done` (3.57).** Decided: yes, in its own gated migration after one more check that nothing reads it.
   - **Contract-line mapping (3.79).** Decided: a small per-project table (line → account number) with the chart's own default for unmapped lines.
-  - **`character_id` on castings and candidates (3.18).** Decided: a nullable `character_id` backfilled by name, the name kept for display, then the readers move to the id.
+  - **`character_id` on castings and candidates (3.18).** Decided: a nullable `character_id` backfilled by name, the name kept for display, then the readers move to the id. **Checked 2027-01-01: the columns already exist** (`character_castings`, `casting_candidates`, `casting_notes`, `casting_auditions`, `casting_history`; `20261102100000`, `20261126000100`), so no migration is needed. Left is the readers that still key by upper-cased name (`CastBreakdownView`, `ReadinessView`, `LabourSection`, `lib/brain/assemble.ts`), which need the scene cast by id first; a refactor, no owner action.
 - **Provenance (was 3.90; plans/2026-12-25-provenance.md).** Decided (owner, 2027-01-01): P1 a branch, promote or "use this as" press counts as "came from"; P2 the names are "Came from" and "Went into".
 - **Decided 2027-01-01 (moved from 4.10 on 2026-12-26; owner accepted the recommendations):**
   - **Day out of days codes R and T / WT.** Decided: add R from rehearsals, leave T / WT out until a schedule has a travel day.
