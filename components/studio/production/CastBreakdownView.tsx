@@ -15,6 +15,7 @@ import { CastingBoard } from '../CastingBoard';
 import { countNewTapes } from '@/lib/supabase/casting';
 import { BriefHints } from '@/components/brief/BriefHints';
 import type { CrewRow } from './CrewView';
+import { VerticalFadeScroller } from '@/components/ui/fades';
 import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui/LongListNav';
 import { findJumpTarget } from '@/lib/ui/long-list';
 import s from '../studio.module.css';
@@ -143,8 +144,8 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
         <LongListNav label="Character list" jumpLabel="Jump to character" jumpPlaceholder="Jump to character…" missLabel="No character matches"
           onJump={jumpToCharacter} density={density} onDensity={setDensity} />
       )}
-      <ul onKeyDown={longListKeyDown} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: compact ? 2 : 6 }}>
-        {sorted.map((c) => {
+      {(() => {
+        const renderRow = (c: (typeof sorted)[number]) => {
           const crewId = castingByChar.get(c.name.toUpperCase());
           const actorName = crewId ? (crewById.get(crewId) ?? 'Unknown') : null;
           const scenes = sceneCountByChar.get(c.name) ?? 0;
@@ -178,8 +179,25 @@ export function CastBreakdownView({ crew, crewUnknown }: { crew: CrewRow[]; crew
               </div>}
             </li>
           );
-        })}
-      </ul>
+        };
+        const listStyle = { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: compact ? 2 : 6 } as const;
+        if (sorted.length <= 8) return <ul onKeyDown={longListKeyDown} style={listStyle}>{sorted.map(renderRow)}</ul>;
+        // A long cast: the few who carry the most scenes stay on show; everyone else scrolls inside a fading window.
+        const pull = (name: string) => Math.max(sceneCountByChar.get(name) ?? 0, weightByName.get(name.toUpperCase())?.scenes ?? 0);
+        const top = Math.max(...sorted.map((c) => pull(c.name)));
+        const leadCount = Math.min(5, sorted.filter((c) => pull(c.name) >= Math.max(2, top / 2)).length);
+        const lead = sorted.slice(0, leadCount);
+        const rest = sorted.slice(leadCount);
+        return (
+          <div onKeyDown={longListKeyDown} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {lead.length > 0 && <ul style={listStyle} aria-label="Leads">{lead.map(renderRow)}</ul>}
+            <div className={s.hint} style={{ fontWeight: 700 }}>{lead.length > 0 ? `Everyone else (${rest.length})` : `All characters (${rest.length})`}</div>
+            <VerticalFadeScroller maxHeight="60dvh" aria-label="More characters">
+              <ul style={listStyle}>{rest.map(renderRow)}</ul>
+            </VerticalFadeScroller>
+          </div>
+        );
+      })()}
 
       <p className={s.hint} style={{ fontSize: 11 }}>
         Cast a character on the Casting Board below. Scene counts and shoot days come from the schedule; who speaks, and how much, comes from the script itself, and that orders the board.
