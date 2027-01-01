@@ -157,3 +157,16 @@ export function recordsByTarget<C extends string>(rows: ReadonlyArray<{ kind: st
   }
   return out;
 }
+
+/** An open casting call, as a character's card and the call sheet link to it. */
+export interface CastingCallLink { id: string; title: string }
+
+/** The open casting calls by the character each is for; a call for no character is left out. */
+export function castingCallsByCharacter(rows: ReadonlyArray<{ id: string; title: string; character_id: string | null }>): Map<string, CastingCallLink[]> {
+  const out = new Map<string, CastingCallLink[]>();
+  for (const r of rows) {
+    if (!r.character_id) continue;
+    out.set(r.character_id, [...(out.get(r.character_id) ?? []), { id: r.id, title: r.title }]);
+  }
+  return out;
+}
