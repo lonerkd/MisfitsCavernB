@@ -163,3 +163,36 @@ export function EdgeFadeScroller({ className, children, ...rest }: HTMLAttribute
     </div>
   );
 }
+
+/**
+ * A tall list capped at `maxHeight` that scrolls inside itself, dissolving at
+ * the top and/or bottom edge while more sits past it (the vertical sibling of
+ * EdgeFadeScroller). A list shorter than the cap shows no fade.
+ */
+export function VerticalFadeScroller({ maxHeight = '50dvh', style, children, ...rest }: { maxHeight?: CSSProperties['maxHeight'] } & HTMLAttributes<HTMLDivElement>) {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const ref = useCallback((node: HTMLDivElement | null) => setEl(node), []);
+  const [more, setMore] = useState({ top: false, bottom: false });
+  useEffect(() => {
+    if (!el) return;
+    const update = () => setMore((prev) => {
+      const next = { top: el.scrollTop > 2, bottom: el.scrollTop + el.clientHeight < el.scrollHeight - 2 };
+      return next.top === prev.top && next.bottom === prev.bottom ? prev : next;
+    });
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(update) : null;
+    mo?.observe(el, { childList: true, subtree: true });
+    return () => { el.removeEventListener('scroll', update); ro?.disconnect(); mo?.disconnect(); };
+  }, [el]);
+  const solid = 'black';
+  const mask = `linear-gradient(to bottom, ${more.top ? `transparent, ${solid} ${FADE_EDGE_PX}px` : `${solid}, ${solid}`}, ${more.bottom ? `${solid} calc(100% - ${FADE_EDGE_PX}px), transparent` : `${solid}, ${solid}`})`;
+  const fade: CSSProperties = more.top || more.bottom ? { WebkitMaskImage: mask, maskImage: mask } : {};
+  return (
+    <div ref={ref} style={{ maxHeight, overflowY: 'auto', overscrollBehavior: 'contain', ...fade, ...style }} {...rest}>
+      {children}
+    </div>
+  );
+}
