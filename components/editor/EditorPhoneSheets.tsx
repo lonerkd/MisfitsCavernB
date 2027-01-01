@@ -43,8 +43,8 @@ export function EditorPhoneSheets(p: EditorPhoneSheetsProps) {
           <BottomSheet open={sheet === 'views'} onClose={closeSheet} title="View" keyboard={phone.keyboard}>
             <div role="group" aria-label="View" style={{ display: 'grid', gap: 8 }}>
               {(Object.keys(VIEW_LABELS) as Array<keyof typeof VIEW_LABELS>).map((v) => (
-                <button key={v} type="button" aria-pressed={activeView === v} onClick={() => { setActiveView(v); closeSheet(); }}
-                  style={{ minHeight: 48, textAlign: 'left', padding: '0 16px', borderRadius: 14, fontSize: 16, cursor: 'pointer', border: '1px solid rgba(var(--ink-rgb), 0.12)', background: activeView === v ? 'var(--accent)' : 'transparent', color: activeView === v ? 'var(--on-accent)' : 'var(--fg)' }}>{VIEW_LABELS[v]}</button>
+                <Button key={v} type="button" aria-pressed={activeView === v} onClick={() => { setActiveView(v); closeSheet(); }}
+                  variant={activeView === v ? 'primary' : 'quiet'} size="lg" style={{ justifyContent: 'flex-start', textAlign: 'left', minHeight: 48 }}>{VIEW_LABELS[v]}</Button>
               ))}
             </div>
           </BottomSheet>
