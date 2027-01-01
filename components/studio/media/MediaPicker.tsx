@@ -4,11 +4,12 @@ import React, { useCallback, useState } from 'react';
 import { Link2 } from 'lucide-react';
 import EmptyState from '@/components/ui/EmptyState';
 import type { LiveRows, Media } from '@/lib/studio';
-import { Modal, ErrorBar } from '../ui';
+import { ErrorBar } from '../ui';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 import { MediaFilters, MediaGrid, GridSkeleton, useMediaFilters } from './MediaGrid';
 import { AddLinkForm, UploadButton, UploadQueue } from './AddMedia';
 import { useUploader } from './useUploader';
-import s from '../studio.module.css';
 
 /**
  * Choose library items (or add new ones on the spot) — used to attach
@@ -66,14 +67,15 @@ export function MediaPicker({
   return (
     <Modal
       title={title}
+      size="lg"
       onClose={onClose}
       actions={
         <>
           <UploadButton primary={false} onFiles={(files) => void uploader.add(files)} />
-          <button type="button" className={s.btn} onClick={() => setAdding((a) => !a)}><Link2 size={12} /> Add link</button>
-          <button type="button" className={s.btnPrimary} disabled={!selected.size || busy || uploader.busy} onClick={confirm}>
+          <Button type="button" variant="quiet" size="sm" leftIcon={<Link2 aria-hidden />} aria-expanded={adding} onClick={() => setAdding((a) => !a)}>Add link</Button>
+          <Button type="button" variant="primary" size="sm" disabled={!selected.size || busy || uploader.busy} onClick={confirm}>
             {busy ? 'Linking…' : `${confirmLabel}${selected.size ? ` ${selected.size}` : ''}`}
-          </button>
+          </Button>
         </>
       }
     >

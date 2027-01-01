@@ -14,7 +14,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ADJACENT, MAP_COLUMNS, MAP_PLACES, mapPlace, placeCellHref, placeMatches, previousPlace, readMru, stageGlow, type MapPlace } from '@/lib/island/places';
 import { DEFAULT_LAYOUT, layoutToSearch, splitHref } from '@/lib/split/pane';
-import { addDuet, duetLabel, readDuets, readLoadout, removeDuet, togglePin, writeDuets, writeLoadout, type Duet } from '@/lib/island/loadouts';
+import { addDuet, duetLabel, readDuets, readLoadout, removeDuet, stagePreset, togglePin, writeDuets, writeLoadout, type Duet } from '@/lib/island/loadouts';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import s from './tool-map.module.css';
@@ -69,6 +69,7 @@ export function ToolMap({ current, projectId, compact, stage, onGo, onGoBeside, 
     return () => { alive = false; };
   }, [stage, projectId]);
   const glow = useMemo(() => stageGlow(stage ?? readStage), [stage, readStage]);
+  const preset = useMemo(() => stagePreset(stage ?? readStage), [stage, readStage]);
   const recent = mru.filter((id) => id !== current).slice(0, 6);
 
   const go = (p: MapPlace, beside: boolean) => {
@@ -207,6 +208,11 @@ export function ToolMap({ current, projectId, compact, stage, onGo, onGoBeside, 
         </Button>
         {current && focusId && current !== focusId && (
           <Button variant="ghost" size="sm" type="button" className={s.pinAction} onClick={saveDuet}>Save duet</Button>
+        )}
+        {loadout.length === 0 && preset.length > 0 && (
+          <Button variant="ghost" size="sm" type="button" className={s.pinAction} data-stage-preset onClick={() => setLoadout(writeLoadout(preset))}>
+            Pin this stage&apos;s places
+          </Button>
         )}
         {loadout.length === 0 && duets.length === 0 && <span className={s.loadoutHint}>Pin your hot set; save a pair as a duet.</span>}
       </div>

@@ -5,7 +5,7 @@
 // counted, the blank line before a heading, the caret broadcast), the copy editor's change handler and the several-caret hooks
 // (offer after an edit, Tab). The text and the completion state stay in the page; this takes them and hands back the handlers.
 
-import { useLayoutEffect, type MutableRefObject, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { typedWords, type useWritingLoop } from '@/lib/writing';
 import type { useSprint } from './WritingLoop';
 import { blankBeforeHeading } from '@/lib/scriptos/headingBlank';
@@ -13,7 +13,8 @@ import { caretCoords } from './caretCoords';
 import { acceptEach, cycleEach, expandEach, type Range } from '@/lib/scriptos/multicursor';
 import { expansionAt, triggerSuggestions } from '@/lib/scriptos/snippets';
 import { insertSnippet, acceptCompletion, wrapInParens, enterInHeading, suggestionsAt } from '@/lib/scriptos/typing';
-import { applySelectionAction } from '@/lib/scriptos/selection';
+import { applySelectionAction, type SelectionAction } from '@/lib/scriptos/selection';
+import { EDITOR_COMMAND_EVENT } from '@/lib/scriptos/editor-commands';
 import { addToStash, type useScriptStash } from '@/lib/scriptos/stash';
 import { sceneAtCaret } from '@/lib/scriptos/sceneviews';
 import { TAB_TYPE_CYCLE, TRANSITIONS, transformLineForType } from './editorPageParts';
@@ -223,6 +224,24 @@ export function useEditorTyping(p: {
       return cycleEach(text, ranges, (i) => lines[i]?.type, reverse, TAB_TYPE_CYCLE, transformLineForType, { insert: fresh.next, at: fresh.caret });
     };
   });
+
+  // A command from the search (case, duplicate, wrap, note) acts on the selection the textarea kept while the search was open.
+  const runCommand = (action: SelectionAction) => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    const edit = applySelectionAction(content, ta.selectionStart, ta.selectionEnd, action);
+    if (!edit) { toast(action === 'upper' || action === 'lower' ? 'Select some words first.' : 'Put the caret on a line with words first.', 'info'); return; }
+    stopUndoCapturing();
+    setContent(edit.next);
+    setTimeout(() => { const t = textareaRef.current; if (!t) return; t.focus(); t.setSelectionRange(edit.start, edit.end); }, 0);
+  };
+  const runCommandRef = useRef(runCommand);
+  useEffect(() => { runCommandRef.current = runCommand; });
+  useEffect(() => {
+    const heard = (e: Event) => { const a = (e as CustomEvent<{ action?: SelectionAction }>).detail?.action; if (a) runCommandRef.current(a); };
+    window.addEventListener(EDITOR_COMMAND_EVENT, heard);
+    return () => window.removeEventListener(EDITOR_COMMAND_EVENT, heard);
+  }, []);
 
   return { acceptAutocomplete, handleEditorKeyDown, handleEditorChange, handleCopyChange };
 }

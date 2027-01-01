@@ -20,6 +20,8 @@ export interface CallSheetPrintInput {
   /** Plan warnings worth printing (the light, the continuity), already worded. */
   planNotes: string[];
   notes: string | null;
+  /** A pickup day: shots missed or added after the main schedule; the sheet says so at the top. */
+  pickup?: boolean;
   /** Emergency details; every part optional. A sheet with none prints no emergency block. */
   emergency?: { hospitalName?: string | null; hospitalAddress?: string | null; hospitalPhone?: string | null; policePhone?: string | null; medic?: string | null };
   scenes: Array<{ number: number | string; heading: string }>;
@@ -32,6 +34,7 @@ export interface CallSheetPrintInput {
 
 export function callSheetDoc(i: CallSheetPrintInput): PrintDoc {
   const blocks: PrintBlock[] = [];
+  if (i.pickup) blocks.push({ type: 'note', text: 'Pickup day: shots missed or added after the main schedule.' });
   for (const n of i.planNotes) blocks.push({ type: 'note', text: n });
   if (i.notes?.trim()) blocks.push({ type: 'section', title: 'Notes', blocks: [{ type: 'text', text: i.notes.trim() }] });
 

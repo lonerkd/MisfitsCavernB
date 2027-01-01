@@ -315,7 +315,7 @@ export async function getLiveDayData(projectId: string, today: string): Promise<
   const { listRecords } = await import('@/lib/supabase/productionRecords');
   const [proj, sheets] = await Promise.all([
     supabase.from('projects').select('title').eq('id', projectId).maybeSingle(),
-    supabase.from('call_sheets').select('id, shoot_day, shoot_date, estimated_wrap').eq('project_id', projectId).not('shoot_date', 'is', null),
+    supabase.from('call_sheets').select('id, shoot_day, shoot_day_id, shoot_date, estimated_wrap').eq('project_id', projectId).not('shoot_date', 'is', null),
   ]);
   if (proj.error) throw proj.error;
   if (sheets.error) throw sheets.error;
@@ -324,7 +324,7 @@ export async function getLiveDayData(projectId: string, today: string): Promise<
   if (!picked.today) return { ...base, sheet: null, clockRows: [], scenes: [], shots: [], takes: [] };
   const [log, scenes, shots, takes] = await Promise.all([
     supabase.from('set_log').select('kind, at').eq('call_sheet_id', picked.today.id).in('kind', ['call', 'rolling', 'lunch', 'back', 'wrap']),
-    supabase.from('scenes').select('id, scene_number, heading, title, est_duration, status, shoot_day').eq('project_id', projectId).eq('omitted', false).is('removed_at', null),
+    supabase.from('scenes').select('id, scene_number, heading, title, est_duration, status, shoot_day, shoot_day_id').eq('project_id', projectId).eq('omitted', false).is('removed_at', null),
     supabase.from('shots').select('id, scene_id, shot_number, order_index, status').eq('project_id', projectId),
     listRecords(projectId, 'scriptNotes'),
   ]);

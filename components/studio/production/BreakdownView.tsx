@@ -14,6 +14,7 @@ import { useMyCapabilities } from '@/lib/roles/capabilities';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
 import { breakdownFocus, type FocusAction } from '@/lib/studio/breakdown-focus';
 import { BreakdownFocus } from './BreakdownFocus';
+import { useOwnsLead } from './ProductionLead';
 import { labourByDay, moneySummary, money as formatMoney } from '@/lib/studio/money';
 import { breakdown, BUDGET_PREFIX, costByCategory, costByScene, costOfScenes, useBreakdown, ELEMENT_STATUSES, type BreakdownCategory, type BreakdownElement, type BreakdownState, type ElementStatus } from '@/lib/breakdown';
 import { useProject } from '@/lib/os';
@@ -23,7 +24,8 @@ import { isUnsplitBoard, pages, stripKind, STRIP_LABEL } from '@/lib/studio/stri
 import type { SceneRow } from '@/lib/studio';
 import { useStudio } from '../StudioContext';
 import { useOnChange } from '@/lib/hooks/useOnChange';
-import { ErrorBar, Modal, cx } from '../ui';
+import { ErrorBar, cx } from '../ui';
+import { Modal } from '@/components/ui/Modal';
 // The print-sheet and report builders load on demand (see printSheets
 // and the report factories below): they are click-time weight, and the
 // Studio page sits at its bundle cap.
@@ -163,6 +165,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
       budget: budgetLines && money ? { lines: budgetLines.length, planned: money.totals.planned, actual: money.totals.committed + money.totals.paid, estimate: total, fromBreakdown } : null,
     });
   }, [signals, progress, scriptId, scenes.rows, bd.tags.rows, elements, ready, unpriced, total, budgetLines, expenses.rows, timesheets.rows]);
+  useOwnsLead(focus.state !== 'loading' && focus.state !== 'unphased');
 
   const sceneById = useMemo(() => new Map(scenes.rows.map((sc) => [sc.id, sc])), [scenes.rows]);
   const scenesOf = useMemo(() => {
@@ -592,7 +595,7 @@ function CategoryEditor({ bd, projectId, isOwner, onClose }: { bd: BreakdownStat
   };
 
   return (
-    <Modal title="Categories & rates" compact onClose={onClose} actions={<Button type="button" variant="primary" size="sm" onClick={onClose}>Done</Button>}>
+    <Modal title="Categories & rates" size="md" onClose={onClose} actions={<Button type="button" variant="primary" size="sm" onClick={onClose}>Done</Button>}>
       <p className={s.hint} style={{ marginTop: 0 }}>A unit cost prices any element in the category that has none of its own.</p>
       <div className={v.edRows}>
         {cats.map((c, i) => (

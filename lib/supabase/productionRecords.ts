@@ -62,11 +62,11 @@ export function subscribeToRecords(projectId: string, kind: RecordKind, onChange
   return () => { void supabase.removeChannel(channel); };
 }
 
-/** What each record of the project links outside its own tool, for the places, people and days that count them. */
+/** What each record of the project links outside its own tool (every link column), for the things that count them. */
 export type RecordLinkSummary = { id: string; kind: string } & { [K in LinkColumn]: string | null };
 export async function listRecordLinkSummary(projectId: string): Promise<RecordLinkSummary[]> {
   const { data, error } = await supabase.from('production_records').select('id, kind, character_id, location_id, person_id, shoot_day_id, vendor_id, budget_item_id')
-    .eq('project_id', projectId).or('location_id.not.is.null,person_id.not.is.null,shoot_day_id.not.is.null,vendor_id.not.is.null,budget_item_id.not.is.null');
+    .eq('project_id', projectId).or(LINK_COLUMNS.map((c) => `${c}.not.is.null`).join(','));
   if (error) throw error;
   return data ?? [];
 }

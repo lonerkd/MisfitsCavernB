@@ -74,3 +74,10 @@ describe('outline lines in the pages', () => {
     expect(paginate(script, { wrap })[0].ops[0].y).toBe(PAGE.top);
   });
 });
+
+describe('paginate carries the element type', () => {
+  it('tags each drawn line with its type', () => {
+    const pages = paginate([{ type: 'slug', text: 'INT. ROOM - DAY' }, { type: 'character', text: 'MAYA' }, { type: 'dialogue', text: 'Hi.' }], { wrap });
+    expect(pages[0].ops.map((o) => o.type)).toEqual(['slug', 'character', 'dialogue']);
+  });
+});

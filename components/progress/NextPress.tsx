@@ -8,6 +8,8 @@
 // spine rows); this card carries stage, press, receipts and tracks.
 // Whole card is the button; Open is only the cue.
 
+import type { ProjectNeed } from '@/lib/brain/needs';
+import { WhyThisToggle } from '@/components/brain/WhyThis';
 import React from 'react';
 import { lifecycleOf } from '@/lib/os/lifecycle';
 import { arbitrateNext, deadlineCandidate, type NextCandidate } from '@/lib/os/next-arbitration';
@@ -27,7 +29,7 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
   /** The guide's current step, when a guide is set up (arbitration input). */
   guide?: { label: string; hint: string; place: Place; detail?: string } | null;
   /** The brain's top need: also-open only, never the headline. */
-  brain?: { label: string; place: Place } | null;
+  brain?: { label: string; place: Place; need?: ProjectNeed; isOwner?: boolean } | null;
 }) {
   const today = localDay();
   const life = lifecycleOf(signals, progress, today);
@@ -40,7 +42,8 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
     deadline: deadlineCandidate(signals, today),
     guide: guide ? { source: 'guide', ...guide } : null,
     lifecycle,
-    brain: brain ?? null,
+    // A need that carries its reason is listed under the card (a link cannot hold the Why this? button).
+    brain: brain?.need ? null : brain ?? null,
   });
   const behindShown = life.behind.slice(0, 3);
   const body = (
@@ -97,10 +100,17 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
       </div>
     </>
   );
+  const needRow = brain?.need && (!winner || brain.label.trim().toLowerCase() !== winner.label.trim().toLowerCase()) ? (
+    <div className={p.nextPressQuiet} data-also-open style={{ margin: '8px 0 0', alignItems: 'center' }}>
+      <span>Also open: {brain.label}</span>
+      <WhyThisToggle need={brain.need} isOwner={!!brain.isOwner} />
+    </div>
+  ) : null;
   if (!winner) {
-    return <div className={`${p.panel} ${p.nextPress}`} style={accentVars(accent)}>{body}</div>;
+    return <><div className={`${p.panel} ${p.nextPress}`} style={accentVars(accent)}>{body}</div>{needRow}</>;
   }
   return (
+    <>
     <PlaceLink
       place={winner.place}
       projectId={projectId}
@@ -111,5 +121,7 @@ export function NextPress({ projectId, signals, progress, accent, onNavigate, gu
     >
       <span style={accentVars(accent)} className={p.scope}>{body}</span>
     </PlaceLink>
+    {needRow}
+    </>
   );
 }

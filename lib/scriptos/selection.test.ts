@@ -57,3 +57,17 @@ describe('duplicate the line', () => {
     expect(first.next).toBe('INT. ROOM - DAY\nINT. ROOM - DAY\n\nA chair.');
   });
 });
+
+describe('wrap actions (parentheses and note)', () => {
+  it('wraps the selection in parentheses and keeps it selected', () => {
+    const r = applySelectionAction('MAYA\nHello there.', 5, 10, 'parens');
+    expect(r).toEqual({ next: 'MAYA\n(Hello) there.', start: 5, end: 12 });
+  });
+  it('wraps the caret line in a note when nothing is selected', () => {
+    const r = applySelectionAction('A line.\nSecond line.', 10, 10, 'note');
+    expect(r?.next).toBe('A line.\n[[Second line.]]');
+  });
+  it('does nothing on an empty line', () => {
+    expect(applySelectionAction('a\n\nb', 2, 2, 'note')).toBeNull();
+  });
+});

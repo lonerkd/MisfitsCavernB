@@ -1,0 +1,5 @@
+# 2027-01-01 · Editor power editing (4.7)
+
+Two of the owner's three 2027-01-01 decisions, built with no migration. **Compare by character:** Compare shows "Who speaks", each character's dialogue lines as a share of the dialogue lines in each version (`compareSpeech` in `lib/scriptos/compare.ts`; a rename reads as one character; the top five, the rest behind a button in a 160 px scrolling list). **Commands in the search:** with the script editor open, Ctrl K offers uppercase, lowercase, duplicate line, wrap in parentheses and make this a note; the search sends a window event and the editor's typing hook runs `applySelectionAction` on the selection the textarea kept (new `parens` and `note` actions; nothing selected wraps the caret's line). Multi-caret stays desktop-only (decided, nothing to build).
+
+Verified: unit tests for `compareSpeech`, the wrap actions, the command list and the Compare block; `e2e/editor-power.spec.ts` passes on the local stack and was looked at in screenshots at 1400 and 390 px (Compare) and 1400 px (the search). Not verified: a real phone.

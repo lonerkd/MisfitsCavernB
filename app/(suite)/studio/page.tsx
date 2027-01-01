@@ -28,6 +28,7 @@ import { StudioProvider } from '@/components/studio/StudioContext';
 // The brain's island controls load on demand: their read (assembly,
 // memory, guidance) is deck furniture, not first paint — and the Studio
 // page sits at its bundle cap, so the weight rides in its own chunk.
+import { StudioBrainNeedProvider } from '@/components/studio/StudioBrainNeed';
 const BrainIslandControls = lazyPanel(() => import('@/components/studio/BrainIslandControls').then((m) => m.BrainIslandControls));
 import type { BrainControl } from '@/lib/brain';
 import { useProjectProgress } from '@/lib/hooks/useProjectProgress';
@@ -36,6 +37,8 @@ import { localDay } from '@/lib/writing/core';
 import { librarySections, resolveProjectParam, resolveStudioAddress, visibleStudioTabs } from '@/lib/os/studio-tabs';
 import { PRODUCTION_VIEW_TOOL, STUDIO_SECTION_TOOL, STUDIO_TAB_TOOL, isPostView, isStoryView, studioTabFor, toolState, type Place, type ProductionView, type StudioSection, type StudioTab } from '@/lib/os/progress';
 import { addressToolKey, isFullShape, openSectionTool, sectionHome, sectionLabel, sectionTools, shapeForProject, shapeShows, studioSectionOf, visibleStudioSections, type SectionTool, type StudioSectionId } from '@/lib/os/studio-sections';
+import { RailHandle, RailToggle, useRailWidth } from '@/components/studio/RailControls';
+import { railMode, RAIL_DEFAULT } from '@/lib/ui/rail-width';
 import { PackShapeContext, SectionIcon, SectionRail, SectionToolStrip, StudioBreadcrumb } from '@/components/studio/StudioSections';
 import { useFormats } from '@/lib/formats/formats';
 import { LockedTool, ProgressContext } from '@/components/progress/LockedTool';
@@ -224,6 +227,9 @@ export default function StudioPage() {
   };
   // The rail shows once there is a project to work on (not over the picker or the outsider preview).
   const studioWaiting = useLoadingHold(isLoading || (loading && !activeProject));
+  const [railPx, setRailPx] = useRailWidth();
+  const [railLive, setRailLive] = useState<number | null>(null);
+  const railShown = railLive ?? railPx;
   const hasRail = !!activeProject && !!user && !isLoading && !(activeProject.creator_id === user.id && viewMode === 'outsider');
   const goSection = (id: StudioSectionId) => { const h = sectionHome(id, shape, library); setTab(h.tab, h.view, h.section); };
   // A link to a tool this project's pack hides (a call sheet in a book, say) lands on its section's first tool the pack
@@ -314,7 +320,9 @@ export default function StudioPage() {
       )}
       </div>
 
-      <div className={page.frame} data-rail={hasRail || undefined}>
+      <div className={page.frame} data-rail={hasRail || undefined} data-rail-mode={railMode(railShown)} style={{ '--rail-w': `${railShown}px` } as React.CSSProperties}>
+      {hasRail && <RailToggle closed={railPx === 0} onToggle={() => setRailPx(railPx === 0 ? RAIL_DEFAULT : 0)} />}
+      {hasRail && railPx !== 0 && <RailHandle width={railPx} onWidth={setRailPx} onLive={setRailLive} />}
       {hasRail && (
         <SectionRail
           sections={sections}
@@ -350,7 +358,7 @@ export default function StudioPage() {
           </div>
         ) : (
           activeProject.creator_id === user.id && viewMode === 'outsider' ? <OutsiderPreview projectId={activeProject.id} /> :
-          <StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
+          <StudioBrainNeedProvider value={(() => { const c = brain.find((b) => b.need); return c ? { control: c, isOwner: activeProject.creator_id === user.id } : null; })()}><StudioProvider key={activeProject.id} project={activeProject} userId={user.id} onNavigate={(t, v) => navigate({ kind: 'studio', tab: t, view: v })}>
             <BrainIslandControls shownTabs={shownTabs} onControls={setBrain} />
             <ProgressContext.Provider value={progressState}>
               <StudioBreadcrumb section={current} tool={openTool} onSection={goSection} project={{ id: activeProject.id, title: activeProject.title }} />
@@ -389,7 +397,7 @@ export default function StudioPage() {
                 )}
               </div>
             </ProgressContext.Provider>
-          </StudioProvider>
+          </StudioProvider></StudioBrainNeedProvider>
         )}
       </div>
       </div>

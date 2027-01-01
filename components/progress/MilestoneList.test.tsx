@@ -28,6 +28,14 @@ describe('MilestoneList', () => {
     const now = rows.map((r) => /milestoneNow/.test(r.className));
     expect(now).toEqual([false, true, false]);
   });
+  it('draws only the milestones asked for, and still marks the phase\'s own next one', () => {
+    const { container } = render(<MilestoneList progress={progress} phaseIndex={0} projectId="p1" only={new Set(['c'])} />);
+    const rows = Array.from(container.querySelectorAll('li'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('c');
+    // "b" is the phase's next, so "c" is not the live row and does not explain itself.
+    expect(/milestoneNow/.test(rows[0].className)).toBe(false);
+  });
   it('says a milestone the brief rules out is not for this project, with no Go link', () => {
     const p = { phases: [{ milestones: [{ ...ms('a', true), notFor: true }, ms('b', false)] }] } as unknown as ProjectProgress;
     const { container, getByText } = render(<MilestoneList progress={p} phaseIndex={0} projectId="p1" />);

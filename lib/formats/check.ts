@@ -23,6 +23,8 @@ export interface FormatInput {
   phase_labels?: Partial<Record<Phase, { label: string; abbr: string }>>;
   /** Milestones that do not apply to this pack (ids in `lib/os/rules/milestones`). */
   skip_milestones?: string[];
+  /** Crew roles a project in this format is asked to confirm (a hint, never a blocker; `project_formats.required_roles`). Left out: the column is not touched. */
+  required_roles?: string[];
   /** False for a pack with no phases at all: no checklist, every tool open. Absent means true. */
   phased?: boolean;
   /** The kinds of thing a project in this format keeps (open entity kinds, `lib/os/kinds`). Left out: the column is not touched. */
@@ -94,6 +96,24 @@ export function checkStages(stages: FormatStage[], format: { name: string; skip_
   return { ok: true, value: out };
 }
 
+/** The roles a format asks for: trimmed, one per name (case ignored), at most eight, each under 40 characters. */
+export function checkRoles(input: string[]): { ok: true; value: string[] } | { ok: false; error: string } {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of input) {
+    const r = raw.trim().replace(/\s+/g, ' ');
+    if (!r || seen.has(r.toLowerCase())) continue;
+    if (r.length > 40) return { ok: false, error: `Keep each required role under 40 characters (“${r.slice(0, 20)}…”).` };
+    seen.add(r.toLowerCase());
+    out.push(r);
+  }
+  if (out.length > 8) return { ok: false, error: 'Ask for at most eight roles.' };
+  return { ok: true, value: out };
+}
+
+/** The roles a person typed, one per line or separated by commas. */
+export const parseRoles = (text: string): string[] => text.split(/[\n,]/).map((r) => r.trim()).filter(Boolean);
+
 export type FormatCheck = { ok: true; value: FormatInput } | { ok: false; error: string };
 
 export function checkFormat(input: FormatInput, existing: string[] = [], rules?: readonly MilestoneRule[]): FormatCheck {
@@ -116,6 +136,8 @@ export function checkFormat(input: FormatInput, existing: string[] = [], rules?:
   }
   const known = new Set(PACK_MILESTONES.map((m) => m.id));
   const skipMilestones = PACK_MILESTONES.map((m) => m.id).filter((id) => (input.skip_milestones ?? []).includes(id) && known.has(id));
+  const roles = input.required_roles ? checkRoles(input.required_roles) : null;
+  if (roles && !roles.ok) return roles;
   const stages = input.stages ? checkStages(input.stages, { name, skip_phases: skip, skip_milestones: skipMilestones }, rules) : null;
   if (stages && !stages.ok) return stages;
   return {
@@ -125,6 +147,7 @@ export function checkFormat(input: FormatInput, existing: string[] = [], rules?:
       phase_labels: labels, skip_milestones: skipMilestones, phased: input.phased === false ? false : true,
       ...(input.kinds ? { kinds: toCustomKinds(input.kinds) } : {}),
       ...(stages ? { stages: stages.value } : {}),
+      ...(roles ? { required_roles: roles.value } : {}),
       // The shape is read the way the app reads the row, so what is saved is what shows (unknown tools and empty words dropped).
       ...(input.layers || input.tools || input.words ? packShapeRow(toPackShape({ layers: input.layers ?? ['core', 'story', 'production'], tools: input.tools ?? [], words: input.words ?? {} })) : {}),
     },

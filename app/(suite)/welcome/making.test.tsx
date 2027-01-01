@@ -3,7 +3,7 @@ import type { ProjectFormat } from '@/lib/formats/core';
 import { FILM_STAGES, MAKER_STAGES, MAKING, formatForMaking, makingForFormat, phaseForStage, stagesFor } from './making';
 
 const fmt = (name: string, extra: Partial<ProjectFormat['rules']> = {}): ProjectFormat => ({
-  name, blurb: '', icon: 'film', script_format: 'screenplay', position: 0, kinds: [],
+  name, blurb: '', icon: 'film', script_format: 'screenplay', position: 0, kinds: [], required_roles: [],
   rules: { phase_labels: {}, skip_phases: [], skip_milestones: [], approval_gates: [], ...extra },
 });
 const TODAY = ['Feature', 'Short Film', 'Podcast', 'Video Game', 'YouTube', 'Blog / Newsletter', 'Advertising', 'Notes', 'Other'].map((n) => fmt(n));

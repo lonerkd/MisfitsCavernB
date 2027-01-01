@@ -204,9 +204,9 @@ export function ProjectCavern({ projectId, rooms, next, blockedScenes, accent, o
             </ul>
           </div>
         )}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+        <div className="mc-hub"><div className="mc-hub-rooms">
           {rooms.map((room) => <RoomChamber key={room.domain} room={room} projectId={projectId} onDismiss={onDismiss} />)}
-        </div>
+        </div></div>
       </div>
     </section>
   );

@@ -19,6 +19,8 @@
 .filled { color: var(--fg); background: rgba(var(--ink-rgb), 0.06); }
 .outline { color: var(--fg); border-color: var(--border-2); }
 .solid { color: var(--bg); background: var(--fg); }
+.danger { color: var(--fg-dim); }
+.danger:hover:not(:disabled), .danger:focus-visible { color: var(--danger); background: rgba(var(--ink-rgb), 0.06); }
 .muted:hover:not(:disabled) { color: var(--fg); background: rgba(var(--ink-rgb), 0.06); }
 .ink:hover:not(:disabled), .outline:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); }
 .filled:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.12); }
@@ -27,4 +29,5 @@
   .muted:hover:not(:disabled) { color: var(--fg-muted); background: transparent; }
   .ink:hover:not(:disabled), .outline:hover:not(:disabled) { background: transparent; }
   .filled:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.06); }
+  .danger:hover:not(:disabled) { color: var(--fg-dim); background: transparent; }
 }
