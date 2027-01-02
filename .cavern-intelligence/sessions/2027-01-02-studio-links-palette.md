@@ -1,0 +1,3 @@
+# 2027-01-02 — Studio short paths, the command palette, Your Day and the cave (3.75)
+
+The command palette (Boards, Library), the cave's Sound push and every Studio button on Your Day (Schedule, Shot list, Continuity, On set and the tool buttons) now build their address with `studioAddressHref`, so they open `/studio/<section>/<tool>` when the address names a tool and the query address otherwise (the Library's bare tab and a board with `?board=` keep the query form where the path would not read back the same). Same destinations as before. Left: the split defaults in `lib/split/core.ts`, the Spotify callback (auth flow, left alone), the phone tab bar (its active state matches the address), and links with a `#` part.
