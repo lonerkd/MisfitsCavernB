@@ -1,0 +1,11 @@
+# 2027-01-02: lookbook project join + post_items_path_guard null-safe asset check
+
+Deep review #1911 P3s, one solo migration `20270102024000_lookbook_and_post_guard.sql` (the legacy-routes decode dedupe rides in the same PR as a pure refactor):
+
+1. `get_shared_lookbook`'s scenes CTE joined scenes → scene_media → shared media, but never checked the scene belongs to the shared project `p`. A scene from another project linked to a shared media row could be listed on a public/link lookbook. The CTE now joins `p on p.id = s.project_id`. Body/grants otherwise identical to `20261207001000`.
+2. `internal.post_items_path_guard` read `old.asset_media_id` even on INSERT (through the `tg_op = 'INSERT'` arm of an OR, surviving only on short-circuit). The picture-master asset-change check is now explicitly `tg_op = 'UPDATE' and ... is distinct from old.asset_media_id`, null-safe on inserts. Body otherwise byte-identical to `20261228000300` (verified by diff), including the finishing refusal (`23514`, detail = blockers).
+3. `lib/os/legacy-routes.ts`: the two inline `try { decodeURIComponent }` blocks collapsed into one `safeDecode` helper (pure refactor; `lib/os/legacy-routes.test.ts` covers the mapping incl. malformed escapes).
+
+**Applied (R-M, 2027-01-02):** staging then production via `supabase db query --linked --project-ref <ref> --file supabase/migrations/20270102024000_lookbook_and_post_guard.sql` and `supabase migration repair --linked --project-ref <ref> --status applied 20270102024000`. Verified both: lookbook definition joins `p on p.id = s.project_id` (true), guard definition contains the `tg_op = 'UPDATE'` picture-master check, history row 1. `supabase/schema.fingerprint` regenerated; generated types unchanged. Production drift on this branch: run id added after push.
+
+Verified locally: clean `npm run db:reset` + schema reload, `npm run db:drift -- --update` (5096 objects), `npx vitest run -c vitest.integration.config.ts tests/integration/share-lookbook.test.ts tests/integration/post-production.test.ts tests/integration/finishing-path.test.ts` (37 passed), `npx vitest run lib/os/legacy-routes.test.ts` (10 passed), `npm run typecheck`, targeted `npx eslint` (exit 0). `No e2e update needed: database function/policy logic and a pure refactor, covered by the integration and unit tests above.`
