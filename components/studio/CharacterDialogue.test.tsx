@@ -5,8 +5,9 @@ import { parseScript } from '@/lib/scriptos/parser';
 
 const push = vi.fn();
 let rows: { name: string }[] | null = [{ name: 'Dock Office' }];
+let stored: Array<Record<string, unknown>> | null = null;
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-vi.mock('./StudioContext', () => ({ useStudio: () => ({ scriptId: 'scr1', project: { id: 'p1' } }) }));
+vi.mock('./StudioContext', () => ({ useStudio: () => ({ scriptId: 'scr1', project: { id: 'p1' }, scenes: { rows: stored } }) }));
 vi.mock('@/lib/studio', () => ({ useProjectLocations: () => ({ rows }) }));
 
 import { CharacterDialogue } from './CharacterDialogue';
@@ -56,6 +57,12 @@ describe('ProjectConsistency', () => {
     const rules = screen.getAllByTestId('consistency-finding').map((e) => e.getAttribute('data-rule'));
     expect(rules).toContain('cast-without-scene');
     expect(rules).toContain('location-not-in-tool');
+  });
+  it('also flags a cut scene still on a shoot day when the stored scenes are read', () => {
+    stored = [{ id: 's1', scene_number: 4, ordinal: 3, omitted: true, shoot_day: 2, story_day: null, story_layer: null, removed_at: null }];
+    render(<ProjectConsistency chars={chars} scenes={r.scenes} />);
+    expect(screen.getAllByTestId('consistency-finding').map((e) => e.getAttribute('data-rule'))).toContain('cut-scene-scheduled');
+    stored = null;
   });
   it('claims nothing about places until Locations has loaded', () => {
     rows = null;
