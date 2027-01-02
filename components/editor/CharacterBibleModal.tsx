@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Users, X } from 'lucide-react';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { CARD_COLORS } from '@/lib/scriptos/sceneVisuals';
 import { mergeProfiles, saveCharacterProfiles, type CharacterProfile } from '@/lib/scriptos/bible';
 import type { CharacterStats } from '@/lib/scriptos/characters';
@@ -186,18 +187,17 @@ export function CharacterBibleModal({ open, onClose, chars, charProfiles, setCha
                           </div>
                           <div>
                             <label style={{ display: 'block', fontSize: 11, color: 'var(--fg-muted)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', marginBottom: 4 }}>Cast as</label>
-                            <select
+                            <Select size="sm"
                               aria-label="Cast as"
                               value={cast?.crew_user_id || ''}
                               onChange={e => onCastCharacter(nameToId.get(name.toUpperCase()) ?? name, name, e.target.value)}
                               disabled={projectCrew.length === 0}
-                              style={{ width: '100%', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg-muted)', fontSize: 12, outline: 'none' }}
                             >
                               <option value="">— Not cast —</option>
                               {projectCrew.map(m => (
                                 <option key={m.user_id} value={m.user_id}>{m.username || m.user_id}</option>
                               ))}
-                            </select>
+                            </Select>
                             {crewFailed && <div style={{ marginTop: 4 }}><ErrorBar message="Could not read the project’s crew." onRetry={onRetryCrew} /></div>}
                             {crewKnown && !crewFailed && projectCrew.length === 0 && (
                               <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, fontStyle: 'italic' }}>No crew on this project yet — hire from the Jobs board or add crew in Studio.</div>

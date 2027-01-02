@@ -4,6 +4,7 @@ import { readable } from '@/lib/util/color';
 import { Lamp } from '@/components/ui/DiscSwitch';
 import { TabStrip } from '@/components/ui/TabStrip';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { FadeClamp } from '@/components/ui/fades';
 import React, { useState } from 'react';
 import type { LiveRows } from '@/lib/studio/live';
@@ -230,8 +231,7 @@ export function EditorRightPanels({
                             >
                               <label style={{ flex: 1, minWidth: 120 }}>
                                 <span className="sr-only">New name for {slugPlace(scene.text)}</span>
-                                <input autoFocus list="known-places" value={placeRename.value} maxLength={80} onChange={(e) => setPlaceRename({ ...placeRename, value: e.target.value, error: null })}
-                                  style={{ width: '100%', boxSizing: 'border-box', padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: 'var(--fg)', fontSize: 12 }} />
+                                <Input size="sm" autoFocus list="known-places" value={placeRename.value} maxLength={80} onChange={(e) => setPlaceRename({ ...placeRename, value: e.target.value, error: null })} />
                                 <datalist id="known-places">{knownPlaces.map((n) => <option key={n} value={n} />)}</datalist>
                               </label>
                               <Button type="submit" disabled={placeRename.busy} variant="ghost" size="sm">{placeRename.busy ? 'Renaming…' : 'Rename place'}</Button>
