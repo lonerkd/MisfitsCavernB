@@ -26,7 +26,7 @@ import {
   abandonSandbox, rebaseSandbox, getSandbox, listSandboxes, openSandbox, sandboxProject, sandboxVersions, stageChanges, submitSandbox,
 } from '@/lib/api/handlers/sandboxes';
 import { getWritable } from '@/lib/api/handlers/registry';
-import { getBreakdown, getBudget, getScheduleDay, getScript, listLibrary, listScenes, listScripts } from '@/lib/api/handlers/tools';
+import { getBreakdown, getBudget, getScheduleDay, listScheduleDays, getScript, listLibrary, listScenes, listScripts } from '@/lib/api/handlers/tools';
 
 type Client = SupabaseClient<Database>;
 type Input = Record<string, unknown>;
@@ -116,6 +116,9 @@ export const TOOLS: readonly Tool[] = [
   { name: 'cavern_breakdown', endpoint: 'breakdown.list', input: inProject(BreakdownQuery), annotations: READ, project: ofProject,
     description: d('The breakdown of a project, or of one `scene`, without costs.'),
     run: (c, p, i) => getBreakdown(c, p, str(i.project_id), query(i, ['project_id'])) },
+  { name: 'cavern_schedule_days', endpoint: 'schedule.days', input: pid, annotations: READ, project: ofProject,
+    description: d('A project\'s shoot days in order, each with its number and date.'),
+    run: (c, p, i) => listScheduleDays(c, p, str(i.project_id), new URLSearchParams()) },
   { name: 'cavern_schedule_day', endpoint: 'schedule.day', input: pid.extend({ day: z.string().regex(/^\d{1,4}$/) }), annotations: READ, project: ofProject,
     description: d('One shoot day by its number: its scenes, places and call.'),
     run: (c, p, i) => getScheduleDay(c, p, str(i.project_id), str(i.day), new URLSearchParams()) },
