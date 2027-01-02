@@ -260,6 +260,17 @@
    person asked for that thing's controls, and in one clipped row the third and fourth were cut off
    with no way to reach them. They wrap under the name instead, and scroll if they still do not fit. */
 .dock[data-compact='true'][data-held-pin='true'] .main { flex-wrap: wrap; }
+/* A phone held upright, the island at rest is a small disc: the dot and the app's glyph, with Back and Capture beside it. Its words
+   ("Studio · Section Write" and the lead line) go, because the tab pill and the breadcrumb already say where you are and the open
+   deck says the rest (its button keeps the full name for a screen reader, and a tap or Enter opens it). Only the rest shape and only
+   the compact dock: activity, context, live and the open deck keep their words, and a landscape phone and a desk are untouched.
+   Owner default 2027-01-02 (pack 52 S5); delete this block to put the words back. */
+@media (max-width: 760px) and (min-height: 501px) {
+  .dock[data-compact='true'][data-island='rest']:not([data-held-pin='true']) .island:not([data-deck='true']) .handle .title,
+  .dock[data-compact='true'][data-island='rest']:not([data-held-pin='true']) .island:not([data-deck='true']) .handle .lead { display: none; }
+  .dock[data-compact='true'][data-island='rest']:not([data-held-pin='true']) .island:not([data-deck='true']) .handle { gap: 7px; padding: 0 calc(12px * var(--island-scale)); }
+}
+
 .dock[data-compact='true'][data-held-pin='true'] .inline { flex-wrap: wrap; overflow-y: auto; max-height: 30dvh; overscroll-behavior: contain; }
 /* Open, the deck's main row wraps and centres — and Capture, riding in that flow, wrapped onto a
    centred line of its own under the controls, a white disc wedged in the middle of the card (the
