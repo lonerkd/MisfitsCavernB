@@ -4,7 +4,8 @@ export const METER = {
   'intake.add': { calls: 1, writes: 1 },
   'intake.list': { calls: 1, writes: 0 },
   'intake.remove': { calls: 1, writes: 1 },
-  'intake.unfurl': { calls: 1, writes: 1 },
+  // An unfurl makes the server fetch an outside page (up to 8 s), so it costs 4 calls: 30 a minute from the person's 120, as /api/links allows.
+  'intake.unfurl': { calls: 4, writes: 1 },
   'intake.state': { calls: 1, writes: 1 },
   'intake.promote': { calls: 1, writes: 2 },
   'provenance.get': { calls: 1, writes: 0 },
