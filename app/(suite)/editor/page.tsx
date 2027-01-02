@@ -95,6 +95,7 @@ import EditorLoading from './loading';
 import { ownNumber, sceneNumbers, withoutNumber } from '@/lib/scriptos/scene-numbers';
 
 import { TEMPLATES } from '@/components/editor/editorPageParts';
+import { Button } from '@/components/ui/Button';
 
 export default function EditorPage() {
   // The router's address, not window.location: during a client-side navigation (a jump from the Studio, a link) the
@@ -555,12 +556,12 @@ export default function EditorPage() {
         <div className="mc-editor-center" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box', paddingBottom: isMobile ? 0 : 'var(--taskbar-height, 0px)' /* a phone reserves the island's room once, below the status line (the root's padding) */, background: 'var(--bg)', position: 'relative' }}>
 
           {focusMode && (
-            <button aria-label="Minimize" onClick={() => setFocusMode(false)} style={{
+            <Button variant="bare" aria-label="Minimize" onClick={() => setFocusMode(false)} style={{
               position: 'absolute', top: 20, right: 20, zIndex: 100,
               background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer'
             }}>
               <Minimize size={20} />
-            </button>
+            </Button>
           )}
 
           <EditorCenterColumn focusMode={focusMode} activeView={activeView} typing={typing} activeProject={activeProject} currentScript={currentScript} sessionUser={sessionUser} content={content} storyChoice={storyChoice} setShowStoryInterview={setShowStoryInterview} editorCtx={editorCtx} showSidebar={showSidebar} scenesList={scenesList} lines={lines} sceneIndex={sceneIndex} sceneWordCounts={sceneWordCounts} sceneLabels={sceneLabels} timing={timing} dragSceneIdx={dragSceneIdx} setDragSceneIdx={setDragSceneIdx} dropSceneIdx={dropSceneIdx} setDropSceneIdx={setDropSceneIdx} jumpToScene={jumpToScene} reorderScenes={reorderScenes} sceneFilter={sceneFilter} setSceneFilter={setSceneFilter} filteredScenes={filteredScenes} applySkeleton={applySkeleton} />

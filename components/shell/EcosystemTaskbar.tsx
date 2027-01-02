@@ -194,11 +194,11 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
               </div>
             </div>
             {isActive && <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', flexShrink: 0 }}>ACTIVE</div>}
-            <button
+            <Button variant="bare"
               onClick={(e) => { e.stopPropagation(); setActiveProject(proj); onClose(); router.push(`/projects/${proj.id}`); }}
               aria-label="open hub"
               style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
-            >›</button>
+            >›</Button>
           </m.div>
         );
       })}
@@ -901,16 +901,16 @@ export default function EcosystemTaskbar() {
     const kb = focusedId === c.id ? 'true' : undefined;
     if (c.kind === 'toggle') {
       return (
-        <button key={c.id} type="button" className={s.toggle} aria-pressed={!!c.active} data-kb={kb} onClick={c.run} title={c.label}>
+        <Button variant="bare" key={c.id} type="button" className={s.toggle} aria-pressed={!!c.active} data-kb={kb} onClick={c.run} title={c.label}>
           <span className={s.check}>{c.active && <Check size={12} strokeWidth={3} aria-hidden />}</span>
           <span className={s.chipLabel}>{c.label}</span>{hint}
-        </button>
+        </Button>
       );
     }
     if (c.kind === 'link') {
       return <Link key={c.id} href={c.href!} prefetch={false} className={`${s.chip} ${s.chipQuiet}`} data-kb={kb} title={c.label}><span className={s.chipLabel}>{c.label}</span>{hint}</Link>;
     }
-    return <button key={c.id} type="button" className={s.chip} data-kb={kb} onClick={c.run} title={c.label}><span className={s.chipLabel}>{c.label}</span>{hint}</button>;
+    return <Button variant="bare" key={c.id} type="button" className={s.chip} data-kb={kb} onClick={c.run} title={c.label}><span className={s.chipLabel}>{c.label}</span>{hint}</Button>;
   };
 
   const renderFields = (max: number) => fields.slice(0, max).map(f => (
@@ -1081,7 +1081,7 @@ export default function EcosystemTaskbar() {
             {renderSuiteApp(SUITE_APPS[0])}
 
             <span ref={projectsRoot} className={s.slot} data-tip={activeProject ? activeProject.title : 'Projects'} data-open={projectsOpen}>
-              <button
+              <Button variant="bare"
                 ref={projectsButton}
                 type="button"
                 className={s.btn}
@@ -1094,16 +1094,16 @@ export default function EcosystemTaskbar() {
                 <FolderOpen size={16} strokeWidth={1.5} aria-hidden />
                 {activeProject && !keys && <span className={s.pip} style={{ background: activeProject.accent_color || 'var(--accent)' }} aria-hidden />}
                 {keys && <Key>Tab</Key>}
-              </button>
+              </Button>
               <AnimatePresence>
                 {projectsOpen && <ProjectSwitcher onClose={() => setProjectsOpen(false)} highlight={keys ? projIdx : -1} compact={sheet} />}
               </AnimatePresence>
             </span>
 
             <span className={s.slot} data-tip="Search · Caps Lock, then ~">
-              <button type="button" className={s.btn} aria-label="Search (Caps Lock, then tilde)" onClick={openSearch}>
+              <Button variant="bare" type="button" className={s.btn} aria-label="Search (Caps Lock, then tilde)" onClick={openSearch}>
                 <Search size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>~</Key>}
-              </button>
+              </Button>
             </span>
 
             <span className={s.rule} aria-hidden />
@@ -1116,9 +1116,9 @@ export default function EcosystemTaskbar() {
 
             {splitShown && (
               <span className={s.slot} data-tip="Split screen · Ctrl \">
-                <button type="button" className={s.btn} aria-label="Split screen (Control-Backslash)" onClick={openSplit}>
+                <Button variant="bare" type="button" className={s.btn} aria-label="Split screen (Control-Backslash)" onClick={openSplit}>
                   <Columns2 size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>\</Key>}
-                </button>
+                </Button>
               </span>
             )}
 
@@ -1145,9 +1145,9 @@ export default function EcosystemTaskbar() {
 
             {undoLabel && (
               <span className={s.slot} data-tip={`Undo: ${undoLabel}`}>
-                <button type="button" className={s.btn} aria-label={`Undo: ${undoLabel}`} onClick={() => window.dispatchEvent(new Event('mc-undo'))}>
+                <Button variant="bare" type="button" className={s.btn} aria-label={`Undo: ${undoLabel}`} onClick={() => window.dispatchEvent(new Event('mc-undo'))}>
                   <Undo2 size={16} strokeWidth={1.5} aria-hidden />{keys && <Key>{keymap.islandKeys.undo.toUpperCase()}</Key>}
-                </button>
+                </Button>
               </span>
             )}
 
@@ -1176,7 +1176,7 @@ export default function EcosystemTaskbar() {
             )}
             {/* The change of context is announced even after the shape has gone back to rest. */}
             <span role="status" aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{statePrefs.context && zoneActive && crumbs ? zoneChain.map((z) => z.title).join(' › ') : ''}</span>
-            <button
+            <Button variant="bare"
               type="button"
               className={s.handle}
               aria-label={pinned ? 'Close the island' : deck ? 'Keep the island open' : `Open the island — ${[
@@ -1199,12 +1199,12 @@ export default function EcosystemTaskbar() {
               {(mode === 'rest' || mode === 'context' || deck || (mode === 'dot' && statePrefs.dot === 'slim')) && ((mode !== 'rest' && mode !== 'dot' && crumbs) || <span className={s.title}>{title}</span>)}{' '}
               {condition.label && mode !== 'dot' && <span className={s.condition} data-kind={condition.kind} role="status">{condition.label}</span>}{' '}
               {mode === 'rest' && lead && <span className={s.lead}><small>{lead.label}</small>{' '}<span style={lead.color ? { color: readableText(lead.color) } : undefined}>{lead.value}</span></span>}
-            </button>
+            </Button>
             {(mode === 'activity' || deck) && activity && <ActivityControls activity={activity} count={activities.length} onCycle={() => setPick(shownIndex + 1)} />}
             {onSet && mode === 'rest' && (
                 <span className={s.onset}>
                   <Link href={ON_SET_HREF} prefetch={false} className={s.onsetLink}>{onSet.label}{onSet.line ? ` · ${onSet.line.full}` : ''}</Link>
-                  <button type="button" className={s.onsetAway} aria-label="Step out of on set" onClick={onSet.away}>×</button>
+                  <Button variant="bare" type="button" className={s.onsetAway} aria-label="Step out of on set" onClick={onSet.away}>×</Button>
                 </span>
               )}
 
@@ -1226,10 +1226,10 @@ export default function EcosystemTaskbar() {
 
             {/* Capture, beside the island on a phone — the pill's button, moved here with the surface. */}
             {hasCapture && (
-              <button type="button" data-capture className={s.captureBtn} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setCaptureStart(null); setCapturing(true); }}>
+              <Button variant="bare" type="button" data-capture className={s.captureBtn} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setCaptureStart(null); setCapturing(true); }}>
                 <Plus size={20} strokeWidth={2} aria-hidden />
                 {waiting > 0 && <span className={s.captureWaiting}>{waiting}</span>}
-              </button>
+              </Button>
             )}
           </m.div>
 

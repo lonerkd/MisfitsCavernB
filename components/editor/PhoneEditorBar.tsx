@@ -5,6 +5,7 @@ import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
 import { islandRoute } from '@/lib/island/routes';
 import { ArrowLeft, ChevronDown, Layers, MoreHorizontal, PanelRight } from 'lucide-react';
 import type { EditorCtx } from './editorCtx';
+import { Button } from '@/components/ui/Button';
 
 export const VIEW_LABELS: Record<EditorCtx['activeView'], string> = { preview: 'Preview', write: 'Write', board: 'Board', outline: 'Outline' } // Preview first (owner, Dec 11 2026); key order is the phone view-sheet order;
 
@@ -31,7 +32,7 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
       background: 'var(--surface)', borderBottom: '1px solid var(--hairline)',
     }}>
       <Link href="/projects" prefetch={false} aria-label={back.kind === 'history' ? `Back to ${islandRoute(back.path).title}` : 'Back to projects'} onClick={(e) => followBack(e, back)} style={{ ...tap, color: 'var(--fg-muted)' }}><ArrowLeft size={20} /></Link>
-      <button type="button" onClick={onScripts} aria-label={`${scriptProject ? 'Project' : 'No project'} › Script: ${equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}. Opens project, script and scenes`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
+      <Button variant="bare" type="button" onClick={onScripts} aria-label={`${scriptProject ? 'Project' : 'No project'} › Script: ${equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}. Opens project, script and scenes`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.15 }}>
           {!slim && (
             <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -44,12 +45,12 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
             {equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}
           </span>
         </span>
-      </button>
+      </Button>
       {/* Beside the title button, not inside it: the button's visible text stays what its accessible name says (WCAG 2.5.3). */}
       {saving && <span aria-live="polite" style={{ fontSize: 11, color: 'var(--fg-muted)', fontWeight: 400, flexShrink: 0 }}>Saving…</span>}
-      <button type="button" onClick={onViews} aria-label={`View: ${VIEW_LABELS[activeView]}. Change view`} style={tap}><Layers size={16} /><span>{VIEW_LABELS[activeView]}</span><ChevronDown size={14} /></button>
-      <button type="button" onClick={onTools} aria-label="Tools: breakdown, notes, references, history" style={tap}><PanelRight size={20} /></button>
-      <button type="button" onClick={onMore} aria-label="More: save, export, share, find" style={tap}><MoreHorizontal size={20} /></button>
+      <Button variant="bare" type="button" onClick={onViews} aria-label={`View: ${VIEW_LABELS[activeView]}. Change view`} style={tap}><Layers size={16} /><span>{VIEW_LABELS[activeView]}</span><ChevronDown size={14} /></Button>
+      <Button variant="bare" type="button" onClick={onTools} aria-label="Tools: breakdown, notes, references, history" style={tap}><PanelRight size={20} /></Button>
+      <Button variant="bare" type="button" onClick={onMore} aria-label="More: save, export, share, find" style={tap}><MoreHorizontal size={20} /></Button>
     </header>
   );
 }

@@ -149,7 +149,7 @@ export const HighlightLine = React.memo(function HighlightLine({
         >
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
             {ANNOTATION_TYPES.map(t => (
-              <button
+              <Button variant="bare"
                 key={t}
                 onClick={() => setAnnotationDraft((d) => d ? { ...d, type: t } : d)}
                 style={{
@@ -159,7 +159,7 @@ export const HighlightLine = React.memo(function HighlightLine({
                   border: `1px solid ${annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)'}`,
                   color: annotationDraft.type === t ? ANNOTATION_META[t].color : 'var(--fg-dim)',
                 }}
-              >{ANNOTATION_META[t].label}</button>
+              >{ANNOTATION_META[t].label}</Button>
             ))}
           </div>
           <input
@@ -171,7 +171,7 @@ export const HighlightLine = React.memo(function HighlightLine({
             style={{ width: '100%', padding: '6px 8px', background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--fg-strong)', fontSize: 11, marginBottom: 8 }}
           />
           <div style={{ display: 'flex', gap: 6 }}>
-            <button onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '4px', cursor: 'pointer', fontSize: 11 }}>Add</button>
+            <Button variant="bare" onClick={submitAnnotation} disabled={!annotationDraft.text.trim()} style={{ flex: 1, background: 'rgba(var(--ok-rgb), 0.18)', border: '1px solid rgba(var(--ok-rgb), 0.4)', color: 'var(--ok)', borderRadius: 8, padding: '4px', cursor: 'pointer', fontSize: 11 }}>Add</Button>
             <Button onClick={() => setAnnotationDraft(null)} variant="ghost" size="sm">Cancel</Button>
           </div>
         </div>
@@ -407,20 +407,20 @@ export function WriteView({ ctx }: { ctx: EditorCtx }) {
                   background: 'var(--surface)', border: '1px solid rgba(var(--ink-rgb), 0.08)',
                   borderRadius: 20, padding: '6px 10px', backdropFilter: 'var(--blur-md)',
                 }}>
-                  <button type="button" aria-label={tableReadPlaying ? 'Pause table read' : 'Resume table read'}
+                  <Button variant="bare" type="button" aria-label={tableReadPlaying ? 'Pause table read' : 'Resume table read'}
                     onClick={() => (tableReadPlaying ? pauseTableRead() : resumeTableRead())}
                     title={tableReadPlaying ? 'Pause table read' : 'Play table read'}
                     style={{ background: 'transparent', border: 'none', color: 'var(--accent)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   >
                     {tableReadPlaying ? <Pause size={16} /> : <Play size={16} />}
-                  </button>
-                  <button aria-label="Stop table read"
+                  </Button>
+                  <Button variant="bare" aria-label="Stop table read"
                     onClick={stopTableRead}
                     title="Stop table read"
                     style={{ background: 'transparent', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                   >
                     <X size={14} />
-                  </button>
+                  </Button>
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>
                     Table Read
                   </span>

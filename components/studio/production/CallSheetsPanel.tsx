@@ -220,14 +220,14 @@ export function CallSheetsPanel({ scenes, crew }: { scenes: SceneRow[]; crew: Cr
                   onClose={() => setOpenDay(null)}
                 />
               ) : (
-                <button type="button" className={c.row} onClick={() => setOpenDay(day)} aria-expanded={false}>
+                <Button variant="bare" type="button" className={c.row} onClick={() => setOpenDay(day)} aria-expanded={false}>
                   <span className={c.rowDay}>Day {day}</span>
                   <span className={c.rowWhen}>{sheet?.shoot_date ? new Date(sheet.shoot_date + 'T00:00').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : 'No date'}</span>
                   <span className={c.rowMeta}>{d.dayScenes.length} {d.dayScenes.length === 1 ? 'scene' : 'scenes'}{d.pages ? ` · ${d.pages} pg` : ''}{d.doubtful > 0 ? ` · ${d.doubtful} doubtful` : ''}</span>
                   <Stamp tone={state.status === 'issued' ? 'ok' : state.status === 'changed' ? 'limit' : 'quiet'}>
                     {state.status === 'draft' ? 'Draft' : state.status === 'issued' ? `Issued v${state.version}` : 'Changed'}
                   </Stamp>
-                </button>
+                </Button>
               )}
               {clash.length > 0 && (
                 <p className={c.away} role="note">
@@ -588,7 +588,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
           <div key={sc.id} className={c.scene} style={{ ['--k' as string]: STRIP_COLOR[stripKind(sc)] }}>
             <u aria-hidden />
             <i>{sceneLabel(sc)}</i>
-            <span><button type="button" onClick={() => openCard(sc.id)} title="Open the card" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', textDecoration: 'underline dotted' }}>{sc.heading ?? sc.title}</button></span>
+            <span><Button variant="bare" type="button" onClick={() => openCard(sc.id)} title="Open the card" style={{ background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer', textDecoration: 'underline dotted' }}>{sc.heading ?? sc.title}</Button></span>
             <em>{String(sc.est_duration || '').match(/\d+\s*\/\s*8/)?.[0]?.replace(/\s/g, '') ?? ''}</em>
             {doubtfulSceneOrdinals.has(sc.ordinal ?? -1) && <span style={{ color: 'var(--warn)', fontSize: '0.75rem', marginLeft: 4 }}>⚠ review</span>}
           </div>

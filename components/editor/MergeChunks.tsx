@@ -7,6 +7,7 @@
 import React from 'react';
 import { changedWords, type MergeChoice, type MergeChunk } from '@/lib/scriptos/merge';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { Button } from '@/components/ui/Button';
 
 export const CHUNK_BTN: React.CSSProperties = { fontSize: 11, background: 'transparent', border: '1px solid var(--line)', borderRadius: 4, padding: '4px 8px', color: 'var(--fg-muted)', cursor: 'pointer', minHeight: 28 };
 const BTN = CHUNK_BTN;
@@ -66,10 +67,10 @@ export function ChunkCard({ chunk, idx, choice, onPick, stacked, otherTitle, num
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-strong)', flex: 1 }}><span aria-hidden>⚠ </span>Both changed this · {scene}</span>
         <div role="radiogroup" aria-label={`Clash in ${scene}`} style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           {options.map((o) => (
-            <button key={o.id} role="radio" aria-checked={choice === o.id} onClick={() => onPick(idx, o.id)}
+            <Button variant="bare" key={o.id} role="radio" aria-checked={choice === o.id} onClick={() => onPick(idx, o.id)}
               style={{ ...BTN, color: choice === o.id ? 'var(--fg-strong)' : 'var(--fg-muted)', background: choice === o.id ? 'rgba(var(--ink-rgb), 0.14)' : 'transparent', fontWeight: choice === o.id ? 600 : 400 }}>
               {o.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

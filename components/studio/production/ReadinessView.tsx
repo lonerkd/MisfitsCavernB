@@ -299,7 +299,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
               const expanded = open === x.sceneId;
               return (
                 <li key={x.sceneId} id={`rd-row-${x.sceneId}`} className={cx(r.row, r[`row_${x.state}`], expanded && r.rowOpen, followScene?.sceneId === x.sceneId && r.rowFollow)}>
-                  <button type="button" data-longlist-row className={r.rowBtn} aria-expanded={expanded} aria-controls={`rd-${x.sceneId}`} onClick={() => {
+                  <Button variant="bare" type="button" data-longlist-row className={r.rowBtn} aria-expanded={expanded} aria-controls={`rd-${x.sceneId}`} onClick={() => {
                     if (expanded) { setOpen(null); return; }
                     setOpen(x.sceneId);
                     // Expanding attends to the scene (the linked script follows); closing attends to nothing.
@@ -315,7 +315,7 @@ export function ReadinessView({ onNavigate }: { onNavigate: (place: Place) => bo
                     </span>
                     <span className={r.score}>{x.done}/{x.total}</span>
                     <ChevronDown size={14} className={cx(r.chev, expanded && r.chevOpen)} aria-hidden />
-                  </button>
+                  </Button>
                   {expanded && (
                     <ul id={`rd-${x.sceneId}`} className={r.checks}>
                       {x.checks.map((c) => (

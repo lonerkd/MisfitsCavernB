@@ -498,7 +498,7 @@ export function BreakdownView({ crew, onNavigate }: { crew: Array<{ user_id: str
                                   <PillZone key={e.id} descriptor={{ module: 'studio', title: e.name, fields: [{ label: 'Category', value: c.label }, { label: 'Status', value: STATUS_LABEL[e.status] }], actions: [
                                     { id: `open-element-${e.id}`, slot: 'open', label: '→ Open element', onClick: () => setOpenId(e.id) },
                                   ] }}>
-                                    <button type="button" className={v.boxItem} onClick={() => setOpenId(e.id)}>{e.name}</button>
+                                    <Button variant="bare" type="button" className={v.boxItem} onClick={() => setOpenId(e.id)}>{e.name}</Button>
                                   </PillZone>
                                 ))}
                               </div>

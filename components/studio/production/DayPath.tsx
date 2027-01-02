@@ -8,6 +8,7 @@ import type { Place } from '@/lib/os/progress';
 import { useStudio } from '../StudioContext';
 import { dayStepView, useDayPath } from './useDayPath';
 import o from './onset.module.css';
+import { Button } from '@/components/ui/Button';
 
 /**
  * What to do next on this shoot day, read from the data: the call sheet sent, your call read, the clock the crew tap, the day's
@@ -31,7 +32,7 @@ export function DayPath({ sheet, clock, scenes, hasCall, onNavigate }: {
               {st.done ? <Check size={14} aria-label="done" /> : <Circle size={14} aria-label="to do" />}
               <span><strong>{st.title}</strong> · {st.detail}</span>
               {isCurrent && st.place && (
-                <button type="button" className={o.dayPathGo} onClick={() => onNavigate({ kind: 'studio', tab: 'production', view: dayStepView(st.place) })}>Open</button>
+                <Button variant="bare" type="button" className={o.dayPathGo} onClick={() => onNavigate({ kind: 'studio', tab: 'production', view: dayStepView(st.place) })}>Open</Button>
               )}
             </li>
           );

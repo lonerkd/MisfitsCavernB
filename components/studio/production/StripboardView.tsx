@@ -575,12 +575,12 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                             {els > 0 && <span>{els} element{els === 1 ? '' : 's'}</span>}
                             {costed && <span title={costNote(costed.estimated, costed.unpriced) || undefined}>{money(costed.total)}</span>}
                           </span>
-                          <button type="button" aria-label={`Open the card for scene ${sceneLabel(sc)}`} title="Open the card" onClick={() => openCard(sc.id)} draggable={false} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 4, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
+                          <Button variant="bare" type="button" aria-label={`Open the card for scene ${sceneLabel(sc)}`} title="Open the card" onClick={() => openCard(sc.id)} draggable={false} style={{ display: 'inline-flex', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 4, minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
                             <PanelRightOpen size={14} aria-hidden />
-                          </button>
-                          <button type="button" className={b.statusBtn} aria-label={`Scene ${sceneLabel(sc)} is ${status}, mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} title={`${status}, click for ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} onClick={() => void cycleStatus(row)} draggable={false}>
+                          </Button>
+                          <Button variant="bare" type="button" className={b.statusBtn} aria-label={`Scene ${sceneLabel(sc)} is ${status}, mark ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} title={`${status}, click for ${STATUS_ORDER[(STATUS_ORDER.indexOf(status) + 1) % 3]}`} onClick={() => void cycleStatus(row)} draggable={false}>
                             <span className={cx(b.dot, b[`dot_${status}`])} aria-hidden />
-                          </button>
+                          </Button>
                         </li>
                         </PillZone>
                         </React.Fragment>

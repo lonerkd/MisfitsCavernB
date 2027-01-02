@@ -87,9 +87,9 @@ function Recorder({ onCancel }: { onCancel: () => void }) {
     <div className={m.recorder}>
       <div className={m.recClock} aria-live="off">{recClock(elapsed)}</div>
       {snap.state === 'recording' ? (
-        <button type="button" className={`${m.recBtn} ${m.recOn}`} onClick={() => recorder.stop()} aria-label="Stop and keep"><Square size={26} aria-hidden /></button>
+        <Button variant="bare" type="button" className={`${m.recBtn} ${m.recOn}`} onClick={() => recorder.stop()} aria-label="Stop and keep"><Square size={26} aria-hidden /></Button>
       ) : (
-        <button type="button" className={m.recBtn} onClick={() => { setNow(Date.now()); void recorder.start({ dictate }); }} aria-label="Start recording"><Mic size={28} aria-hidden /></button>
+        <Button variant="bare" type="button" className={m.recBtn} onClick={() => { setNow(Date.now()); void recorder.start({ dictate }); }} aria-label="Start recording"><Mic size={28} aria-hidden /></Button>
       )}
       {Speech && snap.state === 'idle' && (
         <span className={m.captureCheck}><DiscSwitch hideState label="Write it down as I talk" text="Write it down as I talk" on={dictate} onChange={setDictate} /></span>
@@ -284,12 +284,12 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
 
             {mode === 'pick' && (
               <div className={m.captureGrid}>
-                <button type="button" className={m.tile} disabled={busy} onClick={() => photo.current?.click()}><Camera size={22} className={m.tileIcon} aria-hidden />Photo</button>
-                <button type="button" className={m.tile} disabled={busy} onClick={() => clip.current?.click()}><Video size={22} className={m.tileIcon} aria-hidden />Clip</button>
-                <button type="button" className={m.tile} disabled={busy} onClick={() => setMode('voice')}><Mic size={22} className={m.tileIcon} aria-hidden />Voice memo</button>
-                <button type="button" className={m.tile} disabled={busy} onClick={() => setMode('note')}><StickyNote size={22} className={m.tileIcon} aria-hidden />Note</button>
-                <button type="button" className={m.tile} disabled={busy} onClick={() => setMode('link')}><Link2 size={22} className={m.tileIcon} aria-hidden />Link</button>
-                <button type="button" className={m.tile} disabled={busy} onClick={() => files.current?.click()}><Upload size={22} className={m.tileIcon} aria-hidden />From files</button>
+                <Button variant="bare" type="button" className={m.tile} disabled={busy} onClick={() => photo.current?.click()}><Camera size={22} className={m.tileIcon} aria-hidden />Photo</Button>
+                <Button variant="bare" type="button" className={m.tile} disabled={busy} onClick={() => clip.current?.click()}><Video size={22} className={m.tileIcon} aria-hidden />Clip</Button>
+                <Button variant="bare" type="button" className={m.tile} disabled={busy} onClick={() => setMode('voice')}><Mic size={22} className={m.tileIcon} aria-hidden />Voice memo</Button>
+                <Button variant="bare" type="button" className={m.tile} disabled={busy} onClick={() => setMode('note')}><StickyNote size={22} className={m.tileIcon} aria-hidden />Note</Button>
+                <Button variant="bare" type="button" className={m.tile} disabled={busy} onClick={() => setMode('link')}><Link2 size={22} className={m.tileIcon} aria-hidden />Link</Button>
+                <Button variant="bare" type="button" className={m.tile} disabled={busy} onClick={() => files.current?.click()}><Upload size={22} className={m.tileIcon} aria-hidden />From files</Button>
                 <input ref={photo} type="file" accept="image/*" capture="environment" hidden onChange={(e) => { void onFiles(e.target.files); e.target.value = ''; }} />
                 <input ref={clip} type="file" accept="video/*" capture="environment" hidden onChange={(e) => { void onFiles(e.target.files); e.target.value = ''; }} />
                 <input ref={files} type="file" accept={ACCEPTED_UPLOAD_TYPES} multiple hidden onChange={(e) => { void onFiles(e.target.files); e.target.value = ''; }} />
@@ -333,7 +333,7 @@ export function CaptureSheet({ onClose, start }: { onClose: () => void; start?: 
             {done.length > 0 && (
               <div className={m.captureDone} role="status">
                 <Check size={16} aria-hidden /> {done.length === 1 ? done[0] : `${done.length} things`} in {project?.title}.
-                <button type="button" className={m.captureLink} onClick={() => { if (project) setActiveProject(project); onClose(); router.push('/studio?tab=library'); }}>See the library</button>
+                <Button variant="bare" type="button" className={m.captureLink} onClick={() => { if (project) setActiveProject(project); onClose(); router.push('/studio?tab=library'); }}>See the library</Button>
               </div>
             )}
           </>

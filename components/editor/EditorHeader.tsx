@@ -150,18 +150,18 @@ export function EditorHeader({ ctx }: { ctx: EditorCtx }) {
         {/* Identity: two labelled levels, one printed name. */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, maxWidth: 380 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button type="button" style={chip('project')} onClick={openMenu('project')}
+            <Button variant="bare" type="button" style={chip('project')} onClick={openMenu('project')}
               aria-haspopup="menu" aria-expanded={menu === 'project'}
               aria-label={scriptProjectId ? `Project: ${projectName}. Switch project` : 'No project. Switch or attach a project'}>
               <span aria-hidden style={{ width: 6, height: 6, borderRadius: '50%', background: scriptProjectId ? accent : 'transparent', border: scriptProjectId ? 'none' : '1px solid var(--fg-dim)', flexShrink: 0 }} />
               {scriptProjectId ? 'PROJECT' : 'NO PROJECT'} <ChevronDown size={12} aria-hidden />
-            </button>
+            </Button>
             <span aria-hidden style={{ color: 'var(--fg-dim)', fontSize: 11 }}>›</span>
-            <button type="button" style={chip('script')} onClick={openMenu('script')}
+            <Button variant="bare" type="button" style={chip('script')} onClick={openMenu('script')}
               aria-haspopup="menu" aria-expanded={menu === 'script'}
               aria-label={`Script: ${scriptName}. Switch script`}>
               <FileText size={12} aria-hidden /> SCRIPT <ChevronDown size={12} aria-hidden />
-            </button>
+            </Button>
             <span aria-live="polite" style={{ fontSize: 11, color: 'var(--fg-dim)', whiteSpace: 'nowrap' }} className="mc-pill-label">
               {saving ? 'Saving…' : syncPending ? 'On this device — will sync' : 'Saved'}
             </span>
