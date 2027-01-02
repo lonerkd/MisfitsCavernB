@@ -93,4 +93,25 @@ describe('board grants', () => {
     const { data } = await admin.from('mood_board_editors').select('board_id').eq('board_id', other);
     expect(data ?? []).toEqual([]);
   });
+
+  it('a granted editor cannot change who sees the board, where it lives or who made it', async () => {
+    const sam = createStudioApi(cast.sam.client);
+    await sam.setBoardAccess(boardId, 'view');
+    await grant(cast.sam.client, cast.jordan.id);
+    const jordan = cast.jordan.client;
+    const attempts: Record<string, unknown>[] = [{ access: 'open' }, { access: 'private' }, { created_by: cast.jordan.id }, { project_id: '00000000-0000-0000-0000-000000000000' }];
+    for (const patch of attempts) {
+      await jordan.from('mood_boards').update(patch).eq('id', boardId);
+      const { data } = await admin.from('mood_boards').select('access, created_by, project_id').eq('id', boardId).single();
+      expect(data).toEqual({ access: 'view', created_by: cast.sam.id, project_id: projectId });
+    }
+    // Their own work on the board still goes through: a rename.
+    await jordan.from('mood_boards').update({ name: 'Renamed' }).eq('id', boardId);
+    expect((await admin.from('mood_boards').select('name').eq('id', boardId).single()).data?.name).toBe('Renamed');
+    // The owner still changes access.
+    await sam.setBoardAccess(boardId, 'private');
+    expect((await admin.from('mood_boards').select('access').eq('id', boardId).single()).data?.access).toBe('private');
+    await sam.setBoardAccess(boardId, 'view');
+    await cast.sam.client.from('mood_board_editors').delete().eq('board_id', boardId).eq('user_id', cast.jordan.id);
+  });
 });
