@@ -165,3 +165,61 @@ describe('bringing a sandbox up to date', () => {
     expect(e.status).toBe(404);
   });
 });
+
+describe('merging a thing’s fields key by key', () => {
+  async function fieldsDraft(fields: Record<string, string>, yours: Record<string, string>) {
+    const row = await cast.sam.client.from('project_items').insert({ project_id: pid, kind: 'idea', label: 'Fields', fields }).select('id').single();
+    expect(row.error).toBeNull();
+    const id = row.data!.id as string;
+    const s = await openSandbox(cast.sam.client, me(cast.sam), pid, j({ name: 'Fields' }));
+    const [{ version }] = (await sandboxVersions(cast.sam.client, me(cast.sam), s.id, j({ rows: [{ table: 'project_items', ids: [id] }] }))).items;
+    await stageChanges(cast.sam.client, me(cast.sam), s.id, j({ changes: [
+      { table: 'project_items', op: 'update', row_id: id, base_event: version, base: { fields }, patch: { fields: yours } },
+    ] }));
+    return { id, sid: s.id };
+  }
+
+  it('merges edits to different keys, then applies both', async () => {
+    const { id, sid } = await fieldsDraft({ mood: 'calm', place: 'dock' }, { mood: 'tense', place: 'dock' });
+    expect((await cast.sam.client.from('project_items').update({ fields: { mood: 'calm', place: 'pier', time: 'dusk' } }).eq('id', id)).error).toBeNull();
+    const r = await rebaseSandbox(cast.sam.client, me(cast.sam), sid);
+    expect([r.merged, r.conflicts.length]).toEqual([1, 0]);
+    expect((await baseOf(sid)).status).toBe('staged');
+    expect((await submitSandbox(cast.sam.client, me(cast.sam), sid, j({ mode: 'apply' }))).state).toBe('merged');
+    const row = await db.query(`select fields from public.project_items where id = $1`, [id]);
+    expect(row.rows[0].fields).toEqual({ mood: 'tense', place: 'pier', time: 'dusk' });
+  });
+
+  it('keeps a clash where both sides changed the same key, and writes nothing', async () => {
+    const { id, sid } = await fieldsDraft({ mood: 'calm' }, { mood: 'tense' });
+    expect((await cast.sam.client.from('project_items').update({ fields: { mood: 'bright' } }).eq('id', id)).error).toBeNull();
+    const r = await rebaseSandbox(cast.sam.client, me(cast.sam), sid);
+    expect([r.merged, r.conflicts.length]).toEqual([0, 1]);
+    expect(r.conflicts[0]).toMatchObject({ kind: 'changed', columns: [{ name: 'fields', current: { mood: 'bright' }, yours: { mood: 'tense' } }] });
+    expect((await baseOf(sid)).status).toBe('conflict');
+    expect((await db.query(`select fields from public.project_items where id = $1`, [id])).rows[0].fields).toEqual({ mood: 'bright' });
+  });
+
+  it('merges for crew on a thing they may edit, and tells a cleared key from a null one', async () => {
+    const row = await cast.jordan.client.from('project_items').insert({ project_id: pid, kind: 'idea', label: 'Crew fields', fields: { a: '1', b: '2' } }).select('id').single();
+    expect(row.error).toBeNull();
+    const id = row.data!.id as string;
+    const s = await openSandbox(cast.jordan.client, me(cast.jordan), pid, j({ name: 'Crew fields' }));
+    const [{ version }] = (await sandboxVersions(cast.jordan.client, me(cast.jordan), s.id, j({ rows: [{ table: 'project_items', ids: [id] }] }))).items;
+    await stageChanges(cast.jordan.client, me(cast.jordan), s.id, j({ changes: [
+      { table: 'project_items', op: 'update', row_id: id, base_event: version, base: { fields: { a: '1', b: '2' } }, patch: { fields: { b: '2' } } },
+    ] }));
+    expect((await cast.sam.client.from('project_items').update({ fields: { a: '1', b: null } }).eq('id', id)).error).toBeNull();
+    const r = await rebaseSandbox(cast.jordan.client, me(cast.jordan), s.id);
+    expect([r.merged, r.conflicts.length]).toEqual([1, 0]);
+    expect((await submitSandbox(cast.jordan.client, me(cast.jordan), s.id, j({ mode: 'apply' }))).state).toBe('merged');
+    expect((await db.query(`select fields from public.project_items where id = $1`, [id])).rows[0].fields).toEqual({ b: null });
+  });
+
+  it('merges nothing for a plain text field', async () => {
+    const { id, sid } = await staged('Reef');
+    expect((await cast.sam.client.from('project_items').update({ label: 'Reef at low tide' }).eq('id', id)).error).toBeNull();
+    const r = await rebaseSandbox(cast.sam.client, me(cast.sam), sid);
+    expect([r.merged, r.conflicts.length]).toEqual([0, 1]);
+  });
+});

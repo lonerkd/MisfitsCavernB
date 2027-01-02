@@ -58,7 +58,7 @@ export const stage = (sid: string, changes: unknown[]) =>
 export const unstage = (sid: string, cid: number) => call<null>(`${sb(sid)}/changes/${cid}`, { method: 'DELETE' });
 export const share = (sid: string, shared: boolean) => call<{ shared: boolean }>(`${sb(sid)}/share`, post({ shared }));
 export const submit = (sid: string, mode: 'review' | 'apply') => call<{ ok: boolean; state: string; applied?: unknown[] }>(`${sb(sid)}/submit`, post({ mode }));
-export const rebase = (sid: string) => call<{ moved: number; cleared?: number; conflicts: unknown[] }>(`${sb(sid)}/rebase`, post({}));
+export const rebase = (sid: string) => call<{ moved: number; merged?: number; cleared?: number; conflicts: unknown[] }>(`${sb(sid)}/rebase`, post({}));
 export const abandon = (sid: string) => call<{ state: string }>(`${sb(sid)}/abandon`, post({}));
 export const registry = (projectId: string) => call<{ tables: RegistryTable[] }>(`${pj(projectId)}/registry`);
 
