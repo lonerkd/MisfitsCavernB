@@ -20,6 +20,7 @@ import { useRecordFind } from '../toolFind';
 import { useProgressContext } from '@/components/progress/LockedTool';
 import { promoAssets } from '@/lib/os/lifecycle';
 import s from '../studio.module.css';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 const STAGES = [
   { id: 'drafting', label: 'Drafting' },
@@ -147,7 +148,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
           {platforms.length > 0 && (
             <div className={s.chips} role="group" aria-label="Platforms you’ve used" style={{ marginTop: 10 }}>
               {platforms.slice(0, 10).map((p) => (
-                <button key={p} type="button" className={cx(s.chip, form.platform.trim().toLowerCase() === p.toLowerCase() && s.chipOn)} onClick={() => setForm({ ...form, platform: p })}>{p}</button>
+                <PlainButton key={p} type="button" className={cx(s.chip, form.platform.trim().toLowerCase() === p.toLowerCase() && s.chipOn)} onClick={() => setForm({ ...form, platform: p })}>{p}</PlainButton>
               ))}
             </div>
           )}

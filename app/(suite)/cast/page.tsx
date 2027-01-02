@@ -13,6 +13,7 @@ import c from './cast.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { PillZone } from '@/components/island/PillZone';
 import { usePillStage } from '@/lib/os/PillContext';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 const STATUS: Record<MyTape['status'], string> = {
   new: 'Sent, not looked at yet',
@@ -66,7 +67,7 @@ export default function MyTapesPage() {
                 <div className={c.meta}>{t.project_title ? `${t.project_title} · ` : ''}{new Date(t.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} · {STATUS[t.status]}</div>
                 <a className={c.link} href={t.url} target="_blank" rel="noopener noreferrer nofollow">{t.url}</a>
                 {t.note && <div className={c.meta} style={{ whiteSpace: 'pre-wrap' }}>{t.note}</div>}
-                {t.status === 'new' && <button type="button" className={c.ghost} onClick={() => void withdraw(t)}>Withdraw</button>}
+                {t.status === 'new' && <PlainButton type="button" className={c.ghost} onClick={() => void withdraw(t)}>Withdraw</PlainButton>}
               </li>
               </PillZone>
             ))}

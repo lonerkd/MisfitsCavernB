@@ -10,6 +10,7 @@ import type { CutPlayerHandle } from './CutPlayer';
 import c from './cutscript.module.css';
 import { IconButton } from '@/components/ui/IconButton';
 import { sceneLabel } from '@/lib/studio/scene-label';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 export interface LinePick { sceneId: string; offset: number; text: string }
 
@@ -95,10 +96,10 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
           <span className={c.num}>Sc {sceneLabel(scene!)}</span> {scene!.heading ?? scene!.title}
         </h3>
         <IconButton size="sm" tone="outline" onClick={() => go(shown + 1)} disabled={shown >= scenes.length - 1} label="Next scene"><ChevronRight size={14} aria-hidden /></IconButton>
-        <button type="button" className={c.follow} aria-pressed={following} onClick={() => setFollow(true)} disabled={!live}
+        <PlainButton type="button" className={c.follow} aria-pressed={following} onClick={() => setFollow(true)} disabled={!live}
           title={live ? 'Show the scene the cut is on (predicted from scene lengths and your notes)' : 'This player can’t report its position'}>
           <Crosshair size={12} aria-hidden /> {following ? 'Following' : 'Follow'}
-        </button>
+        </PlainButton>
       </div>
 
       <div className={c.strip} role="group" aria-label="Scenes along the cut">
@@ -106,12 +107,12 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
           const n = counts.get(sc.id) ?? 0;
           const len = (map.starts[i + 1] ?? end) - map.starts[i];
           return (
-            <button key={sc.id} type="button" className={c.pip} aria-current={i === shown ? 'true' : undefined} onClick={() => go(i)}
+            <PlainButton key={sc.id} type="button" className={c.pip} aria-current={i === shown ? 'true' : undefined} onClick={() => go(i)}
               style={{ flexGrow: Math.max(0.5, len) }}
               aria-label={`Scene ${sceneLabel(sc)}: ${sc.heading ?? sc.title}${n ? `, ${n} open note${n === 1 ? '' : 's'}` : ''}`}
               title={`${sceneLabel(sc)}. ${sc.heading ?? sc.title} · ≈${formatTimecode(map.starts[i])}`}>
               {n > 0 && <span className={c.pipCount} aria-hidden>{n}</span>}
-            </button>
+            </PlainButton>
           );
         })}
         {live && t != null && end > 0 && <span className={c.playhead} style={{ left: `${Math.min(100, (t / end) * 100)}%` }} aria-hidden />}
@@ -128,19 +129,19 @@ export function CutScript({ scenes, sceneLines, notes, player, live, picked, onP
               const isPicked = picked?.sceneId === scene!.id && picked.offset === i;
               return (
                 <li key={i} className={c.line}>
-                  <button type="button" className={`${c.text} ${c[l.type] ?? ''}`} aria-pressed={isPicked}
+                  <PlainButton type="button" className={`${c.text} ${c[l.type] ?? ''}`} aria-pressed={isPicked}
                     onClick={() => onPick({ sceneId: scene!.id, offset: i, text: l.text.trim() })}>
                     {l.text.trim()}
-                  </button>
+                  </PlainButton>
                   {on.length > 0 && (
-                    <button type="button" className={c.marks} onClick={() => player.current?.seek(Number(on[0].at_seconds))}
+                    <PlainButton type="button" className={c.marks} onClick={() => player.current?.seek(Number(on[0].at_seconds))}
                       aria-label={`${on.length} note${on.length === 1 ? '' : 's'} on this line — play from ${formatTimecode(Number(on[0].at_seconds))}`}
                       title={on.map((n) => `${formatTimecode(Number(n.at_seconds))} · ${n.body}`).join('\n')}>
                       {on.slice(0, 4).map((n) => (
                         <span key={n.id} className={c.mark} style={{ background: POST_DEPT_COLOR[n.department as PostDepartment] ?? '#9ca3af', opacity: n.resolved_at ? 0.35 : 1 }} />
                       ))}
                       <span>{formatTimecode(Number(on[0].at_seconds))}</span>
-                    </button>
+                    </PlainButton>
                   )}
                 </li>
               );

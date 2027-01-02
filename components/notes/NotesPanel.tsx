@@ -13,6 +13,7 @@ import { useNoteDraft } from '@/lib/notes/useNoteDraft';
 import { NOTE_SCOPES, addNote, deleteNote, editNote, listNotes, type Note, type NoteScope, type NoteTarget } from '@/lib/supabase/notes';
 import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 const ICON = { private: Lock, project: Users, writer: PenLine } as const;
 
@@ -122,11 +123,11 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
         {scopes.map((s) => {
           const Icon = ICON[s];
           return (
-            <button key={s} type="button" aria-pressed={scope === s} title={NOTE_SCOPES[s].who} onClick={() => setScope(s)}
+            <PlainButton key={s} type="button" aria-pressed={scope === s} title={NOTE_SCOPES[s].who} onClick={() => setScope(s)}
               style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '6px 4px', fontSize: 12, borderRadius: 4, cursor: 'pointer',
                 border: '1px solid rgba(var(--ink-rgb), 0.12)', background: scope === s ? 'var(--accent)' : 'transparent', color: scope === s ? 'var(--on-accent)' : 'var(--fg)' }}>
               <Icon size={12} aria-hidden /> {NOTE_SCOPES[s].label}
-            </button>
+            </PlainButton>
           );
         })}
       </div>

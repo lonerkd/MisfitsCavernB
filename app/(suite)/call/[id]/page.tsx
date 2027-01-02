@@ -27,6 +27,7 @@ import { PICKUP_LINE } from '@/lib/studio/call-sheet';
 import { sceneLabel } from '@/lib/studio/scene-label';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 type SceneLite = CallSheetScene;
 type Person = CallSheetPerson;
@@ -204,9 +205,9 @@ export default function CallSheetPage() {
             ) : (
               <div className={c.confirmRow}>
                 {acked && <span className={c.mineHint}>A revision (v{version}) went out since you confirmed v{acked}.</span>}
-                <button type="button" className={c.confirm} onClick={() => void confirm()} disabled={confirming}>
+                <PlainButton type="button" className={c.confirm} onClick={() => void confirm()} disabled={confirming}>
                   <Check size={14} aria-hidden /> {confirming ? 'Confirming…' : 'Got it'}
-                </button>
+                </PlainButton>
               </div>
             )
           )}
@@ -271,12 +272,12 @@ export default function CallSheetPage() {
             <h2 id="sides" className={c.h2}>Your pages</h2>
             {sides.status === 'idle' && (
               <div className={c.confirmRow} style={{ marginTop: 0 }}>
-                <button type="button" className={c.secondary} onClick={() => void loadSides()}>Show my pages for Day {sheet.shoot_day}</button>
+                <PlainButton type="button" className={c.secondary} onClick={() => void loadSides()}>Show my pages for Day {sheet.shoot_day}</PlainButton>
                 <span className={c.dim}>Your scenes, with your lines marked.</span>
               </div>
             )}
             {sides.status === 'loading' && <p className={c.dim} role="status">Reading the script…</p>}
-            {sides.status === 'error' && <p className={c.dim} role="alert">Couldn’t read the script. <button type="button" className={c.secondary} onClick={() => void loadSides()}>Try again</button></p>}
+            {sides.status === 'error' && <p className={c.dim} role="alert">Couldn’t read the script. <PlainButton type="button" className={c.secondary} onClick={() => void loadSides()}>Try again</PlainButton></p>}
             {sides.status === 'ready' && sides.rows.length === 0 && <p className={c.dim}>You have no lines in the scenes scheduled for this day.</p>}
             {sides.status === 'ready' && sides.rows.length > 0 && (
               <div className={c.confirmRow} style={{ marginTop: 0 }}>
@@ -295,7 +296,7 @@ export default function CallSheetPage() {
                       if (learn && isSpokenLine(l) && !shown.has(key)) {
                         return (
                           <p key={i} className={`${c.sideLine} ${c.sideMine}`}>
-                            <button type="button" className={c.secondary} onClick={() => setShown((prev) => new Set(prev).add(key))}>Your line: {lineHint(l.text)} (tap to show)</button>
+                            <PlainButton type="button" className={c.secondary} onClick={() => setShown((prev) => new Set(prev).add(key))}>Your line: {lineHint(l.text)} (tap to show)</PlainButton>
                           </p>
                         );
                       }
@@ -306,7 +307,7 @@ export default function CallSheetPage() {
               </div>
             ))}
             {sides.status === 'ready' && sides.rows.length > 0 && (
-              <div className={c.actions}><button type="button" className={c.secondary} onClick={() => void printSides()}><Printer size={14} aria-hidden /> Print my pages</button></div>
+              <div className={c.actions}><PlainButton type="button" className={c.secondary} onClick={() => void printSides()}><Printer size={14} aria-hidden /> Print my pages</PlainButton></div>
             )}
           </section>
         )}
@@ -332,7 +333,7 @@ export default function CallSheetPage() {
         </section>
 
         <div className={c.actions}>
-          <button type="button" className={c.secondary} onClick={() => window.print()}><Printer size={14} aria-hidden /> Print</button>
+          <PlainButton type="button" className={c.secondary} onClick={() => window.print()}><Printer size={14} aria-hidden /> Print</PlainButton>
           {canIssue && <Link href="/studio/prep/schedule" className={c.secondary} onClick={openInStudio}>Edit in Studio</Link>}
         </div>
       </div>

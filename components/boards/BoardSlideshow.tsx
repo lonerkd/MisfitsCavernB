@@ -12,6 +12,7 @@ import { AUTO_SECONDS, stepSlide, type Slide } from '@/lib/studio/board-slides';
 import c from './slideshow.module.css';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { IconButton } from '@/components/ui/IconButton';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 interface Props { name: string; slides: Slide[]; startIndex?: number; onClose: () => void }
 
@@ -123,9 +124,9 @@ export default function BoardSlideshow({ name, slides, startIndex = 0, onClose }
 
       <div className={c.bar} role="group" aria-label="Slideshow controls">
         <IconButton label="Previous" size="lg" tone="outline" round onClick={() => go(-1)} disabled={index === 0}><ChevronLeft size={20} aria-hidden /></IconButton>
-        <button type="button" className={c.pill} onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
+        <PlainButton type="button" className={c.pill} onClick={() => setPlaying((p) => !p)} aria-pressed={playing}>
           {playing ? <Pause size={14} aria-hidden /> : <Play size={14} aria-hidden />} {playing ? 'Pause' : 'Play'}
-        </button>
+        </PlainButton>
         <label className={c.secs}>
           <span className="sr-only">Seconds per item</span>
           <select value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} aria-label="Seconds per item">

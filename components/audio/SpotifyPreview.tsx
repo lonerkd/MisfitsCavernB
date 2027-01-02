@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Headphones } from 'lucide-react';
 import { spotifyEmbedSrc, type SpotifyKind } from '@/lib/spotify/refs';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 /**
  * A taste of a song without leaving the page: a Preview button that opens Spotify's own embedded player under the row (the same
@@ -13,10 +14,10 @@ import { spotifyEmbedSrc, type SpotifyKind } from '@/lib/spotify/refs';
 export function SpotifyPreview({ kind = 'track', id, label, children }: { kind?: SpotifyKind; id: string; label: string; children: (button: React.ReactNode, frame: React.ReactNode) => React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const button = (
-    <button type="button" aria-label={`Preview ${label}`} aria-pressed={open} onClick={() => setOpen((o) => !o)}
+    <PlainButton type="button" aria-label={`Preview ${label}`} aria-pressed={open} onClick={() => setOpen((o) => !o)}
       style={{ minWidth: 44, minHeight: 44, borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: open ? 'rgba(var(--ink-rgb), 0.1)' : 'transparent', color: 'var(--fg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '0 10px', fontSize: 12, cursor: 'pointer' }}>
       <Headphones size={15} /> Preview
-    </button>
+    </PlainButton>
   );
   const frame = open ? (
     <iframe src={spotifyEmbedSrc({ kind, id })} title={`Spotify preview: ${label}`} width="100%" height={kind === 'track' || kind === 'episode' ? 80 : 152}

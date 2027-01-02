@@ -7,6 +7,7 @@ import { Search } from 'lucide-react';
 import { filterCards, scoreHeadline, type CardFilter, type SceneCard } from '@/lib/audio/scene-cards';
 import { formatMinutes } from '@/lib/audio/timeline';
 import { moodQuery } from '@/lib/spotify/moods';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 export function SceneCards({ cards, selected, onSelect, onFind }: {
   cards: SceneCard[]; selected: string | null; onSelect: (id: string) => void; onFind: (query: string, sceneId: string) => void;
@@ -15,8 +16,8 @@ export function SceneCards({ cards, selected, onSelect, onFind }: {
   const silent = cards.filter((c) => c.music.length === 0).length;
   const shown = filterCards(cards, filter);
   const chip = (id: CardFilter, label: string) => (
-    <button type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
-      className={`mc-text text-xs rounded-full border px-3 min-h-[44px] ${filter === id ? 'border-[var(--fg-strong)] text-[var(--fg-strong)]' : 'border-[rgba(var(--ink-rgb),0.14)] text-[var(--fg-dim)]'}`}>{label}</button>
+    <PlainButton type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
+      className={`mc-text text-xs rounded-full border px-3 min-h-[44px] ${filter === id ? 'border-[var(--fg-strong)] text-[var(--fg-strong)]' : 'border-[rgba(var(--ink-rgb),0.14)] text-[var(--fg-dim)]'}`}>{label}</PlainButton>
   );
   return (
     <section aria-label="Scenes and their music" data-testid="scene-cards">
@@ -30,16 +31,16 @@ export function SceneCards({ cards, selected, onSelect, onFind }: {
         <ul className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(15rem, 1fr))' }}>
           {shown.map((c) => (
             <li key={c.id} className="rounded-xl border border-[rgba(var(--ink-rgb),0.1)] p-3 flex flex-col gap-2" style={{ borderLeft: `4px solid ${c.color}`, background: selected === c.id ? 'rgba(var(--ink-rgb),0.05)' : undefined }}>
-              <button type="button" onClick={() => onSelect(c.id)} className="text-left min-h-[44px]">
+              <PlainButton type="button" onClick={() => onSelect(c.id)} className="text-left min-h-[44px]">
                 <span className="mc-title text-sm block truncate">{c.number}. {c.heading}</span>
                 <span className="mc-text text-xs text-[var(--fg-dim)]">{c.mood} · {formatMinutes(c.minutes)}</span>
-              </button>
+              </PlainButton>
               {c.music.length ? (
                 <p className="mc-text text-xs text-[var(--fg)] truncate">{c.music.join(' · ')}</p>
               ) : (
-                <button type="button" onClick={() => onFind(moodQuery(c.mood), c.id)} className="mc-text text-xs inline-flex items-center gap-2 self-start rounded-full border border-[rgba(var(--ink-rgb),0.14)] px-3 min-h-[44px] text-[var(--fg)]">
+                <PlainButton type="button" onClick={() => onFind(moodQuery(c.mood), c.id)} className="mc-text text-xs inline-flex items-center gap-2 self-start rounded-full border border-[rgba(var(--ink-rgb),0.14)] px-3 min-h-[44px] text-[var(--fg)]">
                   <Search size={12} aria-hidden /> No music yet · Find some
-                </button>
+                </PlainButton>
               )}
             </li>
           ))}

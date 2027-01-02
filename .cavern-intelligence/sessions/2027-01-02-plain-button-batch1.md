@@ -1,0 +1,3 @@
+# 2027-01-02 — 3.73 buttons, batch 1: PlainButton (keep the custom look)
+
+Owner ruling (2027-01-02): keep the custom look; swap only what is underneath. `components/ui/PlainButton.tsx` renders the same `<button>` with no class, style or default `type` added, so 163 custom buttons in 61 files (outside the island, Production, the editor and the admin Changes and Sparks screens) became `PlainButton` with every prop as written. The DOM and CSS are identical, so colours, spacing, hover, focus and disabled cannot change. Raw buttons in the census: 268 down to 88. Left: the buttons in the areas other lanes have open (island, Production, editor, admin), then 3.73 closes with the admin lane's inputs.

@@ -41,6 +41,7 @@ import { useBarAside } from '@/lib/os/useBarAside';
 import { shouldDismiss } from './sheetDrag';
 import { lockScroll } from '@/lib/ui/scrollLock';
 import { focusDialogOnOpen } from '@/lib/ui/dialogFocus';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 // Workflow order, then the personal tail in the deck's order:
 // Notifications (Updates) · Profile · Sound · Settings, Settings last.
@@ -144,7 +145,7 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
           <div className={m.grip} aria-hidden />
           <div className={m.sheetHead}>
             <h2 id="mc-more-title" className={m.sheetTitle}>Everything</h2>
-            <button type="button" className={m.close} onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></button>
+            <PlainButton type="button" className={m.close} onClick={onClose} aria-label="Close"><X size={18} aria-hidden /></PlainButton>
           </div>
         </div>
 
@@ -153,12 +154,12 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
             <p className={m.section}>{jumps.length > 0 && toggles.length === 0 && actions.length === 0 ? 'Next up' : 'On this page'}{activeDescriptor?.title ? ` · ${activeDescriptor.title}` : ''}</p>
             <div className={`${m.list} ${m.pageActions}`}>
               {toggles.map((t) => (
-                <button key={t.id} type="button" className={`${m.row} ${m.pageAction}`} aria-pressed={t.active} onClick={() => t.onToggle()}>
+                <PlainButton key={t.id} type="button" className={`${m.row} ${m.pageAction}`} aria-pressed={t.active} onClick={() => t.onToggle()}>
                   <span>{t.label}</span><span className={t.active ? m.toggleOn : m.rowMeta}>{t.active ? 'On' : 'Off'}</span>
-                </button>
+                </PlainButton>
               ))}
               {[...jumps, ...actions].map((a) => (
-                <button key={a.id} type="button" className={m.row} onClick={() => { a.onClick(); onClose(); }}>{a.label}</button>
+                <PlainButton key={a.id} type="button" className={m.row} onClick={() => { a.onClick(); onClose(); }}>{a.label}</PlainButton>
               ))}
             </div>
           </>
@@ -176,9 +177,9 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
           })}
         </nav>
 
-        <button type="button" className={m.row} onClick={() => { onClose(); window.dispatchEvent(new Event('mc-open-command-palette')); }}>
+        <PlainButton type="button" className={m.row} onClick={() => { onClose(); window.dispatchEvent(new Event('mc-open-command-palette')); }}>
           <Search size={18} className={m.tileIcon} aria-hidden /> Search everything
-        </button>
+        </PlainButton>
 
         <p className={m.section}>Tools</p>
         <nav className={m.grid} aria-label="Tools">
@@ -201,11 +202,11 @@ function MoreSheet({ onClose, unread }: { onClose: () => void; unread: number })
               {projects.map((p) => {
                 const on = p.id === activeProject?.id;
                 return (
-                  <button key={p.id} type="button" role="radio" aria-checked={on} className={`${m.row} ${on ? m.rowOn : ''}`} onClick={() => { switchProject(p); }}>
+                  <PlainButton key={p.id} type="button" role="radio" aria-checked={on} className={`${m.row} ${on ? m.rowOn : ''}`} onClick={() => { switchProject(p); }}>
                     <span className={m.dot} style={{ background: p.accent_color || 'var(--accent)' }} aria-hidden />
                     <span style={{ color: on ? readable(p.accent_color || '#e8431a') : undefined }}>{p.title}</span>
                     {on ? <span className={m.rowMeta}>Active</span> : p.status ? <span className={m.rowMeta}>{String(p.status).replace(/-/g, ' ')}</span> : null}
-                  </button>
+                  </PlainButton>
                 );
               })}
             </div>
@@ -330,7 +331,7 @@ export default function MobileTabBar() {
         {route.back && (
           <Link href={route.back.href} prefetch={false} className={m.pillBack} aria-label={`Back to ${backPlan.kind === 'history' ? islandRoute(backPlan.path).title : route.back.label}`} onClick={(e) => followBack(e, backPlan)}><ChevronLeft size={20} aria-hidden /></Link>
         )}
-        <button type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" {...pillPress} onClick={() => { if (!longPressed.current) setMore(true); }}
+        <PlainButton type="button" className={m.pillMain} aria-expanded={more} aria-haspopup="dialog" {...pillPress} onClick={() => { if (!longPressed.current) setMore(true); }}
           aria-label={`Menu. ${[activeProject?.title, place, condition.label].filter(Boolean).join(' ')}${unread ? `, ${unread} unread` : ''}`}>
           <span className={m.pillDot} style={{ background: activeProject?.accent_color || 'var(--accent)' }} aria-hidden />
           <span className={m.pillText}>
@@ -339,23 +340,23 @@ export default function MobileTabBar() {
             {condition.label && <span className={m.pillCondition} data-kind={condition.kind} role="status">{condition.label}</span>}
           </span>
           {unread > 0 && <span className={m.pillUnread} aria-hidden>{unread > 99 ? '99+' : unread}</span>}
-        </button>
+        </PlainButton>
         {onSet && (
           <span className={m.pillOnset}>
             <Link href={ON_SET_HREF} className={m.pillOnsetLink} title={`${onSet.label}${onSet.line ? ` · ${onSet.line.full}` : ''}`}>{onSet.label}{onSet.line ? ` · ${onSet.line.short}` : ''}</Link>
-            <button type="button" className={m.pillOnsetAway} aria-label="Step out of on set" onClick={onSet.away}>×</button>
+            <PlainButton type="button" className={m.pillOnsetAway} aria-label="Step out of on set" onClick={onSet.away}>×</PlainButton>
           </span>
         )}
         {held && (
           <span className={m.pillOnset} data-activity={held.kind}>
             <span className={m.pillOnsetLink} role="status" title={held.detail ? `${held.title} · ${held.detail}` : held.title}>{held.title}{held.detail ? ` · ${held.detail}` : ''}</span>
-            {held.controls?.[0] && <button type="button" className={m.pillActivityBtn} onClick={held.controls[0].run}>{held.controls[0].label}</button>}
+            {held.controls?.[0] && <PlainButton type="button" className={m.pillActivityBtn} onClick={held.controls[0].run}>{held.controls[0].label}</PlainButton>}
           </span>
         )}
-        <button type="button" className={m.pillCapture} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setStart(null); setCapturing(true); }}>
+        <PlainButton type="button" className={m.pillCapture} aria-haspopup="dialog" aria-expanded={capturing} aria-label="Capture" onClick={() => { setStart(null); setCapturing(true); }}>
           <Plus size={22} aria-hidden />
           {waiting > 0 && <span className={m.pillWaiting} aria-label={`${waiting} waiting to send`}>{waiting}</span>}
-        </button>
+        </PlainButton>
       </nav>
       {more && <MoreSheet onClose={() => setMore(false)} unread={unread} />}
       {capturing && <CaptureSheet start={start} onClose={() => setCapturing(false)} />}

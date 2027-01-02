@@ -31,6 +31,7 @@ import { VerticalFadeScroller } from '@/components/ui/fades';
 import s from './studio.module.css';
 import { LoadingText, SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 const CharacterInsights = lazyPanel(() => import('./CharacterInsights').then((m) => m.CharacterInsights), { loading: () => <LoadingText label="Loading what the script says" className={s.hint} /> });
 
@@ -164,7 +165,7 @@ export function CharacterBible() {
             <div key={c.name} id={characterAnchor(c.name)} style={{ scrollMarginTop: 72, background: 'var(--sunken)', border: `1px solid ${c.color}33`, borderLeft: `3px solid ${c.color}`, borderRadius: 8, padding: 14 }}>
               <div className={s.row} style={{ justifyContent: 'space-between' }}>
                 <span style={{ fontFamily: 'var(--display)', fontSize: '1.05rem', letterSpacing: '-0.02em', color: c.color }}>{c.name}</span>
-                {!isEditing && <button type="button" className={s.iconBtn} onClick={() => startEdit(c)} aria-label={`Edit ${c.name}`}><Pencil size={12} /></button>}
+                {!isEditing && <PlainButton type="button" className={s.iconBtn} onClick={() => startEdit(c)} aria-label={`Edit ${c.name}`}><Pencil size={12} /></PlainButton>}
               </div>
               {isEditing && draft ? (
                 <div className={s.stack} style={{ gap: 6, marginTop: 8 }}>
@@ -173,8 +174,8 @@ export function CharacterBible() {
                   ))}
                   <textarea className={s.textarea} style={{ fontSize: 11 }} aria-label="Description" placeholder="Description" rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
                   <div className={s.row}>
-                    <button type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void commit(c)}>Save</button>
-                    <button type="button" className={cx(s.btnGhost, s.small)} onClick={() => { setEditing(null); setDraft(null); }}>Cancel</button>
+                    <PlainButton type="button" className={cx(s.btnPrimary, s.small)} onClick={() => void commit(c)}>Save</PlainButton>
+                    <PlainButton type="button" className={cx(s.btnGhost, s.small)} onClick={() => { setEditing(null); setDraft(null); }}>Cancel</PlainButton>
                   </div>
                 </div>
               ) : (
@@ -195,13 +196,13 @@ export function CharacterBible() {
               <div className={s.refs} style={{ marginTop: 10 }}>
                 {charLooks.map((m) => (
                   <div key={m.id} className={s.ref} style={{ width: 64 }}>
-                    <button type="button" className={s.refOpen} onClick={() => setOpenId(m.id)} aria-label={`Open ${m.title || 'look'}`}>
+                    <PlainButton type="button" className={s.refOpen} onClick={() => setOpenId(m.id)} aria-label={`Open ${m.title || 'look'}`}>
                       <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
-                    </button>
-                    <button type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id)} aria-label={`Unlink ${m.title || 'look'}`}><span aria-hidden>×</span></button>
+                    </PlainButton>
+                    <PlainButton type="button" className={s.refRemove} onClick={() => void unlink(c.row!.id, m.id)} aria-label={`Unlink ${m.title || 'look'}`}><span aria-hidden>×</span></PlainButton>
                   </div>
                 ))}
-                <button type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</button>
+                <PlainButton type="button" className={s.addRef} style={{ width: 64 }} onClick={() => setPickFor(c)}><Plus size={12} /> Look</PlainButton>
               </div>
               <CharacterCardDetail canShape={canShape} projectId={project.id} userId={userId} char={c} all={chars} depth={depth} ensureRow={ensureRow} weight={weightByName.get(c.name.toUpperCase()) ?? null} sceneLabels={sceneLabels} />
             </div>

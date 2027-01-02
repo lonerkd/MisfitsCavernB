@@ -45,6 +45,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { IconButton } from '@/components/ui/IconButton';
 import { Textarea } from '@/components/ui/Textarea';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 type View = 'review' | 'paper' | 'pipeline';
 
@@ -236,10 +237,10 @@ function ReviewView({ deepLink }: { deepLink: { cut: string; t: number | null } 
                 const deliverable = c.deliverable_key ? FINISH_STEPS[c.deliverable_key as keyof typeof FINISH_STEPS]?.label : null;
                 return (
                   <div key={c.id} className={cx(s.cutRow, c.id === cut?.id && s.cutRowOn)}>
-                    <button type="button" className={s.cutPick} onClick={() => setCutId(c.id)} aria-pressed={c.id === cut?.id}>
+                    <PlainButton type="button" className={s.cutPick} onClick={() => setCutId(c.id)} aria-pressed={c.id === cut?.id}>
                       <span className={s.cutTitle}>{c.locked_at && <Lock size={12} aria-label="Locked" style={{ marginRight: 4 }} />}{c.title}</span>
                       <span className={s.hint}>{new Date(c.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · {open} open note{open === 1 ? '' : 's'}{lineage ? ` · ${lineage}` : ''}{deliverable ? ` · for ${deliverable}` : ''}</span>
-                    </button>
+                    </PlainButton>
                     {isOwner && (
                       <IconButton size="sm" onClick={() => void toggleLock(c)} label={c.locked_at ? `Unlock cut ${c.title}` : `Lock cut ${c.title}`}>{c.locked_at ? <Unlock size={12} aria-hidden /> : <Lock size={12} aria-hidden />}</IconButton>
                     )}
@@ -452,16 +453,16 @@ function NoteList({ notes, player }: { notes: PostNote[]; player: React.RefObjec
             const sc = n.scene_id ? sceneById.get(n.scene_id) : undefined;
             return (
               <div key={n.id} className={cx(s.noteRow, n.resolved_at && s.noteDone)}>
-                <button type="button" className={s.noteTime} onClick={() => player.current?.seek(Number(n.at_seconds))} title="Jump to this moment">{formatTimecode(Number(n.at_seconds))}</button>
+                <PlainButton type="button" className={s.noteTime} onClick={() => player.current?.seek(Number(n.at_seconds))} title="Jump to this moment">{formatTimecode(Number(n.at_seconds))}</PlainButton>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className={s.noteMeta}>
                     <span className={cx(s.tag, s[`dept_${n.department}`])}>{DEPT_LABEL[n.department as PostDepartment] ?? n.department}</span>
                     {sc && <span className={s.hint}>Sc {sc.scene_number} · {sc.heading ?? sc.title}</span>}
                     {sc?.script_id && (
-                      <button type="button" className={s.noteScript} onClick={() => openInScript(sc, n.id)}
+                      <PlainButton type="button" className={s.noteScript} onClick={() => openInScript(sc, n.id)}
                         aria-label={`In script: open ${n.line_text ? 'the line' : `scene ${sc.scene_number}`}`}>
                         <FileText size={12} aria-hidden /> In script
-                      </button>
+                      </PlainButton>
                     )}
                   </div>
                   {n.line_text && <q className={s.noteLine}>{n.line_text}</q>}

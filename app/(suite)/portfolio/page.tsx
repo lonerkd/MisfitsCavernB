@@ -25,6 +25,7 @@ import { desktopRhythm, phoneRhythm, desktopPlacement, DESKTOP_COLUMNS } from '@
 import AmbientLight from '@/components/ui/AmbientLight';
 import { TypeCover } from '@/components/portfolio/TypeCover';
 import { PillZone } from '@/components/island/PillZone';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 interface Video {
   id: string;
@@ -199,9 +200,9 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
         onClick={onClose}
       >
         <div style={{ maxWidth: 'var(--w-content)', margin: '0 auto' }} onClick={e => e.stopPropagation()}>
-          <button onClick={onClose} style={{ position: 'fixed', top: 'calc(32px + var(--mc-safe-top))', right: 'max(32px, var(--mc-safe-right))', background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
+          <PlainButton onClick={onClose} style={{ position: 'fixed', top: 'calc(32px + var(--mc-safe-top))', right: 'max(32px, var(--mc-safe-right))', background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>
             <X size={16} /> Close Bible
-          </button>
+          </PlainButton>
 
           <m.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, ease: EASE_EXPO }}>
             <SectionLabel text={project.year ? `Project Bible — ${project.year}` : 'Project Bible'} />
@@ -429,7 +430,7 @@ export default function PortfolioPage() {
         {([['showcase', 'Showcase'], ['distribution', 'Distribution']] as const).map(([key, label]) => {
           const active = view === key;
           return (
-            <button key={key} onClick={() => setView(key)} style={{
+            <PlainButton key={key} onClick={() => setView(key)} style={{
               padding: '16px 20px', background: 'transparent', border: 'none', cursor: 'pointer',
               borderBottom: active ? '2px solid var(--warn)' : '2px solid transparent', marginBottom: -2,
               color: active ? 'var(--fg)' : 'var(--fg-dim)', fontFamily: 'var(--mono)',
@@ -437,7 +438,7 @@ export default function PortfolioPage() {
             }}
             onMouseEnter={e => { if (!active) e.currentTarget.style.color = 'var(--fg-muted)'; }}
             onMouseLeave={e => { if (!active) e.currentTarget.style.color = 'var(--fg-dim)'; }}
-            >{label}</button>
+            >{label}</PlainButton>
           );
         })}
       </div>

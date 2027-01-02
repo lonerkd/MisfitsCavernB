@@ -22,6 +22,7 @@ import { EmptyAction } from '@/components/jobs/EmptyAction';
 import { applicationStatusColor, applicationStatusLabel } from '@/lib/jobs/applicationStatus';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 export default function JobsPage() {
   const { activeProject } = useProject();
@@ -180,7 +181,7 @@ export default function JobsPage() {
               </h2>
               {myApps.length === 0 ? (
                 <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
-                  Nothing yet. <button type="button" onClick={() => setTab('open')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>Browse open roles</button>
+                  Nothing yet. <PlainButton type="button" onClick={() => setTab('open')} style={{ background: 'none', border: 'none', padding: 0, color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}>Browse open roles</PlainButton>
                 </p>
               ) : (
                 <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>

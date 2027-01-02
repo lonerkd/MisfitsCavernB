@@ -8,6 +8,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { DEFAULT_PROFILE, DEPTHS, EXPERIENCES, HOUR_PRESETS, TEAMS, depthOf, type Depth, type GuideProfile } from '@/lib/guides/profile';
 import g from './guides.module.css';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 interface Option<T extends string> { id: T; label: string; hint: string }
 
@@ -20,9 +21,9 @@ function Choice<T extends string>({ label, hint, options, value, onChange, disab
       {hint && <p className={g.qHint}>{hint}</p>}
       <div className={g.chips} role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={value === o.id} className={g.chip} disabled={disabled} onClick={() => onChange(o.id)}>
+          <PlainButton key={o.id} type="button" role="radio" aria-checked={value === o.id} className={g.chip} disabled={disabled} onClick={() => onChange(o.id)}>
             {o.label}<span className={g.chipHint}>{o.hint}</span>
-          </button>
+          </PlainButton>
         ))}
       </div>
     </fieldset>
@@ -72,7 +73,7 @@ export function GuideSetup({ initial, onSave, saveLabel = 'Save', onCancel, canc
         <div className={g.hoursRow}>
           <div className={g.chips} role="radiogroup" aria-label="Hours a week">
             {HOUR_PRESETS.map((h) => (
-              <button key={h} type="button" role="radio" aria-checked={n === h} className={g.chip} disabled={saving} onClick={() => setHours(String(h))}>{h}h</button>
+              <PlainButton key={h} type="button" role="radio" aria-checked={n === h} className={g.chip} disabled={saving} onClick={() => setHours(String(h))}>{h}h</PlainButton>
             ))}
           </div>
           <label htmlFor={`${idPrefix}-hours`} className="sr-only">Hours a week</label>
@@ -85,7 +86,7 @@ export function GuideSetup({ initial, onSave, saveLabel = 'Save', onCancel, canc
       <Choice label="How much should the guide explain?" options={depthOptions} value={depth} onChange={setDepth} disabled={saving} />
       <div className={g.setupActions}>
         <Button type="submit" isLoading={saving} disabled={saving || !experience || !hoursOk}>{saveLabel}</Button>
-        {onCancel && <button type="button" className={g.ghost} onClick={onCancel}>{cancelLabel}</button>}
+        {onCancel && <PlainButton type="button" className={g.ghost} onClick={onCancel}>{cancelLabel}</PlainButton>}
         {!experience && <span className={g.unit}>Pick how much you’ve made to go on.</span>}
       </div>
     </form>

@@ -24,6 +24,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Select } from '@/components/ui/Select';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
+import { PlainButton } from '@/components/ui/PlainButton';
 
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--fg-muted)' };
 const EMPTY: HubPostInput = { kind: 'update', audience: 'everyone', viewer: 'everyone', title: '', body: '', cover_url: null, important: false, pinned: false };
@@ -171,12 +172,12 @@ export default function AdminHubPage() {
         <ul style={{ listStyle: 'none', margin: '20px 0 0', padding: 0, display: 'grid', gap: 8 }}>
           {posts.map((p) => (
             <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, border: '1px solid var(--line)' }}>
-              <button type="button" onClick={() => open(p)} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 15 }}>
+              <PlainButton type="button" onClick={() => open(p)} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 15 }}>
                 {p.title}
                 <span style={{ display: 'block', fontSize: 12, color: 'var(--fg-muted)' }}>
                   {KIND_LABEL[p.kind]} · {AUDIENCE_LABEL[p.audience]} · {isPublished(p) ? `Published ${new Date(p.published_at!).toLocaleDateString()}` : p.published_at ? 'Scheduled' : 'Draft'}{p.pinned ? ' · Pinned' : ''}{p.important ? ' · Important' : ''}
                 </span>
-              </button>
+              </PlainButton>
               <Button type="button" variant="ghost" onClick={() => void publish(p, !isPublished(p))}>{isPublished(p) ? 'Unpublish' : 'Publish'}</Button>
               <Button type="button" variant="danger" size="sm" aria-label={`Delete ${p.title}`} onClick={() => void remove(p)}><Trash2 size={14} aria-hidden /> Delete</Button>
             </li>
