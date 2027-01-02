@@ -113,9 +113,13 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
         border: '1px solid rgba(var(--ink-rgb), 0.05)',
         borderRadius: 14,
         transition: 'border-color 0.3s, box-shadow 0.3s',
+        // The hover shift leaves a transform, which makes this card its own layer: a craft list opened inside it has to sit above the cards and controls that follow.
+        position: 'relative',
       }}
-      onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.25)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--scrim-rgb), 0.5)'; zoneHandlers.onMouseEnter(e); }}
-      onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.boxShadow = 'none'; zoneHandlers.onMouseLeave(e); }}
+      onMouseEnter={e => { e.currentTarget.style.zIndex = '2'; e.currentTarget.style.borderColor = 'rgba(var(--accent-rgb), 0.25)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(var(--scrim-rgb), 0.5)'; zoneHandlers.onMouseEnter(e); }}
+      onMouseLeave={e => { e.currentTarget.style.zIndex = ''; e.currentTarget.style.borderColor = 'rgba(var(--ink-rgb), 0.05)'; e.currentTarget.style.boxShadow = 'none'; zoneHandlers.onMouseLeave(e); }}
+      onFocusCapture={(e) => { e.currentTarget.style.zIndex = '2'; }}
+      onBlurCapture={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) e.currentTarget.style.zIndex = ''; }}
       onClick={zoneHandlers.onClick}
       onPointerDown={zoneHandlers.onPointerDown}
       onPointerMove={zoneHandlers.onPointerMove}

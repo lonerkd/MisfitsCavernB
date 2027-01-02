@@ -43,7 +43,7 @@ test.describe('Community Lounge (local Supabase)', () => {
     test.setTimeout(120_000);
     const member = await signIn(browser, users.member.email);
     await expect(member.page.getByRole('button', { name: 'craft-talk', exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(member.page.getByRole('button', { name: 'the-lounge' })).toBeVisible();
+    await expect(member.page.getByRole('button', { name: 'the-lounge, voice room' })).toBeVisible();
     // Guides live in the hub's Learn now: the Lounge has no guide channels (L6).
     for (const g of ['start-here', 'faq', 'tutorials']) await expect(member.page.getByRole('button', { name: g, exact: true })).toHaveCount(0);
     await expect(member.page.getByRole('button', { name: 'admins', exact: true })).toHaveCount(0);
