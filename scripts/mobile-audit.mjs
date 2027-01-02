@@ -4,6 +4,7 @@
 // Chromium only imitates an iPhone: real Safari (the toolbar, safe areas, the keyboard) still needs a real device.
 // `--check` fails (exit 1) when any route is worse than scripts/mobile-audit-baseline.json (the CI job); `--update` rewrites the baseline from this run.
 // The baseline only shrinks: fix something, run --update, commit the smaller numbers.
+// `--narrow` adds a 360 x 740 phone to the run and `--only-narrow` runs just that one (rows: "narrow <route>"); `--states` adds what sits behind a tap (`--only-states` just those: a tool opened, the island, the palette, a sheet or dialog; rows "narrow <route>#<state>").
 //   MC_LOCAL_CHROMIUM=/opt/pw-browsers/chromium PLAYWRIGHT_BASE_URL=http://localhost:3000 node scripts/mobile-audit.mjs [outDir]
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -38,12 +39,34 @@ const ROUTES = [
   `/direct/${project.id}`, `/studio?project=${project.id}&tab=production&view=onset`, `/studio?project=${project.id}&tab=production&view=callsheets`,
 ];
 
+// With --states (pack 52 S1): what sits behind a tap. Each state opens a route, does its clicks (a name is matched as text, best effort: a
+// missing control is recorded as "not found" so a renamed button cannot pass silently), then measures the screen the way a route is measured.
+const P = project.id, S = `/studio?project=${P}`;
+const STATES = [
+  { name: 'island open', route: `${S}&tab=scenes`, clicks: [/open the island/i] },
+  { name: 'tool opened: stripboard', route: `${S}&tab=production&view=stripboard`, clicks: [/open it now/i] },
+  { name: 'tool opened: schedule', route: `${S}&tab=production&view=schedule`, clicks: [/open it now/i] },
+  { name: 'tool opened: cast', route: `${S}&tab=production&view=cast`, clicks: [/open it now/i] },
+  { name: 'tool opened: money', route: `${S}&tab=production&view=money`, clicks: [/open it now/i] },
+  { name: 'tool opened: breakdown', route: `${S}&tab=production&view=breakdown`, clicks: [/open it now/i] },
+  { name: 'tool opened: call sheets', route: `${S}&tab=production&view=callsheets`, clicks: [/open it now/i] },
+  { name: 'tool opened: crew', route: `${S}&tab=production&view=crew`, clicks: [/open it now/i] },
+  { name: 'tool opened: locations', route: `${S}&tab=production&view=locations`, clicks: [/open it now/i] },
+  { name: 'search palette', route: `${S}&tab=scenes`, keys: ['Control+k'] },
+  { name: 'editor: view sheet', route: `/editor?script=${script.id}`, clicks: [/^view/i] },
+  { name: 'editor: search', route: `/editor?script=${script.id}`, keys: ['Control+k'] },
+  { name: 'projects: new project', route: '/projects', clicks: [/new project|create project|start a project/i] },
+  { name: 'lounge: channel menu', route: '/lounge', clicks: [/channels|menu/i] },
+];
+
 // A dark device: the audit's baseline was taken on Misfit, and with no saved choice the app follows the device (headless is light).
 const base = { ...devices['iPhone 15 Pro'], colorScheme: 'dark' };
 const MODES = [
   { name: 'portrait', ctx: { ...base } },
   { name: 'landscape', ctx: { ...base, viewport: { width: 852, height: 393 }, screen: { width: 852, height: 393 } } },
-];
+  // The narrow phone (360 x 740, a small Android): opt-in with --narrow (alone: --only-narrow) so the default run and the CI job keep their time.
+  { name: 'narrow', ctx: { ...base, viewport: { width: 360, height: 740 }, screen: { width: 360, height: 740 } } },
+].filter((m) => (ARGS.includes('--only-narrow') ? m.name === 'narrow' : m.name !== 'narrow' || ARGS.includes('--narrow')));
 
 const measure = () => {
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
@@ -97,7 +120,7 @@ for (const mode of MODES) {
   await page.fill('input[name="password"]', PASSWORD);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL((u) => !u.pathname.startsWith('/auth'), { timeout: 30000 }).catch(() => {});
-  for (const route of ROUTES) {
+  for (const route of (ARGS.includes('--only-states') ? [] : ROUTES)) {
     const slug = `${mode.name}-${route.replace(/[^a-z0-9]+/gi, '_').slice(0, 60)}`;
     let entry = { mode: mode.name, route };
     // A route that fails to load once (a slow build on a loaded runner) is tried a second time before it counts as an error.
@@ -113,7 +136,7 @@ for (const mode of MODES) {
       if (await field.count()) {
         await field.scrollIntoViewIfNeeded().catch(() => {});
         await field.focus({ timeout: 3000 }).catch(() => {});
-        const kb = mode.name === 'portrait' ? 336 : 200;
+        const kb = mode.name === 'landscape' ? 200 : 336;
         await page.evaluate((n) => window.__setKb(n), kb);
         await page.waitForTimeout(1200);
         entry.keyboard = await page.evaluate(() => {
@@ -134,6 +157,22 @@ for (const mode of MODES) {
     }
     report.push(entry);
   }
+  if (ARGS.includes('--states') || ARGS.includes('--only-states')) for (const st of STATES) {
+    const entry = { mode: mode.name, route: `${st.route}#${st.name}` };
+    try {
+      await page.goto(`${BASE}${st.route}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.waitForTimeout(2500);
+      entry.notFound = [];
+      for (const re of st.clicks || []) {
+        const el = page.locator('button:visible, [role=button]:visible, a:visible').filter({ hasText: re }).or(page.getByRole('button', { name: re })).first();
+        if (await el.count()) { await el.click({ timeout: 3000 }).catch(() => entry.notFound.push(String(re))); await page.waitForTimeout(1200); } else entry.notFound.push(String(re));
+      }
+      for (const k of st.keys || []) { await page.keyboard.press(k); await page.waitForTimeout(1200); }
+      Object.assign(entry, await page.evaluate(measure));
+      await page.screenshot({ path: `${OUT}/${mode.name}-state-${st.name.replace(/[^a-z0-9]+/gi, '_')}.png` });
+    } catch (e) { entry.error = String(e).slice(0, 200); }
+    report.push(entry);
+  }
   await ctx.close();
 }
 } finally {
@@ -143,15 +182,18 @@ for (const mode of MODES) {
 writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
 for (const r of report) {
   const c = r.counts || {};
-  console.log(`${r.mode.padEnd(9)} ${r.route.slice(0, 52).padEnd(52)} ${r.error ? 'ERROR ' + r.error : `wide ${c.wide} small ${c.small} tiny ${c.tiny} underBar ${c.hiddenUnderBar} chrome ${r.chromePx ?? '?'}px/${r.chromePct ?? '?'}%${r.scrollsSideways ? ' SIDEWAYS' : ''}${r.keyboard && r.keyboard.focused && !r.keyboard.inView ? ' KEYBOARD-HIDES-FIELD' : ''}${r.keyboard && r.keyboard.actionInView === false ? ` KEYBOARD-HIDES-ACTION(${r.keyboard.action})` : ''}`}`);
+  console.log(`${r.mode.padEnd(9)} ${r.route.slice(0, 52).padEnd(52)} ${r.error ? 'ERROR ' + r.error : (r.notFound && r.notFound.length ? `NOT-FOUND ${r.notFound.join(',')} ` : '') + `wide ${c.wide} small ${c.small} tiny ${c.tiny} underBar ${c.hiddenUnderBar} chrome ${r.chromePx ?? '?'}px/${r.chromePct ?? '?'}%${r.scrollsSideways ? ' SIDEWAYS' : ''}${r.keyboard && r.keyboard.focused && !r.keyboard.inView ? ' KEYBOARD-HIDES-FIELD' : ''}${r.keyboard && r.keyboard.actionInView === false ? ` KEYBOARD-HIDES-ACTION(${r.keyboard.action})` : ''}`}`);
 }
 
 // ── The ratchet (the comparison lives in mobile-audit-ratchet.mjs so a test can prove it fails when something gets worse) ──
 const current = {};
 for (const r of report) current[`${r.mode} ${normRoute(r.route)}`] = metrics(r);
 if (UPDATE) {
-  writeFileSync(BASELINE, JSON.stringify(current, null, 1) + '\n');
-  console.log(`\nBaseline written: ${Object.keys(current).length} route views.`);
+  // A run of some modes or states keeps every baseline row it did not measure (a row only ever shrinks, and a route that is gone is removed by hand).
+  const kept = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {};
+  const next = { ...kept, ...current };
+  writeFileSync(BASELINE, JSON.stringify(next, null, 1) + '\n');
+  console.log(`\nBaseline written: ${Object.keys(next).length} route views (${Object.keys(current).length} from this run).`);
 } else if (CHECK) {
   const { worse, better } = compareToBaseline(current, existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {});
   if (worse.length) { console.error(`\nThe phone audit got worse:\n  ${worse.join('\n  ')}\nFix it, or (if it is deliberate) say why and run: node scripts/mobile-audit.mjs --update`); process.exit(1); }
