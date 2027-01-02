@@ -37,6 +37,19 @@ export const ENDPOINT_SCOPES = {
   'agents.ungrant': 'person',
   'project.agents': 'person',
   'project.agents.policy': 'person',
+  // Sandboxes (slice 12): the database checks each table's own scope again when a change is staged or applied.
+  'sandboxes.list': 'items.read',
+  'sandboxes.open': 'items.write',
+  'sandbox.get': 'items.read',
+  'sandbox.versions': 'items.read',
+  'sandbox.stage': 'items.write',
+  'sandbox.unstage': 'items.write',
+  'sandbox.submit': 'items.write',
+  'sandbox.abandon': 'items.write',
+  // Sharing a draft, deciding on one in review and the one-press quick change are a person's own.
+  'sandbox.share': 'person',
+  'sandbox.decide': 'person',
+  'changes.quick': 'person',
 } as const;
 
 export type Endpoint = keyof typeof ENDPOINT_SCOPES;
@@ -48,6 +61,7 @@ export type Endpoint = keyof typeof ENDPOINT_SCOPES;
 export const PERSON_ONLY: ReadonlySet<Endpoint> = new Set<Endpoint>([
   'intake.promote', 'intake.state',
   'agents.list', 'agents.create', 'agents.revoke', 'agents.grant', 'agents.ungrant', 'project.agents', 'project.agents.policy',
+  'sandbox.share', 'sandbox.decide', 'changes.quick',
 ]);
 
 /**

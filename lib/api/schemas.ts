@@ -158,7 +158,7 @@ export function parseIntakePromote(text: string): IntakePromoteBody {
 export const ProvenanceQuery = z.strictObject({ depth: z.string().regex(/^[1-6]$/).optional() });
 
 /** Parse a JSON body against a strict schema: not JSON, an unknown field or a bad value is a 400 naming it. */
-function parseBody<T extends z.ZodType>(schema: T, text: string, reasons: Record<string, string>): z.infer<T> {
+export function parseBody<T extends z.ZodType>(schema: T, text: string, reasons: Record<string, string>): z.infer<T> {
   let json: unknown;
   try { json = JSON.parse(text); } catch { throw new ApiError('invalid', { reason: 'not_json' }); }
   const out = schema.safeParse(json);
@@ -203,3 +203,32 @@ export type AgentPolicyBody = z.infer<typeof AgentPolicyBody>;
 export function parseAgentPolicy(text: string): AgentPolicyBody {
   return parseBody(AgentPolicyBody, text, { policy: 'bad_policy' });
 }
+
+// Sandboxes (BACKLOG 3.88 slice 12; build pack 10-13, 3.2). The database checks every table, column and state; these
+// only keep the shapes to what the functions take, so a wrong shape is a 400 before any call.
+export const SandboxesQuery = z.strictObject({
+  state: z.enum(['open', 'in_review', 'merged', 'rejected', 'abandoned', 'expired']).optional(),
+  limit: Limit, cursor: Cursor,
+});
+export const SANDBOXES_REASONS = { state: 'bad_state', limit: 'bad_limit', cursor: 'bad_cursor' };
+export const SandboxOpenBody = z.strictObject({
+  name: z.string().trim().min(1).max(80),
+  tools: z.array(z.string().regex(/^[a-z][a-z0-9_]{1,31}$/)).min(1).max(8).optional(),
+});
+export const SandboxVersionsBody = z.strictObject({
+  rows: z.array(z.strictObject({ table: z.string().regex(/^[a-z_]{1,63}$/), ids: z.array(UuidParam).max(200) })).min(1).max(10),
+});
+export const MAX_STAGED_PER_CALL = 100;
+const StagedChange = z.strictObject({
+  table: z.string().regex(/^[a-z_]{1,63}$/),
+  row_id: UuidParam,
+  op: z.enum(['insert', 'update', 'delete']),
+  base_event: z.number().int().min(0).optional(),
+  base: z.record(z.string(), z.unknown()).optional(),
+  patch: z.record(z.string(), z.unknown()).default({}),
+});
+export const SandboxStageBody = z.strictObject({ changes: z.array(StagedChange).min(1) });
+export const SandboxShareBody = z.strictObject({ shared: z.boolean() });
+export const SandboxSubmitBody = z.strictObject({ mode: z.enum(['apply', 'review']).default('review') });
+export const SandboxDecideBody = z.strictObject({ decision: z.enum(['apply', 'reject']), note: z.string().max(500).optional() });
+export type SandboxStageBody = z.infer<typeof SandboxStageBody>;
