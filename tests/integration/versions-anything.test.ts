@@ -274,6 +274,17 @@ describe('a version keeps the thing’s links (migration 20270102100000)', () =>
     ]).select('id, to_entity');
     expect(made.error).toBeNull();
     linkToB = made.data.find((l: any) => l.to_entity === b).id;
+    // Things only some readers may see: a brand rule (shapers only) and a hidden library item. Linked to A, but never kept in a version.
+    const rule = await db(cast.sam.client).from('brand_rules').insert({ project_id: projectId, kind: 'never_say', text: 'Secret brand rule' }).select('id').single();
+    expect(rule.error).toBeNull();
+    const hiddenId = randomUUID();
+    const hidden = await admin.from('media').insert({ id: hiddenId, project_id: projectId, kind: 'image', title: 'Hidden still', external_url: 'https://example.com/h.png', hidden_at: new Date().toISOString(), created_by: cast.sam.id } as any);
+    expect(hidden.error).toBeNull();
+    const extra = await admin.from('links').insert([
+      { project_id: projectId, from_entity: a, to_entity: rule.data.id, kind: 'about', created_by: cast.sam.id },
+      { project_id: projectId, from_entity: a, to_entity: hiddenId, kind: 'about', created_by: cast.sam.id },
+    ] as any);
+    expect(extra.error).toBeNull();
   });
 
   it('holds each link’s direction, kind and the other thing’s kind and label, never an id; later edits leave it alone', async () => {
@@ -285,6 +296,8 @@ describe('a version keeps the thing’s links (migration 20270102100000)', () =>
     ]);
     expect(JSON.stringify(v1.data.snapshot_data)).not.toContain(b);
     expect(JSON.stringify(v1.data.snapshot_data)).not.toContain(c);
+    expect(JSON.stringify(v1.data.snapshot_data)).not.toContain('Secret brand rule');
+    expect(JSON.stringify(v1.data.snapshot_data)).not.toContain('Hidden still');
     expect((await db(cast.sam.client).from('links').delete().eq('id', linkToB)).error).toBeNull();
     const v2 = await save(cast.sam.client, { kind: 'thing', id: a }, 'Unlinked');
     expect(v2.data.snapshot_data.links).toEqual([{ dir: 'from', kind: 'inspired_by', entity_kind: 'track', label: 'Linked C' }]);

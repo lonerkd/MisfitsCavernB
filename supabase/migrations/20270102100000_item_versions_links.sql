@@ -3,7 +3,8 @@
 -- and label, never an id. Only the body of internal.item_versions_prepare changes (from 20261219170000): no table, column or policy is added,
 -- nothing is dropped. Access is unchanged: the trigger is invoker, so the links and entities the saver can read are the links a version can
 -- hold, and item_versions' own read policy decides who reads the version. A guest's view (internal.guest_thing_view) allowlists its keys,
--- so a review link never shows links; versions kept before this simply have none.
+-- so a review link never shows links; versions kept before this simply have none. A version is read by everyone who can open the project,
+-- so a link to a thing only some of them may see (a brand rule, a private margin note, a hidden library item) is left out, not kept.
 
 CREATE OR REPLACE FUNCTION internal.item_versions_prepare()
  RETURNS trigger
@@ -87,10 +88,14 @@ begin
         select 'to'::text as dir, l.kind, en.kind as ekind, en.label
         from public.links l join public.entities en on en.id = l.to_entity and en.project_id = l.project_id
         where l.from_entity = new.entity_id and l.project_id = new.project_id
+          and en.kind not in ('brand_rule', 'note')
+          and (en.kind <> 'media' or exists (select 1 from public.media m where m.id = en.id and m.hidden_at is null))
         union all
         select 'from'::text, l.kind, en.kind, en.label
         from public.links l join public.entities en on en.id = l.from_entity and en.project_id = l.project_id
         where l.to_entity = new.entity_id and l.project_id = new.project_id
+          and en.kind not in ('brand_rule', 'note')
+          and (en.kind <> 'media' or exists (select 1 from public.media m where m.id = en.id and m.hidden_at is null))
       ) u order by u.dir, u.kind, u.ekind, u.label limit 100
     ) x;
     new.snapshot_data := jsonb_strip_nulls(jsonb_build_object('type', 'thing', 'kind', e.kind, 'label', e.label, 'fields', fields, 'media', media, 'links', lnks));
