@@ -15,6 +15,7 @@ import {
 } from '@/lib/studio';
 import { deviceZone, placeLight } from '@/lib/film/studio';
 import { PlacePicker } from './PlacePicker';
+import { LocationsMap } from './LocationsMap';
 import { useStudio } from '../StudioContext';
 import { cx } from '../ui';
 import { PrintButton } from '@/components/ui/PrintButton';
@@ -163,6 +164,9 @@ export function LocationsView() {
         <LongListNav label="Location list" jumpLabel="Jump to location" jumpPlaceholder="Jump to location… (cave)" missLabel="No location matches"
           onJump={jumpToPlace} density={density} onDensity={setDensity} />
       )}
+      <LocationsMap onOpen={(name) => jumpToPlace(name)}
+        placed={listed.flatMap((r) => (r.record?.latitude != null && r.record.longitude != null ? [{ name: r.name, latitude: r.record.latitude, longitude: r.record.longitude }] : []))}
+        unplaced={listed.filter((r) => r.record && (r.record.latitude == null || r.record.longitude == null)).map((r) => r.name)} />
       <ul onKeyDown={longListKeyDown} style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: density === 'compact' ? 4 : 8 }}>
         {listed.map((row) => (
           <LocationItem key={row.name} compact={density === 'compact'} row={row} linked={row.record ? linkedByPlace.get(row.record.id) : undefined} where={world.get(row.name)} days={days.rows} expanded={open === row.name} onToggle={() => setOpen(open === row.name ? null : row.name)}

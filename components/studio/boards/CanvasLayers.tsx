@@ -7,7 +7,7 @@
 
 import React, { useLayoutEffect, useState } from 'react';
 import { Input } from '@/components/ui/Input';
-import { clampGroup, type BoardLine, type GroupRow } from '@/lib/studio/canvas';
+import { clampGroup, nestedFrames, type BoardLine, type GroupRow } from '@/lib/studio/canvas';
 import b from './boards.module.css';
 
 type Point = { x: number; y: number };
@@ -47,9 +47,11 @@ export function BoardLines({ canvas, lines, layoutKey, focusId }: { canvas: Reac
 }
 
 /** The frames. Dragging a frame's label moves it with its cards (`onPreview` shows the cards moving; `onMove` saves); the corner resizes it. */
-export function BoardFrames({ canvas, groups, canEdit, selectedId, onSelect, onPreview, onMove, onResize, onRename }: {
+export function BoardFrames({ canvas, groups, moving, canEdit, selectedId, onSelect, onPreview, onMove, onResize, onRename }: {
   canvas: React.RefObject<HTMLDivElement | null>;
   groups: readonly GroupRow[];
+  /** The frame being dragged (from any frame's label): the frames inside it travel with it. */
+  moving: { id: string; dx: number; dy: number } | null;
   canEdit: boolean;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -100,10 +102,11 @@ export function BoardFrames({ canvas, groups, canEdit, selectedId, onSelect, onP
     else if (e.key === 'Enter') { e.preventDefault(); setRenaming(g.id); }
   };
 
+  const riders = new Set(moving ? nestedFrames(groups.find((x) => x.id === moving.id) ?? ({ id: '', w: 0, h: 0, x: 0, y: 0 } as GroupRow), groups).map((f) => f.id) : []);
   return (
     <>
       {groups.map((g) => {
-        const at = live?.id === g.id ? live : g;
+        const at = live?.id === g.id ? live : moving && riders.has(g.id) ? { ...g, x: g.x + moving.dx, y: g.y + moving.dy } : g;
         return (
           <div key={g.id} className={b.frame} data-frame-id={g.id} aria-selected={selectedId === g.id}
             style={{ left: `${at.x}%`, top: `${at.y}%`, width: `${at.w}%`, height: `${at.h}%` }}>
