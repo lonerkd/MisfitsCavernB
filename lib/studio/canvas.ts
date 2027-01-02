@@ -108,6 +108,38 @@ export function moveGroup<T extends Pick<CardRow, 'id' | 'x' | 'y' | 'w'>>(
   };
 }
 
+/** The frames drawn inside `g` (fully within its box, smaller than it), at any depth. Nesting is the frames' geometry: nothing is stored. */
+export function nestedFrames(g: GroupRow, groups: readonly GroupRow[]): GroupRow[] {
+  const inside = (a: GroupRow, o: GroupRow) =>
+    a.id !== o.id && a.w * a.h < o.w * o.h && a.x >= o.x && a.y >= o.y && a.x + a.w <= o.x + o.w && a.y + a.h <= o.y + o.h;
+  const out: GroupRow[] = [];
+  const seen = new Set([g.id]);
+  const walk = (o: GroupRow) => {
+    for (const a of groups) if (!seen.has(a.id) && inside(a, o)) { seen.add(a.id); out.push(a); walk(a); }
+  };
+  walk(g);
+  return out;
+}
+
+/**
+ * Moving a frame moves what is inside it: its cards, the frames drawn within it and their cards, all by the same step (the
+ * outer frame stops at the board's edge, so everything inside stays on the board).
+ */
+export function moveFrameTree<T extends Pick<CardRow, 'id' | 'x' | 'y' | 'w' | 'group_id'>>(
+  g: GroupRow, groups: readonly GroupRow[], cards: readonly T[], dx: number, dy: number,
+): { group: { x: number; y: number }; nested: Array<{ id: string; x: number; y: number }>; cards: Array<{ id: string; x: number; y: number }> } {
+  const inner = nestedFrames(g, groups);
+  const ids = new Set([g.id, ...inner.map((f) => f.id)]);
+  const box = clampGroup({ ...g, x: g.x + dx, y: g.y + dy });
+  const rx = box.x - g.x, ry = box.y - g.y;
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return {
+    group: { x: r(box.x), y: r(box.y) },
+    nested: inner.map((f) => ({ id: f.id, x: r(f.x + rx), y: r(f.y + ry) })),
+    cards: cards.filter((c) => c.group_id && ids.has(c.group_id)).map((c) => { const p = clampPoint(c.x + rx, c.y + ry, c.w); return { id: c.id, x: r(p.x), y: r(p.y) }; }),
+  };
+}
+
 /** A new frame drawn around the cards it should hold (a margin of 2), or a default frame where there is room. */
 export function frameAround(cards: readonly Pick<CardRow, 'x' | 'y' | 'w'>[]): { x: number; y: number; w: number; h: number } {
   if (!cards.length) return { x: 5, y: 5, w: 40, h: 30 };
