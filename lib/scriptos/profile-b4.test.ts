@@ -182,7 +182,7 @@ describe('a script that writes its own transition words', () => {
     expect(parseScript(own).lines.filter((l) => l.type === 'transition')).toHaveLength(3);
   });
   it('leaves a line said only twice, and one not before a heading, as it was', () => {
-    const twice = own.replace('LAP DISSOLVE', 'LAP DISSOLVE').split('\n').slice(0, 17).join('\n');
+    const twice = own.split('\n').slice(0, 17).join('\n');
     expect(parseScript(twice).lines.filter((l) => l.type === 'transition')).toHaveLength(0);
     const notBefore = ['INT. A - DAY', '', 'LAP DISSOLVE', '', 'Tools.', '', 'LAP DISSOLVE', '', 'Wind.', '', 'LAP DISSOLVE', '', 'Sleeps.'].join('\n');
     expect(parseScript(notBefore).lines.filter((l) => l.type === 'transition')).toHaveLength(0);
