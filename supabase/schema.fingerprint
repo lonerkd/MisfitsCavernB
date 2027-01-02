@@ -2731,14 +2731,16 @@ function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba7
 function public.update_updated_at() body=926f3813391bf919b1861ac45cc92c4a
 function public.update_updated_at_column() body=3210625d1c794f6db7b3c3defc5984dd
 function public.void_signing(p_id uuid) body=34a1c2e37fe9ab49063a97b10f6b1327
-function sandbox_rt.apply(p_sandbox uuid, p_source text) body=2bff0b2563888b751afbb9f4a5af00bd
+function sandbox_rt.apply(p_sandbox uuid, p_source text) body=943b94aeed0c50a087e0c96a07754cda
 function sandbox_rt.check(p_sandbox uuid) body=9fd4aad193703e288863ffd26a535c7d
 function sandbox_rt.fresh_keys(p_sandbox uuid) body=20e86f99ab607c0ab3ad711e26716222
 function sandbox_rt.hold(p_sandbox uuid, p_for text) body=04996de4d2df1acbdae751c28d45cc21
 function sandbox_rt.mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) body=97a5b6efd98b5ceb29d49b8eaf4ab37f
 function sandbox_rt.may_apply(p_sandbox uuid) body=1e1dd2bbeb70fe096a6681a60dc3ca5b
-function sandbox_rt.merge3(p_base jsonb, p_now jsonb, p_yours jsonb) body=50ea6d5cd7451f83e7ca3edf08ec4be6
+function sandbox_rt.merge3(p_base jsonb, p_now jsonb, p_yours jsonb) body=2c31e39e620c3e814acbf487df5aa8d2
+function sandbox_rt.named_keys(p_value jsonb, p_keys text[]) body=70308540a04466294ab92ba32bfaab87
 function sandbox_rt.rebase_moves(p_sandbox uuid) body=aace5fcffca38e6881a7147eb2d1dac0
+function sandbox_rt.swap_ids(p_value jsonb, p_ids jsonb) body=7777bc4979c99910f1cfdd6350177819
 grant column ad_references.content authenticated INSERT,UPDATE
 grant column ad_references.kind authenticated INSERT,UPDATE
 grant column ad_references.project_id authenticated INSERT
@@ -3167,7 +3169,9 @@ grant function sandbox_rt.hold(p_sandbox uuid, p_for text) authenticated,postgre
 grant function sandbox_rt.mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) authenticated,postgres
 grant function sandbox_rt.may_apply(p_sandbox uuid) authenticated,postgres
 grant function sandbox_rt.merge3(p_base jsonb, p_now jsonb, p_yours jsonb) authenticated,postgres
+grant function sandbox_rt.named_keys(p_value jsonb, p_keys text[]) authenticated,postgres
 grant function sandbox_rt.rebase_moves(p_sandbox uuid) authenticated,postgres
+grant function sandbox_rt.swap_ids(p_value jsonb, p_ids jsonb) authenticated,postgres
 grant table activity_feed anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table activity_feed authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table ad_references authenticated DELETE,SELECT
