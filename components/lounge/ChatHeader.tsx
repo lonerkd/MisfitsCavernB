@@ -10,7 +10,7 @@ export function ChatHeader({ l }: { l: Lounge }) {
   return (
     <div className="mc-lounge-chathead" style={{ padding: '12px 32px', borderBottom: '1px solid rgba(var(--ink-rgb), 0.04)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(var(--ink-rgb), 0.01)' }}>
        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-         <button type="button" className="mc-phone-only mc-lounge-back" onClick={() => { setThreadParent(null); setPane('list'); }} aria-label="Back to channels and people"><ChevronLeft size={20} aria-hidden /></button>
+         <Button variant="bare" type="button" className="mc-phone-only mc-lounge-back" onClick={() => { setThreadParent(null); setPane('list'); }} aria-label="Back to channels and people"><ChevronLeft size={20} aria-hidden /></Button>
          {dmTarget ? (
            <>
              <span style={{ fontSize: 11, color: 'var(--ok)', fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)', background: 'rgba(var(--ok-rgb), 0.12)', padding: '2px 6px', borderRadius: 9999, flexShrink: 0 }}>DIRECT</span>

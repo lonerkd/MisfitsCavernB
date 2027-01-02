@@ -20,9 +20,9 @@ function Choice<T extends string>({ label, hint, options, value, onChange, disab
       {hint && <p className={g.qHint}>{hint}</p>}
       <div className={g.chips} role="radiogroup" aria-label={label}>
         {options.map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={value === o.id} className={g.chip} disabled={disabled} onClick={() => onChange(o.id)}>
+          <Button variant="bare" key={o.id} type="button" role="radio" aria-checked={value === o.id} className={g.chip} disabled={disabled} onClick={() => onChange(o.id)}>
             {o.label}<span className={g.chipHint}>{o.hint}</span>
-          </button>
+          </Button>
         ))}
       </div>
     </fieldset>
@@ -72,7 +72,7 @@ export function GuideSetup({ initial, onSave, saveLabel = 'Save', onCancel, canc
         <div className={g.hoursRow}>
           <div className={g.chips} role="radiogroup" aria-label="Hours a week">
             {HOUR_PRESETS.map((h) => (
-              <button key={h} type="button" role="radio" aria-checked={n === h} className={g.chip} disabled={saving} onClick={() => setHours(String(h))}>{h}h</button>
+              <Button variant="bare" key={h} type="button" role="radio" aria-checked={n === h} className={g.chip} disabled={saving} onClick={() => setHours(String(h))}>{h}h</Button>
             ))}
           </div>
           <label htmlFor={`${idPrefix}-hours`} className="sr-only">Hours a week</label>
@@ -85,7 +85,7 @@ export function GuideSetup({ initial, onSave, saveLabel = 'Save', onCancel, canc
       <Choice label="How much should the guide explain?" options={depthOptions} value={depth} onChange={setDepth} disabled={saving} />
       <div className={g.setupActions}>
         <Button type="submit" isLoading={saving} disabled={saving || !experience || !hoursOk}>{saveLabel}</Button>
-        {onCancel && <button type="button" className={g.ghost} onClick={onCancel}>{cancelLabel}</button>}
+        {onCancel && <Button variant="bare" type="button" className={g.ghost} onClick={onCancel}>{cancelLabel}</Button>}
         {!experience && <span className={g.unit}>Pick how much you’ve made to go on.</span>}
       </div>
     </form>

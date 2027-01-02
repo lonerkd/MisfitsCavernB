@@ -263,7 +263,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
               const cast = castings[c.name.toUpperCase()];
               const active = selected === c.name;
               return (
-                <button key={c.name} onClick={() => { setSelected(c.name); setAssigning(false); }} style={{
+                <Button variant="bare" key={c.name} onClick={() => { setSelected(c.name); setAssigning(false); }} style={{
                   display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', textAlign: 'left',
                   background: active ? `${c.color}18` : 'rgba(var(--ink-rgb), 0.02)',
                   border: `1px solid ${active ? `${c.color}55` : 'rgba(var(--ink-rgb), 0.06)'}`,
@@ -277,7 +277,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                   ) : (
                     <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>open</span>
                   )}
-                </button>
+                </Button>
               );
               };
               // Many characters: the few who carry the most scenes stay on show; everyone else scrolls.
@@ -335,7 +335,7 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, background: 'rgba(var(--ink-rgb), 0.02)', border: '1px dashed rgba(var(--ink-rgb), 0.14)', borderRadius: 8, marginBottom: assigning ? 12 : 24 }}>
                     <span style={{ flex: 1, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>Open, not yet cast{!caps.loading && !decides ? ' · the people who decide casting assign it' : ''}</span>
                     {!caps.loading && !decides && <NeedsCapability projectId={project.id} capability="casting.decide" lead="" />}
-                    {decides && <button onClick={() => setAssigning(a => !a)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: readable(sel.color), background: `${sel.color}14`, border: `1px solid ${sel.color}44`, borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>Assign crew</button>}
+                    {decides && <Button variant="bare" onClick={() => setAssigning(a => !a)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: readable(sel.color), background: `${sel.color}14`, border: `1px solid ${sel.color}44`, borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>Assign crew</Button>}
                     <Link href={castingCallHref(project.title, sel.name, sel.id ?? null, fp)} style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--jobs-text)', background: 'color-mix(in srgb, var(--accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 30%, transparent)', borderRadius: 8, padding: '6px 12px', textDecoration: 'none' }}>Post a casting call →</Link>
                   </div>
                 )}
@@ -352,12 +352,12 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                           const on = compare.includes(m.user_id);
                           return (
                             <div key={m.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                              <button draggable onDragStart={(e) => { e.dataTransfer.setData('text/cast-crew', m.user_id); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => assign(m.user_id)} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8, cursor: 'grab', textAlign: 'left' }}>
+                              <Button variant="bare" draggable onDragStart={(e) => { e.dataTransfer.setData('text/cast-crew', m.user_id); e.dataTransfer.effectAllowed = 'copy'; }} onClick={() => assign(m.user_id)} style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', background: 'rgba(var(--ink-rgb), 0.03)', border: '1px solid rgba(var(--ink-rgb), 0.07)', borderRadius: 8, cursor: 'grab', textAlign: 'left' }}>
                                 <Avatar src={m.profiles?.avatar_url} name={m.profiles?.username || 'Crew'} size={28} />
                                 <span style={{ flex: 1, fontSize: 12 }}>{m.profiles?.username || 'Unknown'}</span>
                                 <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>{m.craft || (m.role === 'lead' ? 'Lead' : 'Crew')}</span>
-                              </button>
-                              <button type="button" onClick={() => setCompare((c) => (on ? c.filter((x) => x !== m.user_id) : c.length >= 3 ? c : [...c, m.user_id]))} aria-pressed={on} title="Compare" style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)', background: on ? 'rgba(var(--ink-rgb), 0.1)' : 'none', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>⇄</button>
+                              </Button>
+                              <Button variant="bare" type="button" onClick={() => setCompare((c) => (on ? c.filter((x) => x !== m.user_id) : c.length >= 3 ? c : [...c, m.user_id]))} aria-pressed={on} title="Compare" style={{ padding: '6px 8px', borderRadius: 8, border: '1px solid var(--border)', background: on ? 'rgba(var(--ink-rgb), 0.1)' : 'none', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', fontSize: 11 }}>⇄</Button>
                             </div>
                           );
                         })}

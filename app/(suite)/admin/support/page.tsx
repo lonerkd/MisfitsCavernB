@@ -55,11 +55,11 @@ export default function AdminSupportPage() {
         <ul style={{ listStyle: 'none', margin: '0 0 24px', padding: 0, display: 'grid', gap: 8 }}>
           {cases.map((c) => (
             <li key={c.id}>
-              <button type="button" onClick={() => setSelected(c.id)} aria-current={selected === c.id} style={{ width: '100%', display: 'flex', gap: 12, alignItems: 'baseline', textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: `1px solid ${selected === c.id ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.1)'}`, background: 'none', color: 'inherit', cursor: 'pointer' }}>
+              <Button variant="bare" type="button" onClick={() => setSelected(c.id)} aria-current={selected === c.id} style={{ width: '100%', display: 'flex', gap: 12, alignItems: 'baseline', textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: `1px solid ${selected === c.id ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.1)'}`, background: 'none', color: 'inherit', cursor: 'pointer' }}>
                 <span style={{ flex: 1, color: 'var(--fg-strong)' }}>{c.subject}</span>
                 <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{ADMIN_STATUS_LABEL[c.status]}</span>
                 <span style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{new Date(c.updated_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

@@ -267,10 +267,10 @@ export default function ManagePortfolioPage() {
                     {project.hidden_at && <div role="status" style={{ marginTop: 6, fontSize: 12, color: 'var(--danger)' }}>{removedNote('portfolio', project.hidden_reason)}</div>}
                   </div>
                   <div style={{ display: 'flex', gap: 8, flex: 'none' }}>
-                    <button onClick={() => void rearrange(togglePin(projects, project.id))} aria-pressed={!!project.pinned} aria-label={project.pinned ? `Unpin ${project.title}` : `Pin ${project.title} to the top`} title={project.pinned ? 'Unpin' : 'Pin to the top'}
+                    <Button variant="bare" onClick={() => void rearrange(togglePin(projects, project.id))} aria-pressed={!!project.pinned} aria-label={project.pinned ? `Unpin ${project.title}` : `Pin ${project.title} to the top`} title={project.pinned ? 'Unpin' : 'Pin to the top'}
                       style={{ background: project.pinned ? 'var(--accent)' : 'var(--panel-2)', border: '1px solid var(--border)', color: project.pinned ? 'var(--on-accent)' : 'var(--fg)', cursor: 'pointer', padding: 6, display: 'flex' }}>
                       <Pin size={12} />
-                    </button>
+                    </Button>
                     <Button onClick={() => void rearrange(move(projects, project.id, -1))} disabled={index === 0 || !!shownList[index - 1].pinned !== !!project.pinned} aria-label={`Move ${project.title} up`} title="Move up"
                       variant="quiet" size="sm" style={{ display: 'flex' }}>
                       <ArrowUp size={12} />

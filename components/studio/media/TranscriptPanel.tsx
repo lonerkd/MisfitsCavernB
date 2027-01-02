@@ -269,19 +269,19 @@ export function TranscriptPanel({ item, player }: { item: Media; player: HTMLMed
             return (
               <li key={l.id} className={cx(t.line, playing === l.id && t.now, selected && t.picked)} aria-current={playing === l.id ? 'time' : undefined}>
                 {player && l.start_ms !== null ? (
-                  <button type="button" className={t.time} onClick={async () => { player.currentTime = l.start_ms! / 1000; await player.play().catch((e) => toast(e instanceof Error ? e.message : 'Could not play', 'error')); }} aria-label={`Play from ${formatStamp(l.start_ms)}`}>
+                  <Button variant="bare" type="button" className={t.time} onClick={async () => { player.currentTime = l.start_ms! / 1000; await player.play().catch((e) => toast(e instanceof Error ? e.message : 'Could not play', 'error')); }} aria-label={`Play from ${formatStamp(l.start_ms)}`}>
                     {formatStamp(l.start_ms)}
-                  </button>
+                  </Button>
                 ) : <span className={t.time}>{formatStamp(l.start_ms)}</span>}
                 <p className={t.words}>
                   {l.speaker && <span className={t.speaker}><Highlight text={l.speaker} query={q} /></span>}
                   <Highlight text={l.text} query={q} />
                 </p>
                 <span className={t.acts}>
-                  <button type="button" className={cx(s.iconBtn, t.star)} aria-pressed={selected} onClick={() => void toggleSelect(l)}
+                  <Button variant="bare" type="button" className={cx(s.iconBtn, t.star)} aria-pressed={selected} onClick={() => void toggleSelect(l)}
                     aria-label={selected ? `Take out of the paper edit: ${l.text.slice(0, 40)}` : `Add to the paper edit: ${l.text.slice(0, 40)}`}>
                     <Star size={14} fill={selected ? 'currentColor' : 'none'} aria-hidden />
-                  </button>
+                  </Button>
                   {(isOwner || l.created_by === userId) && (
                     <IconButton size="sm" label={`Remove line: ${l.text.slice(0, 40)}`} onClick={() => void remove([l.id])}><Trash2 size={14} aria-hidden /></IconButton>
                   )}

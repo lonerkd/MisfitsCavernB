@@ -13,6 +13,7 @@ import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import { listAudioRefs, listSceneChoices } from '@/lib/supabase/audio';
 import { ListenWithoutPremium } from './ListenWithoutPremium';
 import { IconButton } from '@/components/ui/IconButton';
+import { Button } from '@/components/ui/Button';
 
 const mmss = (ms: number) => { const t = Math.floor(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 
@@ -36,7 +37,7 @@ function PlayerSettings({ s }: { s: SpotifyApi }) {
           <DiscSwitch label="Free mode" on={s.useIframeFallback} disabled={s.isPremium === false} onChange={(next) => s.setUseIframeFallback(next)} />
           Free mode
         </span>
-        <button type="button" className="inline-flex items-center gap-1 underline cursor-pointer min-h-[44px]" onClick={s.logout}><LogOut size={12} aria-hidden /> Disconnect Spotify</button>
+        <Button variant="bare" type="button" className="inline-flex items-center gap-1 underline cursor-pointer min-h-[44px]" onClick={s.logout}><LogOut size={12} aria-hidden /> Disconnect Spotify</Button>
       </div>
       <p className="mt-1" role="status">{playerLine}</p>
     </div>
@@ -94,7 +95,7 @@ export function SoundDeck({ projectId = null }: { projectId?: string | null }) {
   const elsewhere = s.elsewhere && (
     <div className="mc-text text-xs text-[var(--fg-muted)] mt-1 flex flex-wrap items-center gap-2">
       <span>Playing on {s.elsewhere.name}.</span>
-      <button type="button" className="underline cursor-pointer min-h-[44px]" onClick={() => { void s.playHere().then((ok) => { if (!ok) toast('Could not move the music here: open the Cavern player first', 'error'); }); }}>Play here</button>
+      <Button variant="bare" type="button" className="underline cursor-pointer min-h-[44px]" onClick={() => { void s.playHere().then((ok) => { if (!ok) toast('Could not move the music here: open the Cavern player first', 'error'); }); }}>Play here</Button>
     </div>
   );
 

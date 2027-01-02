@@ -52,9 +52,9 @@ export function PhaseGate({ fromPhase, fromLabel, toLabel, items, busy, onCancel
             </div>
             <div className={s.chips} role="group" aria-label={`What to do with ${m.title || 'this item'}`}>
               {(['carry', 'archive'] as const).map((a) => (
-                <button key={a} type="button" aria-pressed={actionOf(m.id) === a} className={`${s.chip} ${actionOf(m.id) === a ? s.chipOn : ''}`} onClick={() => setChoice((c) => ({ ...c, [m.id]: a }))}>
+                <Button variant="bare" key={a} type="button" aria-pressed={actionOf(m.id) === a} className={`${s.chip} ${actionOf(m.id) === a ? s.chipOn : ''}`} onClick={() => setChoice((c) => ({ ...c, [m.id]: a }))}>
                   {a === 'carry' ? 'Carry on' : 'Archive'}
-                </button>
+                </Button>
               ))}
             </div>
           </div>

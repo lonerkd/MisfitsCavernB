@@ -154,7 +154,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
       }}
     >
     {canArchive && (
-      <button
+      <Button variant="bare"
         type="button"
         onClick={() => onArchive(project)}
         aria-label={`${project.archived ? 'Restore' : 'Archive'} “${project.title}”`}
@@ -166,7 +166,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
         }}
       >
         {project.archived ? <ArchiveRestore size={12} aria-hidden /> : <Archive size={12} aria-hidden />}
-      </button>
+      </Button>
     )}
     <Link href={`/projects/${project.id}`} style={{ textDecoration: 'none', display: 'block' }} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title={onMove ? 'Alt + ← / → moves it to the previous or next phase' : undefined}>
       <m.div
@@ -576,7 +576,7 @@ export default function ProjectsPage() {
             </p>
           )}
         </div>
-        <button
+        <Button variant="bare"
           onClick={handleNewProject}
           style={{
             display: 'flex', alignItems: 'center', gap: 6,
@@ -598,7 +598,7 @@ export default function ProjectsPage() {
         >
           <Plus size={12} strokeWidth={2} />
           New Project
-        </button>
+        </Button>
       </header>
       <div ref={boardRef} data-more-left={boardMoreLeft || undefined} data-more-right={boardMoreRight || undefined} style={{
         paddingTop: 16,
@@ -653,7 +653,7 @@ export default function ProjectsPage() {
               {SORTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
             </Select>
           </label>
-          <button type="button" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}
+          <Button variant="bare" type="button" aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}
             style={{
               display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 9999, cursor: 'pointer',
               border: `1px solid ${showArchived ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.1)'}`,
@@ -661,7 +661,7 @@ export default function ProjectsPage() {
               fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)',
             }}>
             <Archive size={12} aria-hidden /> Archived{archived.length ? ` (${archived.length})` : ''}
-          </button>
+          </Button>
           <span aria-live="polite" style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)' }}>
             {query.trim() ? `${shown.length} match${shown.length === 1 ? '' : 'es'}` : ''}
           </span>

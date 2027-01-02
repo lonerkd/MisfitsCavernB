@@ -1,0 +1,3 @@
+# 2027-01-02 — claims: 3.88 sandbox leftovers (A) and 3.81 connect-src (B)
+
+Recorded in `backlog-detail.md` before any code, so no other lane builds them. Section A, 3.88's sandbox leftovers, 5 items: staged ids inside JSON and arrays, convergent edits beyond JSON objects, the board card recipe on the Drafts page (PR #2017's board access is merged), a scene's shoot day through the sandbox, and the 5,000-row timing. Section B, 3.81, 2 items: a same-origin reader for "Check the file", then enforcing `connect-src` after a week of kept reports. The Lane B line was stale: the agent scope block and its catalog and persona tests are built. No code changed.

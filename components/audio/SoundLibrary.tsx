@@ -133,8 +133,8 @@ export function SoundLibrary({ projectId, projectTitle, userId, canTag }: { proj
           {tags.map((t) => {
             const on = filter.tag?.toLowerCase() === t.toLowerCase();
             return (
-              <button key={t} type="button" aria-pressed={on} onClick={() => setFilter({ ...filter, tag: on ? null : t })}
-                className={`mc-text text-xs rounded-full px-3 min-h-[44px] border ${on ? 'bg-[var(--accent)] text-[var(--on-accent)] border-transparent' : 'border-[rgba(var(--ink-rgb),0.14)] text-[var(--fg-muted)]'}`}>{t}</button>
+              <Button variant="bare" key={t} type="button" aria-pressed={on} onClick={() => setFilter({ ...filter, tag: on ? null : t })}
+                className={`mc-text text-xs rounded-full px-3 min-h-[44px] border ${on ? 'bg-[var(--accent)] text-[var(--on-accent)] border-transparent' : 'border-[rgba(var(--ink-rgb),0.14)] text-[var(--fg-muted)]'}`}>{t}</Button>
             );
           })}
         </div>

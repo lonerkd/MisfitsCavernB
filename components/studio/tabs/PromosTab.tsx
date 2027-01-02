@@ -147,7 +147,7 @@ export function PromosTab({ subNav }: { subNav?: React.ReactNode } = {}) {
           {platforms.length > 0 && (
             <div className={s.chips} role="group" aria-label="Platforms you’ve used" style={{ marginTop: 10 }}>
               {platforms.slice(0, 10).map((p) => (
-                <button key={p} type="button" className={cx(s.chip, form.platform.trim().toLowerCase() === p.toLowerCase() && s.chipOn)} onClick={() => setForm({ ...form, platform: p })}>{p}</button>
+                <Button variant="bare" key={p} type="button" className={cx(s.chip, form.platform.trim().toLowerCase() === p.toLowerCase() && s.chipOn)} onClick={() => setForm({ ...form, platform: p })}>{p}</Button>
               ))}
             </div>
           )}

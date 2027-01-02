@@ -12,6 +12,7 @@ import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { useHydrated } from '@/lib/hooks/useSearchParam';
 import m from './mobile.module.css';
 import { IconButton } from '@/components/ui/IconButton';
+import { Button } from '@/components/ui/Button';
 
 const DISMISSED = 'mc_install_hint_dismissed';
 
@@ -61,10 +62,10 @@ export function InstallHint({ className = '' }: { className?: string }) {
           <span className={m.continueLabel} style={{ whiteSpace: 'normal' }}>Tap Share, then “Add to Home Screen”. It opens full screen and works offline on set.</span>
         </div>
       ) : (
-        <button type="button" className={m.continueBody} onClick={() => void install()}>
+        <Button variant="bare" type="button" className={m.continueBody} onClick={() => void install()}>
           <span className={m.continueFrom}>Use it like an app</span>
           <span className={m.continueLabel}>Install The Cavern</span>
-        </button>
+        </Button>
       )}
       <IconButton label="Not now" onClick={() => writeDeviceValue(DISMISSED, '1')}><X size={15} aria-hidden /></IconButton>
     </aside>

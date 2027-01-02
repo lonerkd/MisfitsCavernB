@@ -122,11 +122,11 @@ export function NotesPanel({ scriptId, projectId, userId, isProjectOwner, contex
         {scopes.map((s) => {
           const Icon = ICON[s];
           return (
-            <button key={s} type="button" aria-pressed={scope === s} title={NOTE_SCOPES[s].who} onClick={() => setScope(s)}
+            <Button variant="bare" key={s} type="button" aria-pressed={scope === s} title={NOTE_SCOPES[s].who} onClick={() => setScope(s)}
               style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '6px 4px', fontSize: 12, borderRadius: 4, cursor: 'pointer',
                 border: '1px solid rgba(var(--ink-rgb), 0.12)', background: scope === s ? 'var(--accent)' : 'transparent', color: scope === s ? 'var(--on-accent)' : 'var(--fg)' }}>
               <Icon size={12} aria-hidden /> {NOTE_SCOPES[s].label}
-            </button>
+            </Button>
           );
         })}
       </div>
