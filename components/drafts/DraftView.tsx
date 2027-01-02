@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
-import { abandon, readDraft, share, stage, submit, unstage, versions, DraftError, type DraftChange, type DraftItem, type RegistryTable } from '@/lib/drafts/api';
+import { abandon, readDraft, rebase, share, stage, submit, unstage, versions, DraftError, type DraftChange, type DraftItem, type RegistryTable } from '@/lib/drafts/api';
 import { editableColumns, fieldKind, fromInput } from '@/lib/drafts/fields';
 import { stateWords } from '@/lib/drafts/groups';
 import { changeSentence, conflictFields, conflictWhy, fieldMoves } from '@/lib/changes/review';
@@ -147,6 +147,15 @@ export function DraftView({ projectId, draft, me, tables, onChanged }: {
     }
   });
 
+  const upToDate = () => act('rebase', async () => {
+    const r = await rebase(draft.id);
+    const n = r.conflicts.length;
+    if (n) toast(`${n} change${n === 1 ? '' : 's'} clash${n === 1 ? 'es' : ''} with what changed since. Look at the marked fields.`, 'error');
+    else toast(r.merged ? `Brought up to date, with ${r.merged} edit${r.merged === 1 ? '' : 's'} merged field by field` : r.moved || r.cleared ? 'Brought up to date' : 'Already up to date', 'success');
+    await reload();
+    onChanged();
+  });
+
   const remove = () => act('delete', async () => {
     const ok = await confirm({ title: 'Delete this draft?', message: 'Its changes are not applied and cannot be brought back.', confirmLabel: 'Delete draft', danger: true });
     if (!ok) return;
@@ -196,7 +205,8 @@ export function DraftView({ projectId, draft, me, tables, onChanged }: {
           })}
         </ul>
       )}
-      {editable && <AddChange projectId={projectId} sandboxId={draft.id} tables={tables} onStaged={() => { void reload(); onChanged(); }} onError={onError} />}
+      {editable && <AddChange projectId={projectId} sandboxId={draft.id} tables={tables}
+        stagedDays={(changes ?? []).filter((c) => c.table === 'shoot_days' && c.op === 'insert' && typeof c.patch.day_number === 'number').map((c) => c.patch.day_number as number)} onStaged={() => { void reload(); onChanged(); }} onError={onError} />}
       {editable && (
         <DiscSwitch on={shared} label="Share with the people who shape this project"
           onChange={(next) => void act('share', async () => { await share(draft.id, next); setShared(next); onChanged(); })} />
@@ -204,6 +214,8 @@ export function DraftView({ projectId, draft, me, tables, onChanged }: {
       {closable && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {editable && <Button size="sm" isLoading={busy === 'apply'} disabled={!changes?.length} onClick={() => void apply()}>Apply now</Button>}
+          {editable && <Button size="sm" variant="quiet" isLoading={busy === 'rebase'} disabled={!changes?.length}
+            onClick={() => void upToDate()}>Bring up to date</Button>}
           {editable && <Button size="sm" variant="quiet" isLoading={busy === 'review'} disabled={!changes?.length}
             onClick={() => void act('review', async () => { await submit(draft.id, 'review'); toast('Sent for review', 'success'); onChanged(); })}>Send for review</Button>}
           {closable && <Button size="sm" variant="danger" isLoading={busy === 'delete'} onClick={() => void remove()}>Delete draft</Button>}

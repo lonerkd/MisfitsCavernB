@@ -27,6 +27,7 @@ export const ENDPOINT_SCOPES = {
   'library.get': 'library.read',
   'breakdown.list': 'breakdown.read',
   'schedule.day': 'schedule.read',
+  'schedule.days': 'schedule.read',
   'budget.summary': 'budget.read',
   // Managing agents is a person's own work: no agent may list, make, revoke or grant agents, or read or set a project's
   // agent policy (build pack 10-13, 1.5). The scope named is never checked: these are all PERSON_ONLY below.
@@ -48,6 +49,7 @@ export const ENDPOINT_SCOPES = {
   'sandbox.unstage': 'items.write',
   'sandbox.submit': 'items.write',
   'sandbox.abandon': 'items.write',
+  'sandbox.rebase': 'items.write',
   // Sharing a draft, deciding on one in review and the one-press quick change are a person's own.
   'sandbox.share': 'person',
   'sandbox.decide': 'person',

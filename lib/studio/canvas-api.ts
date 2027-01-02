@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase/client';
 import type { Database, Tables } from '@/lib/supabase/database.types';
 import { useLiveRows } from './live';
 import { SIZES, nextSpot } from './boards';
-import { branchName, type FoldCard, type SeedCard } from './canvas';
+import { branchName, parentBoardFor, type FoldCard, type SeedCard } from './canvas';
 
 export type MoodBoardGroup = Tables<'mood_board_groups'>;
 type Board = Tables<'mood_boards'>;
@@ -168,12 +168,23 @@ export function createCanvasApi(db: SupabaseClient<Database>) {
     fail(error, 'Could not reopen the branch');
     return data as Board;
   }
-  return { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, noteToIdea, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch };
+  /** The board a branch from this thing should fold back into (one that holds it as a card and that this person can see), or null. */
+  async function parentBoardOf(projectId: string, node: string): Promise<Board | null> {
+    const { data: cards, error } = await db.from('mood_board_items').select('board_id, media_id, entity_id').eq('project_id', projectId).or(`entity_id.eq.${node},media_id.eq.${node}`);
+    fail(error, 'Could not look for the board');
+    const ids = [...new Set((cards ?? []).map((c) => c.board_id))];
+    if (!ids.length) return null;
+    const { data: boards, error: e2 } = await db.from('mood_boards').select('*').in('id', ids);
+    fail(e2, 'Could not look for the board');
+    return parentBoardFor(node, cards ?? [], boards ?? []);
+  }
+
+  return { parentBoardOf, listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, noteToIdea, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch };
 }
 
 /** The app's own. */
 export const canvasApi = createCanvasApi(supabase);
-export const { listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, noteToIdea, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch } = canvasApi;
+export const { parentBoardOf, listBoardGroups, addBoardThings, addBoardPeople, placeOnBoard, moveCards, setCardGroup, noteToIdea, addBoardGroup, updateBoardGroup, removeBoardGroup, branchBoard, foldBranch, reopenBranch } = canvasApi;
 
 export function useMoodBoardGroups(projectId: string | null) {
   return useLiveRows<MoodBoardGroup>({

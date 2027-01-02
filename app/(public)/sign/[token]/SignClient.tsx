@@ -5,6 +5,9 @@
 
 import React, { useState } from 'react';
 import { guestDecline, guestSign } from '@/lib/supabase/signing';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 
 export interface SigningView {
   title: string;
@@ -17,12 +20,6 @@ export interface SigningView {
   signed_at: string | null;
 }
 
-const field: React.CSSProperties = { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.14)', borderRadius: 8, padding: '10px 12px', color: 'var(--fg)', fontSize: 15, width: '100%', boxSizing: 'border-box' };
-const btn = (primary: boolean): React.CSSProperties => ({
-  padding: '10px 16px', borderRadius: 8, fontSize: 14, cursor: 'pointer', fontWeight: 600,
-  border: `1px solid ${primary ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.2)'}`,
-  background: primary ? 'var(--accent)' : 'transparent', color: primary ? 'var(--bg)' : 'var(--fg)',
-});
 const when = (at: string) => new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 export function SignClient({ token, view }: { token: string; view: SigningView }) {
@@ -78,26 +75,26 @@ export function SignClient({ token, view }: { token: string; view: SigningView }
           {!declining ? (
             <>
               <label style={{ display: 'grid', gap: 6, fontSize: 13, color: 'var(--fg-muted)' }}>Your full name
-                <input style={field} value={name} maxLength={120} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+                <Input value={name} maxLength={120} autoComplete="name" onChange={(e) => setName(e.target.value)} />
               </label>
               <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14 }}>
                 <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ marginTop: 2 }} />
                 <span>I have read this document and I agree to sign it electronically. Typing my name is my signature.</span>
               </label>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button type="button" style={btn(true)} onClick={() => void sign()} disabled={busy}>{busy ? 'Signing…' : 'Sign'}</button>
-                <button type="button" style={btn(false)} onClick={() => setDeclining(true)} disabled={busy}>I don’t agree</button>
+                <Button variant="primary" onClick={() => void sign()} disabled={busy}>{busy ? 'Signing…' : 'Sign'}</Button>
+                <Button variant="quiet" onClick={() => setDeclining(true)} disabled={busy}>I don’t agree</Button>
               </div>
               <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-dim)' }}>The production keeps your name, the time you signed and a fingerprint of this exact text. Nothing else is collected.</p>
             </>
           ) : (
             <>
               <label style={{ display: 'grid', gap: 6, fontSize: 13, color: 'var(--fg-muted)' }}>Tell the production why (optional)
-                <textarea style={{ ...field, minHeight: 90 }} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
+                <Textarea autoResize={false} rows={4} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
               </label>
               <div style={{ display: 'flex', gap: 10 }}>
-                <button type="button" style={btn(true)} onClick={() => void decline()} disabled={busy}>{busy ? 'Sending…' : 'Decline'}</button>
-                <button type="button" style={btn(false)} onClick={() => setDeclining(false)} disabled={busy}>Back</button>
+                <Button variant="primary" onClick={() => void decline()} disabled={busy}>{busy ? 'Sending…' : 'Decline'}</Button>
+                <Button variant="quiet" onClick={() => setDeclining(false)} disabled={busy}>Back</Button>
               </div>
             </>
           )}

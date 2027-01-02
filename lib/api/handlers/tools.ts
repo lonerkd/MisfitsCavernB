@@ -157,6 +157,21 @@ export async function getBreakdown(client: Client, principal: Principal, rawPid:
   return { categories: cats.data ?? [], elements: elements.map((x) => ({ ...x, scene_ids: (scenesOf.get(x.id) ?? []).sort() })) };
 }
 
+const MAX_DAYS = 400;
+/** GET /api/v1/projects/{pid}/schedule/days: the project's shoot days in order, each with its number and date. */
+export async function listScheduleDays(client: Client, principal: Principal, rawPid: string, params: URLSearchParams) {
+  requireScope(principal, 'schedule.days');
+  const pid = parseId(rawPid);
+  parseQuery(NoQuery, params);
+  await openProject(client, principal.userId, pid, []);
+  const d = await client.from('shoot_days').select(READ_COLUMNS.shoot_days).eq('project_id', pid)
+    .order('day_number').order('id').limit(MAX_DAYS + 1);
+  if (d.error) throw fromPostgres(d.error);
+  const items = d.data ?? [];
+  if (items.length > MAX_DAYS) throw new ApiError('too_large', { reason: 'days', max: MAX_DAYS });
+  return { items };
+}
+
 export async function getScheduleDay(client: Client, principal: Principal, rawPid: string, rawN: string, params: URLSearchParams) {
   requireScope(principal, 'schedule.day');
   const pid = parseId(rawPid);

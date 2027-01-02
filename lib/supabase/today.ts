@@ -378,21 +378,27 @@ export async function getMyScenes(userId: string, today: string): Promise<Array<
   for (const [project_id, ids] of byProject) {
     const [links, sheets, proj] = await Promise.all([
       supabase.from('scene_characters').select('scene_id, characters(name)').eq('project_id', project_id).in('character_id', ids),
-      supabase.from('call_sheets').select('shoot_day, shoot_date').eq('project_id', project_id).not('shoot_date', 'is', null),
+      supabase.from('call_sheets').select('shoot_day_id, shoot_date').eq('project_id', project_id).not('shoot_date', 'is', null).not('shoot_day_id', 'is', null),
       supabase.from('projects').select('title').eq('id', project_id).maybeSingle(),
     ]);
     if (links.error) throw links.error;
     if (sheets.error) throw sheets.error;
     const sceneIds = Array.from(new Set((links.data ?? []).map((l) => l.scene_id)));
     if (sceneIds.length === 0) continue;
-    const scenes = await supabase.from('scenes').select('id, project_id, scene_number, heading, shoot_day').in('id', sceneIds).eq('omitted', false).is('removed_at', null);
+    // A scene is on a day by the day's record (shoot_day_id), not by the number it happens to carry.
+    const [scenes, dayRows] = await Promise.all([
+      supabase.from('scenes').select('id, project_id, scene_number, heading, shoot_day_id').in('id', sceneIds).eq('omitted', false).is('removed_at', null),
+      supabase.from('shoot_days').select('id, day_number').eq('project_id', project_id),
+    ]);
     if (scenes.error) throw scenes.error;
-    const dateOfDay = new Map((sheets.data ?? []).map((s) => [s.shoot_day, s.shoot_date as string]));
+    if (dayRows.error) throw dayRows.error;
+    const dateOfDay = new Map((sheets.data ?? []).map((s) => [s.shoot_day_id as string, s.shoot_date as string]));
+    const numberOfDay = new Map((dayRows.data ?? []).map((d) => [d.id, d.day_number]));
     const rows = scenes.data ?? [];
     const work = roleWork({
       project_id, scenes: rows.map((s) => ({ id: s.id, project_id: s.project_id, scene_number: s.scene_number, heading: s.heading })),
       sources: (links.data ?? []).map((l) => ({ scene_id: l.scene_id, why: `as ${(l.characters as unknown as { name: string } | null)?.name ?? 'your character'}` })),
-      days: rows.filter((s) => s.shoot_day != null && dateOfDay.has(s.shoot_day)).map((s) => ({ scene_id: s.id, day_number: s.shoot_day as number, date: dateOfDay.get(s.shoot_day as number)! })),
+      days: rows.filter((s) => s.shoot_day_id != null && dateOfDay.has(s.shoot_day_id) && numberOfDay.has(s.shoot_day_id)).map((s) => ({ scene_id: s.id, day_number: numberOfDay.get(s.shoot_day_id as string)!, date: dateOfDay.get(s.shoot_day_id as string)! })),
       tasks: [], elements: [], post: [], changes: [], acked: new Set<string>(), unconfirmedSheets: 0,
     }, today);
     if (work.scenes.length) out.push({ project_id, title: proj.data?.title ?? 'A project', work });

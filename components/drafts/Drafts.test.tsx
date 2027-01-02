@@ -152,6 +152,20 @@ describe('a draft opened', () => {
     await screen.findByText(/This day has a sent call sheet/);
   });
 
+  it('brings a draft up to date and says what it found', async () => {
+    route((u) => u.endsWith('/sandboxes/d1'), { status: 200, body: { ...draft(), changes: [change] } });
+    route((u) => u.endsWith('/rebase'), { status: 200, body: { sandbox_id: 'd1', state: 'open', moved: 1, conflicts: [] } });
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bring up to date' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Brought up to date', 'success'));
+    cleanup(); toast.mockClear();
+    route((u) => u.endsWith('/rebase'), { status: 200, body: { sandbox_id: 'd1', state: 'open', moved: 0, conflicts: [{ change_id: 7 }] } });
+    routes = routes.filter((r, k) => k !== routes.findIndex((x) => x.m('/api/v1/sandboxes/d1/rebase')));
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Bring up to date' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('1 change clashes with what changed since. Look at the marked fields.', 'error'));
+  });
+
   it('words the open-draft cap plainly', () => {
     expect(refusalWords(new DraftError(409, 'conflict', 'sandbox_limit'))).toMatch(/Send or delete one first/);
   });
