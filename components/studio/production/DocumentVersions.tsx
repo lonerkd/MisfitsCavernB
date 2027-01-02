@@ -41,17 +41,17 @@ export function DocumentVersions({ documentId, canShape, canApprove = canShape }
       <div className={s.hint}>{approved ? `Version ${approved.version_no} (${approved.label}) is approved.` : 'No version is approved yet.'} Approval does not change who can see this document.</div>
       <ul style={{ listStyle: 'none', margin: '8px 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {versions.map((v) => (
-          <li key={v.id} className={s.row} style={{ justifyContent: 'space-between', gap: 8 }}>
+          <li key={v.id} className={s.row} style={{ justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
             <span>
               v{v.version_no} · {v.external_url ? <a href={v.external_url} target="_blank" rel="noreferrer">{v.label}</a> : v.label}
               {v.approved_at && <strong style={{ marginLeft: 8, color: 'var(--ok)' }}>Approved</strong>}
             </span>
             {canShape && (
-              <span style={{ display: 'flex', gap: 6 }}>
+              <span style={{ display: 'flex', gap: 6, whiteSpace: 'nowrap' }}>
                 {canApprove && (v.approved_at
                   ? <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void act(() => withdrawDocumentVersion(v.id), 'Could not withdraw')}>Withdraw</Button>
                   : <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={() => void act(() => approveDocumentVersion(v, approved?.id ?? null), 'Could not approve')}>Approve</Button>)}
-                <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={async () => { if (await confirm({ title: `Remove version ${v.version_no}?`, message: 'The version is removed from the list. The item itself stays.', confirmLabel: 'Remove' })) void act(() => removeDocumentVersion(v.id), 'Could not remove'); }}>Remove</Button>
+                <Button type="button" variant="quiet" size="sm" disabled={busy} onClick={async () => { if (await confirm({ title: `Remove version ${v.version_no}?`, message: 'The version is removed from the list. The document itself stays.', confirmLabel: 'Remove' })) void act(() => removeDocumentVersion(v.id), 'Could not remove'); }}>Remove</Button>
               </span>
             )}
           </li>
