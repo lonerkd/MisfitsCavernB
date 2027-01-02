@@ -380,6 +380,24 @@ the signing key and the `agents` flag (`lib/flags.ts`: on locally only; off in p
 production's database). An endpoint the scope table (`lib/api/scopes.ts`) does not name is closed to agents, and a test
 fails when a route's name is missing from it.
 
+**The MCP server (slice 13, `app/api/mcp/route.ts`, `lib/mcp/`).** `POST /api/mcp` is Streamable HTTP in its stateless
+form (no session id, no stream, one JSON answer): `initialize` (protocol versions `2025-11-25`, `2025-06-18`,
+`2025-03-26`; a batch only on `2025-03-26`), `ping`, `tools/list` and `tools/call`; `GET` and `DELETE` are `405`. Agents
+only: a bearer token, never a cookie (`401` with JSON-RPC `-32001` otherwise); a page on another site is `403`; where
+the `agents` flag cannot be on the path is `404`. Each tool (`lib/mcp/tools.ts`, 25 of them: the reads, intake, and the
+sandbox loop of open, versions, stage, status, submit and abandon) calls the same handler as its `/api/v1` route, with the
+same scope, the same grant check on its project and the same meter, so an agent reaches nothing over MCP that it could
+not over the API. There is no tool for agents and grants, share, decide, promote, the quick change, settings, membership
+or admin. A tool's API error is a tool result with `isError` and the API's error body. **To connect Claude Code:** make an
+agent in Settings › Agents, give it scopes on a project, and run the line the token dialog shows:
+`claude mcp add --transport http cavern https://misfitscavern.com/api/mcp --header "Authorization: Bearer <token>"`.
+**Scopes in plain words:** each `*.read` lets it read that part of a project; `items.write` lets it open sandboxes, stage
+changes to things and links and submit them; `intake.write` lets it keep links and notes in its own intake. **Review or
+direct:** a grant in `review` (the default) means a submitted sandbox waits on the Changes page for a person who shapes
+the project; `direct` lets it apply changes itself (never a delete). **Revoke** in Settings › Agents stops its token at
+once. Its calls take from the meter like a person's (`internal.api_limits`). Web connectors (claude.ai) are not supported
+yet (they need OAuth, D13). Owner's choice, O10: a GitHub push-protection pattern for `cav_[a-z0-9]{8}_[A-Za-z0-9_-]{43}`.
+
 **The signing key (owner, O8; a session never handles the value).** Recommended: a key only for agents. On your own
 computer, run `npx supabase gen signing-key --algorithm ES256` once per project (two keys, never one shared), import each
 into its project as a **standby** key (Supabase › Project Settings › JWT Keys), and put each private JWK, the whole JSON

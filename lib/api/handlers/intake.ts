@@ -46,7 +46,7 @@ async function visibleProject(client: Client, pid: string): Promise<void> {
 const LIST_COLUMNS = 'id, key, raw, source, state, meta, promoted_item, flags, created_at, updated_at';
 
 /** POST /api/v1/projects/{pid}/intake. `bodyText` is the request body, already checked for type and size. */
-export async function addItems(client: Client, principal: Principal, rawPid: string, bodyText: string): Promise<AddResult> {
+export async function addItems(client: Client, principal: Principal, rawPid: string, bodyText: string, via: 'api' | 'mcp' = 'api'): Promise<AddResult> {
   requireScope(principal, 'intake.add');
   const pid = parseId(rawPid);
   const body = parseIntakeBody(bodyText);
@@ -87,7 +87,7 @@ export async function addItems(client: Client, principal: Principal, rawPid: str
     }
   }
 
-  const source = body.source ?? 'api';
+  const source = body.source ?? via;
   const row = (e: IntakeKey) => ({ project_id: pid, user_id: principal.userId, key: e.key, raw: e.raw, flags: e.flags, source });
   const stored = new Map<string, { id: string; created_at: string }>();
   if (toInsert.length) {
