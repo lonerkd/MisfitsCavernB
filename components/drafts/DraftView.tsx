@@ -151,7 +151,7 @@ export function DraftView({ projectId, draft, me, tables, onChanged }: {
     const r = await rebase(draft.id);
     const n = r.conflicts.length;
     if (n) toast(`${n} change${n === 1 ? '' : 's'} clash${n === 1 ? 'es' : ''} with what changed since. Look at the marked fields.`, 'error');
-    else toast(r.moved || r.cleared ? 'Brought up to date' : 'Already up to date', 'success');
+    else toast(r.merged ? `Brought up to date, with ${r.merged} edit${r.merged === 1 ? '' : 's'} merged field by field` : r.moved || r.cleared ? 'Brought up to date' : 'Already up to date', 'success');
     await reload();
     onChanged();
   });
