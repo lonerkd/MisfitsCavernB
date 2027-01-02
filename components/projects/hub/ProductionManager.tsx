@@ -38,7 +38,6 @@ import { MentionInput, MentionText } from '@/components/film/Mentions';
 import { mentionablePeople, newlyMentionedPeople, plain } from '@/lib/film/mentions';
 import { tint } from '@/lib/util/color';
 import { IconButton } from '@/components/ui/IconButton';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const FESTIVAL_STATUSES: FestivalRow['status'][] = ['planned', 'submitted', 'accepted', 'rejected'];
 const FESTIVAL_STATUS_COLOR: Record<FestivalRow['status'], string> = {
@@ -355,7 +354,7 @@ export function ProductionManager({ projectId, projectTitle, accent, rawAccent, 
           {tasks.map(t => (
             <div key={t.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <Row>
-              <PlainButton onClick={() => toggleTask(t)} aria-label="toggle" style={{ background: 'none', border: `1px solid ${t.completed ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.25)'}`, borderRadius: 4, width: 15, height: 15, cursor: 'pointer', color: 'var(--ok)', fontSize: 11, lineHeight: 1, flexShrink: 0 }}>{t.completed ? '✓' : ''}</PlainButton>
+              <Button variant="bare" onClick={() => toggleTask(t)} aria-label="toggle" style={{ background: 'none', border: `1px solid ${t.completed ? 'var(--ok)' : 'rgba(var(--ink-rgb), 0.25)'}`, borderRadius: 4, width: 15, height: 15, cursor: 'pointer', color: 'var(--ok)', fontSize: 11, lineHeight: 1, flexShrink: 0 }}>{t.completed ? '✓' : ''}</Button>
               {editingTask === t.id ? (
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <MentionInput entities={entities.rows} people={mentionable} initial={t.title} keep label={`Text of task ${plain(t.title)}`} submitLabel="Save task text" placeholder="Task…" onSubmit={(v) => void saveTaskTitle(t, v)}
@@ -601,7 +600,7 @@ function AddForm({ placeholder, placeholders, second, fields, dateLabels, onSubm
   // Now the text field gets a row of its own and each date gets a row with a real, visible label.
   const dateLabelFor = (i: number) => (i === 1 ? (second || dateLabels?.[0] || '') : (dateLabels?.[1] || dateLabels?.[0] || ''));
   const hasDates = fields.some(f => f === 'date');
-  const addButton = <PlainButton onClick={submit} aria-label="add" style={{ flexShrink: 0, background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>+</PlainButton>;
+  const addButton = <Button variant="bare" onClick={submit} aria-label="add" style={{ flexShrink: 0, background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '0 12px', cursor: 'pointer', fontSize: 14, lineHeight: 1 }}>+</Button>;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 6 }}>
       <div style={{ display: 'flex', gap: 6 }}>
@@ -657,7 +656,7 @@ function AddCrewForm({ accent, rawAccent, onAdd }: { accent: string; rawAccent?:
       <label className="sr-only" htmlFor="add-crew-username">Username</label>
       <Input size="sm" id="add-crew-username" value={username} onChange={e => setUsername(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void submit(); }} placeholder="Username" />
       <CraftPicker label="Their craft" value={craft} onChange={setCraft} placeholder="Their craft (optional)" noneLabel="No craft" />
-      <PlainButton type="button" onClick={() => void submit()} disabled={!username.trim()} style={{ background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '5px 10px', cursor: username.trim() ? 'pointer' : 'default', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>ADD TO CREW</PlainButton>
+      <Button variant="bare" type="button" onClick={() => void submit()} disabled={!username.trim()} style={{ background: tint(tintBase, 10), border: `1px solid ${tint(tintBase, 25)}`, color: accent, borderRadius: 8, padding: '5px 10px', cursor: username.trim() ? 'pointer' : 'default', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)' }}>ADD TO CREW</Button>
     </div>
   );
 }

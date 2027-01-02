@@ -13,7 +13,7 @@ import { listChannels } from '@/lib/supabase/channels';
 import { createProjectScript } from '@/lib/supabase/scripts';
 import { useStudio } from '../StudioContext';
 import s from '../studio.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 type TabId = 'library' | 'production' | 'share';
 
@@ -92,10 +92,10 @@ export function NotesOverview({ onOpen }: { onOpen: (tab: TabId) => void }) {
             <input aria-label="Document title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="Document title"
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void newDocument(); } }}
               style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, padding: '8px 10px', fontSize: 13 }} />
-            <PlainButton type="button" onClick={() => void newDocument()} disabled={creating}
+            <Button variant="bare" type="button" onClick={() => void newDocument()} disabled={creating}
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: creating ? 'default' : 'pointer', opacity: creating ? 0.55 : 1 }}>
               <Plus size={14} aria-hidden /> {creating ? 'Creating…' : 'New document'}
-            </PlainButton>
+            </Button>
           </div>
         </div>
       </div>
@@ -106,10 +106,10 @@ export function NotesOverview({ onOpen }: { onOpen: (tab: TabId) => void }) {
           { label: 'Links', value: counts.links },
           { label: 'Boards', value: counts.boards },
         ].map((st) => (
-          <PlainButton key={st.label} type="button" className={s.stat} style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => onOpen('library')}>
+          <Button variant="bare" key={st.label} type="button" className={s.stat} style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => onOpen('library')}>
             <div className={s.statValue}>{st.value}</div>
             <div className={s.statLabel}><Folder size={12} aria-hidden /> {st.label} in Library</div>
-          </PlainButton>
+          </Button>
         ))}
       </div>
 

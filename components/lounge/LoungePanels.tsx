@@ -15,7 +15,6 @@ import { useOverlayLayer } from '@/lib/os/overlayStack';
 import { FadeClamp } from '@/components/ui/fades';
 import { LoadingText } from '@/components/ui/Skeleton';
 import { IconButton } from '@/components/ui/IconButton';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
@@ -115,7 +114,7 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
         {state === 'done' && hits.length === 0 && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>Nothing matches{here && channel ? ` in #${channel.name}` : ''}.</p>}
         {state === 'done' && hits.length > 0 && <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', margin: 0 }}>{hits.length === 40 ? 'The 40 newest matches' : `${hits.length} match${hits.length === 1 ? '' : 'es'}`}</p>}
         {hits.map((h) => (
-          <PlainButton key={h.id} type="button" onClick={() => onJump(h)} style={rowStyle}>
+          <Button variant="bare" key={h.id} type="button" onClick={() => onJump(h)} style={rowStyle}>
             <span style={metaStyle}>
               <span style={{ color: 'var(--ok)' }}>{h.channel_name ? `#${h.channel_name}` : h.sender_id === meId ? 'Your direct message' : `@${h.sender ?? 'someone'}`}</span>
               <span>· {h.sender_id === meId ? 'you' : h.sender ?? 'Deleted account'}</span>
@@ -125,7 +124,7 @@ export function LoungeSearch({ channel, meId, onClose, onJump }: {
             <FadeClamp as="span" style={{ fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.55, color: 'rgba(var(--fg-rgb), 0.85)', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               <Marked text={h.content} query={query} />
             </FadeClamp>
-          </PlainButton>
+          </Button>
         ))}
       </div>
     </SidePanel>
@@ -165,10 +164,10 @@ export function PinnedPanel({ channel, refreshKey, canUnpin, onUnpin, onClose, o
         )}
         {rows?.map((r) => (
           <div key={r.id} style={{ ...rowStyle, cursor: 'default', display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-            <PlainButton type="button" onClick={() => onJump(r.parent_message_id ?? r.id)} style={{ flex: 1, background: 'none', border: 'none', textAlign: 'left', padding: 0, cursor: 'pointer', color: 'inherit' }}>
+            <Button variant="bare" type="button" onClick={() => onJump(r.parent_message_id ?? r.id)} style={{ flex: 1, background: 'none', border: 'none', textAlign: 'left', padding: 0, cursor: 'pointer', color: 'inherit' }}>
               <span style={metaStyle}><span style={{ color: 'var(--warn)' }}>{r.profiles?.username ?? 'Deleted account'}</span><span>· {when(r.created_at)}</span></span>
               <span style={{ fontFamily: 'var(--serif)', fontSize: 14, lineHeight: 1.55, color: 'rgba(var(--fg-rgb), 0.85)', whiteSpace: 'pre-wrap' }}>{r.content}</span>
-            </PlainButton>
+            </Button>
             {canUnpin && (
               <Button type="button" onClick={() => { onUnpin(r.id); setRows((prev) => prev?.filter((x) => x.id !== r.id) ?? null); }} aria-label="Unpin" title="Unpin"
                 variant="ghost" size="sm" style={{ display: 'inline-flex' }}>

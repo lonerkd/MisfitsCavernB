@@ -34,7 +34,6 @@ import type { GuideProfile } from '@/lib/guides/profile';
 import w from './welcome.module.css';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { PillZone } from '@/components/island/PillZone';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 type Step = 'craft' | 'guide' | 'why' | 'project';
 
@@ -47,7 +46,7 @@ const PATHS = [
 
 /** One choice in a radio group: the kind of work, and where it is now. */
 function Choice({ checked, disabled, className, onClick, children }: { checked: boolean; disabled?: boolean; className: string; onClick: () => void; children: React.ReactNode }) {
-  return <PlainButton type="button" role="radio" aria-checked={checked} className={className} disabled={disabled} onClick={onClick}>{children}</PlainButton>;
+  return <Button variant="bare" type="button" role="radio" aria-checked={checked} className={className} disabled={disabled} onClick={onClick}>{children}</Button>;
 }
 
 /** How many of the format's first brief questions to ask up front. */
@@ -187,7 +186,7 @@ export default function WelcomePage() {
             </div>
             <div className={w.actions}>
               <Button onClick={saveCraft} isLoading={savingCraft} disabled={savingCraft}>Continue <ArrowRight size={14} aria-hidden /></Button>
-              <PlainButton type="button" className={w.skip} onClick={() => setStep('guide')}>Skip this step</PlainButton>
+              <Button variant="bare" type="button" className={w.skip} onClick={() => setStep('guide')}>Skip this step</Button>
             </div>
           </section>
         )}
@@ -199,7 +198,7 @@ export default function WelcomePage() {
             <GuideSetup initial={prefs.guide} onSave={saveGuide} idPrefix="welcome-guide"
               saveLabel={<>Continue <ArrowRight size={14} aria-hidden /></>} onCancel={() => setStep('why')} cancelLabel="Skip this step" />
             <div className={w.actions}>
-              <PlainButton type="button" className={w.skip} onClick={() => setStep('craft')}><ArrowLeft size={12} aria-hidden /> Back</PlainButton>
+              <Button variant="bare" type="button" className={w.skip} onClick={() => setStep('craft')}><ArrowLeft size={12} aria-hidden /> Back</Button>
             </div>
           </section>
         )}
@@ -226,14 +225,14 @@ export default function WelcomePage() {
                   <li>
                     {'href' in p
                       ? <Link href={p.href} className={w.path}>{inner}</Link>
-                      : <PlainButton type="button" className={w.path} onClick={() => setStep('project')}>{inner}</PlainButton>}
+                      : <Button variant="bare" type="button" className={w.path} onClick={() => setStep('project')}>{inner}</Button>}
                   </li>
                   </PillZone>
                 );
               })}
             </ul>
             <div className={w.actions}>
-              <PlainButton type="button" className={w.skip} onClick={() => setStep('guide')}><ArrowLeft size={12} aria-hidden /> Back</PlainButton>
+              <Button variant="bare" type="button" className={w.skip} onClick={() => setStep('guide')}><ArrowLeft size={12} aria-hidden /> Back</Button>
             </div>
           </section>
         )}
@@ -283,7 +282,7 @@ export default function WelcomePage() {
             </form>
             )}
             <div className={w.actions}>
-              <PlainButton type="button" className={w.skip} onClick={() => setStep('why')}><ArrowLeft size={12} aria-hidden /> Back</PlainButton>
+              <Button variant="bare" type="button" className={w.skip} onClick={() => setStep('why')}><ArrowLeft size={12} aria-hidden /> Back</Button>
             </div>
           </section>
         )}

@@ -11,7 +11,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { activeQuery, insertMention, plain, segments, tokenize } from '@/lib/film/mentions';
 import { kindName, type Entity } from '@/lib/film/links';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 /** Someone who can be mentioned: the project's owner or crew. `label` is their username. */
 export type MentionPerson = { id: string; label: string };
@@ -123,14 +123,14 @@ export function MentionInput({ entities, people = [], placeholder, onSubmit, sty
         }}
         style={{ flex: 1, minWidth: 0, ...style }}
       />
-      <PlainButton type="button" aria-label={submitLabel} onClick={submit} style={buttonStyle}>+</PlainButton>
+      <Button variant="bare" type="button" aria-label={submitLabel} onClick={submit} style={buttonStyle}>+</Button>
       {open && (
         <ul id="mention-options" role="listbox" aria-label="Mention" style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 20, margin: '4px 0 0', padding: 4, listStyle: 'none', background: 'var(--bg-2)', border: '1px solid var(--border-2)', borderRadius: 8, display: 'grid', gap: 2 }}>
           {options.map((o, i) => (
             <li key={o.id} role="presentation">
-              <PlainButton type="button" id={`mention-option-${i}`} role="option" aria-selected={i === highlight} tabIndex={-1} onMouseDown={(ev) => { ev.preventDefault(); pick(o); }} style={{ width: '100%', textAlign: 'left', background: i === highlight ? 'rgba(var(--ink-rgb), 0.08)' : 'none', border: 'none', borderRadius: 8, padding: '6px 8px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 12 }}>
+              <Button variant="bare" type="button" id={`mention-option-${i}`} role="option" aria-selected={i === highlight} tabIndex={-1} onMouseDown={(ev) => { ev.preventDefault(); pick(o); }} style={{ width: '100%', textAlign: 'left', background: i === highlight ? 'rgba(var(--ink-rgb), 0.08)' : 'none', border: 'none', borderRadius: 8, padding: '6px 8px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 12 }}>
                 <span style={{ color: 'var(--fg-muted)', marginRight: 8 }}>{o.tag}</span>{o.label}
-              </PlainButton>
+              </Button>
             </li>
           ))}
         </ul>

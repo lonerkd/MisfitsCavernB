@@ -16,7 +16,6 @@ import { Trash2, Search } from 'lucide-react';
 import { CraftPicker } from '@/components/crafts/CraftPicker';
 import { RoleSentence } from '@/components/roles/RoleSentence';
 import type { CrewRole } from '@/lib/supabase/crew-management';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any; index: number; onDelete?: (id: string) => void; onPush?: (beat: any) => void; pushing?: boolean }) {
   return (
@@ -65,10 +64,10 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
         {beat.script_id ? (
           <Link href={`/editor?script=${beat.script_id}`} style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--ok)', textDecoration: 'none' }}>In the script ↗</Link>
         ) : onPush ? (
-          <PlainButton type="button" onClick={() => onPush(beat)} disabled={pushing} title="Add this beat to the end of the project's script, as a note to write it up"
+          <Button variant="bare" type="button" onClick={() => onPush(beat)} disabled={pushing} title="Add this beat to the end of the project's script, as a note to write it up"
             style={{ fontSize: 11, fontFamily: 'var(--mono)', background: 'none', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 8, padding: '3px 8px', color: 'var(--fg-muted)', cursor: pushing ? 'wait' : 'pointer' }}>
             {pushing ? 'Adding…' : 'Add to script'}
-          </PlainButton>
+          </Button>
         ) : null}
       </div>
     </m.div>

@@ -11,7 +11,6 @@ import s from '@/components/studio/studio.module.css';
 import type { Phase } from '@/lib/os/phases';
 import { defaultAction, summarize, toDecisions, type GateAction, type GateDecision, type GateItem } from '@/lib/studio/gate';
 import { Button } from '@/components/ui/Button';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 export function PhaseGate({ fromPhase, fromLabel, toLabel, items, busy, onCancel, onPass }: {
   fromPhase: Phase;
@@ -53,9 +52,9 @@ export function PhaseGate({ fromPhase, fromLabel, toLabel, items, busy, onCancel
             </div>
             <div className={s.chips} role="group" aria-label={`What to do with ${m.title || 'this item'}`}>
               {(['carry', 'archive'] as const).map((a) => (
-                <PlainButton key={a} type="button" aria-pressed={actionOf(m.id) === a} className={`${s.chip} ${actionOf(m.id) === a ? s.chipOn : ''}`} onClick={() => setChoice((c) => ({ ...c, [m.id]: a }))}>
+                <Button variant="bare" key={a} type="button" aria-pressed={actionOf(m.id) === a} className={`${s.chip} ${actionOf(m.id) === a ? s.chipOn : ''}`} onClick={() => setChoice((c) => ({ ...c, [m.id]: a }))}>
                   {a === 'carry' ? 'Carry on' : 'Archive'}
-                </PlainButton>
+                </Button>
               ))}
             </div>
           </div>

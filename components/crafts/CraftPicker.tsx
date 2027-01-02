@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { byDepartment, searchCrafts, useCrafts } from '@/lib/crafts/crafts';
 import { readable } from '@/lib/util/color';
 import p from './craftPicker.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 /**
  * Pick a craft from the suite's list: a button that opens a searchable list
@@ -49,7 +49,7 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
 
   return (
     <div ref={wrapRef} className={p.wrap} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); triggerRef.current?.focus(); } }}>
-      <PlainButton
+      <Button variant="bare"
         ref={triggerRef}
         id={id}
         type="button"
@@ -63,7 +63,7 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
         {current && <span className={p.dot} style={{ background: current.color }} aria-hidden />}
         <span className={value ? undefined : p.placeholder}>{value ?? noneLabel ?? placeholder}</span>
         <span className={p.caret} aria-hidden><ChevronDown size={12} /></span>
-      </PlainButton>
+      </Button>
       {open && (
         <div id={popId} className={p.pop} role="dialog" aria-label={label}>
           <label htmlFor={`${popId}-q`} className="sr-only">Search crafts</label>
@@ -84,7 +84,7 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
           />
           <div className={p.list}>
             {noneLabel && !q && (
-              <PlainButton type="button" className={p.clear} onClick={() => choose(null)}>{noneLabel}</PlainButton>
+              <Button variant="bare" type="button" className={p.clear} onClick={() => choose(null)}>{noneLabel}</Button>
             )}
             {groups.length === 0 && <p className={p.empty}>No craft matches “{q}”.</p>}
             {groups.map((g) => (
@@ -92,7 +92,7 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
                 <h3 id={`${popId}-${g.department}`} className={p.deptName}>{g.department}</h3>
                 <div className={p.chips}>
                   {g.crafts.map((c) => (
-                    <PlainButton
+                    <Button variant="bare"
                       key={c.name}
                       type="button"
                       className={`${p.chip} ${value === c.name ? p.chipOn : ''}`}
@@ -101,7 +101,7 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
                       onClick={() => choose(c.name)}
                     >
                       <span className={p.dot} aria-hidden />{c.name}
-                    </PlainButton>
+                    </Button>
                   ))}
                 </div>
               </div>

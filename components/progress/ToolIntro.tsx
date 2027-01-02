@@ -6,7 +6,7 @@ import { useUiPrefs } from '@/lib/os/uiPrefs';
 import type { ToolState } from '@/lib/os/progress';
 import { TOOL_ICON, accentVars } from './Bricks';
 import p from './progress.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 /**
  * One line the first time someone opens a tool that arrived after the
@@ -29,9 +29,9 @@ export function ToolIntro({ tool, accent, style }: { tool: ToolState | null; acc
       <p className={p.introText} title={tool.early ? 'It opened early because the work has started.' : `It arrived with ${tool.phaseLabel}.`}>
         <strong>{tool.label}.</strong> {tool.blurb}
       </p>
-      <PlainButton type="button" className={p.introClose} onClick={dismiss} aria-label={`Got it — hide the note about ${tool.label}`}>
+      <Button variant="bare" type="button" className={p.introClose} onClick={dismiss} aria-label={`Got it — hide the note about ${tool.label}`}>
         Got it <X size={11} aria-hidden />
-      </PlainButton>
+      </Button>
     </aside>
   );
 }

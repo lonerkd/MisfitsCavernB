@@ -15,7 +15,7 @@ import { readVersionData, thingFields, versionChanges, type BoardData, type Thin
 import { readableKind } from '@/lib/studio/canvas';
 import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 const btn = (primary: boolean): React.CSSProperties => ({
   padding: '10px 16px', borderRadius: 8, fontSize: 14, cursor: 'pointer', fontWeight: 600,
@@ -183,9 +183,9 @@ function VersionCard({ token, v, previous, urls, name, canComment, canDecide }: 
             <Textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={3}  />
           </label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {canDecide && <PlainButton type="button" style={btn(true)} disabled={busy} onClick={() => void decide('approved')}>Approve this version</PlainButton>}
-            {canDecide && <PlainButton type="button" style={btn(false)} disabled={busy} onClick={() => void decide('changes_requested')}>Ask for changes</PlainButton>}
-            {canComment && <PlainButton type="button" style={btn(false)} disabled={busy || !text.trim()} onClick={() => void comment()}>Send comment</PlainButton>}
+            {canDecide && <Button variant="bare" type="button" style={btn(true)} disabled={busy} onClick={() => void decide('approved')}>Approve this version</Button>}
+            {canDecide && <Button variant="bare" type="button" style={btn(false)} disabled={busy} onClick={() => void decide('changes_requested')}>Ask for changes</Button>}
+            {canComment && <Button variant="bare" type="button" style={btn(false)} disabled={busy || !text.trim()} onClick={() => void comment()}>Send comment</Button>}
           </div>
           {note && <p role="alert" style={{ margin: 0, color: 'var(--danger)' }}>{note}</p>}
         </div>

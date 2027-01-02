@@ -19,7 +19,7 @@ import { PillZone } from '@/components/island/PillZone';
 import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import s from './channelRail.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 const MONO = 11; // the type floor (design-language.md rule 7)
 const AUD_ICON: Record<string, typeof Hash> = { public: Globe, admins: Shield, owners: Crown, above: ArrowUp, below: ArrowDown, guests: UserCheck };
@@ -39,14 +39,14 @@ function Section({ area, unread, action, children }: { area: RailArea; unread: n
   return (
     <section className="mc-lounge-section" data-area={area} aria-label={meta.label} style={{ marginBottom: 12 }}>
       <div className="mc-lounge-sechead" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-        <PlainButton type="button" aria-expanded={!shut} aria-controls={bodyId} title={meta.purpose}
+        <Button variant="bare" type="button" aria-expanded={!shut} aria-controls={bodyId} title={meta.purpose}
           aria-label={unread > 0 ? `${meta.label}, ${unread} unread` : meta.label}
           onClick={() => writeDeviceValue(`mc.lounge.rail.${area}`, shut ? null : 'shut')}
           style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, padding: '4px 6px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--fg-subtle)', fontFamily: 'var(--mono)', fontSize: MONO, textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', textAlign: 'left' }}>
           <Chevron size={12} aria-hidden style={{ flexShrink: 0 }} />
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{meta.label}</span>
           <Count n={unread} />
-        </PlainButton>
+        </Button>
         {action}
       </div>
       <div id={bodyId} hidden={shut} style={{ display: shut ? 'none' : 'flex', flexDirection: 'column', gap: 2, marginTop: 4 }}>{children}</div>
@@ -88,7 +88,7 @@ function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute, inRoo
   return (
     <div className={s.channelRow}>
     <PillZone descriptor={{ module: 'lounge', title: ch.name, fields: [{ label: 'Channel', value: state || 'Open to the crew' }, ...(inRoom.length > 0 ? [{ label: 'In the room', value: rosterLabel(inRoom) }] : []), ...(n > 0 ? [{ label: 'Unread', value: `${n}`, color: 'var(--ok)' }] : [])], actions: [{ id: `open-channel-${ch.id}`, slot: ch.type === 'voice' ? 'live' : 'open', label: ch.type === 'voice' ? '→ Join voice room' : '→ Open channel', onClick: () => onOpen(ch) }] }}>
-    <PlainButton type="button" className="mc-lounge-row" data-active={active || undefined} data-unread={n > 0 || undefined}
+    <Button variant="bare" type="button" className="mc-lounge-row" data-active={active || undefined} data-unread={n > 0 || undefined}
       title={[who, ch.is_private ? 'Invite-only' : null, announce ? 'Announcements: only managers post' : null, ch.topic].filter(Boolean).join(' · ') || undefined}
       aria-current={active ? 'true' : undefined}
       aria-label={`${ch.name}${state ? `, ${state}` : ''}${n > 0 ? `, ${unreadLabel(n)} unread` : ''}${pinned ? ', pinned' : ''}${muted ? ', muted' : ''}${inRoom.length > 0 ? `, in the room: ${rosterLabel(inRoom)}` : ''}`}
@@ -101,7 +101,7 @@ function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute, inRoo
       {muted && <Glyph I={BellOff} n={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
       {ch.type === 'voice' && <InRoom channel={ch} others={inRoom} />}
       <Count n={n} />
-    </PlainButton>
+    </Button>
     </PillZone>
     <span className={s.rowActions}>
       <IconButton label={`${pinned ? 'Unpin' : 'Pin'} ${ch.name}`} size="sm" onClick={() => onPin(ch.id)}>
@@ -142,12 +142,12 @@ function PeopleFinder({ l }: { l: Lounge }) {
           {people === null && <div style={noteStyle}>Searching…</div>}
           {people?.length === 0 && <div style={noteStyle}>No one called “{text}”.</div>}
           {people?.map((p) => (
-            <PlainButton key={p.id} type="button" className="mc-lounge-row" aria-label={`Message ${p.username}`}
+            <Button variant="bare" key={p.id} type="button" className="mc-lounge-row" aria-label={`Message ${p.username}`}
               onClick={() => { openDM({ id: p.id, name: p.username }); setQ(''); }}
               style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 4, background: 'transparent', border: 'none', color: 'var(--fg)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, width: '100%', textAlign: 'left' }}>
               <Avatar name={p.username} size={20} radius={5} />
               <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.username}</span>
-            </PlainButton>
+            </Button>
           ))}
         </div>
       )}
@@ -198,13 +198,13 @@ export function ChannelRail({ l }: { l: Lounge }) {
                 <div style={{ marginTop: 8 }} aria-label="Suggested channels" role="group">
                   <div style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-dim)', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)', padding: '0 8px', marginBottom: 6 }}>Suggested for this phase</div>
                   {suggested.map((p) => (
-                    <PlainButton key={p.key} type="button" className="mc-lounge-row" onClick={() => void addPreset(p)} title={`${p.why} ${p.topic}`.trim()}
+                    <Button variant="bare" key={p.key} type="button" className="mc-lounge-row" onClick={() => void addPreset(p)} title={`${p.why} ${p.topic}`.trim()}
                       aria-label={`${p.type === 'voice' ? 'Voice room ' : ''}#${p.name} ${audienceLabel(p.audience)}, add this channel`}
                       style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '4px 8px', borderRadius: 4, background: 'transparent', border: '1px dashed var(--line)', color: 'var(--fg-muted)', cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, textAlign: 'left', marginBottom: 4 }}>
                       <span aria-hidden style={{ color: 'var(--accent)' }}>+</span>
                       <span style={{ flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.type === 'voice' ? '🔊 ' : '#'}{p.name}</span>{' '}
                       <span style={{ fontSize: 11, color: 'var(--fg-dim)' }}>{audienceLabel(p.audience)}</span>
-                    </PlainButton>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -234,7 +234,7 @@ export function ChannelRail({ l }: { l: Lounge }) {
             const n = unreadFrom(p.id);
             const active = dmTarget?.id === p.id;
             return (
-              <PlainButton key={p.id} type="button" className="mc-lounge-row" data-active={active || undefined} data-unread={n > 0 || undefined} aria-current={active ? 'true' : undefined}
+              <Button variant="bare" key={p.id} type="button" className="mc-lounge-row" data-active={active || undefined} data-unread={n > 0 || undefined} aria-current={active ? 'true' : undefined}
                 aria-label={`${p.name}${onlineIds.has(p.id) ? ', online' : ''}${n > 0 ? `, ${unreadLabel(n)} unread` : ''}`}
                 onClick={() => openDM(p)}
                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 4, background: active ? 'var(--accent-dim)' : 'transparent', border: 'none', color: active || n > 0 ? 'var(--fg-strong)' : 'var(--fg-dim)', fontWeight: n > 0 ? 700 : 400, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, width: '100%', textAlign: 'left' }}>
@@ -244,7 +244,7 @@ export function ChannelRail({ l }: { l: Lounge }) {
                 </span>
                 <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, minWidth: 0 }}>{p.name}</span>
                 <Count n={n} />
-              </PlainButton>
+              </Button>
             );
           })}
         </Section>

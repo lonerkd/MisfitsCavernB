@@ -35,7 +35,6 @@ import {
   audioRefUrl, deleteAudioRef, listAudioRefs, listProjectScripts, loadScriptForTimeline, moveAudioRefScene, tagAudioRef,
   type AudioReference, type AudioRole,
 } from '@/lib/supabase/audio';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const SOURCE_NOTE: Record<LengthSource, string> = {
   read: 'Length from the table read.',
@@ -268,7 +267,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
           <div ref={strip} role="group" aria-label="Whole script" onClick={jumpAlongScript}
             className="relative mb-2 cursor-pointer rounded-[4px] bg-[rgba(var(--ink-rgb),0.04)]" style={{ height: 14 }}>
             {minimapSegments(timeline.scenes, px, width).map((m) => (
-              <PlainButton key={m.id} type="button" data-scene-id={m.id} aria-label={`Scene ${m.number}`} title={`${m.number}. ${m.heading}`}
+              <Button variant="bare" key={m.id} type="button" data-scene-id={m.id} aria-label={`Scene ${m.number}`} title={`${m.number}. ${m.heading}`}
                 style={{ position: 'absolute', top: 0, bottom: 0, left: `${m.leftPct}%`, width: `${m.widthPct}%`, minWidth: 2, boxSizing: 'border-box', padding: 0, borderRadius: 4,
                   background: m.color, border: `1px solid ${m.color}`,
                   opacity: (selected && selected !== m.id ? 0.55 : 1) * (m.silent ? 0.45 : 1) }} />
@@ -297,12 +296,12 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
               {/* The scenes: a block each, width by length, colour by mood. */}
               <div style={{ position: 'relative', height: 44 }}>
                 {timeline.scenes.map((s, i) => (
-                  <PlainButton key={s.id} ref={(el) => { if (el) sceneEls.current.set(s.id, el); else sceneEls.current.delete(s.id); }}
+                  <Button variant="bare" key={s.id} ref={(el) => { if (el) sceneEls.current.set(s.id, el); else sceneEls.current.delete(s.id); }}
                     type="button" aria-label={sceneSummary(s, tracksIn(s.id).length)} aria-pressed={selected === s.id}
                     tabIndex={s.id === tabStop ? 0 : -1} onFocus={() => setRovingId(s.id)} onKeyDown={(e) => onSceneKey(e, i)}
                     title={`${s.number}. ${s.heading}`} onClick={() => setSelected(selected === s.id ? null : s.id)}
                     style={{ position: 'absolute', left: s.start * px, width: Math.max(s.minutes * px - 2, 6), top: 0, height: 44, background: s.color, opacity: selected && selected !== s.id ? 0.55 : 1, boxShadow: selected === s.id ? '0 0 0 2px var(--fg-strong)' : undefined, borderRadius: 4, borderStyle: s.source === 'floor' ? 'dotted' : 'solid', borderWidth: 1, borderColor: 'var(--border)' }}
-                    className="mc-text text-xs text-[var(--on-accent)] overflow-hidden text-left px-1 flex flex-col justify-center leading-tight"><span className="font-medium">{s.number}</span><span aria-hidden className="block truncate text-[10px]">{s.heading}</span></PlainButton>
+                    className="mc-text text-xs text-[var(--on-accent)] overflow-hidden text-left px-1 flex flex-col justify-center leading-tight"><span className="font-medium">{s.number}</span><span aria-hidden className="block truncate text-[10px]">{s.heading}</span></Button>
                 ))}
               </div>
               {/* The lanes: one per role. */}
@@ -317,11 +316,11 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                   {lane.bars.map((b) => {
                     const s = timeline.scenes.find((x) => x.id === b.sceneId)!;
                     return (
-                      <PlainButton key={b.trackId} type="button" draggable={canTag} aria-label={`${b.title}, in scene ${s.number}${licences.get(b.trackId) ? `, ${licences.get(b.trackId)!.label}` : ''}`} title={`${b.title} (scene ${s.number})${licences.get(b.trackId) ? ' · ' + licences.get(b.trackId)!.label : ''}`}
+                      <Button variant="bare" key={b.trackId} type="button" draggable={canTag} aria-label={`${b.title}, in scene ${s.number}${licences.get(b.trackId) ? `, ${licences.get(b.trackId)!.label}` : ''}`} title={`${b.title} (scene ${s.number})${licences.get(b.trackId) ? ' · ' + licences.get(b.trackId)!.label : ''}`}
                         onDragStart={() => { dragging.current = { trackId: b.trackId, from: b.sceneId }; }} onDragEnd={() => { dragging.current = null; setOver(null); }}
                         onClick={() => play(b)}
                         style={{ position: 'absolute', left: s.start * px + 1, width: Math.max(s.minutes * px - 4, 6), top: phone.phone ? 6 : 12, height: phone.phone ? 44 : LANE_H - 14, background: swatch(b.swatch), borderRadius: 4, boxShadow: licences.get(b.trackId) ? `inset 0 -4px 0 ${licences.get(b.trackId)!.tone}` : undefined, cursor: canTag ? 'grab' : 'pointer' }}
-                        className="mc-text text-xs text-[var(--on-accent)] overflow-hidden whitespace-nowrap text-left px-1">{b.title}{licences.get(b.trackId) ? ` · ${licences.get(b.trackId)!.label}` : ''}</PlainButton>
+                        className="mc-text text-xs text-[var(--on-accent)] overflow-hidden whitespace-nowrap text-left px-1">{b.title}{licences.get(b.trackId) ? ` · ${licences.get(b.trackId)!.label}` : ''}</Button>
                     );
                   })}
                 </div>

@@ -34,7 +34,6 @@ import { useOnChange } from '@/lib/hooks/useOnChange';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { rememberSeenPhase } from '@/lib/os/account-prefs';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const SEEN_KEY = (projectId: string) => `mc_seen_phase:${projectId}`;
 
@@ -221,7 +220,7 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
             <div className={p.eyebrow}>
               {signals.project_type}
               {isOwner && formatDraft == null && (
-                <PlainButton type="button" className={p.inlineBtn} onClick={() => setFormatDraft('Feature')}>Change format</PlainButton>
+                <Button variant="bare" type="button" className={p.inlineBtn} onClick={() => setFormatDraft('Feature')}>Change format</Button>
               )}
             </div>
             <H id={`phase-title-${projectId}`} className={p.phaseName}>No phases here</H>
@@ -249,9 +248,9 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           <div className={p.eyebrow}>
             {signals.project_type}
             {isOwner && formatDraft == null && (
-              <PlainButton type="button" className={p.inlineBtn} onClick={() => setFormatDraft(signals.project_type ?? 'Feature')}>
+              <Button variant="bare" type="button" className={p.inlineBtn} onClick={() => setFormatDraft(signals.project_type ?? 'Feature')}>
                 Change format
-              </PlainButton>
+              </Button>
             )}
           </div>
           <H id={`phase-title-${projectId}`} className={p.phaseName}>{progress.current.label}</H>
@@ -333,9 +332,9 @@ export function PhasePanel({ projectId, state, isOwner, accent, onNavigate, onFo
           <div className={p.sectionTitle}>
             <Sub className={p.sectionHeading}>Toolkit</Sub>
             {isOwner && (
-              <PlainButton type="button" role="switch" aria-checked={signals.unlock_all} className={p.switch} onClick={toggleUnlockAll}>
+              <Button variant="bare" type="button" role="switch" aria-checked={signals.unlock_all} className={p.switch} onClick={toggleUnlockAll}>
                 <Lamp on={signals.unlock_all} small lit="var(--pa)" /> Open all
-              </PlainButton>
+              </Button>
             )}
           </div>
           <div className={p.bricks}>

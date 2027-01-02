@@ -31,7 +31,6 @@ import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 export function EntityCardHost() {
   const { project, userId, scenes, castOf, cardId, closeCard, recordsByScene } = useStudio();
@@ -178,7 +177,7 @@ export function EntityCardHost() {
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4 }}>
                 {g.items.map((item) => (
                   <li key={item.id} style={{ display: 'flex', gap: 6 }}>
-                    <PlainButton type="button" onClick={() => setTrail((t) => [...t, item.id])} style={{ flex: 1, textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>{item.label}</PlainButton>
+                    <Button variant="bare" type="button" onClick={() => setTrail((t) => [...t, item.id])} style={{ flex: 1, textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>{item.label}</Button>
                     {item.linkId && (
                       <Button type="button" aria-label={`Remove ${item.label}`} onClick={() => void doDetach(item.linkId!)} variant="ghost" size="sm"><X size={14} aria-hidden /></Button>
                     )}
@@ -205,9 +204,9 @@ export function EntityCardHost() {
                   <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4 }}>
                     {candidates.map((c) => (
                       <li key={c.id}>
-                        <PlainButton type="button" onClick={() => void doAttach(c.id)} style={{ width: '100%', textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>
+                        <Button variant="bare" type="button" onClick={() => void doAttach(c.id)} style={{ width: '100%', textAlign: 'left', background: 'none', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg-strong)', cursor: 'pointer', fontSize: 14 }}>
                           <span style={{ color: 'var(--fg-muted)', marginRight: 8 }}>{kindName(c.kind)}</span>{c.label}
-                        </PlainButton>
+                        </Button>
                       </li>
                     ))}
                   </ul>

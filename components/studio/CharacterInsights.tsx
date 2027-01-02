@@ -21,7 +21,7 @@ import { useStudio } from './StudioContext';
 import type { ScriptCharacter } from './production/useScriptCharacters';
 import type { ScriptLine, Scene } from '@/lib/scriptos/types';
 import s from './studio.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 const SHOWN = 15;
 
@@ -94,9 +94,9 @@ export function CharacterInsights({ chars, reading, depth }: { chars: ScriptChar
             </table>
           </div>
           {pairs.length > SHOWN && (
-            <PlainButton type="button" className={`${s.btn} ${s.small}`} style={{ marginTop: 8 }} onClick={() => setAll((v) => !v)}>
+            <Button variant="bare" type="button" className={`${s.btn} ${s.small}`} style={{ marginTop: 8 }} onClick={() => setAll((v) => !v)}>
               {all ? 'Show the strongest only' : `Show all ${pairs.length}`}
-            </PlainButton>
+            </Button>
           )}
           <Diagram pairs={pairs} top={top} picked={picked} onPick={setPicked} />
         </>

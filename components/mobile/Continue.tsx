@@ -20,7 +20,6 @@ import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useHydrated } from '@/lib/hooks/useSearchParam';
 import m from './mobile.module.css';
 import { IconButton } from '@/components/ui/IconButton';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const COARSE_QUERY = '(pointer: coarse)';
 const DISMISSED = 'mc-continue-dismissed';
@@ -132,10 +131,10 @@ export function ContinueOffer({ inline = false, className = '' }: { inline?: boo
   return (
     <aside className={inline ? `${m.continueCard} ${className}` : m.continueFloat} aria-label={`Continue from your ${offer.from}`}>
       <Icon size={18} className={m.continueIcon} aria-hidden />
-      <PlainButton type="button" className={m.continueBody} onClick={take}>
+      <button type="button" className={m.continueBody} onClick={take}>
         <span className={m.continueFrom}>Continue from your {offer.from} · {ago(offer.place.at, new Date())}</span>
         <span className={m.continueLabel}>{offer.place.label}</span>
-      </PlainButton>
+      </button>
       <ArrowRight size={16} className={m.continueIcon} aria-hidden />
       <IconButton label="Not now" onClick={() => dismiss(offer.place)}><X size={15} aria-hidden /></IconButton>
     </aside>

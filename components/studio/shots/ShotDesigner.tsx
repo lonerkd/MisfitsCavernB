@@ -20,7 +20,6 @@ import { FrameMarks } from './FrameMarks';
 import { addTag, parseArrows, MAX_ARROWS, MAX_TAGS, MAX_TAG_LENGTH } from '@/lib/studio/storyboard-marks';
 import s from '../studio.module.css';
 import d from './shots.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const STATUSES: NonNullable<Shot['status']>[] = ['planned', 'shot', 'omitted'];
 const LENSES = ['18mm', '24mm', '35mm', '50mm', '85mm', '135mm'];
@@ -203,15 +202,15 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
           onFull={() => toast(`A shot holds up to ${MAX_ARROWS} arrows`, 'error')}
         />
         <span className={d.num}>{label}</span>
-        <PlainButton type="button" className={cx(d.status, d[`status_${status}`])} onClick={() => void save({ status: nextStatus })} title={`Mark as ${nextStatus}`}>
+        <Button variant="bare" type="button" className={cx(d.status, d[`status_${status}`])} onClick={() => void save({ status: nextStatus })} title={`Mark as ${nextStatus}`}>
           {status}<span className="sr-only"> — mark as {nextStatus}</span>
-        </PlainButton>
+        </Button>
         <span className={d.grip} aria-hidden><GripVertical size={12} /></span>
       </div>
 
-      <PlainButton type="button" className={d.camera} onClick={() => setCamera(true)} aria-haspopup="dialog" aria-label={`Camera for shot ${label}: ${cameraLine || 'Set the camera'}`}>
+      <Button variant="bare" type="button" className={d.camera} onClick={() => setCamera(true)} aria-haspopup="dialog" aria-label={`Camera for shot ${label}: ${cameraLine || 'Set the camera'}`}>
         <Camera size={12} aria-hidden /> {cameraLine || 'Set the camera'}
-      </PlainButton>
+      </Button>
 
       <label className={d.descLabel}>
         <span className="sr-only">What shot {label} sees</span>
@@ -230,7 +229,7 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
       <div className={d.tags} aria-label={`Tags for shot ${label}`}>
         {tags.map((t) => (
           <span key={t} className={d.tag}>{t}
-            <PlainButton type="button" className={d.tagX} onClick={() => void save({ frame_tags: tags.filter((x) => x !== t) })} aria-label={`Remove the tag ${t} from shot ${label}`}><X size={12} aria-hidden /></PlainButton>
+            <Button variant="bare" type="button" className={d.tagX} onClick={() => void save({ frame_tags: tags.filter((x) => x !== t) })} aria-label={`Remove the tag ${t} from shot ${label}`}><X size={12} aria-hidden /></Button>
           </span>
         ))}
         {tags.length < MAX_TAGS && (
@@ -248,9 +247,9 @@ function ShotCard({ shot, sceneNumber, frame, frameSrc, note, scene, first, last
       </div>
 
       {note && (
-        <PlainButton type="button" className={d.fromScript} onClick={() => openInScript(scene)} title="Open this scene in the script">
+        <Button variant="bare" type="button" className={d.fromScript} onClick={() => openInScript(scene)} title="Open this scene in the script">
           <FileText size={12} aria-hidden /> From the script: “{note.text.length > 60 ? `${note.text.slice(0, 60)}…` : note.text}”
-        </PlainButton>
+        </Button>
       )}
 
       <div className={d.actions}>
@@ -303,12 +302,12 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
             {SHOT_SIZES.map((z) => {
               const on = size?.id === z.id;
               return (
-                <PlainButton key={z.id} type="button" className={cx(d.size, on && d.sizeOn)} aria-pressed={on} title={z.hint}
+                <Button variant="bare" key={z.id} type="button" className={cx(d.size, on && d.sizeOn)} aria-pressed={on} title={z.hint}
                   onClick={() => void onSave({ shot_size: on ? null : z.id })}>
                   <FramingDiagram size={z.id} angle={shot.angle} className={d.sizeThumb} />
                   <span className={d.sizeId}>{z.id}</span>
                   <span className={d.sizeLabel}>{z.label}</span>
-                </PlainButton>
+                </Button>
               );
             })}
           </div>
@@ -318,8 +317,8 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
           <div className={d.sectionHead}>Angle</div>
           <div className={d.chips} role="group" aria-label="Angle">
             {ANGLES.map((a) => (
-              <PlainButton key={a.id} type="button" className={cx(d.chip, shot.angle === a.id && d.chipOn)} aria-pressed={shot.angle === a.id}
-                onClick={() => void onSave({ angle: shot.angle === a.id ? null : a.id })}>{a.label}</PlainButton>
+              <Button variant="bare" key={a.id} type="button" className={cx(d.chip, shot.angle === a.id && d.chipOn)} aria-pressed={shot.angle === a.id}
+                onClick={() => void onSave({ angle: shot.angle === a.id ? null : a.id })}>{a.label}</Button>
             ))}
           </div>
         </div>
@@ -328,8 +327,8 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
           <div className={d.sectionHead}>Move</div>
           <div className={d.chips} role="group" aria-label="Move">
             {MOVEMENTS.map((m) => (
-              <PlainButton key={m.id} type="button" className={cx(d.chip, shot.movement === m.id && d.chipOn)} aria-pressed={shot.movement === m.id}
-                onClick={() => void onSave({ movement: shot.movement === m.id ? null : m.id })}>{m.label}</PlainButton>
+              <Button variant="bare" key={m.id} type="button" className={cx(d.chip, shot.movement === m.id && d.chipOn)} aria-pressed={shot.movement === m.id}
+                onClick={() => void onSave({ movement: shot.movement === m.id ? null : m.id })}>{m.label}</Button>
             ))}
           </div>
         </div>
@@ -341,8 +340,8 @@ function CameraDialog({ shot, label, onSave, onClose }: { shot: Shot; label: str
               onChange={(e) => setLens(e.target.value)} onBlur={(e) => saveLens(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') saveLens((e.target as HTMLInputElement).value); }} />
             {LENSES.map((l) => (
-              <PlainButton key={l} type="button" className={cx(d.chip, shot.lens === l && d.chipOn)} aria-pressed={shot.lens === l}
-                onClick={() => { const v = shot.lens === l ? '' : l; setLens(v); void onSave({ lens: v || null }); }}>{l}</PlainButton>
+              <Button variant="bare" key={l} type="button" className={cx(d.chip, shot.lens === l && d.chipOn)} aria-pressed={shot.lens === l}
+                onClick={() => { const v = shot.lens === l ? '' : l; setLens(v); void onSave({ lens: v || null }); }}>{l}</Button>
             ))}
           </div>
         </div>

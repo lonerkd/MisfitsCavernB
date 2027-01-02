@@ -21,7 +21,6 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import css from './profile.module.css';
 import { usePillStage } from '@/lib/os/PillContext';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const sentence = (v: string) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase();
 
@@ -142,11 +141,11 @@ export default function ProfilePage() {
             { id: 'projects', icon: <Film size={16} aria-hidden />, count: stats.projects, label: 'Projects' },
             { id: 'jobs', icon: <Briefcase size={16} aria-hidden />, count: stats.jobs, label: 'Jobs posted' },
           ] as const).map(({ id, icon, count, label }) => (
-            <PlainButton key={id} type="button" className={css.count} aria-expanded={activeTab === id} onClick={() => setActiveTab(activeTab === id ? null : id)}>
+            <Button variant="bare" key={id} type="button" className={css.count} aria-expanded={activeTab === id} onClick={() => setActiveTab(activeTab === id ? null : id)}>
               {icon}
               <strong>{count}</strong>
               <span>{label}</span>
-            </PlainButton>
+            </Button>
           ))}
         </div>
 

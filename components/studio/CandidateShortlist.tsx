@@ -14,7 +14,6 @@ import { ErrorBar } from './ui';
 import { CandidateCompare } from './CandidateCompare';
 import { TapePlayer } from './TapePlayer';
 import { TapeRequests } from './TapeRequests';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 const MAX_COMPARE = 3;
 
@@ -169,7 +168,7 @@ export function CandidateShortlist({ projectId, character, characterId, userId, 
                         // eslint-disable-next-line @next/next/no-img-element
                         ? <img src={ph.url} alt={ph.title || `Photo of ${c.name}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                         : <span style={{ fontSize: 11, color: 'var(--fg-dim)', padding: 2 }}>{ph.title || 'Photo'}</span>}
-                      {canEdit && <PlainButton type="button" onClick={() => void detach(c, ph.media_id)} aria-label={`Remove photo ${ph.title || ''} from ${c.name}`} style={{ position: 'absolute', top: 0, right: 0, background: 'var(--bg)', color: 'var(--fg)', border: 'none', cursor: 'pointer', fontSize: 11, lineHeight: 1, padding: '2px 4px' }}>×</PlainButton>}
+                      {canEdit && <Button variant="bare" type="button" onClick={() => void detach(c, ph.media_id)} aria-label={`Remove photo ${ph.title || ''} from ${c.name}`} style={{ position: 'absolute', top: 0, right: 0, background: 'var(--bg)', color: 'var(--fg)', border: 'none', cursor: 'pointer', fontSize: 11, lineHeight: 1, padding: '2px 4px' }}>×</Button>}
                     </span>
                   ))}
                 </div>

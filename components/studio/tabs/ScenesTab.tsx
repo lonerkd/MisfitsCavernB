@@ -31,7 +31,6 @@ import { hashWithPrefix, sceneAnchor } from '@/lib/os/anchors';
 import { useArriveAtAnchor } from '@/lib/hooks/useArriveAtAnchor';
 import s from '../studio.module.css';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 /**
  * The screenplay's scenes, each with its visual references, note and colour.
@@ -301,7 +300,7 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
           </Button>
           <div className={s.swatches} role="group" aria-label="Scene colour">
             {CARD_COLORS.map((c) => (
-              <PlainButton
+              <Button variant="bare"
                 key={c}
                 type="button"
                 className={cx(s.swatch, scene.color === c && s.swatchOn)}
@@ -317,10 +316,10 @@ function SceneCard({ scene, refs, signed, onOpen, onAdd, shotNotes, cost }: { sc
         <div className={s.refs}>
           {refs.map((m) => (
             <div key={m.id} className={s.ref}>
-              <PlainButton type="button" className={s.refOpen} onClick={() => onOpen(m.id)} aria-label={`Open ${m.title || 'reference'}`} title={m.title}>
+              <Button variant="bare" type="button" className={s.refOpen} onClick={() => onOpen(m.id)} aria-label={`Open ${m.title || 'reference'}`} title={m.title}>
                 <MediaThumbVisual media={m} src={mediaSrc(m, signed)} />
-              </PlainButton>
-              <PlainButton type="button" className={s.refRemove} onClick={() => void unlink(m.id)} aria-label={`Unlink ${m.title || 'reference'}`}><X size={12} /></PlainButton>
+              </Button>
+              <Button variant="bare" type="button" className={s.refRemove} onClick={() => void unlink(m.id)} aria-label={`Unlink ${m.title || 'reference'}`}><X size={12} /></Button>
             </div>
           ))}
           <Button type="button" variant="ghost" size="sm" onClick={onAdd}>

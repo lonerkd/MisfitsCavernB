@@ -26,7 +26,6 @@ import { useGuideView } from './useGuideView';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { FACT_SOURCES } from '@/lib/os/fact-sources';
 import g from './guides.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 /** What a self-ticking step read, in words: "Places on the Locations list: 5 · Places on the list marked confirmed: 3". */
 function readsLine(reads: GuideStep['reads']): string {
@@ -238,10 +237,10 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
           const open = p.index === openIndex;
           return (
             <div key={p.id} className={g.phase}>
-              <PlainButton type="button" className={g.phaseSummary} aria-expanded={open} onClick={() => setOpenPhase(open ? -1 : p.index)}>
+              <Button variant="bare" type="button" className={g.phaseSummary} aria-expanded={open} onClick={() => setOpenPhase(open ? -1 : p.index)}>
                 <span className={g.phaseLabel}>{p.label}{p.index === view.currentIndex && <span className={g.now}>· now</span>}</span>
                 <span className={g.phaseCount}>{p.done + (extra?.done ?? 0)}/{p.total + (extra?.ids.size ?? 0)}</span>
-              </PlainButton>
+              </Button>
               {open && (steps.length > 0 ? (
                 <ul className={g.steps} aria-label={`${p.label} steps`}>
                   {steps.map((s) => (

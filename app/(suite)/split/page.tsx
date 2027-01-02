@@ -26,7 +26,7 @@ import s from './split.module.css';
 
 type Side = 'a' | 'b';
 import { pairOf, writePartner } from '@/lib/split/pair';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 const STORE_KEY = 'mc_split_layout';
 // The suite's phone shape (lib/os/usePhone): portrait narrow, or a short
@@ -315,14 +315,14 @@ function Split({ search }: { search: string }) {
       <header className={s.bar}>
         <span className={s.brand}><Columns2 size={14} aria-hidden /> Split screen</span>
         {!narrow && (<div className={s.tools} role="toolbar" aria-label="Split screen">
-          <PlainButton type="button" className={s.tool} onClick={() => update({ orientation: layout.orientation === 'row' ? 'column' : 'row' })} disabled={narrow}
+          <Button variant="bare" type="button" className={s.tool} onClick={() => update({ orientation: layout.orientation === 'row' ? 'column' : 'row' })} disabled={narrow}
             aria-label={layout.orientation === 'row' ? 'Stack the panes' : 'Put the panes side by side'}>
             {layout.orientation === 'row' ? <Rows2 size={14} aria-hidden /> : <Columns2 size={14} aria-hidden />}
             <span>{layout.orientation === 'row' ? 'Stack' : 'Side by side'}</span>
-          </PlainButton>
-          <PlainButton type="button" className={s.tool} onClick={swap} aria-label="Swap the panes"><ArrowLeftRight size={14} aria-hidden /><span>Swap</span></PlainButton>
+          </Button>
+          <Button variant="bare" type="button" className={s.tool} onClick={swap} aria-label="Swap the panes"><ArrowLeftRight size={14} aria-hidden /><span>Swap</span></Button>
           {/* Linked lives on the split island now, as the disc (3.69 slice 3). */}
-          <PlainButton type="button" className={s.tool} onClick={() => full(focused)} aria-label="Close split screen"><X size={14} aria-hidden /><span>Close</span></PlainButton>
+          <Button variant="bare" type="button" className={s.tool} onClick={() => full(focused)} aria-label="Close split screen"><X size={14} aria-hidden /><span>Close</span></Button>
         </div>)}
       </header>
 
@@ -468,9 +468,9 @@ function PaneBar({ current, title, projectTitle, projectId, shape, onPick, onFul
   return (
     <div className={s.paneBar}>
       <div className={s.pickWrap}>
-        <PlainButton ref={btnRef} type="button" className={s.pick} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((v) => !v)}>
+        <Button variant="bare" ref={btnRef} type="button" className={s.pick} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen((v) => !v)}>
           {here?.label ?? (title.replace(/ — The Cavern.*$/, '') || 'Page')} <ChevronDown size={12} aria-hidden />
-        </PlainButton>
+        </Button>
         {open && (
           <div ref={menuRef} className={s.menu} role="dialog" aria-label="Show in this pane">
             {groups.map((g) => (
@@ -478,10 +478,10 @@ function PaneBar({ current, title, projectTitle, projectId, shape, onPick, onFul
                 <div className={s.menuHead}>{g}</div>
                 <div className={s.menuItems}>
                   {surfaces.filter((x) => x.group === g).map((x) => (
-                    <PlainButton key={x.id} type="button" className={`${s.menuItem} ${here?.id === x.id ? s.menuItemOn : ''}`} aria-pressed={here?.id === x.id}
+                    <Button variant="bare" key={x.id} type="button" className={`${s.menuItem} ${here?.id === x.id ? s.menuItemOn : ''}`} aria-pressed={here?.id === x.id}
                       onClick={() => { onPick(x); setOpen(false); }}>
                       {x.label}
-                    </PlainButton>
+                    </Button>
                   ))}
                 </div>
               </div>

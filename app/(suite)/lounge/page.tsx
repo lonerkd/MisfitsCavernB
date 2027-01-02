@@ -22,7 +22,7 @@ import { Composer } from '@/components/lounge/Composer';
 import { CrewList } from '@/components/lounge/CrewList';
 import { ThreadPanel } from '@/components/lounge/ThreadPanel';
 import LoungeLoading from './loading';
-import { PlainButton } from '@/components/ui/PlainButton';
+import { Button } from '@/components/ui/Button';
 
 export default function LoungePage() {
   const l = useLounge();
@@ -64,9 +64,9 @@ export default function LoungePage() {
 
         <div className="mc-lounge-listtabs" role="tablist" aria-label="Lounge list">
           {(['channels', 'crew'] as const).map((t) => (
-            <PlainButton key={t} type="button" role="tab" aria-selected={listTab === t} data-on={listTab === t || undefined} onClick={() => setListTab(t)}>
+            <Button variant="bare" key={t} type="button" role="tab" aria-selected={listTab === t} data-on={listTab === t || undefined} onClick={() => setListTab(t)}>
               {t === 'channels' ? 'Channels' : 'Crew & people'}
-            </PlainButton>
+            </Button>
           ))}
         </div>
 

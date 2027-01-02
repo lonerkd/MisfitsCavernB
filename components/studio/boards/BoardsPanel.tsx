@@ -52,7 +52,6 @@ import { MediaPicker } from '../media/MediaPicker';
 import { PillZone } from '@/components/island/PillZone';
 import s from '../studio.module.css';
 import b from './boards.module.css';
-import { PlainButton } from '@/components/ui/PlainButton';
 
 // The presenter is loaded when it is first opened, so the Studio's bundle does not carry it.
 const BoardSlideshow = lazyPanel(() => import('@/components/boards/BoardSlideshow').then((m) => m.default));
@@ -624,7 +623,7 @@ export function BoardsPanel() {
                 ...(active?.id === r.id && canShape ? [{ id: `share-board-${r.id}`, slot: 'share' as const, label: shareOpen ? 'Hide share link' : 'Share link', onClick: () => setShareOpen((v) => !v) }] : []),
                 ...(active?.id === r.id && canEdit ? [{ id: `delete-board-${r.id}`, slot: 'more' as const, label: 'Delete board', onClick: () => void removeBoard(r) }] : []),
               ] }}>
-              <PlainButton type="button" role="tab" aria-selected={trail[0]?.id === r.id} className={b.tab} onClick={() => openBoard(r)}>{r.name}</PlainButton>
+              <Button variant="bare" type="button" role="tab" aria-selected={trail[0]?.id === r.id} className={b.tab} onClick={() => openBoard(r)}>{r.name}</Button>
               </PillZone>
             ))}
           </div>
@@ -828,11 +827,11 @@ export function BoardsPanel() {
                       {(pinsByItem.get(i.id) ?? []).map((p) => {
                         const at = pinDrag?.id === p.id && pinDrag.moved ? pinDrag : p;
                         return (
-                          <PlainButton key={p.id} type="button" className={b.pin} style={{ left: `${at.x}%`, top: `${at.y}%`, cursor: canEdit ? 'move' : undefined, touchAction: 'none' }} title={p.text}
+                          <Button variant="bare" key={p.id} type="button" className={b.pin} style={{ left: `${at.x}%`, top: `${at.y}%`, cursor: canEdit ? 'move' : undefined, touchAction: 'none' }} title={p.text}
                             aria-label={`Pin ${p.n}: ${p.text}${canEdit ? '. Drag or use the arrow keys to move it.' : ''}`}
                             onPointerDown={(e) => startPinDrag(e, p)} onPointerMove={dragPin} onPointerUp={() => dropPin(p)} onPointerCancel={() => setPinDrag(null)}
                             onKeyDown={(e) => nudgePin(e, p)}
-                            onClick={() => { if (!pinDrag?.moved) setSelectedId(i.id); }}>{p.n}</PlainButton>
+                            onClick={() => { if (!pinDrag?.moved) setSelectedId(i.id); }}>{p.n}</Button>
                         );
                       })}
                       {draftPin?.itemId === i.id && <span className={`${b.pin} ${b.pinDraft}`} style={{ left: `${draftPin.x}%`, top: `${draftPin.y}%` }} aria-hidden>+</span>}
