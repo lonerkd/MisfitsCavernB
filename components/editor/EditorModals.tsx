@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/Input';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Search, X } from 'lucide-react';
 import { resolveGoTo, type GoToTarget } from '@/lib/scriptos/goto';
 
@@ -26,7 +26,7 @@ export function FindReplaceBar({
   onClose: () => void;
 }) {
   return (
-    <motion.div initial={{ y: -32, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -32, opacity: 0 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={{ background: 'var(--surface)', backdropFilter: 'var(--blur-md)', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+    <m.div initial={{ y: -32, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -32, opacity: 0 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={{ background: 'var(--surface)', backdropFilter: 'var(--blur-md)', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)', padding: '8px 20px', display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
       <Search size={14} style={{ color: 'var(--fg-muted)' }} />
       <Input size="sm" aria-label="Find" value={findText} onChange={e => setFindText(e.target.value)} placeholder="Find..." style={{ flex: 1, maxWidth: 240 }} />
       <Input size="sm" aria-label="Replace with" value={replaceText} onChange={e => setReplaceText(e.target.value)} placeholder="Replace..." style={{ flex: 1, maxWidth: 240 }} />
@@ -35,7 +35,7 @@ export function FindReplaceBar({
       <Button onClick={onReplaceOne} variant="quiet" size="sm">Replace</Button>
       <Button onClick={onReplaceAll} variant="quiet" size="sm">All</Button>
       <Button aria-label="Close" onClick={onClose} variant="ghost" size="sm"><X size={14} /></Button>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -59,7 +59,7 @@ export function GoToSceneModal({
   const ok = 'target' in resolved;
   const detail = ok ? describeTarget(resolved.target, sceneCount, pages.length, labels) : '';
   return (
-    <motion.div initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={{ position: 'fixed', top: 'calc(72px + var(--mc-safe-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 1000, background: 'var(--surface)', backdropFilter: 'var(--blur-lg)', border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: '16px 20px', width: 320, boxShadow: '0 20px 60px rgba(var(--scrim-rgb), 0.6)' }}>
+    <m.div initial={{ opacity: 0, y: -12, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.96 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={{ position: 'fixed', top: 'calc(72px + var(--mc-safe-top))', left: '50%', transform: 'translateX(-50%)', zIndex: 1000, background: 'var(--surface)', backdropFilter: 'var(--blur-lg)', border: '1px solid rgba(var(--ink-rgb), 0.09)', borderRadius: 14, padding: '16px 20px', width: 320, boxShadow: '0 20px 60px rgba(var(--scrim-rgb), 0.6)' }}>
       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-strong)', marginBottom: 8 }}>Go to</div>
       <Input autoFocus type="text" aria-label="Scene, page or character" aria-describedby="go-to-hint" aria-invalid={typed && !ok} value={value} onChange={e => onChange(e.target.value)} onKeyDown={e => {
         if (e.key === 'Enter' && ok) onJump(resolved.target);
@@ -72,7 +72,7 @@ export function GoToSceneModal({
       {detail && (
         <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2 }}>{detail}</div>
       )}
-    </motion.div>
+    </m.div>
   );
 }
 

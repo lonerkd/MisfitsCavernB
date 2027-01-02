@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import type { Place, ToolState } from '@/lib/os/progress';
 import { Brick } from './Bricks';
 import p from './progress.module.css';
@@ -45,8 +45,8 @@ export function UnlockReveal({ phaseLabel, tools, projectId, style, onClose, onN
   // Portalled: the pages that show it keep their content in a layer of its own, under the dock.
   return createPortal(
     <div className={p.scope} style={style}>
-    <motion.div className={p.backdrop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose}>
-      <motion.div
+    <m.div className={p.backdrop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={onClose}>
+      <m.div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -67,20 +67,20 @@ export function UnlockReveal({ phaseLabel, tools, projectId, style, onClose, onN
         {tools.length > 0 && (
           <div className={p.revealBricks}>
             {tools.map((t, i) => (
-              <motion.div
+              <m.div
                 key={t.id}
                 initial={{ opacity: 0, y: -28, rotate: -4 }}
                 animate={{ opacity: 1, y: 0, rotate: 0 }}
                 transition={{ delay: 0.25 + i * 0.12, type: 'spring', stiffness: 420, damping: 22 }}
               >
                 <Brick tool={t} projectId={projectId} onNavigate={(place) => { onClose(); return onNavigate?.(place) ?? false; }} />
-              </motion.div>
+              </m.div>
             ))}
           </div>
         )}
         <Button variant="primary" size="md" onClick={onClose}>Let’s build</Button>
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
     </div>,
     document.body,
   );

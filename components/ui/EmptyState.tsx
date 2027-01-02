@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 
 interface EmptyStateProps {
   icon: React.ReactNode;
@@ -12,7 +12,7 @@ interface EmptyStateProps {
 
 export default function EmptyState({ icon, title, subtitle, action }: EmptyStateProps) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       style={{ textAlign: 'center', padding: '48px 24px' }}
@@ -29,6 +29,6 @@ export default function EmptyState({ icon, title, subtitle, action }: EmptyState
         </p>
       )}
       {action && <div style={{ marginTop: 20 }}>{action}</div>}
-    </motion.div>
+    </m.div>
   );
 }

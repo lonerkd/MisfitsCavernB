@@ -6,7 +6,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { ArrowLeft } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
@@ -271,7 +271,7 @@ export default function AuthPage() {
         background: 'radial-gradient(ellipse at 50% 40%, rgba(var(--accent-rgb), 0.05) 0%, transparent 60%)',
       }} />
 
-      <motion.div
+      <m.div
         initial={{ opacity: 0, x: -16 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.3, duration: DUR.slower }}
@@ -294,11 +294,11 @@ export default function AuthPage() {
         >
           <ArrowLeft size={14} /> Back
         </Link>
-      </motion.div>
+      </m.div>
 
       <div style={{ width: '100%', maxWidth: 420, position: 'relative', zIndex: 2 }}>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: -20, filter: 'blur(6px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.9, ease: EASE_EXPO }}
@@ -317,9 +317,9 @@ export default function AuthPage() {
           <p style={{ fontFamily: 'var(--serif)', fontSize: '0.95rem', fontStyle: 'italic', color: 'var(--fg-muted)', margin: 0 }}>
             {mode === 'signin' ? 'Good to see you again, misfit.' : mode === 'signup' ? 'Join the cavern.' : 'Forgot it? It happens.'}
           </p>
-        </motion.div>
+        </m.div>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: DUR.slower, delay: 0.15, ease: EASE_EXPO }}
@@ -381,7 +381,7 @@ export default function AuthPage() {
 
             <AnimatePresence>
               {mode === 'signup' && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: 'auto' }}
                   exit={{ opacity: 0, height: 0 }}
@@ -396,7 +396,7 @@ export default function AuthPage() {
                     defaultValue={form.username}
                     onChange={handleChange}
                   />
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
 
@@ -438,7 +438,7 @@ export default function AuthPage() {
 
             <AnimatePresence>
               {error && (
-                <motion.div
+                <m.div
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
@@ -455,7 +455,7 @@ export default function AuthPage() {
                   }}
                 >
                   {error}
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
 
@@ -525,7 +525,7 @@ export default function AuthPage() {
               {mode === 'signin' ? 'Sign Up' : 'Sign In'}
             </Button>
           </p>
-        </motion.div>
+        </m.div>
       </div>
 
       <style>{`

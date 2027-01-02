@@ -12,7 +12,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { flushSync } from 'react-dom';
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { lazyPanel } from '@/components/ui/lazyPanel';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useScriptRenames } from '@/components/editor/useScriptRenames';
 import { readingFormat } from '@/lib/scriptos/reading-format';
 import { saveScript, type StoredScript } from '@/lib/scriptos/storage';
@@ -532,7 +532,7 @@ export default function EditorPage() {
 
         <AnimatePresence>
           {showSidebar && !focusMode && !isMobile && (
-            <motion.div
+            <m.div
               initial={{ x: -rails.widths.left, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -rails.widths.left, opacity: 0 }}
@@ -547,7 +547,7 @@ export default function EditorPage() {
             >
               {leftNavEl}
               <PanelResizeHandle side="left" width={rails.widths.left} otherWidth={showRightSidebar ? rails.widths.right : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('left', w)} />
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 
@@ -568,7 +568,7 @@ export default function EditorPage() {
 
         <AnimatePresence>
           {showRightSidebar && !focusMode && !isMobile && (
-            <motion.div
+            <m.div
               initial={{ x: rails.widths.right, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: rails.widths.right, opacity: 0 }}
@@ -578,7 +578,7 @@ export default function EditorPage() {
             >
               <PanelResizeHandle side="right" width={rails.widths.right} otherWidth={showSidebar ? rails.widths.left : 0} viewportW={rails.vw} onWidth={(w) => rails.setWidth('right', w)} />
               {rightPanelsEl}
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
 

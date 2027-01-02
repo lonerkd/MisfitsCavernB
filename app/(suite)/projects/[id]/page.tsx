@@ -6,7 +6,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { KeepOffline } from '@/components/projects/KeepOffline';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import { useToast } from '@/components/ui/Toast';
 import { useInPane, projectPairSearch } from '@/lib/split/pane';
@@ -211,7 +211,7 @@ export default function ProjectHubPage() {
 
       <div className="mc-project-body" style={{ padding: '28px 28px calc(var(--taskbar-height, 70px) + 44px)', position: 'relative', zIndex: 1 }}>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: DUR.slower, ease: EASE_EXPO }}
@@ -236,7 +236,7 @@ export default function ProjectHubPage() {
             isOwner={ownerView}
             onSaved={(logline) => setRealProject(p => p ? { ...p, description: logline } : p)}
           />
-        </motion.div>
+        </m.div>
 
         {/* On a phone the seven room cards would push the one thing to do below the fold, so the Next press goes first (3.83). */}
         {phone.phone && nextPressSlot}
@@ -245,7 +245,7 @@ export default function ProjectHubPage() {
             the phase, brief and guide panels too): what needs this viewer first, the tracking below it, as Home does. */}
         {brainWaiting && <CavernSkeleton phone={phone.phone} />}
         {brain.rooms && brain.read && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
+          <m.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <ProjectCavern
               projectId={id} rooms={brain.rooms} next={brain.next} blockedScenes={brain.read.blockedScenes} accent={project.color} hideAlsoOpen={nextPressShown}
               onDismiss={(need) => { brain.dismiss(need.id).catch(() => toast('Could not save that dismissal, so the need stays for now. Try again.', 'error')); }}
@@ -258,12 +258,12 @@ export default function ProjectHubPage() {
               }))}
               onRestore={(id) => { brain.clearDecision(id).catch(() => toast('Could not take that back. Try again.', 'error')); }}
             />
-          </motion.div>
+          </m.div>
         )}
 
         {!phone.phone && nextPressSlot}
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: DUR.slower, ease: EASE_EXPO }}
@@ -272,12 +272,12 @@ export default function ProjectHubPage() {
           <PhasePanel projectId={id} state={progressState} isOwner={ownerView} accent={project.accent || 'var(--accent)'}
             milestonesInPath={!!(me?.id && guideView.loaded && guideView.progressLoaded && !guidance.state.off && !guideView.progress.hidden && guideView.profile && guideView.view)}
             onFormatChanged={(type) => { setRealProject(p => p ? { ...p, type } : p); refreshProject(id); }} />
-        </motion.div>
+        </m.div>
 
         {/* The Path (BACKLOG 3.57): the Brief and the Guide as one panel, led by the one step to take now (the shoot day's own
             when a call sheet is dated today), with the whole path and the brief a tap away. */}
         {isRealProject && progressState.signals && (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
+          <m.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: DUR.slower, ease: EASE_EXPO }} style={{ marginBottom: 24 }}>
             <PathPanel projectId={id} signals={progressState.signals} isOwner={ownerView} format={briefFormat}
               structure={typeof brief.answers.structure === 'string' ? brief.answers.structure : null}
               accent={project.accent || 'var(--accent)'} userId={me?.id ?? null} role={me?.role ?? null}
@@ -291,7 +291,7 @@ export default function ProjectHubPage() {
               ) : null}
               hideNextHeadline={!!(progressState.signals && deadlineCandidate(progressState.signals, localDay()))
                 || !!(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next)} />
-          </motion.div>
+          </m.div>
         )}
 
         {isRealProject && <PhaseGateHistory projectId={id} />}

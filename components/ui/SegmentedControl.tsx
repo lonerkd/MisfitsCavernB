@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import p from './primitives.module.css';
 import { useEdgeFades } from './fades';
 
@@ -45,7 +45,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             className={`${p.segment} ${segmentClass} ${on ? p.segmentOn : ''}`}
           >
             {on && (
-              <motion.span
+              <m.span
                 layoutId={layoutId} aria-hidden
                 transition={{ type: 'spring', stiffness: 500, damping: 36 }}
                 className={p.segmentPill}

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { m, useScroll, useTransform, useSpring } from 'framer-motion';
 import { DUR } from '@/lib/ui/motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import Navigation from '@/components/shell/Navigation';
@@ -69,7 +69,7 @@ export default function Home() {
             WORKFLOW PIPELINE
         ══════════════════════════════════════════════ */}
         <section style={{ padding: '48px clamp(16px, 5vw, 40px)', maxWidth: 900, margin: '0 auto' }}>
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
@@ -82,7 +82,7 @@ export default function Home() {
                 {i < STAGES.length - 1 && <PipelineConnector index={i} />}
               </React.Fragment>
             ))}
-          </motion.div>
+          </m.div>
         </section>
 
         {/* ══════════════════════════════════════════════

@@ -3,7 +3,7 @@
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { usePathname } from 'next/navigation';
 import { X, Keyboard } from 'lucide-react';
 import { useOnChange } from '@/lib/hooks/useOnChange';
@@ -59,12 +59,12 @@ export default function ShortcutsOverlay() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onMouseDown={() => { setOpen(false); setFilter(''); }}
           style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', backdropFilter: 'var(--blur-sm)', zIndex: 100001, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: DUR.base, ease: EASE_EXPO }}
             onMouseDown={e => e.stopPropagation()}
@@ -107,8 +107,8 @@ export default function ShortcutsOverlay() {
             <div style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid var(--hairline)', textAlign: 'center', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)' }}>
               Press <kbd style={{ fontSize: 11, border: '1px solid rgba(var(--ink-rgb), 0.15)', borderRadius: 4, padding: '1px 5px' }}>?</kbd> anytime to reopen
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

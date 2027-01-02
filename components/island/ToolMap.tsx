@@ -11,7 +11,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 // on a phone) opens the place beside, in split. See ISLAND-SWITCHING.md.
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ADJACENT, MAP_COLUMNS, MAP_PLACES, mapPlace, placeCellHref, placeMatches, previousPlace, readMru, stageGlow, type MapPlace } from '@/lib/island/places';
 import { DEFAULT_LAYOUT, layoutToSearch, splitHref } from '@/lib/split/pane';
 import { addDuet, duetLabel, readDuets, readLoadout, removeDuet, stagePreset, togglePin, writeDuets, writeLoadout, type Duet } from '@/lib/island/loadouts';
@@ -150,7 +150,7 @@ export function ToolMap({ current, projectId, compact, stage, onGo, onGoBeside, 
   };
 
   return (
-    <motion.div
+    <m.div
       role="dialog"
       aria-label="Tool map — switch place"
       data-tool-map
@@ -229,7 +229,7 @@ export function ToolMap({ current, projectId, compact, stage, onGo, onGoBeside, 
           ? (onGoBeside ? 'Tap goes in the focused pane · long-press in the other' : 'Tap to go · long-press opens beside')
           : (onGoBeside ? '←→↑↓ move · Enter focused pane · Shift+Enter other pane · Esc close' : '←→↑↓ move · Enter go · Shift+Enter beside · pin a hot set above · Esc close')}
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

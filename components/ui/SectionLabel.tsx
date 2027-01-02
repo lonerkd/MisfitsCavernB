@@ -2,7 +2,7 @@
 
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 
 interface SectionLabelProps {
   text: string;
@@ -18,14 +18,14 @@ export default function SectionLabel({ text, center = false }: SectionLabelProps
       marginBottom: 40,
       justifyContent: center ? 'center' : 'flex-start',
     }}>
-      <motion.div
+      <m.div
         initial={{ width: 0 }}
         whileInView={{ width: 32 }}
         viewport={{ once: true }}
         transition={{ duration: 0.9, ease: EASE_EXPO }}
         style={{ height: 1, background: 'var(--accent)', flexShrink: 0 }}
       />
-      <motion.span
+      <m.span
         initial={{ opacity: 0, x: -8 }}
         whileInView={{ opacity: 1, x: 0 }}
         viewport={{ once: true }}
@@ -40,9 +40,9 @@ export default function SectionLabel({ text, center = false }: SectionLabelProps
         }}
       >
         {text}
-      </motion.span>
+      </m.span>
       {center && (
-        <motion.div
+        <m.div
           initial={{ width: 0 }}
           whileInView={{ width: 32 }}
           viewport={{ once: true }}

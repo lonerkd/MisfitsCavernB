@@ -4,7 +4,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import { matchChord } from '@/lib/os/chords';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
 import { EDITOR_COMMANDS, sendEditorCommand } from '@/lib/scriptos/editor-commands';
 import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, CornerDownLeft, Film, LogOut, Keyboard, Columns2, Clapperboard, UserRound, MapPin, FileCheck2, ListChecks, MessageSquareText, Users, ShieldCheck, Boxes } from 'lucide-react';
@@ -376,12 +376,12 @@ export default function CommandPalette() {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           onMouseDown={() => setOpen(false)}
           style={{ position: 'fixed', inset: 0, background: 'rgba(var(--scrim-rgb), 0.6)', backdropFilter: 'var(--blur-sm)', zIndex: 100000, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 'calc(14dvh + var(--mc-safe-top))', paddingLeft: 'calc(12px + var(--mc-safe-left))', paddingRight: 'calc(12px + var(--mc-safe-right))', paddingBottom: 'calc(12px + var(--mc-safe-bottom) + var(--kb, 0px))' }}
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: -12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ duration: DUR.base, ease: EASE_EXPO }}
             onMouseDown={e => e.stopPropagation()}
@@ -443,8 +443,8 @@ export default function CommandPalette() {
                 </div>
               ))}
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );

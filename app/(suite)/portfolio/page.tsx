@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Play, X, ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import SectionLabel from '@/components/ui/SectionLabel';
@@ -53,7 +53,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
       { id: `open-work-${video.id}`, slot: 'open', label: video.embedSrc ? '→ Play' : '→ Open work', onClick: () => onClick(video) },
       ...(video.url ? [{ id: `share-work-${video.id}`, slot: 'share' as const, label: 'Open link', onClick: () => window.open(video.url!, '_blank', 'noopener,noreferrer') }] : []),
     ] }}>
-    <motion.div
+    <m.div
       whileHover={{ scale: 1.008 }}
       transition={{ duration: DUR.slower, ease: EASE_EXPO }}
       style={{
@@ -108,7 +108,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
       </div>
 
       {video.embedSrc && (
-      <motion.div
+      <m.div
         animate={{ scale: hover ? 1.1 : 1, opacity: hover ? 1 : 0.6 }}
         transition={{ duration: DUR.slow }}
         style={{
@@ -129,10 +129,10 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
         }}
       >
         <Play size={16} fill={hover ? 'var(--accent)' : 'var(--media-fg)'} color={hover ? 'var(--accent)' : 'var(--media-fg)'} style={{ marginLeft: 2 }} />
-      </motion.div>
+      </m.div>
       )}
 
-      <motion.div
+      <m.div
         animate={{ y: hover ? 0 : 4 }}
         transition={{ duration: DUR.slow, ease: EASE_EXPO }}
         style={{
@@ -159,7 +159,7 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
           {[video.role, video.year].filter(Boolean).join(' · ')}
         </div>
         {hover && (
-          <motion.p
+          <m.p
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: DUR.slow }}
@@ -173,10 +173,10 @@ function VideoCard({ video, onClick, aspectRatio = '16/9', large = false }: { vi
             }}
           >
             {video.description}
-          </motion.p>
+          </m.p>
         )}
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
     </PillZone>
   );
 }
@@ -185,7 +185,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
   if (!project) return null;
   return (
     <AnimatePresence>
-      <motion.div
+      <m.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -203,7 +203,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
             <X size={16} /> Close Bible
           </button>
 
-          <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, ease: EASE_EXPO }}>
+          <m.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, ease: EASE_EXPO }}>
             <SectionLabel text={project.year ? `Project Bible — ${project.year}` : 'Project Bible'} />
             <h1 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(3rem, 10vw, 7rem)', letterSpacing: '-0.02em', lineHeight: 1, marginBottom: 20 }}>{project.title}</h1>
             <div style={{ display: 'flex', gap: 24, marginBottom: 48 }}>
@@ -216,7 +216,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
                  <div style={{ fontSize: 14, color: 'var(--fg-strong)' }}>{project.category}</div>
                </div>
             </div>
-          </motion.div>
+          </m.div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 24, marginBottom: 48 }}>
             <div style={{ aspectRatio: '16/9', background: 'var(--media-bg)', border: '1px solid var(--hairline)', borderRadius: 8, overflow: 'hidden' }}>
@@ -256,7 +256,7 @@ function ProjectBible({ project, onClose }: { project: Video | null; onClose: ()
 
 
         </div>
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 }
@@ -393,7 +393,7 @@ export default function PortfolioPage() {
         display: 'grid', gap: phone ? 28 : 48, alignItems: 'end',
         gridTemplateColumns: phone || (!featured && !loading) ? 'minmax(0, 1fr)' : 'minmax(0, 5fr) minmax(0, 7fr)',
       }}>
-           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, delay: 0.1 }}>
+           <m.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: DUR.slower, delay: 0.1 }}>
              <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
                {header.avatarUrl && (
                  // eslint-disable-next-line @next/next/no-img-element -- the person's own avatar, from their profile
@@ -411,14 +411,14 @@ export default function PortfolioPage() {
                  Say what you do and where, in your <Link href="/profile" style={{ color: 'var(--accent)' }}>profile</Link>, and it shows here.
                </p>
              )}
-           </motion.div>
+           </m.div>
            {featured ? (
-             <motion.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, delay: 0.2, ease: EASE_EXPO }}>
+             <m.div initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, delay: 0.2, ease: EASE_EXPO }}>
                <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 10 }}>
                  Featured
                </div>
                <VideoCard video={featured} onClick={setActiveVideo} aspectRatio="16/9" large />
-             </motion.div>
+             </m.div>
            ) : loading && !phone ? (
              <div aria-hidden style={{ aspectRatio: '16/9', background: 'var(--media-bg)', opacity: 0.5 }} />
            ) : null}

@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/Button';
 import { useState } from 'react';
 import { DollarSign, X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Input } from '@/components/ui/Input';
 import s from './postModal.module.css';
 import { Textarea } from '@/components/ui/Textarea';
@@ -61,7 +61,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
   };
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -73,7 +73,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
         padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))',
       }}
     >
-      <motion.div
+      <m.div
         initial={{ scale: 0.94, y: 16, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         exit={{ scale: 0.94, y: 16, opacity: 0 }}
@@ -198,7 +198,7 @@ export function PostModal({ onClose, onCreated, userId, projectId, projectTitle,
             {submitting ? 'Posting…' : 'Post Position'}
           </button>
         </div>
-      </motion.div>
-    </motion.div>
+      </m.div>
+    </m.div>
   );
 }

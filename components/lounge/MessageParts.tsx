@@ -6,7 +6,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import { ReportButton } from '@/components/ui/ReportButton';
 import React, { useState } from 'react';
 import { Smile, MessageSquare, Pin, PinOff, Pencil } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import Avatar from '@/components/ui/Avatar';
 import { IconButton } from '@/components/ui/IconButton';
 import type { Message } from '@/components/lounge/types';
@@ -42,7 +42,7 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
   const reactions = Object.entries(msg.reactions || {}).filter(([, u]) => u.length > 0);
 
   return (
-    <motion.div
+    <m.div
       id={`msg-${msg.id}`}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
@@ -169,6 +169,6 @@ export function MessageBubble({ msg, currentUserId, onReact, onOpenThread, reply
           {msg.timestamp.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
         </span>
       )}
-    </motion.div>
+    </m.div>
   );
 }

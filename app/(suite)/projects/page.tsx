@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Plus, ArrowUpRight, Clock, Archive, ArchiveRestore, Search } from 'lucide-react';
 import { SearchField } from '@/components/ui/SearchField';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import GrainOverlay from '@/components/ui/GrainOverlay';
 import { setProjectStatus } from '@/lib/supabase/projects';
@@ -47,9 +47,9 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
   return (
     <AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}
+        <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}
           style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--scrim-flat-strong)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}>
-          <motion.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()}
+          <m.div initial={{ scale: 0.95, y: 10 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()}
             style={{ width: 560, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 24 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-muted)', textTransform: 'var(--caps)', marginBottom: 6 }}>New Production</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-4)', fontWeight: 800, letterSpacing: '-0.02em', marginBottom: 20 }}>Start a project</h2>
@@ -77,8 +77,8 @@ function NewProjectModal({ open, initialType, onClose, onCreate }: { open: boole
                 It opens where the first step is. Prefer a few questions first? <Link href="/welcome" style={{ color: 'var(--fg)', textDecoration: 'underline' }}>Guided start</Link>
               </p>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>
   );
@@ -169,7 +169,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
       </button>
     )}
     <Link href={`/projects/${project.id}`} style={{ textDecoration: 'none', display: 'block' }} aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight" title={onMove ? 'Alt + ← / → moves it to the previous or next phase' : undefined}>
-      <motion.div
+      <m.div
         draggable
         onDragStart={e => {
           (e as any).dataTransfer.setData('projectId', project.id);
@@ -212,12 +212,12 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
             </div>
           </div>
           {!canArchive && (
-          <motion.div
+          <m.div
             animate={{ opacity: hovered ? 1 : 0, x: hovered ? 0 : 4 }}
             transition={{ duration: DUR.base }}
           >
             <ArrowUpRight size={14} color="rgba(var(--ink-rgb), 0.4)" />
-          </motion.div>
+          </m.div>
           )}
         </div>
 
@@ -254,7 +254,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           </div>
           <div role="progressbar" aria-label={`${r.phaseLabel} progress`} aria-valuemin={0} aria-valuemax={r.total} aria-valuenow={r.done}
             style={{ height: 3, background: 'var(--fill)', borderRadius: 4, overflow: 'hidden' }}>
-            <motion.div
+            <m.div
               initial={{ width: 0 }}
               whileInView={{ width: `${pct}%` }}
               viewport={{ once: true }}
@@ -306,7 +306,7 @@ function ProjectCard({ project, canArchive, onArchive, onMove }: { project: Proj
           )}
           </div>
         </div>
-      </motion.div>
+      </m.div>
     </Link>
     </div>
     </PillZone>
@@ -373,7 +373,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
       >
         <AnimatePresence>
           {projects.map((p, i) => (
-            <motion.div
+            <m.div
               key={p.id}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -381,7 +381,7 @@ function PhaseColumn({ phase, projects, onDropProject, canArchive, onArchive }: 
               transition={{ delay: staggerDelay(i, 0.07), duration: DUR.slow, ease: EASE_EXPO }}
             >
               <ProjectCard project={p} canArchive={canArchive(p)} onArchive={onArchive} onMove={(id, to) => { onDropProject(id, to); focusSelector(`[data-project-card="${id}"] a`); }} />
-            </motion.div>
+            </m.div>
           ))}
         </AnimatePresence>
 
@@ -627,7 +627,7 @@ export default function ProjectsPage() {
             />
           </div>
         ) : user && projectsList.length === 0 ? (
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.slower }}
+          <m.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.slower }}
             style={{ minHeight: '60dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 20 }}>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', textTransform: 'var(--caps)' }}>Welcome to the cavern</div>
             <h2 style={{ fontFamily: 'var(--display)', fontSize: 'clamp(2.4rem, 6vw, 4rem)', letterSpacing: '-0.02em', lineHeight: 1, margin: 0, fontWeight: 400 }}>Start your first<br />production</h2>
@@ -641,7 +641,7 @@ export default function ProjectsPage() {
             <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', margin: 0 }}>
               Here to join a crew instead? <Link href="/jobs" style={{ color: 'var(--fg)', textDecoration: 'underline' }}>Browse jobs</Link> or <Link href="/crew" style={{ color: 'var(--fg)', textDecoration: 'underline' }}>the crew directory</Link>.
             </p>
-          </motion.div>
+          </m.div>
         ) : (
         <>
 <div role="search" aria-label="Projects" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
@@ -687,7 +687,7 @@ export default function ProjectsPage() {
               action={<Button variant="outline" size="sm" onClick={() => setQuery('')}>Clear search</Button>} />
           </div>
         ) : (
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: DUR.slower, ease: EASE_EXPO }}
@@ -701,7 +701,7 @@ export default function ProjectsPage() {
           {PHASES.map(phase => (
             <PhaseColumn key={phase.id} phase={phase} projects={byPhase[phase.id]} onDropProject={handleDropProject} canArchive={canArchive} onArchive={toggleArchived} />
           ))}
-        </motion.div>
+        </m.div>
         )}
         </>
         )}

@@ -5,7 +5,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import React, { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useOnChange } from '@/lib/hooks/useOnChange';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { Disc } from 'lucide-react';
 import { MiniPlayer } from './MiniPlayer';
 import { useSpotify } from '@/lib/os/SpotifyContext';
@@ -76,7 +76,7 @@ export default function GlobalAudioWidget() {
       </button>
       <AnimatePresence>
         {expanded && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: 10, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -91,7 +91,7 @@ export default function GlobalAudioWidget() {
             }}
           >
             <MiniPlayer onFull={() => { cavern.open(); setExpanded(false); }} onNavigate={() => setExpanded(false)} />
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </span>

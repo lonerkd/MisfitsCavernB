@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useNow } from '@/lib/hooks/useNow';
 import { DollarSign, ChevronRight, Flag, MoreHorizontal } from 'lucide-react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Textarea } from '@/components/ui/Textarea';
 import { rateLabel, type JobWithRelations as Job } from '@/lib/supabase/jobs';
 import { readable } from '@/lib/util/color';
@@ -84,7 +84,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
       ...(applied ? [] : [{ id: `apply-job-${job.id}`, slot: 'create' as const, label: 'Apply', onClick: () => setComposing(true) }]),
       { id: `more-job-${job.id}`, slot: 'more', label: 'More actions', onClick: toggleMenu },
     ] }}>
-    <motion.div
+    <m.div
       data-testid="job-card"
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
@@ -168,7 +168,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
               Applied · {applicationStatusLabel(applied)}
             </div>
           ) : (
-            <motion.button
+            <m.button
               onClick={() => setComposing((v) => !v)}
               aria-expanded={composing}
               animate={{ scale: hovered ? 1 : 0.97 }}
@@ -184,7 +184,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
               }}
             >
               Apply <ChevronRight size={10} />
-            </motion.button>
+            </m.button>
           )}
         </div>
       </div>
@@ -234,7 +234,7 @@ export function JobCard({ job, onApply, applied, index }: { job: Job; onApply: (
           </div>
         </div>
       )}
-    </motion.div>
+    </m.div>
     </PillZone>
   );
 }
@@ -246,7 +246,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
 
   return (
     <PillZone descriptor={{ module: 'jobs', title: job.title, accent: color, fields: [{ label: 'Role', value: job.role }, { label: 'Status', value: job.status }], actions: job.status === 'open' && !job.hidden_at ? [{ id: `close-job-${job.id}`, slot: 'more', label: 'Close posting', onClick: () => { setClosing(true); void Promise.resolve(onClose(job.id)).finally(() => setClosing(false)); } }] : [] }}>
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: staggerDelay(index, 0.05), duration: DUR.slow, ease: EASE_EXPO }}
@@ -290,7 +290,7 @@ export function MyJobCard({ job, onClose, index }: { job: Job; onClose: (id: str
           </Button>
         )}
       </div>
-    </motion.div>
+    </m.div>
     </PillZone>
   );
 }

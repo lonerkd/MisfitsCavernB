@@ -3,7 +3,7 @@
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { Check, X, AlertCircle } from 'lucide-react';
 import { tint } from '@/lib/util/color';
 
@@ -65,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       }}>
         <AnimatePresence>
           {toasts.map(t => (
-            <motion.div
+            <m.div
               key={t.id}
               initial={{ opacity: 0, y: 16, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -92,7 +92,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               <span style={{ color: colors[t.type], flexShrink: 0 }}>{icons[t.type]}</span>
               {t.message}
-            </motion.div>
+            </m.div>
           ))}
         </AnimatePresence>
       </div>

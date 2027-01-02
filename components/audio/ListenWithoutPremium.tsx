@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { parseSpotifyRef, spotifyEmbedSrc, type SpotifyRef } from '@/lib/spotify/refs';
 import { myPlaylists } from '@/lib/spotify/search';
@@ -88,7 +88,7 @@ export function ListenWithoutPremium() {
           </div>
           {active && (
             <AnimatePresence mode="wait">
-              <motion.div
+              <m.div
                 key={active.key}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -106,7 +106,7 @@ export function ListenWithoutPremium() {
                   loading="lazy"
                   title={`Spotify player: ${active.name}`}
                 />
-              </motion.div>
+              </m.div>
             </AnimatePresence>
           )}
         </>

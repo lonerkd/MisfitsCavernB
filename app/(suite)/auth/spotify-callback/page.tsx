@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getAccessToken } from '@/lib/spotify/auth';
 import { withTimeout } from '@/lib/supabase/withTimeout';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { useHydrated, useLocationSearch } from '@/lib/hooks/useSearchParam';
 
@@ -62,14 +62,14 @@ export default function SpotifyCallback() {
           </Button>
         </div>
       ) : (
-        <motion.div
+        <m.div
           animate={{ opacity: [0.5, 1, 0.5] }}
           transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
           style={{ display: 'flex', alignItems: 'center', gap: 12 }}
         >
           <div style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--success)', boxShadow: '0 0 12px var(--lounge-color)' }} />
           Connecting to Spotify...
-        </motion.div>
+        </m.div>
       )}
     </div>
   );
