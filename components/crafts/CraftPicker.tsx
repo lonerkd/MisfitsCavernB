@@ -21,7 +21,7 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
   noneLabel?: string;
   id?: string;
 }) {
-  const { crafts, byName } = useCrafts();
+  const { crafts, byName, loading } = useCrafts();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -86,7 +86,9 @@ export function CraftPicker({ value, onChange, label, placeholder = 'Choose a cr
             {noneLabel && !q && (
               <Button variant="bare" type="button" className={p.clear} onClick={() => choose(null)}>{noneLabel}</Button>
             )}
-            {groups.length === 0 && <p className={p.empty}>No craft matches “{q}”.</p>}
+            {loading && crafts.length === 0 && <p className={p.empty} role="status">Loading crafts…</p>}
+            {!loading && crafts.length === 0 && <p className={p.empty} role="alert">The craft list could not be loaded. Close this and open it again to retry.</p>}
+            {crafts.length > 0 && groups.length === 0 && <p className={p.empty}>No craft matches “{q}”.</p>}
             {groups.map((g) => (
               <div key={g.department} className={p.dept} role="group" aria-labelledby={`${popId}-${g.department}`}>
                 <h3 id={`${popId}-${g.department}`} className={p.deptName}>{g.department}</h3>

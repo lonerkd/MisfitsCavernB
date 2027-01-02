@@ -9,13 +9,14 @@ const list = [
   { name: 'Boom Operator', department: 'Sound', color: 'var(--accent)' },
 ];
 let loaded = list as typeof list;
+let busy = false;
 vi.mock('@/lib/crafts/crafts', async (orig) => {
   const real = await orig<typeof import('@/lib/crafts/crafts')>();
-  return { ...real, useCrafts: () => ({ crafts: loaded, byName: new Map(loaded.map((c) => [c.name, c])), loading: false }) };
+  return { ...real, useCrafts: () => ({ crafts: loaded, byName: new Map(loaded.map((c) => [c.name, c])), loading: busy }) };
 });
 import { CraftPicker } from './CraftPicker';
 
-afterEach(() => { cleanup(); loaded = list; });
+afterEach(() => { cleanup(); loaded = list; busy = false; });
 
 describe('CraftPicker', () => {
   it('names its button with the chosen craft, or the placeholder', () => {
@@ -66,5 +67,19 @@ describe('CraftPicker', () => {
     fireEvent.keyDown(screen.getByLabelText('Search crafts'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('says it is loading, then says when the list could not load, instead of "no match"', () => {
+    loaded = [];
+    busy = true;
+    const { unmount } = render(<CraftPicker value={null} onChange={() => {}} label="Craft" />);
+    fireEvent.click(screen.getByRole('button', { name: /Craft:/ }));
+    expect(screen.getByRole('status').textContent).toBe('Loading crafts…');
+    unmount();
+    busy = false;
+    render(<CraftPicker value={null} onChange={() => {}} label="Craft" />);
+    fireEvent.click(screen.getByRole('button', { name: /Craft:/ }));
+    expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/);
+    expect(screen.queryByText(/No craft matches/)).toBeNull();
   });
 });

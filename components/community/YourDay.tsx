@@ -68,6 +68,14 @@ function OwnerFlags({ row, today, onMoney }: { row: import('@/lib/today/owner').
   );
 }
 
+function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <p className={t.empty} role="alert">
+      Couldn’t load this. <Button type="button" variant="quiet" size="sm" onClick={onRetry}>Try again</Button>
+    </p>
+  );
+}
+
 export function YourDay() {
   const { isLoading, user } = useOSGate();
   const waiting = useLoadingHold(isLoading || !user);
@@ -78,6 +86,8 @@ export function YourDay() {
   const { toast } = useToast();
   const today = localDay();
   const [loaded, setLoaded] = useState(false);
+  // A failed read must not read as an empty day: each list says it could not load, with a way to try again.
+  const [failed, setFailed] = useState(false);
   const [sheets, setSheets] = useState<Sheet[]>([]);
   const [myCalls, setMyCalls] = useState<Record<string, string | null>>({});
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -181,10 +191,11 @@ export function YourDay() {
       setTasks(work.tasks);
       setUpdates(notes);
       setUnread(rows);
+      setFailed(false);
       setLoaded(true);
     }, (e) => {
       console.error('Failed to load Today:', e);
-      toast('Could not load your days and tasks. Reload to try again.', 'error');
+      setFailed(true);
       setLoaded(true);
     });
   }, [userId, projects, projectIds, today, projectById, toast, profileCraft]);
@@ -391,7 +402,7 @@ export function YourDay() {
       <section className={`${t.card} ${t.wide}`} aria-labelledby="today-set">
         <div className={t.cardHead}><h2 id="today-set" className={t.cardTitle}><Clapperboard size={14} aria-hidden /> On set</h2><Link className={t.btn} href="/call">All my calls</Link></div>
         {!loaded ? <SkeletonList label="Loading your shoot days" rows={2} height={34} gap={8} /> : days.length === 0 ? (
-          <p className={t.empty}>No shoot days coming up. When a call sheet has a date, it shows here — with your call and the way there.</p>
+          failed ? <LoadFailed onRetry={() => void load()} /> : <p className={t.empty}>No shoot days coming up. When a call sheet has a date, it shows here — with your call and the way there.</p>
         ) : days.map((d) => {
           const p = projectById.get(d.project_id);
           const mine = myCalls[d.id];
@@ -452,7 +463,7 @@ export function YourDay() {
       <section className={t.card} aria-labelledby="today-tasks">
         <div className={t.cardHead}><h2 id="today-tasks" className={t.cardTitle}><CheckSquare size={14} aria-hidden /> Yours to do</h2></div>
         {!loaded ? <SkeletonList label="Loading your tasks" rows={2} height={34} gap={8} /> : todo.length === 0 ? (
-          <p className={t.empty}>Nothing assigned to you. Tasks given to you on a project page land here.</p>
+          failed ? <LoadFailed onRetry={() => void load()} /> : <p className={t.empty}>Nothing assigned to you. Tasks given to you on a project page land here.</p>
         ) : (
           <ul className={t.tasks}>
             {todo.map((task) => {
@@ -485,7 +496,7 @@ export function YourDay() {
           <Link href="/lounge" className={t.more}>Open</Link>
         </div>
         {!loaded ? <SkeletonList label="Loading Lounge unread" rows={2} height={34} gap={8} /> : unread.length === 0 ? (
-          <p className={t.empty}>You’re caught up.</p>
+          failed ? <LoadFailed onRetry={() => void load()} /> : <p className={t.empty}>You’re caught up.</p>
         ) : (
           <ul className={t.rows}>
             {unread.slice(0, 6).map((u) => (
@@ -500,7 +511,7 @@ export function YourDay() {
       <section id="updates" className={t.card} aria-labelledby="today-updates">
         <div className={t.cardHead}><h2 id="today-updates" className={t.cardTitle}><Bell size={14} aria-hidden /> Updates</h2></div>
         {!loaded ? <SkeletonList label="Loading updates" rows={2} height={34} gap={8} /> : updates.length === 0 ? (
-          <p className={t.empty}>No updates yet — call sheets, applications, replies and mentions arrive here.</p>
+          failed ? <LoadFailed onRetry={() => void load()} /> : <p className={t.empty}>No updates yet — call sheets, applications, replies and mentions arrive here.</p>
         ) : (
           <ul className={t.rows}>
             {updates.map((n) => (
