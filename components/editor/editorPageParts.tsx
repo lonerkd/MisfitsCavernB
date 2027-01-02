@@ -141,6 +141,8 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
     marginBottom: 2,
     padding: '2px 0',
     whiteSpace: 'pre-wrap',
+    // A line with no break in it (an address, a long word) wraps at the page's edge instead of running past it.
+    overflowWrap: 'anywhere',
   };
 
   let displayContent = line.text;

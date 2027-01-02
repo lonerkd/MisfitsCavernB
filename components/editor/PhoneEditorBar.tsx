@@ -34,7 +34,7 @@ export function PhoneEditorBar({ ctx, slim, onScripts, onViews, onTools, onMore 
       <button type="button" onClick={onScripts} aria-label={`${scriptProject ? 'Project' : 'No project'} › Script: ${equalNames || !scriptProject ? scriptName : `${scriptProject.title} › ${scriptName}`}. Opens project, script and scenes`} style={{ ...tap, flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left' }}>
         <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.15 }}>
           {!slim && (
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', whiteSpace: 'nowrap' }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', color: 'var(--fg-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {scriptProject ? '● PROJECT › ▤ SCRIPT' : '○ NO PROJECT › ▤ SCRIPT'}
             </span>
           )}
