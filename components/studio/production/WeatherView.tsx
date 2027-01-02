@@ -171,7 +171,7 @@ export function WeatherView() {
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {datedDays.map((day) => {
           const w = day.shoot_date ? weather[day.shoot_date] : null;
-          const exposure = dayExposure(scenes.rows, day.day_number);
+          const exposure = dayExposure(scenes.rows, day);
           // Weather only matters to the exteriors scheduled that day; an interior day is not at risk whatever the sky does.
           const stormy = w ? isBad(w.weatherCode, w.precipitation, w.windSpeed) : false;
           const bad = stormy && exposure.exterior.length > 0;
