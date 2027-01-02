@@ -32,3 +32,12 @@ export async function recordBytes(client: Client, projectId: string | null, byte
     await client.rpc('api_take', { p_project: projectId as string, p_calls: 0, p_bytes: Math.min(Math.round(bytes), 536870912), p_writes: 0 });
   } catch { /* a lost bytes record is not worth failing anything for */ }
 }
+
+/** More writes after the fact: an applied sandbox counts each row it wrote (the first was taken with the call). */
+export async function takeWrites(client: Client, projectId: string | null, writes: number): Promise<void> {
+  const n = Math.min(100, Math.max(0, Math.floor(writes)));
+  if (n === 0) return;
+  try {
+    await client.rpc('api_take', { p_project: projectId as string, p_calls: 0, p_bytes: 0, p_writes: n });
+  } catch { /* the rows are already written; a lost count is not worth failing the answer for */ }
+}

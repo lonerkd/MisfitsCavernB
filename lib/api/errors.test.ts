@@ -3,7 +3,7 @@ import { ApiError, STATUS, asApiError, fromPostgres } from './errors';
 
 describe('the API error shape', () => {
   it('every code has its status', () => {
-    expect(STATUS).toEqual({ invalid: 400, unauthenticated: 401, forbidden: 403, not_found: 404, conflict: 409, stale_cursor: 410, too_large: 413, rate_limited: 429, internal: 500, paused: 503 });
+    expect(STATUS).toEqual({ invalid: 400, unauthenticated: 401, forbidden: 403, not_found: 404, conflict: 409, stale_cursor: 410, too_large: 413, unprocessable: 422, rate_limited: 429, internal: 500, paused: 503 });
     for (const code of Object.keys(STATUS) as (keyof typeof STATUS)[]) expect(new ApiError(code).status).toBe(STATUS[code]);
   });
 
