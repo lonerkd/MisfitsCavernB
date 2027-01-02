@@ -3536,6 +3536,8 @@ index CREATE INDEX messages_content_search_idx ON public.messages USING gin (to_
 index CREATE INDEX messages_parent_idx ON public.messages USING btree (parent_message_id)
 index CREATE INDEX messages_pinned_by_fkey_idx ON public.messages USING btree (pinned_by)
 index CREATE INDEX messages_pinned_idx ON public.messages USING btree (channel_uuid) WHERE pinned
+index CREATE INDEX mood_board_editors_board_project_idx ON public.mood_board_editors USING btree (board_id, project_id)
+index CREATE INDEX mood_board_editors_granted_by_idx ON public.mood_board_editors USING btree (granted_by)
 index CREATE INDEX mood_board_editors_project_idx ON public.mood_board_editors USING btree (project_id)
 index CREATE INDEX mood_board_editors_user_idx ON public.mood_board_editors USING btree (user_id)
 index CREATE INDEX mood_board_groups_board_idx ON public.mood_board_groups USING btree (board_id, project_id)

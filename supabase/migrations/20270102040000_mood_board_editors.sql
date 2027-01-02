@@ -17,6 +17,8 @@ CREATE TABLE public.mood_board_editors (
     REFERENCES public.mood_boards (id, project_id) ON DELETE CASCADE
 );
 CREATE INDEX mood_board_editors_user_idx ON public.mood_board_editors (user_id);
+CREATE INDEX mood_board_editors_board_project_idx ON public.mood_board_editors (board_id, project_id);
+CREATE INDEX mood_board_editors_granted_by_idx ON public.mood_board_editors (granted_by);
 CREATE INDEX mood_board_editors_project_idx ON public.mood_board_editors (project_id);
 
 ALTER TABLE public.mood_board_editors ENABLE ROW LEVEL SECURITY;
