@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useDialogFocus } from '@/lib/ui/useDialogFocus';
+import { useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 
@@ -13,18 +14,8 @@ import { IconButton } from '@/components/ui/IconButton';
  */
 export function BottomSheet({ open, onClose, title, children, keyboard = 0, full = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; keyboard?: number; full?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
-  // The owner hands a new onClose on every render; read it from a ref, so that only opening and closing move focus
-  // (re-running on each render pulled focus out of the field being typed in).
-  const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; });
-  useEffect(() => {
-    if (!open) return;
-    const from = document.activeElement as HTMLElement | null;
-    panel.current?.focus({ preventScroll: true });
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close.current(); };
-    window.addEventListener('keydown', key);
-    return () => { window.removeEventListener('keydown', key); from?.focus?.(); };
-  }, [open]);
+  // Focus moves in, Tab stays inside, Escape closes, focus goes back (lib/ui/useDialogFocus.ts).
+  useDialogFocus(panel, open, onClose);
   if (!open) return null;
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 200 }}>
