@@ -177,7 +177,7 @@ function ProjectTotals({ bd, projectId }: { bd: EditorBreakdown; projectId: stri
         <div className={b.total}><div className={b.totalValue}>{money(total)}</div><div className={b.totalLabel}>Est. cost</div></div>
       </div>
       {unpriced > 0 && <p className={b.hint}>{unpriced} element{unpriced === 1 ? ' has' : 's have'} no cost yet — give it one, or set a unit cost for its category in the Studio.</p>}
-      <Link href={`/studio?tab=production&view=schedule`} className={b.link} onClick={() => announceProgressChange(projectId)}>Full breakdown & schedule in the Studio →</Link>
+      <Link href={`/studio/prep/schedule`} className={b.link} onClick={() => announceProgressChange(projectId)}>Full breakdown & schedule in the Studio →</Link>
     </div>
   );
 }
