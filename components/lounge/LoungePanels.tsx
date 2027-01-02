@@ -1,5 +1,6 @@
 'use client';
 
+import { useDialogFocus } from '@/lib/ui/useDialogFocus';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
@@ -7,7 +8,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 // The Lounge's side panels: search across everything you can read, and a
 // channel's pinned messages. Both hand a message back to the page to jump to.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { Pin, PinOff, Search, X } from 'lucide-react';
 import { getPinnedMessages, searchLounge, type LoungeHit } from '@/lib/supabase/messages';
@@ -19,7 +20,7 @@ import { IconButton } from '@/components/ui/IconButton';
 const panelStyle: React.CSSProperties = {
   position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(94vw, 400px)', background: 'var(--surface)',
   paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'var(--blur-lg)', zIndex: 200, display: 'flex',
-  flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)',
+  flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)', outline: 'none',
 };
 const headStyle: React.CSSProperties = { padding: '12px 16px', borderBottom: '1px solid var(--hairline)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
 const titleStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--ok)', display: 'inline-flex', alignItems: 'center', gap: 6 };
@@ -29,11 +30,13 @@ const titleStyle: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 1
  *  anywhere (owner, Nov 26, 2026). */
 function SidePanel({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
   useOverlayLayer(true, onClose);
+  const panel = useRef<HTMLElement>(null);
+  useDialogFocus(panel, true, onClose);
   return (
     <>
       <div aria-hidden className="mc-lounge-backdrop" onClick={onClose} />
-      <m.aside role="dialog" aria-label={label} initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={panelStyle}
-        onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+      <m.aside ref={panel} tabIndex={-1} role="dialog" aria-label={label} initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={panelStyle}
+      >
         {children}
       </m.aside>
     </>

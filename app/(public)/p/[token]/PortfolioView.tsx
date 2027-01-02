@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useDialogFocus } from '@/lib/ui/useDialogFocus';
 import Link from 'next/link';
 import { Film } from 'lucide-react';
 import { getPublicPortfolio } from '@/lib/supabase/portfolio';
@@ -80,13 +81,9 @@ export function PortfolioView({ token }: { token: string }) {
 
   const closeModal = useCallback(() => setPlayingMedia(null), []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModal();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [closeModal]);
+  // The lightbox: focus moves in, Tab stays in, Escape closes, focus goes back to the thumbnail (lib/ui/useDialogFocus.ts).
+  const lightbox = useRef<HTMLDivElement>(null);
+  useDialogFocus(lightbox, !!playingMedia, closeModal);
 
   // ── Loading ──────────────────────────────────────────────────────────────────
   if (loading) {
@@ -420,10 +417,13 @@ export function PortfolioView({ token }: { token: string }) {
 
       {playingMedia && (
         <div
+          ref={lightbox}
+          tabIndex={-1}
           role="dialog"
           aria-label={playingMedia.title || 'Media'}
           aria-modal="true"
           style={{
+            outline: 'none',
             position: 'fixed',
             inset: 0,
             background: 'rgba(var(--scrim-rgb), 0.96)',
