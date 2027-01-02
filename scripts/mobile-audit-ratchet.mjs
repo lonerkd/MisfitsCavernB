@@ -5,7 +5,7 @@ export const normRoute = (route) => route.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a
 
 /** One audited route view → the numbers the ratchet holds. */
 export const metrics = (r) => ({
-  wide: r.counts?.wide ?? 0, small: r.counts?.small ?? 0, tiny: r.counts?.tiny ?? 0, underBar: r.counts?.hiddenUnderBar ?? 0, closeOverlap: r.counts?.closeOverlap ?? 0,
+  wide: r.counts?.wide ?? 0, small: r.counts?.small ?? 0, tiny: r.counts?.tiny ?? 0, underBar: r.counts?.hiddenUnderBar ?? 0, closeOverlap: r.counts?.closeOverlap ?? 0, controlOverlap: r.counts?.controlOverlap ?? 0,
   sideways: r.scrollsSideways ? 1 : 0,
   keyboardHidesField: r.keyboard?.focused && !r.keyboard.inView ? 1 : 0,
   keyboardHidesAction: r.keyboard?.actionInView === false ? 1 : 0,
