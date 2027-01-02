@@ -33,17 +33,20 @@ const pj = (id: string) => `/api/v1/projects/${encodeURIComponent(id)}`;
 const sb = (id: string) => `/api/v1/sandboxes/${encodeURIComponent(id)}`;
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 
-/** Every sandbox the person can see on the project, newest first (up to 10 pages of 50). */
+/** The live sandboxes (open, or waiting for review) the person can see on the project, newest first. Closed ones are
+ *  left out, so the quick change's spent sandboxes never push an open draft off the list. */
 export async function listDrafts(projectId: string): Promise<DraftItem[]> {
   const out: DraftItem[] = [];
-  let cursor: string | null = null;
-  for (let page = 0; page < 10; page += 1) {
-    const r: { items: DraftItem[]; next: string | null } = await call(`${pj(projectId)}/sandboxes?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
-    out.push(...r.items);
-    cursor = r.next;
-    if (!cursor) break;
+  for (const state of ['open', 'in_review'] as const) {
+    let cursor: string | null = null;
+    for (let page = 0; page < 10; page += 1) {
+      const r: { items: DraftItem[]; next: string | null } = await call(`${pj(projectId)}/sandboxes?state=${state}&limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+      out.push(...r.items);
+      cursor = r.next;
+      if (!cursor) break;
+    }
   }
-  return out;
+  return out.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 }
 export const startDraft = (projectId: string, name: string, tools: string[]) =>
   call<{ id: string }>(`${pj(projectId)}/sandboxes`, post({ name, tools }));
@@ -64,6 +67,6 @@ export async function things(projectId: string): Promise<Array<{ id: string; lab
   return r.items.map((x) => ({ id: x.id, label: x.label?.trim() || x.kind }));
 }
 export async function scenes(projectId: string): Promise<Array<{ id: string; label: string; note: string | null }>> {
-  const r = await call<{ items: Array<{ id: string; scene_number: number | null; heading: string | null; note: string | null }> }>(`${pj(projectId)}/scenes`);
+  const r = await call<{ items: Array<{ id: string; scene_number: number | null; heading: string | null; note: string | null }> }>(`${pj(projectId)}/scenes?limit=200`);
   return r.items.map((x) => ({ id: x.id, label: [x.scene_number, x.heading].filter((v) => v !== null && v !== '').join('. ') || 'Scene', note: x.note }));
 }

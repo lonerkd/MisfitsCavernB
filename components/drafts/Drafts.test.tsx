@@ -7,6 +7,8 @@ const toast = vi.fn();
 const confirm = vi.fn(async () => true);
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/components/ui/Confirm', () => ({ useConfirm: () => confirm }));
+const sentSheets = vi.fn(async () => new Set<string>());
+vi.mock('@/lib/supabase/sent-call-sheets', () => ({ shootDaysWithSentSheets: (...a: unknown[]) => sentSheets(...(a as [])) }));
 import { DraftsList } from './DraftsList';
 import { DraftView, refusalWords } from './DraftView';
 import { DraftError, type DraftItem, type RegistryTable } from '@/lib/drafts/api';
@@ -37,7 +39,8 @@ const method = (i?: RequestInit) => i?.method ?? 'GET';
 
 describe('the Drafts list', () => {
   it('groups drafts with their state words and the expiry, and explains drafts on first run', async () => {
-    route((u) => u.includes('/sandboxes?'), { status: 200, body: { items: [draft({ id: 'a', agent_id: 'ag', name: 'Agent tidy' }), draft({ id: 'b', owner_id: 'jo', shared: true, name: 'Jo’s ideas' })], next: null } });
+    route((u) => u.includes('/sandboxes?state=in_review'), { status: 200, body: { items: [], next: null } });
+    route((u) => u.includes('/sandboxes?state=open'), { status: 200, body: { items: [draft({ id: 'a', agent_id: 'ag', name: 'Agent tidy' }), draft({ id: 'b', owner_id: 'jo', shared: true, name: 'Jo’s ideas' })], next: null } });
     route((u) => u.endsWith('/registry'), { status: 200, body: { tables } });
     render(<DraftsList projectId="p1" me="me" />);
     await screen.findByText('Your agents’ drafts');
@@ -113,6 +116,40 @@ describe('a draft opened', () => {
     await screen.findByRole('button', { name: 'Delete draft' });
     expect(screen.queryByRole('button', { name: 'Apply now' })).toBeNull();
     expect(screen.getByText(/made by your agent/)).toBeTruthy();
+  });
+
+  it('lets you withdraw your own draft while it waits for review', async () => {
+    route((u) => u.endsWith('/sandboxes/d1'), { status: 200, body: { ...draft({ state: 'in_review' }), changes: [change] } });
+    view({ state: 'in_review' });
+    await screen.findByRole('button', { name: 'Delete draft' });
+    expect(screen.queryByRole('button', { name: 'Apply now' })).toBeNull();
+  });
+
+  it('offers no in-place edit for a row-scoped change, whose values the list holds back', async () => {
+    route((u) => u.endsWith('/sandboxes/d1'), { status: 200, body: { ...draft(), changes: [{ ...change, table: 'media', row_scoped: true, patch: { title: null }, base: null }] } });
+    render(<DraftView projectId="p1" draft={draft()} me="me" tables={[...tables, { ...tables[0], table: 'media', tool: 'library', row_scoped: true, columns: [{ name: 'title', label: 'title', insertable: true, updatable: true, allowed: null }] }]} onChanged={() => {}} />);
+    await screen.findByRole('button', { name: 'Remove from draft' });
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('reads a conflicted row again before restaging an edit, so the next apply can go through', async () => {
+    const conflicted = { ...change, status: 'conflict', conflict: { kind: 'changed', columns: [{ name: 'label', base: 'Opening', current: 'Prologue', yours: 'Cold open' }] } };
+    route((u) => u.endsWith('/sandboxes/d1'), { status: 200, body: { ...draft(), changes: [conflicted] } });
+    route((u) => u.endsWith('/versions'), { status: 200, body: { items: [{ table: 'project_items', id: 'r1', version: 15 }] } });
+    route((u, i) => u.endsWith('/changes') && method(i) === 'PUT', { status: 200, body: { items: [] } });
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the change' }));
+    await waitFor(() => expect(calls.some((c) => method(c.init) === 'PUT')).toBe(true));
+    const body = JSON.parse(String(calls.find((c) => method(c.init) === 'PUT')!.init!.body));
+    expect(body.changes[0]).toMatchObject({ base_event: 15, base: { label: 'Prologue' } });
+  });
+
+  it('warns before applying a new date to a day whose call sheet was sent', async () => {
+    sentSheets.mockResolvedValueOnce(new Set(['day-1']));
+    route((u) => u.endsWith('/sandboxes/d1'), { status: 200, body: { ...draft(), changes: [{ ...change, table: 'shoot_days', row_id: 'day-1', patch: { shoot_date: '2027-02-02' } }] } });
+    view();
+    await screen.findByText(/This day has a sent call sheet/);
   });
 
   it('words the open-draft cap plainly', () => {
