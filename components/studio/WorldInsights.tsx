@@ -9,6 +9,7 @@ import { ArrowRight, EyeOff, Globe2, RotateCcw } from 'lucide-react';
 import { LOCATION_STATUS, PERMIT_STATE, type ProjectLocation, type SceneRow, type ShootDay } from '@/lib/studio';
 import { WORLD_RULE_LABELS, checkWorld, localDate, warningsForLocation, worldLocations, type WorldWarning } from '@/lib/studio/world';
 import { worldBibleDoc } from '@/lib/studio/world-print';
+import { Button } from '@/components/ui/Button';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { useToast } from '@/components/ui/Toast';
 import { useCurrentUser } from '@/lib/os/hooks';
@@ -16,7 +17,6 @@ import { useDismissedWorldNotes } from '@/lib/studio/useDismissedWorldNotes';
 import { useStudio } from './StudioContext';
 import s from './studio.module.css';
 
-const linkBtn: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 8px', borderRadius: 8, cursor: 'pointer', background: 'transparent', border: '1px solid rgba(var(--ink-rgb), 0.12)', color: 'var(--fg-muted)', fontSize: 12 };
 
 export function WorldInsights({ scenes, records, days }: { scenes: SceneRow[]; records: ProjectLocation[]; days: ShootDay[] }) {
   const { project, openInScript, scriptId } = useStudio();
@@ -54,13 +54,13 @@ export function WorldInsights({ scenes, records, days }: { scenes: SceneRow[]; r
       <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{w.reason}</div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
         {w.sceneId && (
-          <button type="button" onClick={() => jump(w)} style={linkBtn}>
+          <Button variant="line" size="xs" onClick={() => jump(w)}>
             <ArrowRight size={12} aria-hidden /> Open scene {w.sceneNumber} in the script
-          </button>
+          </Button>
         )}
         {dismissed
-          ? <button type="button" onClick={() => restore(w.id)} style={linkBtn} aria-label={`Show again: ${w.message}`}><RotateCcw size={12} aria-hidden /> Show again</button>
-          : <button type="button" onClick={() => dismiss(w.id)} style={linkBtn} aria-label={`It is on purpose: ${w.message}`}><EyeOff size={12} aria-hidden /> It is on purpose</button>}
+          ? <Button variant="line" size="xs" onClick={() => restore(w.id)} aria-label={`Show again: ${w.message}`}><RotateCcw size={12} aria-hidden /> Show again</Button>
+          : <Button variant="line" size="xs" onClick={() => dismiss(w.id)} aria-label={`It is on purpose: ${w.message}`}><EyeOff size={12} aria-hidden /> It is on purpose</Button>}
       </div>
     </li>
   );
