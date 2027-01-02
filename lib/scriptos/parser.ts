@@ -646,7 +646,7 @@ export class ScriptParser {
     const found: string[] = [];
     this.rawLines.forEach((line, idx) => {
       const trim = line.trim();
-      if (!trim || trim.length > 60 || !this.isCaps(trim) || /[.!?:]$/.test(trim)) return;
+      if (!trim || trim.length > THRESHOLDS.bareHeadingMaxLength.value || !this.isCaps(trim) || /[.!?:]$/.test(trim)) return;
       const m = /^(.+?)\s[-–—]\s(.+)$/.exec(trim);
       if (!m || !KNOWLEDGE.TIME_OF_DAY.has(m[2].trim().toUpperCase())) return;
       if (idx > 0 && this.rawLines[idx - 1].trim()) return;
@@ -667,7 +667,7 @@ export class ScriptParser {
     const count = new Map<string, number>();
     this.rawLines.forEach((line, idx) => {
       const trim = line.trim();
-      if (!trim || trim.length > 28 || !this.isCaps(trim) || /[^\p{L}\p{N} :.'’-]/u.test(trim) || trim.split(/\s+/).length > 4) return;
+      if (!trim || trim.length > THRESHOLDS.ownTransitionMaxLength.value || !this.isCaps(trim) || /[^\p{L}\p{N} :.'’-]/u.test(trim) || trim.split(/\s+/).length > THRESHOLDS.ownTransitionMaxWords.value) return;
       if (idx > 0 && this.rawLines[idx - 1].trim()) return;
       if ((this.rawLines[idx + 1] || '').trim()) return;
       const next = (this.rawLines[idx + 2] || '').trim();
@@ -836,7 +836,7 @@ export class ScriptParser {
         return { type: 'slug', confidence: THRESHOLDS.lyricPartConfidence.value, scores, reasoning, meta: { heading: text.replace(/^\[\s*|\s*\]$|\s*:$/g, ''), sceneNumber: this.extractSceneNumber(text) } };
       }
       const tokens = text.split(/\s+/);
-      if (text.length <= 80 && tokens.every((t) => CHORD.test(t)) && (tokens.length > 1 || tokens[0].length > 1)) {
+      if (text.length <= THRESHOLDS.chordLineMaxLength.value && tokens.every((t) => CHORD.test(t)) && (tokens.length > 1 || tokens[0].length > 1)) {
         reasoning.push('Chord line');
         return { type: 'parenthetical', confidence: THRESHOLDS.lyricChordConfidence.value, scores, reasoning, meta: {} };
       }
@@ -1073,7 +1073,7 @@ export class ScriptParser {
       }
     } else if (analysis.type === 'action' || analysis.type === 'dialogue') {
       // "KITCHEN - NIGHT" with no INT./EXT.: a place the project knows, written like a heading. Offered, not decided.
-      const place = this.isCaps(trim) && trim.length <= 60 ? this.knownPlaceOf(trim) : null;
+      const place = this.isCaps(trim) && trim.length <= THRESHOLDS.knownPlaceUnmarkedMaxLength.value ? this.knownPlaceOf(trim) : null;
       if (place && /\s[-–—]\s/.test(trim)) {
         analysis.confidence = Math.min(analysis.confidence, THRESHOLDS.knownPlaceUnmarkedConfidence.value);
         analysis.reasoning = [...analysis.reasoning, `Reads like a place the project knows (${place}) written without INT./EXT.`];

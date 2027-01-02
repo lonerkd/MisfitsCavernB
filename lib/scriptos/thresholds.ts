@@ -34,6 +34,26 @@ export const THRESHOLDS = {
     value: 3,
     what: 'a short shouted line that stands alone right before a scene heading reads as this script\'s own transition when the same words do so at least this many times',
   },
+  bareHeadingMaxLength: {
+    value: 60,
+    what: "the longest a PLACE - TIME line can be and still count as a scene heading in a script that writes them without INT./EXT.",
+  },
+  ownTransitionMaxLength: {
+    value: 28,
+    what: "the longest a line can be and still read as a script's own transition word",
+  },
+  ownTransitionMaxWords: {
+    value: 4,
+    what: "the most words a line can have and still read as a script's own transition",
+  },
+  chordLineMaxLength: {
+    value: 80,
+    what: "the longest a line of chord symbols can be in a song sheet",
+  },
+  knownPlaceUnmarkedMaxLength: {
+    value: 60,
+    what: "the longest a PLACE - TIME line can be to be offered as a heading for a place the project knows, written without INT./EXT.",
+  },
   uncasedCueMaxLength: {
     value: 24,
     what: 'the longest an unpunctuated line can be and still read as a cue in a script with no capitals (CJK, Arabic, Hebrew)',
