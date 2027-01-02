@@ -237,4 +237,34 @@ test.describe.serial('Admin actions (local Supabase)', () => {
     await bossCtx.close();
     await memCtx.close();
   });
+  test('publishing an important post tells the admin how many accounts it will notify, and what they will see', async ({ browser }) => {
+    test.setTimeout(200_000);
+    const TITLE = `Broadcast ${TAG}`;
+    const bossCtx = await browser.newContext();
+    const bossPage = await bossCtx.newPage();
+    await signIn(bossPage, boss);
+    await bossPage.goto('/admin/hub');
+    await bossPage.getByRole('button', { name: 'New post' }).click();
+    const form = bossPage.getByRole('form', { name: 'New post' });
+    await expect(form).toBeVisible({ timeout: 30_000 });
+    const title = form.getByLabel('Title');
+    await expect(async () => { await title.fill(TITLE); await expect(title).toHaveValue(TITLE, { timeout: 1000 }); }).toPass({ timeout: 20_000 });
+    await form.getByLabel(/Body/).fill('Maintenance tonight at nine.');
+    await form.getByRole('switch', { name: /Important: notify everyone/ }).click();
+    await form.getByRole('button', { name: 'Save draft' }).click();
+    await expect(bossPage.getByText('Draft saved')).toBeVisible({ timeout: 20_000 });
+    const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true });
+
+    await bossPage.getByRole('button', { name: 'Publish now' }).click();
+    const dialog = bossPage.getByRole('alertdialog');
+    await expect(dialog).toContainText(`all ${count!.toLocaleString()} account`);
+    await expect(dialog).toContainText(`“${TITLE}” — Maintenance tonight at nine.`);
+    await dialog.getByRole('button', { name: 'CANCEL' }).click();
+    // Cancelled: nothing went out.
+    const { data } = await admin.from('hub_posts').select('published_at').eq('title', TITLE).single();
+    expect(data?.published_at).toBeNull();
+
+    await admin.from('hub_posts').delete().eq('title', TITLE);
+    await bossCtx.close();
+  });
 });

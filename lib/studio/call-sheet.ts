@@ -4,6 +4,10 @@
 
 import type { Json } from '@/lib/supabase/database.types';
 
+/** What a pickup day is, said the same way on the printed sheet, the crew's page and My calls. */
+export const PICKUP_MEANS = 'Shots missed or added after the main schedule.';
+export const PICKUP_LINE = `Pickup day: ${PICKUP_MEANS.charAt(0).toLowerCase()}${PICKUP_MEANS.slice(1)}`;
+
 type SheetFields = {
   shoot_date: string | null; general_call: string | null; shooting_call: string | null; estimated_wrap: string | null;
   location_address: string | null; weather: string | null; notes: string | null;

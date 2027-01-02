@@ -10,7 +10,7 @@ import { checkConsistency, CONSISTENCY_LABELS } from '@/lib/scriptos/consistency
 import { useProjectLocations } from '@/lib/studio';
 import { Button } from '@/components/ui/Button';
 import { characterAnchor } from '@/lib/os/anchors';
-import { placeHref } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { useStudio } from './StudioContext';
 import type { ScriptCharacter } from './production/useScriptCharacters';
 import type { Scene } from '@/lib/scriptos/types';

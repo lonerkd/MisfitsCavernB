@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 /**
  * A link that names a part of a long view (`…&view=schedule#call-sheets`) should land on that part, not on the list above it.
  * The view's data loads after the page does, so the part scrolls itself into view once it is `ready`, once per visit.
- * `placeHref` (lib/os/progress.ts) builds those links: one entry there, one `id` on the part, this hook in its view.
+ * `placeHref` (lib/os/place-href.ts) builds those links: one entry there, one `id` on the part, this hook in its view.
  * A part inside a collapsed `<details>` opens its sections first; the part takes focus so a keyboard continues from it.
  */
 export function useArriveAtAnchor(id: string, ready: boolean) {

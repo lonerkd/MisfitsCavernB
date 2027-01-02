@@ -7,7 +7,8 @@
 
 import { createProject } from '@/lib/supabase/projects';
 import { fetchProjectSignals } from '@/lib/supabase/progress';
-import { computeProgress, placeHref } from '@/lib/os/progress';
+import { computeProgress } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { saveAnswer, type Answers } from '@/lib/brief';
 import { logActivity } from '@/lib/supabase/activity';
 

@@ -4,7 +4,7 @@ import type { GuideView } from '../guides/engine';
 import { WORKFLOW_BY_ID } from '../guides/workflows';
 import type { Phase } from '../os/phases';
 import type { ReadinessScene } from '../studio/readiness';
-import { placeHref } from '../os/progress';
+import { placeHref } from '../os/place-href';
 import { projectNeeds, type ProjectNeed, type ProjectNeedsInput } from './needs';
 
 const scene = (id: string, patch: Partial<ReadinessScene> = {}): ReadinessScene => ({ id, status: 'planned', shoot_day: 1, ...patch });

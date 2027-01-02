@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { POST_VIEWS, PRODUCTION_VIEWS, STORY_VIEWS, isStoryView, PRODUCTION_VIEW_GROUP, PRODUCTION_VIEW_TOOL, isPostView, placeHref, studioTabFor } from './progress';
+import { POST_VIEWS, PRODUCTION_VIEWS, STORY_VIEWS, isStoryView, PRODUCTION_VIEW_GROUP, PRODUCTION_VIEW_TOOL, isPostView, studioTabFor } from './progress';
+import { placeHref } from './place-href';
 
 describe('PRODUCTION_VIEWS', () => {
   it('lists every view once, including the ones added after the first ten', () => {

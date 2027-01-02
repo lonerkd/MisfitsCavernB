@@ -50,11 +50,11 @@ async function copyOrSelect(text: string, select: () => void, toast: (m: string,
 }
 
 /** The one-time token dialog. Its parent holds the token only while this is open. */
-function TokenDialog({ name, token, onClose }: { name: string; token: string; onClose: () => void }) {
+function TokenDialog({ name, token, kind, onClose }: { name: string; token: string; kind: AgentKind; onClose: () => void }) {
   const { toast } = useToast();
   const field = useRef<HTMLInputElement>(null);
   const block = useRef<HTMLElement>(null);
-  const line = useMemo(() => connectLine(typeof window === 'undefined' ? '' : window.location.origin, token), [token]);
+  const line = useMemo(() => connectLine(typeof window === 'undefined' ? '' : window.location.origin, token, kind), [token, kind]);
   const selectBlock = () => {
     const el = block.current;
     const sel = typeof window === 'undefined' ? null : window.getSelection();
@@ -74,7 +74,7 @@ function TokenDialog({ name, token, onClose }: { name: string; token: string; on
           <Button size="sm" variant="quiet" leftIcon={<Copy aria-hidden />} onClick={() => void copyOrSelect(token, () => field.current?.select(), toast, 'Token')}>Copy</Button>
         </div>
         <div style={{ display: 'grid', gap: 6 }}>
-          <span style={label}>Try it from a script</span>
+          <span style={label}>{kind === 'mcp' ? 'Connect Claude Code' : 'Try it from a script'}</span>
           <pre style={{ margin: 0, padding: 12, borderRadius: 'var(--r-sm)', background: 'var(--bg-3)', border: '1px solid var(--border)', overflowX: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
             <code ref={block} style={mono}>{line}</code>
           </pre>
@@ -96,7 +96,7 @@ export function AgentsSettings() {
   const [days, setDays] = useState<(typeof DAYS)[number]>('30');
   const [busy, setBusy] = useState(false);
   // The one place the token lives: cleared when the dialog closes.
-  const [issued, setIssued] = useState<{ name: string; token: string } | null>(null);
+  const [issued, setIssued] = useState<{ name: string; token: string; kind: AgentKind } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   // When the list was read: the relative times are worded against it, not against each render.
   const [now, setNow] = useState(() => new Date());
@@ -118,7 +118,7 @@ export function AgentsSettings() {
     setBusy(true);
     try {
       const made = await createAgent({ name: n, kind, days: Number(days) });
-      setIssued({ name: n, token: made.token });
+      setIssued({ name: n, token: made.token, kind });
       setName('');
       await reload();
     } catch (e) {
@@ -193,7 +193,7 @@ export function AgentsSettings() {
         </ul>
       )}
 
-      {issued && <TokenDialog name={issued.name} token={issued.token} onClose={() => setIssued(null)} />}
+      {issued && <TokenDialog name={issued.name} token={issued.token} kind={issued.kind} onClose={() => setIssued(null)} />}
     </div>
   );
 }

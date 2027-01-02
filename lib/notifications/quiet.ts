@@ -43,11 +43,16 @@ export function holdPush(type: string, prefs: NotificationPrefs, now: Date = new
   return !isUrgent(type) && inQuietHours(prefs.quiet, now);
 }
 
-/** Is `now` in the hour after the person's digest time (their zone, UTC when the zone cannot be read)? */
-function inHourAfterDigestTime(prefs: NotificationPrefs, now: Date): boolean {
+/** A zone the database reads the same way: an Area/City name or UTC (internal.email_digest_due's rule). */
+const SQL_ZONE = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)+$/;
+
+/** Is `now` in the hour after the person's digest time (their zone, UTC when the zone cannot be read; `sqlZones` also takes a
+ *  one-word name like Japan as UTC, as the database does, so the worker and the app agree on the hour). */
+function inHourAfterDigestTime(prefs: NotificationPrefs, now: Date, sqlZones = false): boolean {
   const a = minutes(prefs.digest.at);
   if (a == null) return false;
-  const tz = validZone(prefs.quiet.tz) ? prefs.quiet.tz : 'UTC';
+  const readable = validZone(prefs.quiet.tz) && (!sqlZones || prefs.quiet.tz === 'UTC' || SQL_ZONE.test(prefs.quiet.tz));
+  const tz = readable ? prefs.quiet.tz : 'UTC';
   return (minutesIn(tz, now) - a + 1440) % 1440 < 60;
 }
 
@@ -59,7 +64,7 @@ export function inDigestWindow(prefs: NotificationPrefs, now: Date = new Date())
 /** Is the daily email summary due: switched on, and `now` in the hour after the digest time? Its SQL twin is `internal.email_digest_due`
  *  (tests/integration/notification-email.test.ts compares them): change both together. */
 export function inEmailWindow(prefs: NotificationPrefs, now: Date = new Date()): boolean {
-  return prefs.email_digest && inHourAfterDigestTime(prefs, now);
+  return prefs.email_digest && inHourAfterDigestTime(prefs, now, true);
 }
 
 /** Why a push waits in the bell, or null to send it now. Quiet hours first; then the digest (everything normal waits for its time). */

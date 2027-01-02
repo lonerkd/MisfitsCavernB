@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkCase, checkMessage, sortCases, type SupportCase } from './support';
+import { checkCase, checkMessage, checkScreenshot, sortCases, type SupportCase } from './support';
 
 const c = (id: string, status: SupportCase['status'], updated_at: string): SupportCase =>
   ({ id, opened_by: 'u', subject: id, page: null, status, created_at: updated_at, updated_at });
@@ -36,4 +36,10 @@ describe('sortCases', () => {
     ]);
     expect(sorted.map((x) => x.id)).toEqual(['o-new', 'o-old', 'w', 'r']);
   });
+});
+
+describe('checkScreenshot', () => {
+  it('accepts a small picture', () => expect(checkScreenshot({ type: 'image/png', size: 1000 })).toBeNull());
+  it('refuses a file that is not a picture', () => expect(checkScreenshot({ type: 'application/pdf', size: 10 })).toMatch(/PNG, JPEG/));
+  it('refuses one over 5 MB', () => expect(checkScreenshot({ type: 'image/jpeg', size: 5 * 1024 * 1024 + 1 })).toMatch(/5 MB/));
 });

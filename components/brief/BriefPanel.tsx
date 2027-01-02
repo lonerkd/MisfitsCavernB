@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowRight, CircleDashed, HelpCircle, Lightbulb } from '
 import { useToast } from '@/components/ui/Toast';
 import { accentVars } from '@/components/progress/Bricks';
 import { PHASES, type Phase } from '@/lib/os/phases';
-import { placeHref } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import {
   briefProgress, briefRollup, briefSummary, nextMissing, rolePost, rolePostHref, visibleQuestions,
   sceneList, type BriefQuestion, type BriefValue, type Evidence, type Move, type ProjectBrief,

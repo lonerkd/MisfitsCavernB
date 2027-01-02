@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, CheckCircle2, ChevronDown, ListChecks } from 'lucide-react';
-import { placeHref } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import type { BreakdownFocus as Focus, FocusAction, FocusItem } from '@/lib/studio/breakdown-focus';
 import { cx } from '../ui';
 import s from '../studio.module.css';
