@@ -433,6 +433,9 @@ export default function ProjectHubPage() {
             <Link href={`/projects/${id}/changes`} style={{ fontSize: 13, color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3, alignSelf: 'flex-start' }}>
               See what changed in this project
             </Link>
+            <Link href={`/projects/${id}/drafts`} style={{ fontSize: 13, color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3, alignSelf: 'flex-start' }}>
+              Your drafts
+            </Link>
           </section>
         )}
 

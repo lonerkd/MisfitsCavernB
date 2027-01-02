@@ -99,7 +99,10 @@ export default function ChangesPage() {
       <p style={{ margin: 0 }}>
         <Link href={`/projects/${id}`} style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)' }}>Back to the project</Link>
       </p>
-      <h1 style={{ fontFamily: 'var(--ui)', fontSize: 24, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--fg)', margin: '8px 0 20px' }}>Changes</h1>
+      <h1 style={{ fontFamily: 'var(--ui)', fontSize: 24, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--fg)', margin: '8px 0 4px' }}>Changes</h1>
+      <p style={{ margin: '0 0 20px' }}>
+        <Link href={`/projects/${id}/drafts`} style={{ fontSize: 13, color: 'var(--fg)', textDecoration: 'underline', textUnderlineOffset: 3 }}>Your drafts</Link>
+      </p>
 
       {state.kind === 'loading' && <PanelLoading label="Loading the changes" />}
 

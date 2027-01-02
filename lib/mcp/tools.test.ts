@@ -102,3 +102,9 @@ describe('the connect line', () => {
     expect(connectLine('https://misfitscavern.com', 'cav_x')).toBe('claude mcp add --transport http cavern https://misfitscavern.com/api/mcp --header "Authorization: Bearer cav_x"');
   });
 });
+
+describe('what an agent may change', () => {
+  it('asks only for the project', () => {
+    expect(((listed(toolNamed('cavern_what_can_i_change')!).inputSchema as { required?: string[] }).required ?? [])).toEqual(['project_id']);
+  });
+});

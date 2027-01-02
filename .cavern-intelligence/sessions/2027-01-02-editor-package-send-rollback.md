@@ -1,0 +1,7 @@
+# 2027-01-02: a package nobody was reached for is un-logged, not left as sent
+
+Deep review #1911 P3: `EditorPackagePanel.send` logged the package first, then notified; if every notification failed, a "sent" package stayed logged (and there was no resend path).
+
+Fix in `components/studio/production/EditorPackagePanel.tsx`: after the notify loop, when `sent === 0` and `failed > 0`, the just-logged record is removed from the latest editorial list (`latest.current.editorialItems` filtered by the record id, saved through the same `onSaveEditorial`) and the toast says the package was not sent and has been removed. A partial send keeps the existing behaviour and message ("Sent to N; could not reach M. Package v… is logged; try again for the rest"). A full resend path is not added: with the rollback, re-sending is just Send again, and its version/id now come from the latest list (see #1914).
+
+Verified: `npm run typecheck`, targeted `npx eslint` (exit 0), `npm run build` with local Supabase env (exit 0), server restarted on :3001, and `npx playwright test e2e/editor-package.spec.ts` (2 passed) with a new middle step: revoke INSERT on `notifications` from `authenticated` via direct SQL (stack `dbUrl`, restored in `finally`), send, assert the "was not sent and has been removed" toast is visible and `Package v2` is absent from `production_records`, then grant again and send for real. (An earlier attempt suspended the editor expecting notify to fail; `internal.can_notify` only refuses unknown contexts, so the grant revoke is the deterministic failure.)
