@@ -72,6 +72,18 @@ export function useScriptExport({ currentScript, content, titlePage, toast, onDo
           toast('Could not make that file. Check your connection and try again.', 'error');
         }
       })();
+    } else if (format === 'epub') {
+      void (async () => {
+        try {
+          const { screenplayEpub } = await import('@/lib/scriptos/epub');
+          const { downloadBytes } = await import('@/lib/print/download');
+          const page = { ...titlePage, title: titlePage?.title || currentScript.title || 'Untitled' };
+          const ok = downloadBytes(`${fileBase(currentScript.title)}.epub`, screenplayEpub(content, page), 'application/epub+zip');
+          toast(ok ? 'Exported as .epub' : 'Could not save the file here.', ok ? 'success' : 'error');
+        } catch {
+          toast('Could not make that file. Check your connection and try again.', 'error');
+        }
+      })();
     } else if (format === 'srt' || format === 'vtt') {
       // Subtitles from the dialogue. A script has no timecode: the file's name and the message say the times are estimates.
       void (async () => {
