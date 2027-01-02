@@ -15,6 +15,7 @@ describe('the Drafts page’s groups and words', () => {
     expect([g.mine, g.agents, g.shared].map((l) => l.map((x) => x.id))).toEqual([['a'], ['b'], ['c']]);
     expect(g.firstRun).toBe(false);
     expect(groupDrafts([d({ agent_id: 'ag' })], 'me').firstRun).toBe(true);
+    expect(groupDrafts([d({ name: 'quick' })], 'me').firstRun).toBe(true);
   });
   it('words states, counts and the expiry', () => {
     expect([stateWords(d({})), stateWords(d({ shared: true })), stateWords(d({ state: 'in_review' })), stateWords(d({ state: 'rejected' }))])
