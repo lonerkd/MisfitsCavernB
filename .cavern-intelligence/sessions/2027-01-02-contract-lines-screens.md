@@ -1,0 +1,9 @@
+# 2027-01-02 — contract lines: the editor on Paperwork and "Under contract" in Budget by account (3.79 part 2)
+
+`contract_lines` was applied on 2027-01-01 (`20270101210000`) and its session note listed two screens as not built. Both are built now, with no migration.
+
+- **The editor** (`components/studio/production/ContractLines.tsx`, mounted in a contract's Edit panel in `PaperworkView.tsx`): one row per line with its description, amount, budget line and optional account of its own, an Add line row, and Remove. Anyone who may read the budget sees the lines as words; only someone who may write it gets the fields (the table's own row security, `budget.write`). A failed read says so with Try again instead of drawing an empty contract; a refused save is told and keeps what was typed.
+- **Under contract** (`AccountsSection.tsx`): a small table inside Budget by account, one row per account the contracts commit on (`contractTotalsByAccount`: the line's own account, else its budget line's, with the owner's overrides), and a warning row for amounts with neither. It sits inside the existing view; the Money tabs are untouched.
+- **Backlog hygiene (same PR):** four "decided, to build" lines the code already contradicts were removed: version history for scripts (built and wired 2027-01-01), the day out of days' R (built), a required-roles list per format (`required_roles`), and two of the three Path calls (crew confirmed per role, a game's `npc` proposals). Provenance P3 was checked and stays open: nothing writes a `derived_from` link between two things yet, so there is nothing to write until a press that makes one thing from another exists (recorded on its backlog line).
+
+Tests: `ContractLines.test.tsx` (6), `AccountsSection.test.tsx` (3), `e2e/contract-lines.spec.ts` (desktop and phone: add two lines, see them stored and then under contract in the budget).
