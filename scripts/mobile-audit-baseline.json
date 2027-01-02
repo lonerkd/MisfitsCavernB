@@ -1019,6 +1019,46 @@
   "keyboardHidesAction": 0,
   "error": 0
  },
+ "narrow /editor?script=<id>#editor: long script": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: long script, scrolled": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: long script, view sheet": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 8,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: long script, search": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 5,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
  "narrow /studio?project=<id>&tab=production&view=cast#cast with candidates": {
   "wide": 0,
   "small": 0,

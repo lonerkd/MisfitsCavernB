@@ -35,6 +35,17 @@ await admin.from('scenes').insert([
 await admin.from('shoot_days').insert([{ project_id: project.id, day_number: 1, shoot_date: '2027-03-01' }, { project_id: project.id, day_number: 2, shoot_date: '2027-03-02' }]);
 await admin.from('casting_candidates').insert(['Ada Lind', 'Bo Carter', 'Cy Okafor', 'Di Moreau'].map((name, i) => ({ project_id: project.id, created_by: user.id, name, character_name: i < 2 ? 'MAYA' : 'JO', status: ['shortlisted', 'callback', 'shortlisted', 'passed'][i], note: 'Reel looked strong; free on both dates.' })));
 
+// A long script (pack 52 S6): sixty scenes with dialogue, parentheticals, transitions, a long character name and a line with no break
+// in it, so the editor's margins and bars are measured with a page that scrolls, not with two scenes.
+const longContent = Array.from({ length: 60 }, (_, i) => [
+  `${i % 2 ? 'EXT' : 'INT'}. LOCATION NUMBER ${i + 1} WITH A FAIRLY LONG PLACE NAME - ${i % 3 ? 'DAY' : 'NIGHT'}`, '',
+  `Maya crosses the room with a kettle and a long list of things to say about scene ${i + 1}, none of them kind. https://example.com/a/very/long/address/with/no/break/in/it/${i}`, '',
+  'MAYA-ELIZABETH OF THE NORTHERN VALLEY', '(under her breath)', `Still up, and still not sure this is the right house, line ${i + 1}.`, '',
+  'JO', `Go. Go now, before the lights come on in number ${i + 1}.`, '',
+  ...(i % 5 === 4 ? ['CUT TO:', ''] : []),
+].join('\n')).join('\n');
+const longScript = (await admin.from('scripts').insert({ title: 'Long', content: longContent, project_id: project.id, created_by: user.id, last_edited_by: user.id }).select('id').single()).data;
+
 const shareToken = `ph${TAG}${randomUUID().replace(/-/g, '').slice(0, 10)}`;
 await admin.from('projects').update({ visibility: 'link', share_token: shareToken }).eq('id', project.id);
 
@@ -80,6 +91,10 @@ const STATES = [
   { name: 'search palette', route: `${S}&tab=scenes`, keys: ['Control+k'] },
   { name: 'editor: view sheet', route: `/editor?script=${script.id}`, clicks: [/^view/i] },
   { name: 'editor: search', route: `/editor?script=${script.id}`, keys: ['Control+k'] },
+  { name: 'editor: long script', route: `/editor?script=${longScript.id}`, wait: 4000 },
+  { name: 'editor: long script, scrolled', route: `/editor?script=${longScript.id}`, wait: 4000, scroll: 0.5 },
+  { name: 'editor: long script, view sheet', route: `/editor?script=${longScript.id}`, wait: 4000, clicks: [/^view/i] },
+  { name: 'editor: long script, search', route: `/editor?script=${longScript.id}`, wait: 4000, keys: ['Control+k'] },
   { name: 'projects: new project', route: '/projects', clicks: [/new project|create project|start a project/i] },
   { name: 'lounge: channel menu', route: '/lounge', clicks: [/channels|menu/i] },
 ];
@@ -186,7 +201,14 @@ for (const mode of MODES) {
     const entry = { mode: mode.name, route: `${st.route}#${st.name}` };
     try {
       await page.goto(`${BASE}${st.route}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(st.wait || 2500);
+      if (st.scroll) await page.evaluate((f) => {
+        // The page's own scroller: the tallest element that scrolls, else the window.
+        const els = [...document.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight + 200 && ['auto', 'scroll'].includes(getComputedStyle(e).overflowY));
+        const el = els.sort((a, b) => b.scrollHeight - a.scrollHeight)[0];
+        if (el) el.scrollTop = (el.scrollHeight - el.clientHeight) * f; else window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) * f);
+      }, st.scroll);
+      if (st.scroll) await page.waitForTimeout(800);
       entry.notFound = [];
       for (const re of st.clicks || []) {
         const el = page.locator('button:visible, [role=button]:visible, a:visible').filter({ hasText: re }).or(page.getByRole('button', { name: re })).first();
@@ -203,7 +225,7 @@ for (const mode of MODES) {
 }
 } finally {
   await browser?.close();
-  await admin.from('scripts').delete().eq('id', script.id); await admin.from('projects').delete().eq('id', project.id); await admin.auth.admin.deleteUser(user.id);
+  await admin.from('scripts').delete().eq('id', script.id); await admin.from('scripts').delete().eq('id', longScript.id); await admin.from('projects').delete().eq('id', project.id); await admin.auth.admin.deleteUser(user.id);
 }
 writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
 for (const r of report) {
