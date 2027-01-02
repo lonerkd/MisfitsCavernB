@@ -1,3 +1,4 @@
+import { studioAddressHref } from './studio-paths';
 import { studioAnchor, studioTabFor, type Place } from './progress';
 
 /**
@@ -7,8 +8,7 @@ import { studioAnchor, studioTabFor, type Place } from './progress';
 export function placeHref(place: Place, projectId: string): string {
   if (place.kind === 'hub') return `/projects/${projectId}${place.anchor ? `#${place.anchor}` : ''}`;
   if (place.kind === 'studio') {
-    const project = projectId ? `&project=${encodeURIComponent(projectId)}` : '';
-    return `/studio?tab=${studioTabFor(place.tab, place.view)}${place.view ? `&view=${place.view}` : ''}${place.section ? `&section=${place.section}` : ''}${project}${studioAnchor(place) ? `#${studioAnchor(place)}` : ''}`;
+    return studioAddressHref({ tab: studioTabFor(place.tab, place.view), ...(place.view ? { view: place.view } : {}), ...(place.section ? { section: place.section } : {}) }, { project: projectId || null, anchor: studioAnchor(place) });
   }
   return place.path;
 }

@@ -1,4 +1,4 @@
-import { STUDIO_SECTION_IDS, sectionHome, sectionTools, type StudioSectionId } from './studio-sections';
+import { STUDIO_SECTION_IDS, addressToolKey, sectionHome, sectionTools, studioSectionOf, type StudioSectionId } from './studio-sections';
 
 /**
  * Path addresses for the Studio: `/studio/<section>/<tool>` (3.75 item 3b). The query address (`/studio?tab=…&view=…&section=…`)
@@ -43,4 +43,22 @@ export function pathAddressQuery(addr: StudioQueryAddress, rest: Record<string, 
   if (addr.view) q.set('view', addr.view);
   if (addr.section) q.set('section', addr.section);
   return q.toString();
+}
+
+/**
+ * The link for a Studio address: the short path (`/studio/prep/schedule`) when the address names a tool and the path reads back to
+ * the same place, otherwise the query address. `project` rides along as a query parameter, and a link with an `anchor` keeps the query address (the path redirect drops a `#fragment`).
+ */
+export function studioAddressHref(address: StudioQueryAddress, opts: { project?: string | null; anchor?: string | null } = {}): string {
+  const tail = opts.anchor ? `#${opts.anchor}` : '';
+  const asQuery = () => `/studio?tab=${address.tab}${address.view ? `&view=${address.view}` : ''}${address.section ? `&section=${address.section}` : ''}${opts.project ? `&project=${encodeURIComponent(opts.project)}` : ''}${tail}`;
+  const key = addressToolKey(address as Parameters<typeof addressToolKey>[0]);
+  const project = opts.project ? `?project=${encodeURIComponent(opts.project)}` : '';
+  // A path address is rewritten by a server redirect, which drops the #fragment: a link that opens on a part of the page keeps the query address.
+  if (opts.anchor) return asQuery();
+  if (!key) return `/studio${project}`;
+  const section = studioSectionOf(address as Parameters<typeof studioSectionOf>[0]);
+  const back = resolveStudioPath(section, toolSlug(key));
+  if (!back || back.tab !== address.tab || (back.view ?? null) !== (address.view ?? null) || (back.section ?? null) !== (address.section ?? null)) return asQuery();
+  return `${studioPath(section, key)}${project}`;
 }

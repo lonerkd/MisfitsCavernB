@@ -14,7 +14,7 @@ describe('the Map', () => {
     const schedule = screen.getByRole('option', { name: /Schedule/ });
     expect(schedule.getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(screen.getByLabelText('Filter places'), { key: 'Enter' });
-    expect(onGo).toHaveBeenCalledWith('/studio?tab=production&view=schedule&project=p1');
+    expect(onGo).toHaveBeenCalledWith('/studio/prep/schedule?project=p1');
   });
 
   it('dims non-matches in place and Shift+Enter opens beside', () => {
@@ -28,7 +28,7 @@ describe('the Map', () => {
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Breakdown/ }));
     fireEvent.keyDown(filter, { key: 'Enter', shiftKey: true });
     expect(onGo.mock.calls[0][0]).toContain('/split');
-    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('view=breakdown'));
+    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('/studio/prep/breakdown'));
   });
 
   it('on split, Enter goes to the focused pane and Shift+Enter to the other (onGoBeside, no new split)', () => {
@@ -39,7 +39,7 @@ describe('the Map', () => {
     const filter = screen.getByLabelText('Filter places');
     fireEvent.mouseEnter(screen.getByRole('option', { name: /Breakdown/ }));
     fireEvent.keyDown(filter, { key: 'Enter', shiftKey: true });
-    expect(onGoBeside).toHaveBeenCalledWith('/studio?tab=production&view=breakdown&project=p1');
+    expect(onGoBeside).toHaveBeenCalledWith('/studio/prep/breakdown?project=p1');
     expect(onGo).not.toHaveBeenCalled();
   });
 
@@ -64,7 +64,7 @@ describe('the Map', () => {
     fireEvent.click(chip);
     expect(onGo.mock.calls[0][0]).toContain('/split');
     expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('/editor'));
-    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('view=breakdown'));
+    expect(onGo.mock.calls[0][0]).toContain(encodeURIComponent('/studio/prep/breakdown'));
   });
 
   it("offers the stage's places as a hot set when nothing is pinned, and hides it once pinned (3.69)", () => {
