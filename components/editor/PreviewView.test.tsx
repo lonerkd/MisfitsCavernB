@@ -25,6 +25,13 @@ describe('PreviewView', () => {
     expect(container.textContent).toContain('Page 3');
   });
 
+  it('hands each line the look the writer chose for its kind, and none for the others', () => {
+    const c = { lines: [{ id: '0', index: 0, text: 'INT. A - DAY', type: 'slug', confidence: 1 }, { id: '1', index: 1, text: 'MAYA', type: 'character', confidence: 1 }, { id: '2', index: 2, text: 'Hi.', type: 'dialogue', confidence: 1 }], nightModePreview: false, showSceneNumbers: true, showWatermark: false, titlePage: { styles: 'slug=bold;character=bolditalic' }, scenesList: [] } as never;
+    render(<PreviewView ctx={c} />);
+    const byType = Object.fromEntries(linePreview.mock.calls.map(([p]) => [p.line.type, p.elementStyle]));
+    expect(byType).toEqual({ slug: 'bold', character: 'bolditalic', dialogue: undefined });
+  });
+
   it('does not rebuild a page whose lines did not change when the last one is edited', () => {
     const lines = mk(200);
     const { rerender } = render(<PreviewView ctx={ctx(lines)} />);
