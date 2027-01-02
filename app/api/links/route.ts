@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
+import { session } from '@/lib/google/server';
+import { checkRateLimit } from '@/lib/util/api-rate-limit';
 import { linkDetails } from '@/lib/integrations/link-details';
 import { fetchPublicPage } from '@/lib/integrations/safe-fetch';
 
@@ -26,12 +27,18 @@ async function fetchText(url: string, accept: string): Promise<string | null> {
   }
 }
 
+export const dynamic = 'force-dynamic';
+
+// The limit is per signed-in person, not per address: two people behind one office or phone network do not spend each other's
+// 30 a minute, and changing address does not buy more. The counter is still in memory per server instance (lib/util/api-rate-limit).
 export async function GET(req: NextRequest) {
-  const rateLimit = checkRateLimit(getClientIp(req), { maxRequests: 30, windowMs: 60_000, scope: 'links' });
+  const s = await session(req);
+  if (!s.userId) return NextResponse.json({ type: 'none' }, { status: 401 });
+  const rateLimit = checkRateLimit(s.userId, { maxRequests: 30, windowMs: 60_000, scope: 'links' });
   if (!rateLimit.allowed) {
-    return NextResponse.json({ type: 'none' }, { status: 429, headers: { 'X-RateLimit-Reset': rateLimit.resetAt.toString() } });
+    return s.finish(NextResponse.json({ type: 'none' }, { status: 429, headers: { 'X-RateLimit-Reset': rateLimit.resetAt.toString() } }));
   }
   const url = new URL(req.url).searchParams.get('url') ?? '';
-  if (!url || url.length > 2000) return NextResponse.json({ type: 'none' }, { status: 400 });
-  return NextResponse.json(await linkDetails(url, { fetchText, fetchPage: (u) => fetchPublicPage(u, { userAgent: UA }) }));
+  if (!url || url.length > 2000) return s.finish(NextResponse.json({ type: 'none' }, { status: 400 }));
+  return s.finish(NextResponse.json(await linkDetails(url, { fetchText, fetchPage: (u) => fetchPublicPage(u, { userAgent: UA }) })));
 }
