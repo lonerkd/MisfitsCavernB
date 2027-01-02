@@ -12,6 +12,7 @@ import { MediaThumbVisual } from '@/components/studio/media/MediaThumb';
 import { MediaViewer } from '@/components/studio/media/MediaViewer';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 
 const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 8 };
 // Names for CARD_COLORS, by index — a swatch a person can say out loud.
@@ -122,7 +123,8 @@ export function SceneReferencesPanel({
             {draft !== null && draft !== note ? 'Unsaved' : noteSave === 'saving' ? 'Saving…' : noteSave === 'saved' ? 'Saved' : noteSave === 'failed' ? 'Couldn’t save' : ''}
           </span>
         </div>
-        <textarea
+        <Textarea
+          autoResize={false}
           value={draft ?? note}
           disabled={!row}
           placeholder="What this scene needs — tone, intent, what the references are for"
@@ -136,7 +138,6 @@ export function SceneReferencesPanel({
             void onNote(value).then((ok) => setNoteSave(ok ? 'saved' : 'failed'));
           }}
           rows={3}
-          style={{ width: '100%', resize: 'vertical', background: 'var(--sunken)', border: '1px solid rgba(var(--fg-rgb), 0.12)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, lineHeight: 1.5, outline: 'none' }}
         />
       </div>
 
