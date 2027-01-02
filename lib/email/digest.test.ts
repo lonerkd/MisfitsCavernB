@@ -51,6 +51,10 @@ describe('inEmailWindow', () => {
     expect(inEmailWindow(edmonton, AT8)).toBe(false);
     expect(inEmailWindow(edmonton, new Date('2026-11-23T14:20:00Z'))).toBe(true); // 08:20 in Edmonton (UTC-6 all year now)
   });
+  it('a one-word zone counts in UTC, as the database does', () => {
+    const japan = readPrefs({ ...on, quiet: { ...on.quiet, tz: 'Japan' } });
+    expect(inEmailWindow(japan, AT8)).toBe(true);
+  });
   it('is off by default', () => {
     expect(readPrefs({}).email_digest).toBe(false);
   });
@@ -73,6 +77,9 @@ describe('toDigestEmail', () => {
     expect(e.html).not.toContain('<b>Call</b>');
     expect(e.text).toContain('https://misfitscavern.com/settings');
   });
+  it('a title with a newline makes a one-line subject', () => {
+    expect(toDigestEmail([n('1', { title: 'Call\nTomorrow\t ok' })], APP).subject).toBe('Call Tomorrow ok');
+  });
   it('lists at most MAX_ITEMS and counts the rest', () => {
     const many = Array.from({ length: MAX_ITEMS + 4 }, (_, i) => n(String(i)));
     expect(toDigestEmail(many, APP).text).toContain('And 4 more in the bell');
@@ -89,6 +96,7 @@ describe('sendEmailDigest', () => {
     expect(r).toEqual({ emailed: 2 });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe('sam@example.com');
+    expect(sent[0].idempotencyKey).toBe(`digest-${U}-2026-11-23`);
     expect(rows[0].emailed_at).toBe(AT8.toISOString());
     expect(rows[2].emailed_at).toBeNull();
   });
