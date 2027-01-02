@@ -2564,6 +2564,7 @@ function internal.review_links_stay_revoked() body=70201b3c5d3562a2e3acdcbbccd57
 function internal.sandbox_actor(p_sandbox uuid) body=9adc301c84da920fd1a1be66ba00aead
 function internal.sandbox_caps() body=e963ade1877fc655f644defc24f95ce6
 function internal.sandbox_check(p_sandbox uuid) body=3e212a053952140ba1e0c8d774f966a9
+function internal.sandbox_fresh_keys(p_sandbox uuid) body=7de6c13b2d0a334412ac50b0e94b8fc2
 function internal.sandbox_load(p_sandbox uuid, owner_may_act boolean) body=8b99ea8db3526f1d4632edd4c9005da2
 function internal.sandbox_mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) body=d7faaf9571121f5aa1f3574e33a22251
 function internal.sandbox_may_apply(p_sandbox uuid) body=ff4103f91b8cb65f6e6bea2a9f97ce7d
@@ -2717,8 +2718,9 @@ function public.transfer_project(p_project uuid, p_to uuid) body=4c29e8d35cfbba7
 function public.update_updated_at() body=926f3813391bf919b1861ac45cc92c4a
 function public.update_updated_at_column() body=3210625d1c794f6db7b3c3defc5984dd
 function public.void_signing(p_id uuid) body=34a1c2e37fe9ab49063a97b10f6b1327
-function sandbox_rt.apply(p_sandbox uuid, p_source text) body=0d10d891b60bca62a64bcada50442682
+function sandbox_rt.apply(p_sandbox uuid, p_source text) body=2bff0b2563888b751afbb9f4a5af00bd
 function sandbox_rt.check(p_sandbox uuid) body=9fd4aad193703e288863ffd26a535c7d
+function sandbox_rt.fresh_keys(p_sandbox uuid) body=20e86f99ab607c0ab3ad711e26716222
 function sandbox_rt.hold(p_sandbox uuid, p_for text) body=04996de4d2df1acbdae751c28d45cc21
 function sandbox_rt.mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) body=97a5b6efd98b5ceb29d49b8eaf4ab37f
 function sandbox_rt.may_apply(p_sandbox uuid) body=1e1dd2bbeb70fe096a6681a60dc3ca5b
@@ -2987,6 +2989,7 @@ grant function internal.review_links_stay_revoked() postgres
 grant function internal.sandbox_actor(p_sandbox uuid) postgres
 grant function internal.sandbox_caps() postgres
 grant function internal.sandbox_check(p_sandbox uuid) postgres
+grant function internal.sandbox_fresh_keys(p_sandbox uuid) postgres
 grant function internal.sandbox_load(p_sandbox uuid, owner_may_act boolean) postgres
 grant function internal.sandbox_mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) postgres
 grant function internal.sandbox_may_apply(p_sandbox uuid) postgres
@@ -3142,6 +3145,7 @@ grant function public.update_updated_at_column() PUBLIC,anon,authenticated,postg
 grant function public.void_signing(p_id uuid) authenticated,postgres,service_role
 grant function sandbox_rt.apply(p_sandbox uuid, p_source text) authenticated,postgres
 grant function sandbox_rt.check(p_sandbox uuid) authenticated,postgres
+grant function sandbox_rt.fresh_keys(p_sandbox uuid) authenticated,postgres
 grant function sandbox_rt.hold(p_sandbox uuid, p_for text) authenticated,postgres
 grant function sandbox_rt.mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) authenticated,postgres
 grant function sandbox_rt.may_apply(p_sandbox uuid) authenticated,postgres
