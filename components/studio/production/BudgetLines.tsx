@@ -328,7 +328,7 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
       <Button type="button" variant="quiet" size="sm" onClick={() => void syncFromBreakdown()} disabled={busy}>Update from the breakdown</Button>
       <p className={s.hint} style={{ margin: 0 }}>
         {note ?? 'Writes one “Breakdown · …” line per category from the cost of its elements.'}{' '}
-        <Link href="/studio?tab=production&view=breakdown" style={{ textDecoration: 'underline' }}>Open the breakdown</Link>
+        <Link href="/studio/prep/breakdown" style={{ textDecoration: 'underline' }}>Open the breakdown</Link>
       </p>
     </section>
   );

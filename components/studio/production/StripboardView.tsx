@@ -489,7 +489,7 @@ export function StripboardView({ elementCounts, costs }: { elementCounts: Map<st
                       {fd.notes.map((n) => (n.kind === 'no-date' || n.kind === 'polar' ? (
                         <div key={n.kind} className={b.quiet}>{lightNoteBrief(n)}</div>
                       ) : n.kind === 'no-place' ? (
-                        <Link key={n.kind} href="/studio?tab=production&view=locations" className={b.lightLink}>{lightNoteBrief(n)}</Link>
+                        <Link key={n.kind} href="/studio/prep/locations" className={b.lightLink}>{lightNoteBrief(n)}</Link>
                       ) : (
                         <div key={n.kind} className={b.limit} title={lightNoteText(n)}><AlertTriangle size={12} aria-hidden /> {lightNoteBrief(n)}</div>
                       )))}

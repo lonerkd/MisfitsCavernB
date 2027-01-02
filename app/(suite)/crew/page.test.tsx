@@ -155,7 +155,7 @@ describe('CrewPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Night Shift crew' }));
 
     expect(await screen.findByText('No crew on this project yet')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Recruit in Studio' }).getAttribute('href')).toBe('/studio?tab=production&view=crew');
+    expect(screen.getByRole('link', { name: 'Recruit in Studio' }).getAttribute('href')).toBe('/studio/prep/crew');
     expect(screen.getByRole('link', { name: 'Post a role' }).getAttribute('href')).toBe('/jobs');
   });
 

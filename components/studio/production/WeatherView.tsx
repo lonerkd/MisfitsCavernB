@@ -123,7 +123,7 @@ export function WeatherView() {
         icon={<Cloud size={26} />}
         title="No dated shoot days yet"
         subtitle="Set dates on the schedule to see the weather."
-        action={scriptId ? <Link href="/studio?tab=production&view=schedule" className={s.btnPrimary}><PenLine size={12} /> Open schedule</Link> : undefined}
+        action={scriptId ? <Link href="/studio/prep/schedule" className={s.btnPrimary}><PenLine size={12} /> Open schedule</Link> : undefined}
       />
     );
   }
@@ -134,7 +134,7 @@ export function WeatherView() {
         icon={<MapPin size={26} />}
         title="No locations with coordinates"
         subtitle="Add coordinates to your locations to see the weather."
-        action={<Link href="/studio?tab=production&view=locations" className={s.btnPrimary}><MapPin size={12} /> Open locations</Link>}
+        action={<Link href="/studio/prep/locations" className={s.btnPrimary}><MapPin size={12} /> Open locations</Link>}
       />
     );
   }
