@@ -436,8 +436,5 @@
   },
   "components/studio/ToolHeader.tsx": {
     "input": 1
-  },
-  "components/studio/WorldInsights.tsx": {
-    "button": 3
   }
 }

@@ -15,8 +15,8 @@ import p from './primitives.module.css';
  * `type` defaults to "button", like the raw buttons this replaces were written: a Button
  * inside a form must say `type="submit"` to submit it, so a Back or Cancel never saves.
  */
-export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'danger' | 'icon' | 'solid' | 'outline';
-export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'line' | 'danger' | 'icon' | 'solid' | 'outline';
+export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -37,12 +37,13 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   quiet: p.btnQuiet,
   outline: p.btnQuiet,
   ghost: p.btnGhost,
+  line: p.btnLine,
   danger: p.btnDanger,
   icon: p.btnGhost,
 };
 
-const SIZE_CLASS: Record<ButtonSize, string> = { sm: p.btnSm, md: p.btnMd, lg: p.btnLg };
-const ICON_SIZE_CLASS: Record<ButtonSize, string> = { sm: p.btnIconSm, md: p.btnIconMd, lg: p.btnIconLg };
+const SIZE_CLASS: Record<ButtonSize, string> = { xs: p.btnXs, sm: p.btnSm, md: p.btnMd, lg: p.btnLg };
+const ICON_SIZE_CLASS: Record<ButtonSize, string> = { xs: p.btnIconSm, sm: p.btnIconSm, md: p.btnIconMd, lg: p.btnIconLg };
 
 export function Button({
   children,

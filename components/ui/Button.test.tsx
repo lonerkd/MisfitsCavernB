@@ -66,4 +66,11 @@ describe('Button', () => {
     render(<Button type={undefined}>X</Button>);
     expect(screen.getByRole('button', { name: 'X' }).getAttribute('type')).toBe('button');
   });
+
+  it('line and xs are the thin outlined text button for a link-like action', () => {
+    render(<Button variant="line" size="xs">Open</Button>);
+    const b = screen.getByRole('button', { name: 'Open' });
+    expect(b.className).toContain('btnLine');
+    expect(b.className).toContain('btnXs');
+  });
 });

@@ -18,6 +18,8 @@
 .btnSm svg, .btnMd svg, .btnLg svg { width: var(--icon-xs); height: var(--icon-xs); }
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btnXs svg { width: var(--icon-xs); height: var(--icon-xs); }
+.btnXs { height: 28px; padding: 0 8px; gap: 6px; font-size: 12px; }
 .btnSm { height: 32px; padding: 0 12px; font-size: 12px; }
 .btnMd { height: 40px; padding: 0 16px; font-size: 13px; }
 .btnLg { height: 44px; padding: 0 20px; font-size: 14px; }
@@ -30,6 +32,9 @@
 .btnQuiet { background: rgba(var(--ink-rgb), 0.04); border-color: var(--border-2); color: var(--fg); }
 .btnQuiet:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.07); border-color: rgba(var(--ink-rgb), 0.28); }
 .btnGhost { background: transparent; color: var(--fg-muted); }
+/* The thin outlined text button (a link-like action in a card or list): a hairline border, muted text, regular weight. */
+.btnLine { background: transparent; border-color: rgba(var(--ink-rgb), 0.12); color: var(--fg-muted); font-weight: 400; }
+.btnLine:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.05); color: var(--fg); }
 .btnGhost:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.05); color: var(--fg); }
 /* Danger is the red that means past a limit (design-language.md), from the token. */
 .btnDanger {
@@ -269,6 +274,7 @@ button.card:active:not(:disabled), a.card:active { transform: scale(0.995); }
   .btnPrimary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
   .btnQuiet:hover:not(:disabled) { background: rgba(var(--ink-rgb), 0.04); border-color: var(--border-2); }
   .btnGhost:hover:not(:disabled) { background: transparent; color: var(--fg-muted); }
+  .btnLine:hover:not(:disabled) { background: transparent; color: var(--fg-muted); }
   .btnDanger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 10%, transparent); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
   .control:hover:not(:disabled) { border-color: var(--border-2); }
   .pwToggle:hover { color: var(--fg-muted); }
