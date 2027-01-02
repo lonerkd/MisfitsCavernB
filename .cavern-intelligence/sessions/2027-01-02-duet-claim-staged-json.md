@@ -1,3 +1,3 @@
-# 2027-01-02 — claim: staged ids inside JSON and arrays (3.88)
+# 2027-01-02 — claims: 3.88 sandbox leftovers (A) and 3.81 connect-src (B)
 
-Recorded in `backlog-detail.md` so no other lane builds it: the Duet lane takes 3.88 slice 11's staged ids inside JSON values and arrays, then slice 17's board card recipe on the Drafts page (PR #2017's board access is merged). The Lane B line was stale: the agent scope block and its catalog and persona tests are built; only the 5,000-row timing is left. No code changed.
+Recorded in `backlog-detail.md` before any code, so no other lane builds them. Section A, 3.88's sandbox leftovers, 5 items: staged ids inside JSON and arrays, convergent edits beyond JSON objects, the board card recipe on the Drafts page (PR #2017's board access is merged), a scene's shoot day through the sandbox, and the 5,000-row timing. Section B, 3.81, 2 items: a same-origin reader for "Check the file", then enforcing `connect-src` after a week of kept reports. The Lane B line was stale: the agent scope block and its catalog and persona tests are built. No code changed.
