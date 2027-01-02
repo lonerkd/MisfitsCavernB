@@ -50,7 +50,7 @@ test.describe('Script share links (local Supabase)', () => {
     const r = await reader.newPage();
     await r.goto(new URL(link).pathname);
     await expect(r).toHaveTitle('Moonlit Ridge — The Cavern');
-    await expect(r.locator('#main-content').getByText('Read every word.')).toBeVisible();
+    await expect(r.locator('#main-content').getByText('Read every word.').locator('visible=true')).toBeVisible();
 
     // A new link closes the old one.
     await dialog.getByRole('button', { name: /New link/ }).click();
@@ -58,15 +58,15 @@ test.describe('Script share links (local Supabase)', () => {
     await expect(dialog.getByLabel('Share link')).not.toHaveValue(link);
     const fresh = await dialog.getByLabel('Share link').inputValue();
     await r.goto(new URL(link).pathname);
-    await expect(r.locator('#main-content').getByText('SCRIPT NOT FOUND')).toBeVisible();
+    await expect(r.locator('#main-content').getByText('SCRIPT NOT FOUND').locator('visible=true')).toBeVisible();
     await r.goto(new URL(fresh).pathname);
-    await expect(r.locator('#main-content').getByText('Read every word.')).toBeVisible();
+    await expect(r.locator('#main-content').getByText('Read every word.').locator('visible=true')).toBeVisible();
 
     // Off closes it.
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await r.goto(new URL(fresh).pathname);
-    await expect(r.locator('#main-content').getByText('SCRIPT NOT FOUND')).toBeVisible();
+    await expect(r.locator('#main-content').getByText('SCRIPT NOT FOUND').locator('visible=true')).toBeVisible();
     await reader.close();
   });
 });

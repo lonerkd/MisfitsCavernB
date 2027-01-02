@@ -43,7 +43,7 @@ export function EditorPhoneSheets(p: EditorPhoneSheetsProps) {
   // a chunk first asked for with no connection cannot be fetched.
   useEffect(() => {
     const warm = () => { void loadPhoneIdentitySheet().catch(() => undefined); };
-    if (typeof requestIdleCallback === 'function') { const id = requestIdleCallback(warm); return () => cancelIdleCallback(id); }
+    if (typeof requestIdleCallback === 'function') { const id = requestIdleCallback(warm, { timeout: 1500 }); return () => cancelIdleCallback(id); }
     const t = setTimeout(warm, 1500);
     return () => clearTimeout(t);
   }, []);
