@@ -108,3 +108,28 @@ describe('routing', () => {
     expect(data).toEqual([]);
   });
 });
+
+describe('screenshots (3.28 b)', () => {
+  const png = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+
+  it('a person uploads to their own folder and attaches it; the opener and an admin read it, Riley does not', async () => {
+    const id = await open(cast.jordan, 'Screenshot');
+    const path = `${cast.jordan.id}/${crypto.randomUUID()}.png`;
+    expect((await cast.jordan.client.storage.from('support-screenshots').upload(path, png, { contentType: 'image/png' })).error).toBeNull();
+    const msg = await cast.jordan.client.from('support_case_messages').insert({ case_id: id, body: 'See the picture.', attachment_path: path });
+    expect(msg.error).toBeNull();
+    expect((await cast.jordan.client.storage.from('support-screenshots').createSignedUrl(path, 60)).data?.signedUrl).toBeTruthy();
+    expect((await cast.sam.client.storage.from('support-screenshots').createSignedUrl(path, 60)).data?.signedUrl).toBeTruthy();
+    expect((await cast.riley.client.storage.from('support-screenshots').createSignedUrl(path, 60)).data?.signedUrl).toBeFalsy();
+  });
+
+  it('refuses an upload into another person’s folder, a non-image, and a message pointing at another person’s file', async () => {
+    const id = await open(cast.jordan, 'Screenshot 2');
+    const other = `${cast.sam.id}/${crypto.randomUUID()}.png`;
+    expect((await cast.jordan.client.storage.from('support-screenshots').upload(other, png, { contentType: 'image/png' })).error).not.toBeNull();
+    const own = `${cast.jordan.id}/${crypto.randomUUID()}.pdf`;
+    expect((await cast.jordan.client.storage.from('support-screenshots').upload(own, new Blob(['x'], { type: 'application/pdf' }), { contentType: 'application/pdf' })).error).not.toBeNull();
+    const bad = await cast.jordan.client.from('support_case_messages').insert({ case_id: id, body: 'Not mine.', attachment_path: other });
+    expect(bad.error).not.toBeNull();
+  });
+});
