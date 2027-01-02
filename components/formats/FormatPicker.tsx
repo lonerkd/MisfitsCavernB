@@ -8,6 +8,7 @@ import React, { useRef } from 'react';
 import { BookOpen, Clapperboard, Film, Globe, Megaphone, Mic, Music, NotebookPen, Palette, Sparkles, Tv, Video, type LucideIcon } from 'lucide-react';
 import { type ProjectFormat, findFormat, formatPhases, useFormats } from '@/lib/formats/formats';
 import { SCRIPT_FORMAT_LABELS } from '@/lib/types/settings';
+import { scriptsStartAs } from '@/lib/formats/script-formats';
 import { isBetaFormat } from '@/lib/os/kinds';
 import styles from './formatPicker.module.css';
 
@@ -100,7 +101,7 @@ export function FormatJourney({ format }: { format: ProjectFormat }) {
           ))}
         </ol>
       )}
-      <p className={styles.meta}>Scripts start as a {SCRIPT_FORMAT_LABELS[format.script_format].toLowerCase()}.</p>
+      <p className={styles.meta}>Scripts start as {scriptsStartAs(SCRIPT_FORMAT_LABELS[format.script_format])}.</p>
     </div>
   );
 }

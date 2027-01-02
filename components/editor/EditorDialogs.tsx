@@ -2,6 +2,7 @@
 
 // Moved out of the editor page unchanged: its wiring, with the page's state passed in as props.
 
+import { useState } from 'react';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 import { AnimatePresence } from 'framer-motion';
 import { readingFormat } from '@/lib/scriptos/reading-format';
@@ -10,10 +11,11 @@ import { createBranch } from '@/lib/scriptos/branches';
 import { type GoToTarget } from '@/lib/scriptos/goto';
 import { GoToSceneModal } from '@/components/editor/EditorModals';
 import { EditorErrorBoundary } from '@/components/editor/EditorErrorBoundary';
-import { CharacterBibleModal } from '@/components/editor/CharacterBibleModal';
 import { TitlePageModal } from '@/components/editor/TitlePageModal';
 import { AutocompleteMenu } from '@/components/editor/AutocompleteMenu';
 
+// Loaded the first time the bible opens, then kept mounted so it closes with its own exit.
+const CharacterBibleModal = lazyPanel(() => import('@/components/editor/CharacterBibleModal').then((m) => m.CharacterBibleModal), { dialog: true });
 const StoryInterview = lazyPanel(() => import('@/components/story/StoryInterview').then((m) => m.StoryInterview));
 const DiffModal = lazyPanel(() => import('@/components/editor/DiffModal').then((m) => m.DiffModal), { dialog: true });
 const CompareVersions = lazyPanel(() => import('@/components/editor/CompareVersions').then((m) => m.CompareVersions), { dialog: true });
@@ -81,6 +83,8 @@ export interface EditorDialogsProps {
 }
 
 export function EditorDialogs(p: EditorDialogsProps) {
+  const [bibleSeen, setBibleSeen] = useState(false);
+  if (p.showCharBible && !bibleSeen) setBibleSeen(true);
   const { showDiff, setShowDiff, setDiffRevisionId, revisions, diffRevisionId, content, currentScript, sessionUser, activeProject, showCompare, setShowCompare, applyWholeText, openScriptById, revisionsFor, showAutocomplete, autocompleteItems, autocompleteIdx, cursorPos, acceptAutocomplete, setAutocompleteIdx, showTitleEditor, setShowTitleEditor, titlePage, handleTitlePageChange, showCharBible, setShowCharBible, chars, charProfiles, setCharProfiles, charStats, castings, projectCrew, crewKnown, crewFailed, reloadCrew, nameToId, handleCastCharacter, corrections, refreshWriterMemory, lines, parsedScenes, jumpToLine, bibleAt, showStoryInterview, setShowStoryInterview, storyChoice, applySkeleton, scriptFormat, showGoToScene, scenesList, sceneLabels, scriptPages, sceneCharMap, currentSceneIdx, goToSceneNum, setGoToSceneNum, setShowGoToScene, jumpToScene } = p;
   return (
     <>
@@ -116,13 +120,15 @@ export function EditorDialogs(p: EditorDialogsProps) {
 
       <TitlePageModal open={showTitleEditor} onClose={() => setShowTitleEditor(false)} titlePage={titlePage} onChange={handleTitlePageChange} />
 
-      <CharacterBibleModal
-        open={showCharBible} onClose={() => setShowCharBible(false)}
-        chars={chars} charProfiles={charProfiles} setCharProfiles={setCharProfiles} charStats={charStats}
-        castings={castings} projectCrew={projectCrew} crewKnown={crewKnown} crewFailed={crewFailed} onRetryCrew={reloadCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
-        currentScript={currentScript} corrections={corrections} onRefreshWriterMemory={refreshWriterMemory}
-        lines={lines} scenes={parsedScenes} onJumpToLine={jumpToLine} initialSelected={bibleAt}
-      />
+      {bibleSeen && (
+        <CharacterBibleModal
+          open={showCharBible} onClose={() => setShowCharBible(false)}
+          chars={chars} charProfiles={charProfiles} setCharProfiles={setCharProfiles} charStats={charStats}
+          castings={castings} projectCrew={projectCrew} crewKnown={crewKnown} crewFailed={crewFailed} onRetryCrew={reloadCrew} nameToId={nameToId} onCastCharacter={handleCastCharacter}
+          currentScript={currentScript} corrections={corrections} onRefreshWriterMemory={refreshWriterMemory}
+          lines={lines} scenes={parsedScenes} onJumpToLine={jumpToLine} initialSelected={bibleAt}
+        />
+      )}
 
       <EditorErrorBoundary onCrash={() => {
         try { localStorage.setItem(`mc_crash_backup_${currentScript?.id || 'draft'}`, content); } catch {}

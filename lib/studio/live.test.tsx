@@ -180,3 +180,30 @@ describe('useLiveRows without signal', () => {
     await waitFor(() => expect(loadCopy<Row>('u1', 'things', 'p3')?.rows[0].title).toBe('Fresh'));
   });
 });
+
+describe('useLiveRows sharing a channel', () => {
+  it('opens one channel for two lists of the same table and scope, and closes it with the last', async () => {
+    const opened = vi.mocked(supabase.channel);
+    const removed = vi.mocked(supabase.removeChannel);
+    opened.mockClear(); removed.mockClear();
+    const one = renderHook(() => useLiveRows(opts('shared', async () => [])));
+    const two = renderHook(() => useLiveRows(opts('shared', async () => [])));
+    await waitFor(() => expect(one.result.current.status).toBe('ready'));
+    await waitFor(() => expect(two.result.current.status).toBe('ready'));
+    expect(opened).toHaveBeenCalledTimes(1);
+    one.unmount();
+    expect(removed).not.toHaveBeenCalled();
+    two.unmount();
+    expect(removed).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens a channel of its own for another scope', async () => {
+    const opened = vi.mocked(supabase.channel);
+    opened.mockClear();
+    const a = renderHook(() => useLiveRows(opts('s1', async () => [])));
+    const b = renderHook(() => useLiveRows(opts('s2', async () => [])));
+    await waitFor(() => expect(b.result.current.status).toBe('ready'));
+    expect(opened).toHaveBeenCalledTimes(2);
+    a.unmount(); b.unmount();
+  });
+});

@@ -57,12 +57,12 @@ test.describe('Call sheet safety details (local Supabase)', () => {
 
     await sam.getByLabel('Date', { exact: true }).fill('2026-11-03');
     await sam.getByLabel('Date', { exact: true }).blur();
-    await sam.getByLabel('Nearest hospital').fill('St Mary’s');
-    await sam.getByLabel('Nearest hospital').blur();
-    await sam.getByLabel('Hospital phone').fill('555 0100');
-    await sam.getByLabel('Hospital phone').blur();
-    await sam.getByLabel('Hospital address').fill('1 Hospital Way');
-    await sam.getByLabel('Hospital address').blur();
+    await sam.getByRole('textbox', { name: 'Nearest hospital' }).fill('St Mary’s');
+    await sam.getByRole('textbox', { name: 'Nearest hospital' }).blur();
+    await sam.getByRole('textbox', { name: 'Hospital phone' }).fill('555 0100');
+    await sam.getByRole('textbox', { name: 'Hospital phone' }).blur();
+    await sam.getByRole('textbox', { name: 'Hospital address' }).fill('1 Hospital Way');
+    await sam.getByRole('textbox', { name: 'Hospital address' }).blur();
     await sam.getByLabel(`Call time for ${crew.name}`).fill('07:15');
     await sam.getByLabel(`Call time for ${crew.name}`).blur();
     await expect.poll(async () => (await admin.from('call_sheets').select('hospital_name, hospital_phone').eq('project_id', projectId).eq('shoot_day', 1).single()).data)
@@ -101,8 +101,8 @@ test.describe('Call sheet safety details (local Supabase)', () => {
     expect(body).toContain('Your call 07:15');
 
     // A change after issue is noticed.
-    await sam.getByLabel('Nearest hospital').fill('General Hospital');
-    await sam.getByLabel('Nearest hospital').blur();
+    await sam.getByRole('textbox', { name: 'Nearest hospital' }).fill('General Hospital');
+    await sam.getByRole('textbox', { name: 'Nearest hospital' }).blur();
     await expect(sam.getByRole('status').filter({ hasText: 'Changed since v1 · emergency details' })).toBeVisible();
   });
 });

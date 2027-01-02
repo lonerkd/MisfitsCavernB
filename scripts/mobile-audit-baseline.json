@@ -1019,6 +1019,206 @@
   "keyboardHidesAction": 0,
   "error": 0
  },
+ "narrow /editor?script=<id>#editor: long script": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: long script, scrolled": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: long script, view sheet": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 8,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: long script, search": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 5,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=cast#cast with candidates": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=schedule#schedule with dated days": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=dood#table tool: dood": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=readiness#table tool: readiness": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=continuity#table tool: continuity": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=paperwork#table tool: paperwork": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=po#table tool: po": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=permit#table tool: permit": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=transport#table tool: transport": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=catering#table tool: catering": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=rehearsal#table tool: rehearsal": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=editorial#table tool: editorial": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /settings#settings: notifications": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /settings#settings: account": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /profile#profile: projects panel": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /profile#profile: scripts panel": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
  "narrow /lounge#lounge: a thread": {
   "wide": 0,
   "small": 0,

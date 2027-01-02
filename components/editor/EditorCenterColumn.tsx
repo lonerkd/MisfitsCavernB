@@ -2,7 +2,7 @@
 
 // Moved out of the editor page unchanged: its wiring, with the page's state passed in as props.
 
-import { BoardView, OutlineView } from '@/components/editor/EditorCenterViews';
+import { lazyPanel } from '@/components/ui/lazyPanel';
 import { StoryFirstRun } from '@/components/story/StoryFirstRun';
 import { WriteView } from '@/components/editor/WriteView';
 import { WriteFooter } from '@/components/editor/WriteFooter';
@@ -39,6 +39,10 @@ export interface EditorCenterColumnProps {
   filteredScenes: import("@/lib/scriptos/types").ScriptLine[];
   applySkeleton: (scenes: import("@/lib/story/interview").SkeletonScene[]) => void;
 }
+
+// Each is the page's whole centre while it is the open view, so neither is loaded until the writer switches to it.
+const BoardView = lazyPanel(() => import('@/components/editor/EditorCenterViews').then((m) => m.BoardView));
+const OutlineView = lazyPanel(() => import('@/components/editor/EditorCenterViews').then((m) => m.OutlineView));
 
 export function EditorCenterColumn(p: EditorCenterColumnProps) {
   const { focusMode, activeView, typing, activeProject, currentScript, sessionUser, content, storyChoice, setShowStoryInterview, editorCtx, showSidebar, scenesList, lines, sceneIndex, sceneWordCounts, sceneLabels, timing, dragSceneIdx, setDragSceneIdx, dropSceneIdx, setDropSceneIdx, jumpToScene, reorderScenes, sceneFilter, setSceneFilter, filteredScenes, applySkeleton } = p;

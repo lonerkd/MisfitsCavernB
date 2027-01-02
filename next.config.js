@@ -96,6 +96,22 @@ const nextConfig = {
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production',
   },
+  // Opt-in bundle attribution (scripts/bundle-attribution.mjs): with BUNDLE_STATS=1 the client compile writes
+  // .next/bundle-stats.json (module sizes per chunk). Off by default: no build, CI or deploy sets it.
+  webpack(config, { isServer }) {
+    if (process.env.BUNDLE_STATS === '1' && !isServer) {
+      config.plugins.push({
+        apply(compiler) {
+          compiler.hooks.done.tap('bundle-stats', (stats) => {
+            const json = stats.toJson({ all: false, chunks: true, chunkModules: true, modules: true, ids: true, nestedModules: true, dependentModules: true, chunkModulesSpace: Infinity, nestedModulesSpace: Infinity, modulesSpace: Infinity, chunkRelations: false });
+            const slim = json.chunks.map((c) => ({ id: c.id, files: c.files, modules: (c.modules ?? []).flatMap((m) => (m.modules ?? [m]).map((x) => [x.name || x.identifier || x.nameForCondition, x.size])) }));
+            compiler.outputFileSystem.writeFile(path.join(__dirname, '.next', 'bundle-stats.json'), JSON.stringify(slim), () => {});
+          });
+        },
+      });
+    }
+    return config;
+  },
   // No "X-Powered-By: Next.js": it only tells a scanner which exploits to try.
   poweredByHeader: false,
   // Security headers (routing-and-surface.md › Headers). Every page gets the

@@ -97,7 +97,7 @@ export const TOOLS: readonly Tool[] = [
     metered: true, run: (c, p, i) => getProvenance(c, p, str(i.project_id), str(i.entity_id), query(i, ['project_id', 'entity_id'])) },
   { name: 'cavern_changes_since', endpoint: 'events.list', input: inProject(EventsQuery), annotations: READ, project: ofProject,
     description: d('What changed in a project: pass `after` with the last cursor to read only what is new, oldest first.'),
-    run: (c, p, i) => listEvents(c, p, str(i.project_id), query(i, ['project_id'])) },
+    metered: true, run: (c, p, i) => listEvents(c, p, str(i.project_id), query(i, ['project_id'])) },
   { name: 'cavern_list_items', endpoint: 'items.list', input: inProject(ItemsQuery), annotations: READ, project: ofProject,
     description: d('The items of a project’s open kinds, with their fields.'),
     run: (c, p, i) => listItems(c, p, str(i.project_id), query(i, ['project_id'])) },
