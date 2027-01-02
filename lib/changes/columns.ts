@@ -31,6 +31,13 @@ const COLUMN_WORD: Record<string, Record<string, string>> = {
   project_items: { fields: 'details' },
   scripts: { content: 'text' },
   budget_items: { amount: 'amount' },
+  // The columns a sandbox may write (slice 14), in the registry's own words (internal.api_columns.label).
+  scenes: { color: 'colour' },
+  shoot_days: { shoot_date: 'date', day_number: 'day number' },
+  breakdown_elements: { category_id: 'category' },
+  media: { external_url: 'link', board: 'group' },
+  mood_boards: { template: 'kind of board', parent_board_id: 'branched from board', origin_entity_id: 'branched from', folded_at: 'folded' },
+  mood_board_items: { board_id: 'board', media_id: 'Library item', entity_id: 'thing', group_id: 'frame', x: 'position', y: 'position', w: 'size', z: 'order' },
 };
 
 export function kindWord(table: string): string {

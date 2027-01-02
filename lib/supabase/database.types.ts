@@ -8093,6 +8093,7 @@ export type Database = {
         Returns: undefined;
       };
       agent_whoami: { Args: Record<PropertyKey, never>; Returns: Json };
+      api_registry: { Args: Record<PropertyKey, never>; Returns: Json };
       api_take: {
         Args: {
           p_bytes: number;

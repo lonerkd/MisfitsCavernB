@@ -60,3 +60,20 @@ describe('the review section’s words', () => {
     expect(shown(null)).toBeNull();
   });
 });
+
+describe('the words for the tables a sandbox gained in slice 14', () => {
+  it('names boards, elements and Library items by their own names, and a moved card once', async () => {
+    const { changeSentence, conflictWhy } = await import('./review');
+    expect(changeSentence({ table: 'mood_boards', op: 'insert', patch: { name: 'Tone' } })).toBe('Add a mood board: Tone');
+    expect(changeSentence({ table: 'breakdown_elements', op: 'update', patch: { status: 'ready' }, base: { status: 'needed' } })).toBe('Change the status of a breakdown element');
+    expect(changeSentence({ table: 'breakdown_elements', op: 'update', patch: { name: 'Lamp, brass' }, base: { name: 'Lamp' } })).toBe('Change the name of “Lamp”');
+    expect(changeSentence({ table: 'media', op: 'insert', patch: { title: 'Private' }, row_scoped: true })).toBe('Add a Library item');
+    const { fieldMoves } = await import('./review');
+    expect(fieldMoves({ table: 'mood_board_items', op: 'update', patch: { x: 10, y: 20 }, base: { x: 1, y: 2 } })).toEqual([{ field: 'position', before: '1, 2', after: '10, 20', hidden: false }]);
+    expect(changeSentence({ table: 'mood_board_items', op: 'update', patch: { x: 10, y: 20 } })).toBe('Change the position of a board card');
+    expect(changeSentence({ table: 'scenes', op: 'update', patch: { color: '#aa0000' } })).toBe('Change the colour of a scene');
+    expect(conflictWhy({ conflict: { kind: 'missing_target' } })).toMatch(/not in this project/);
+    expect(conflictWhy({ conflict: { kind: 'invalid' } })).toMatch(/not one this field takes/);
+  });
+});
+

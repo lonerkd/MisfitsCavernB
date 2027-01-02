@@ -46,17 +46,28 @@ export function shown(v: unknown): string | null {
 }
 const article = (w: string) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
 
+/** The sandbox registry's words for a row, where the event log's differ (a Library note is not a file). */
+const REVIEW_KIND: Record<string, string> = { media: 'Library item', mood_board_items: 'board card' };
+
+/** A row's own name, where it has one: an item's label, a board's or an element's name, a Library item's title. */
+function nameOf(o: Record<string, unknown>): string | null {
+  for (const k of ['label', 'name', 'title']) { const v = o[k]; if (typeof v === 'string' && v.trim()) return v.trim(); }
+  return null;
+}
+
 /** One change as a sentence: "Add an item: Opening scene", "Change the label of an item", "Remove a link". */
-export function changeSentence(c: Pick<ReviewChange, 'table' | 'op' | 'patch' | 'base'>): string {
-  const kind = kindWord(c.table);
+export function changeSentence(c: Pick<ReviewChange, 'table' | 'op' | 'patch' | 'base' | 'row_scoped'>): string {
+  const kind = REVIEW_KIND[c.table] ?? kindWord(c.table);
   const patch = obj(c.patch);
   if (c.op === 'insert') {
-    const label = typeof patch.label === 'string' && patch.label.trim() ? `: ${patch.label.trim()}` : '';
+    const name = c.row_scoped ? null : nameOf(patch);
+    const label = name ? `: ${name}` : '';
     return `Add ${article(kind)} ${kind}${label}`;
   }
   if (c.op === 'delete') return `Remove ${article(kind)} ${kind}`;
-  const fields = Object.keys(patch).map((k) => columnWord(c.table, k));
-  const named = typeof obj(c.base).label === 'string' ? `“${obj(c.base).label as string}”` : `${article(kind)} ${kind}`;
+  const fields = [...new Set(Object.keys(patch).map((k) => columnWord(c.table, k)))];
+  const was = nameOf(obj(c.base));
+  const named = was ? `“${was}”` : `${article(kind)} ${kind}`;
   if (!fields.length) return `Change ${named}`;
   const list = fields.length === 1 ? fields[0] : `${fields.slice(0, -1).join(', ')} and ${fields[fields.length - 1]}`;
   return `Change the ${list} of ${named}`;
@@ -67,10 +78,19 @@ export function fieldMoves(c: Pick<ReviewChange, 'table' | 'op' | 'patch' | 'bas
   if (c.op !== 'update') return [];
   const patch = obj(c.patch);
   const base = obj(c.base);
-  return Object.keys(patch).map((k) => ({
-    field: columnWord(c.table, k),
-    before: rowScoped ? null : shown(base[k]),
-    after: rowScoped ? null : shown(patch[k]),
+  // Columns that share a word (a card's x and y are its position) read as one move with both values.
+  const out = new Map<string, { before: unknown[]; after: unknown[] }>();
+  for (const k of Object.keys(patch)) {
+    const w = columnWord(c.table, k);
+    const m = out.get(w) ?? { before: [], after: [] };
+    m.before.push(base[k]); m.after.push(patch[k]);
+    out.set(w, m);
+  }
+  const both = (vs: unknown[]) => (vs.length === 1 ? shown(vs[0]) : vs.every((v) => v == null) ? null : vs.map((v) => shown(v) ?? 'empty').join(', '));
+  return [...out].map(([field, m]) => ({
+    field,
+    before: rowScoped ? null : both(m.before),
+    after: rowScoped ? null : both(m.after),
     hidden: rowScoped,
   }));
 }
@@ -93,5 +113,7 @@ export function conflictWhy(c: Pick<ReviewChange, 'conflict'>): string | null {
   if (kind === 'gone') return 'What this changes has been removed since.';
   if (kind === 'stale_base') return 'This was read too long ago to compare. Stage it again from the current version.';
   if (kind === 'busy') return 'The project was busy. Try again.';
+  if (kind === 'invalid') return 'A value here is not one this field takes.';
+  if (kind === 'missing_target') return 'This points at something that is not in this project.';
   return null;
 }
