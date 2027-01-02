@@ -3,7 +3,7 @@
 // projects. RLS limits every read to what they can see.
 import { supabase } from './client';
 import type { LoungeUnread } from './messages';
-import { unackedSheets, withScheduledDays, type DaySheet, type IssuedSheet, type ScheduledDay, type UnackedSheet } from '@/lib/today/owner';
+import { dateLookup, unackedSheets, withScheduledDays, type DaySheet, type IssuedSheet, type ScheduledDay, type UnackedSheet } from '@/lib/today/owner';
 
 export interface TodaySheet { id: string; project_id: string; shoot_date: string | null; shoot_day: number; general_call: string | null; location_address: string | null; weather: string | null; issued_at: string | null }
 export interface TodayTask { id: string; project_id: string; title: string; completed: boolean | null; due_date: string | null }
@@ -67,7 +67,7 @@ export async function getOwnerData(projectIds: string[], fromDay: string): Promi
   const [crew, tasks, sheets, days, unacked, overBudget] = await Promise.all([
     supabase.from('project_crew').select('project_id').in('project_id', projectIds).eq('status', 'pending'),
     supabase.from('project_tasks').select('project_id, due_date').in('project_id', projectIds).eq('completed', false).limit(500),
-    supabase.from('call_sheets').select('project_id, shoot_date, shoot_day, issued_at').in('project_id', projectIds).gte('shoot_date', fromDay).order('shoot_date').limit(60),
+    supabase.from('call_sheets').select('project_id, shoot_date, shoot_day, shoot_day_id, issued_at').in('project_id', projectIds).gte('shoot_date', fromDay).order('shoot_date').limit(60),
     ahead.then((d) => nextScheduledDays(d)),
     alone(getUnackedSheets(projectIds, fromDay, ahead), 'call sheet acknowledgements'),
     alone(getOverBudget(projectIds), 'budget alerts'),
@@ -76,16 +76,16 @@ export async function getOwnerData(projectIds: string[], fromDay: string): Promi
   const dated = days;
   // The call sheets of those days, whatever their own date says: a sheet outside the date window above (or past its row
   // limit) must not make an issued day read as "not issued".
-  const dayNumbers = Array.from(new Set(dated.map((d) => d.day_number)));
+  // Found by the days' records (the link), so a day renumbered since its sheet was made still finds its own sheet.
   const own = dated.length
-    ? await supabase.from('call_sheets').select('project_id, shoot_day, issued_at').in('project_id', Array.from(new Set(dated.map((d) => d.project_id)))).in('shoot_day', dayNumbers)
+    ? await supabase.from('call_sheets').select('project_id, shoot_day, shoot_day_id, issued_at').in('shoot_day_id', dated.flatMap((d) => (d.id ? [d.id] : [])))
     : { data: [], error: null };
   if (own.error) throw own.error;
   return {
     pendingCrew: (crew.data ?? []) as { project_id: string }[],
     openTasks: (tasks.data ?? []) as { project_id: string; due_date: string | null }[],
     sheets: withScheduledDays(
-      (sheets.data ?? []) as { project_id: string; shoot_date: string | null; shoot_day: number; issued_at: string | null }[],
+      (sheets.data ?? []) as { project_id: string; shoot_date: string | null; shoot_day: number; shoot_day_id: string | null; issued_at: string | null }[],
       dated,
       (own.data ?? []) as DaySheet[],
     ),
@@ -124,7 +124,7 @@ function chunks<T>(list: T[]): T[][] {
 export async function shootDaysAhead(projectIds: string[], today: string): Promise<ScheduledDay[]> {
   if (!projectIds.length) return [];
   const parts = await Promise.all(chunks(projectIds).map((ids) => allRows<ScheduledDay>((a, b) => supabase.from('shoot_days')
-    .select('project_id, day_number, shoot_date').in('project_id', ids).gte('shoot_date', today)
+    .select('id, project_id, day_number, shoot_date').in('project_id', ids).gte('shoot_date', today)
     .order('project_id').order('day_number').range(a, b))));
   return parts.flat();
 }
@@ -140,32 +140,25 @@ export async function shootDaysAhead(projectIds: string[], today: string): Promi
 export async function getUnackedSheets(projectIds: string[], today: string, ahead?: Promise<ScheduledDay[]>): Promise<UnackedSheet[]> {
   if (!projectIds.length) return [];
   const aheadDays = await (ahead ?? shootDaysAhead(projectIds, today));
-  const aheadOf = new Map<string, Set<number>>();
-  for (const d of aheadDays) {
-    const set = aheadOf.get(d.project_id) ?? new Set<number>();
-    set.add(d.day_number);
-    aheadOf.set(d.project_id, set);
-  }
-  const numbers = Array.from(new Set(aheadDays.map((d) => d.day_number))).sort((a, b) => a - b);
+  // A sheet is on a day by the day's record (`shoot_day_id`); a row with no link falls back to its number.
+  const aheadIds = new Set(aheadDays.flatMap((d) => (d.id ? [d.id] : [])));
   const found = (await Promise.all(chunks(projectIds).map((ids) => allRows<IssuedSheet>((a, b) => {
-    const q = supabase.from('call_sheets').select('id, project_id, shoot_day, shoot_date, version, issued_at').in('project_id', ids).not('issued_at', 'is', null);
-    return (numbers.length ? q.or(`shoot_day.in.(${numbers.join(',')}),shoot_date.gte.${today}`) : q.gte('shoot_date', today)).order('id').range(a, b);
+    const q = supabase.from('call_sheets').select('id, project_id, shoot_day, shoot_day_id, shoot_date, version, issued_at').in('project_id', ids).not('issued_at', 'is', null);
+    const dayIds = Array.from(aheadIds);
+    return (dayIds.length ? q.or(`shoot_day_id.in.(${dayIds.join(',')}),shoot_date.gte.${today}`) : q.gte('shoot_date', today)).order('id').range(a, b);
   })))).flat();
-  const onOwnDay = (s: IssuedSheet) => s.shoot_day != null && !!aheadOf.get(s.project_id)?.has(s.shoot_day);
+  const onOwnDay = (s: IssuedSheet) => s.shoot_day_id != null && aheadIds.has(s.shoot_day_id);
   const sheets = found.filter((s) => onOwnDay(s) || (s.shoot_date ?? '') >= today);
   if (!sheets.length) return [];
-  // A sheet found by its own date may sit on a day the schedule has since dated earlier: read just those days.
-  const elsewhere = sheets.filter((s) => !onOwnDay(s) && s.shoot_day != null);
+  // A sheet found by its own date may sit on a day the schedule has since dated earlier: read just those days, by their records.
+  const elsewhere = sheets.filter((s) => !onOwnDay(s) && s.shoot_day_id != null);
   const otherDays = elsewhere.length
-    ? (await allRows<ScheduledDay>((a, b) => supabase.from('shoot_days').select('project_id, day_number, shoot_date')
-      .in('project_id', Array.from(new Set(elsewhere.map((s) => s.project_id))))
-      .in('day_number', Array.from(new Set(elsewhere.map((s) => s.shoot_day))))
-      .order('project_id').order('day_number').range(a, b)))
-      .filter((d) => elsewhere.some((s) => s.project_id === d.project_id && s.shoot_day === d.day_number))
+    ? (await Promise.all(chunks(Array.from(new Set(elsewhere.map((s) => s.shoot_day_id as string)))).map((ids) => allRows<ScheduledDay>((a, b) => supabase.from('shoot_days')
+      .select('id, project_id, day_number, shoot_date').in('id', ids).order('id').range(a, b))))).flat()
     : [];
   const days = [...aheadDays, ...otherDays];
-  const dateOf = new Map(days.map((d) => [`${d.project_id}:${d.day_number}`, d.shoot_date]));
-  const due = sheets.filter((s) => (dateOf.get(`${s.project_id}:${s.shoot_day}`) ?? s.shoot_date ?? '') >= today);
+  const dateOf = dateLookup(days);
+  const due = sheets.filter((s) => (dateOf(s) ?? s.shoot_date ?? '') >= today);
   if (!due.length) return [];
   const [crew, acks] = await Promise.all([
     allRows<{ project_id: string; user_id: string | null }>((a, b) => supabase.from('project_crew').select('project_id, user_id')
