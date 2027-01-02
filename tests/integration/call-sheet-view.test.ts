@@ -70,4 +70,15 @@ describe('sceneCast', () => {
     expect(sceneCast([])).toEqual([]);
     expect(sceneCast(null)).toEqual([]);
   });
+
+  it('lists the scenes linked to the sheet\'s day, not a scene that only carries its number', async () => {
+    const sam = cast.sam.client;
+    const sheet = (await sam.from('call_sheets').insert({ project_id: projectId, shoot_day: 3, shoot_date: '2026-12-03' }).select('id').single()).data!.id;
+    const ours = await addSceneWithCast(sam, projectId, { scene_number: 3, title: 'Scene 3', shoot_day: 3 }, ['MAYA']);
+    const theirs = await addSceneWithCast(sam, projectId, { scene_number: 4, title: 'Scene 4', shoot_day: 3 }, ['MAYA']);
+    // Scene 4 still says day 3, but its link to the day's record is cut.
+    expect((await sam.from('scenes').update({ shoot_day_id: null }).eq('id', theirs)).error).toBeNull();
+    const view = await createStudioApi(cast.jordan.client).getCallSheetView(sheet, cast.jordan.id);
+    expect(view!.scenes.map((s) => s.id)).toEqual([ours]);
+  });
 });

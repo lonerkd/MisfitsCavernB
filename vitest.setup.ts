@@ -34,3 +34,14 @@ afterEach(() => {
   const opened = attempts.splice(0).join(', ');
   throw new Error(`"${expect.getState().currentTestName ?? 'a test'}" opened a real WebSocket (${opened}). Mock the Supabase client or the hook that subscribes (for example useLiveRows).`);
 });
+
+// A component test that renders and never unmounts leaves its tree mounted when the file ends. Vitest runs without globals, so
+// Testing Library's own automatic cleanup never registers; the tree then outlives the test, and anything it scheduled (next/link's
+// idle-callback prefetch, a debounce, a poll) fires after jsdom is torn down: "ReferenceError: window is not defined" as an
+// unhandled error after every test has passed, which fails `checks` now and then (LoungeRail, BudgetLines, ...). Unmount after each
+// test, as Testing Library does where it has globals. Only where there is a DOM, and the library is loaded only then.
+afterEach(async () => {
+  if (typeof document === 'undefined') return;
+  const { cleanup } = await import('@testing-library/react');
+  cleanup();
+});

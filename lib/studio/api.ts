@@ -640,8 +640,12 @@ export function createStudioApi(db: Client) {
     const [p, cl, sc, crew, cast, ack, places] = await Promise.all([
       db.from('projects').select('id, title, creator_id, logo_url').eq('id', sheet.project_id).maybeSingle(),
       db.from('call_sheet_calls').select('*').eq('call_sheet_id', sheet.id),
-      db.from('scenes').select('id, scene_number, scene_label, ordinal, script_id, heading, title, location, location_id, est_duration, scene_characters(characters(name))')
-        .eq('project_id', sheet.project_id).eq('shoot_day', sheet.shoot_day).is('removed_at', null).eq('omitted', false).order('scene_number'),
+      // The day's scenes are those linked to the sheet's day (its record), not those that happen to carry its number; a sheet with no link falls back to the number.
+      (() => {
+        const q = db.from('scenes').select('id, scene_number, scene_label, ordinal, script_id, heading, title, location, location_id, est_duration, scene_characters(characters(name))')
+          .eq('project_id', sheet.project_id);
+        return (sheet.shoot_day_id ? q.eq('shoot_day_id', sheet.shoot_day_id) : q.eq('shoot_day', sheet.shoot_day)).is('removed_at', null).eq('omitted', false).order('scene_number');
+      })(),
       db.from('project_crew').select('user_id, craft, profiles!project_crew_user_id_fkey(username)').eq('project_id', sheet.project_id),
       db.from('character_castings').select('character_id, character_name, characters(name)').eq('project_id', sheet.project_id).eq('crew_user_id', userId),
       db.from('call_sheet_acks').select('version').eq('call_sheet_id', sheet.id).eq('user_id', userId).maybeSingle(),

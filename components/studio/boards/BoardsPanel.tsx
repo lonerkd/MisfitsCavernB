@@ -42,6 +42,8 @@ import { boardLines, branchSeed, branchesOf, cardCentre, foldPlan, frameAround, 
 import { readZoom, saveZoom, scrollAfterZoom, zoomIn, zoomLabel, zoomOut, ZOOM_MAX, ZOOM_MIN } from '@/lib/studio/canvas-zoom';
 import { OPEN_BOARD_EVENT, boardOfAddress } from '@/lib/studio/canvas-nav';
 import { getProjectTeam, type TeamMember } from '@/lib/supabase/crew-management';
+import { useBoardEditors } from '@/lib/studio/boardEditors';
+import { BoardEditors } from './BoardEditors';
 import { ThingCard, PersonCard } from '@/components/boards/ThingCard';
 import { BoardFrames, BoardLines } from './CanvasLayers';
 import { ErrorBar } from '../ui';
@@ -189,7 +191,8 @@ export function BoardsPanel() {
   // boards and items are stable hooks; reading them again once is enough
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const canEdit = active ? canEditBoard(active.access, canShape) : true;
+  const boardEditors = useBoardEditors(project.id, userId);
+  const canEdit = active ? canEditBoard(active.access, canShape, boardEditors.grantedBoards.has(active.id)) : true;
   const itemIds = useMemo(() => new Set(boardItems.map((i) => i.id)), [boardItems]);
   const pinsByItem = useMemo(() => {
     const m = new Map<string, Array<MoodBoardPin & { n: number }>>();
@@ -637,7 +640,7 @@ export function BoardsPanel() {
                 <span>· branched from <Button variant="ghost" size="sm" onClick={() => openCard(active.origin_entity_id as string)}>{entityById.get(active.origin_entity_id)?.label}</Button></span>
               )}
               {parent && <Button variant="quiet" size="sm" leftIcon={<CornerUpLeft aria-hidden />} onClick={() => openBoard(parent)}>Back to {parent.name}</Button>}
-              {parent && !active.folded_at && canEditBoard(parent.access, canShape) && <Button variant="primary" size="sm" leftIcon={<Merge aria-hidden />} onClick={() => void foldIn()}>Fold back in</Button>}
+              {parent && !active.folded_at && canEditBoard(parent.access, canShape, boardEditors.grantedBoards.has(parent.id)) && <Button variant="primary" size="sm" leftIcon={<Merge aria-hidden />} onClick={() => void foldIn()}>Fold back in</Button>}
               {active.folded_at && <span role="status">· folded in on {new Date(active.folded_at).toLocaleDateString()} {canEdit && <Button variant="ghost" size="sm" onClick={() => void reopen()}>Reopen</Button>}</span>}
               {branches.length > 0 && (
                 <span>· branches: {branches.map((br, n) => <React.Fragment key={br.id}>{n > 0 && ', '}<Button variant="ghost" size="sm" onClick={() => openBoard(br)}>{br.name}{br.folded_at ? ' (folded)' : ''}</Button></React.Fragment>)}</span>
@@ -662,6 +665,9 @@ export function BoardsPanel() {
                   <Select size="sm" aria-label="Who can edit this board" value={active.access} onChange={(e) => void changeAccess(e.target.value)}>
                     {BOARD_ACCESS.map((a) => <option key={a} value={a}>{BOARD_ACCESS_INFO[a].label}</option>)}
                   </Select>
+                )}
+                {canShape && active.access !== 'open' && (
+                  <BoardEditors projectId={project.id} boardId={active.id} ownerId={creatorId} team={team} rows={boardEditors.rows} onChanged={boardEditors.reload} />
                 )}
                 <Button variant="quiet" size="sm" onClick={() => setPresenting(true)} disabled={!slides.length}><Presentation size={12} /> Slideshow</Button>
                 <Button variant="quiet" size="sm" onClick={() => setPrintOpen(true)} disabled={!boardItems.length} aria-label="Print suite: the mood board"><Printer size={12} aria-hidden /> Print suite</Button>

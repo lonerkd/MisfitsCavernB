@@ -125,3 +125,25 @@ describe('isOverBudget (the same rule as the over-budget alert)', () => {
     expect(row).toMatchObject({ overBudget: true, needsYou: true });
   });
 });
+
+describe('a day is matched to its sheet by the day record, not the number', () => {
+  const day = { id: 'd-new', project_id: 'p', day_number: 2, shoot_date: '2030-01-10' };
+  it('dates a sheet from its own day even when another day holds its old number', () => {
+    // The sheet was made for day 1 (id d-old) which was later renumbered to 2; day 1 is now a different record.
+    const sheets = [{ project_id: 'p', shoot_date: '2030-01-01', shoot_day: 1, shoot_day_id: 'd-old', issued_at: '2029-12-01' }];
+    const days = [{ id: 'd-old', project_id: 'p', day_number: 2, shoot_date: '2030-01-20' }, { id: 'd-other', project_id: 'p', day_number: 1, shoot_date: '2030-01-05' }];
+    expect(withScheduledDays(sheets, days).find((s) => s.shoot_day_id === 'd-old')?.shoot_date).toBe('2030-01-20');
+  });
+  it('does not let a sheet with a link cover a different day that holds its number', () => {
+    const sheets = [{ project_id: 'p', shoot_date: '2030-01-01', shoot_day: 2, shoot_day_id: 'd-elsewhere', issued_at: '2029-12-01' }];
+    const out = withScheduledDays(sheets, [day]);
+    expect(out.map((s) => s.shoot_day_id)).toEqual(['d-elsewhere', 'd-new']);
+    expect(out[1].issued_at).toBeNull();
+  });
+  it('still matches by number when a row carries no link', () => {
+    const sheets = [{ project_id: 'p', shoot_date: null, shoot_day: 2, issued_at: '2029-12-01' }];
+    const out = withScheduledDays(sheets, [day]);
+    expect(out).toHaveLength(1);
+    expect(out[0].shoot_date).toBe('2030-01-10');
+  });
+});
