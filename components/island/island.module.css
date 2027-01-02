@@ -268,7 +268,7 @@
 @media (max-width: 760px) and (min-height: 501px) {
   .dock[data-compact='true'][data-island='rest']:not([data-held-pin='true']) .island:not([data-deck='true']) .handle .title,
   .dock[data-compact='true'][data-island='rest']:not([data-held-pin='true']) .island:not([data-deck='true']) .handle .lead { display: none; }
-  .dock[data-compact='true'][data-island='rest']:not([data-held-pin='true']) .island:not([data-deck='true']) .handle { gap: 7px; padding: 0 calc(12px * var(--island-scale)); }
+  .dock[data-compact='true'][data-island='rest']:not([data-held-pin='true']) .island:not([data-deck='true']) .handle { gap: 8px; padding: 0 calc(12px * var(--island-scale)); }
 }
 
 .dock[data-compact='true'][data-held-pin='true'] .inline { flex-wrap: wrap; overflow-y: auto; max-height: 30dvh; overscroll-behavior: contain; }
