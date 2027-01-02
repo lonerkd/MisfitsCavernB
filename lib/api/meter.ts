@@ -9,7 +9,15 @@ type Client = SupabaseClient<Database>;
 interface Take { allowed: boolean; reason: string | null; retry_after: number | null }
 
 export async function take(client: Client, projectId: string | null, endpoint: keyof typeof METER): Promise<void> {
-  const w = METER[endpoint];
+  return spend(client, projectId, METER[endpoint]);
+}
+
+/** One call, no writes: for a read the MCP server makes through a handler that does not take from the meter itself. */
+export async function takeCall(client: Client, projectId: string | null): Promise<void> {
+  return spend(client, projectId, { calls: 1, writes: 0 });
+}
+
+async function spend(client: Client, projectId: string | null, w: { calls: number; writes: number }): Promise<void> {
   const { data, error } = await client.rpc('api_take', { p_project: projectId as string, p_calls: w.calls, p_bytes: 0, p_writes: w.writes });
   if (error) throw new ApiError('internal');
   const t = data as unknown as Take | null;

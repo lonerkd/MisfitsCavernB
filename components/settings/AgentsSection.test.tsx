@@ -59,7 +59,7 @@ describe('Settings › Agents', () => {
     expect(JSON.parse(String(sent?.init?.body))).toEqual({ name: 'Notes bot', kind: 'mcp', days: 30 });
     expect(screen.getByText('This is the only time the token is shown.')).toBeTruthy();
     // The connect line carries the token, and the dialog is the only place it is.
-    expect(screen.getByText(/curl -H "Authorization: Bearer /).textContent).toContain(TOKEN);
+    expect(screen.getByText(/claude mcp add --transport http cavern .*\/api\/mcp/).textContent).toContain(TOKEN);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); });
     expect(screen.queryByDisplayValue(TOKEN)).toBeNull();
     expect(document.body.innerHTML).not.toContain(TOKEN);
