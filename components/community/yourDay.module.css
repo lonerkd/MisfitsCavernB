@@ -49,8 +49,6 @@
 /* Tasks */
 .tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .task { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 4px; min-height: 52px; border-radius: 14px; background: var(--sunken); border: 1px solid var(--border); padding-right: 12px; }
-.check { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--fg-muted); cursor: pointer; border-radius: 14px; }
-.check:hover { color: var(--ok); }
 .taskText { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-decoration: none; color: var(--fg); padding: 6px 0; }
 .taskTitle { font-size: 15px; overflow-wrap: anywhere; }
 .taskMeta { font-size: 12px; color: var(--fg-dim); }
