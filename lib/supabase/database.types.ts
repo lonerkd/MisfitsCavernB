@@ -3669,6 +3669,53 @@ export type Database = {
           },
         ];
       };
+      mood_board_editors: {
+        Row: {
+          board_id: string;
+          created_at: string;
+          granted_by: string | null;
+          project_id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          board_id: string;
+          created_at?: string;
+          granted_by?: string | null;
+          project_id: string;
+          user_id: string;
+        };
+        Update: {
+          board_id?: string;
+          created_at?: string;
+          granted_by?: string | null;
+          project_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "mood_board_editors_board_fkey";
+            columns: ["board_id", "project_id"];
+            isOneToOne: false;
+            referencedRelation: "mood_boards";
+            referencedColumns: ["id", "project_id"];
+          },
+          {
+            foreignKeyName: "mood_board_editors_granted_by_fkey";
+            columns: ["granted_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "mood_board_editors_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       mood_board_groups: {
         Row: {
           board_id: string;
