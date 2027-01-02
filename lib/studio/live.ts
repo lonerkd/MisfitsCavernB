@@ -8,8 +8,9 @@
 // dropped socket can't leave the list silently stale.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
+import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase/client';
+import { leaseLiveChannel } from './live-channel';
 import { forgetCopies, loadCopy, saveCopy } from './live-cache';
 import { isNetworkError } from './onset-offline';
 import { clearStale, markStale } from './stale-copy';
@@ -170,17 +171,8 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
       }
     };
 
-    const open = (): RealtimeChannel => supabase
-      .channel(`live:${table}:${scope}:${Math.random().toString(36).slice(2)}`, { config: { private: true } })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table, filter }, onChange)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table, filter }, onChange)
-      // DELETE events carry only the primary key, so they can't be filtered by
-      // project; removing an unknown key is a no-op.
-      .on('postgres_changes', { event: 'DELETE', schema: 'public', table }, onChange)
-      .subscribe((state) => {
-        if (state === 'SUBSCRIBED') void reload();
-      });
-    let channel: RealtimeChannel | null = open();
+    const open = () => leaseLiveChannel(table, scope, filter, { onChange: onChange as (p: RealtimePostgresChangesPayload<Row>) => void, onSubscribed: () => { void reload(); } });
+    let channel: (() => void) | null = open();
 
     // Load immediately too — Realtime may be slow to connect or unavailable.
     void reload();
@@ -194,7 +186,7 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
         stopRelease();
         releaseTimer = setTimeout(() => {
           releaseTimer = null;
-          if (channel) { void supabase.removeChannel(channel); channel = null; }
+          if (channel) { channel(); channel = null; }
         }, HIDDEN_RELEASE_MS);
         return;
       }
@@ -209,7 +201,7 @@ export function useLiveRows<T extends Row>(opts: LiveRowsOptions<T>): LiveRows<T
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
       stopRelease();
-      if (channel) void supabase.removeChannel(channel);
+      if (channel) channel();
       clearStale(`${copy ?? table}:${scope}`);
     };
   }, [scope, table, filter, copy, reload, upsertLocal, removeLocal]);
