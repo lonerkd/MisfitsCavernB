@@ -5,6 +5,7 @@ import type { Json } from '@/lib/supabase/database.types';
 import { mayRegister, mayRegisterTable } from '@/lib/api/registry-deny';
 import { getSandbox } from '@/lib/api/handlers/sandboxes';
 import { getWritable } from '@/lib/api/handlers/registry';
+import { listScheduleDays } from '@/lib/api/handlers/tools';
 import { ApiError } from '@/lib/api/errors';
 import { resolveAgent } from '@/lib/api/session';
 import { createCast, destroyCast, type Cast, type Persona } from './support/personas';
@@ -221,6 +222,17 @@ describe('the new tables apply as the person', () => {
     await stage(cast.sam.client, sid, [{ table: 'shoot_days', op: 'insert', row_id: randomUUID(), patch: { day_number: 7 } }]);
     const r = await apply(cast.sam.client, sid);
     expect(r.data.conflicts?.[0].kind).toBe('duplicate');
+  });
+});
+
+describe('the shoot days a draft picks from', () => {
+  it('lists the project’s days in order for crew, and nothing for an outsider', async () => {
+    await db.query(`insert into public.shoot_days (project_id, day_number, shoot_date) values ($1, 41, '2027-03-02'), ($1, 40, '2027-03-01')`, [pid]);
+    const r = await listScheduleDays(cast.jordan.client, { kind: 'person', userId: cast.jordan.id }, pid, new URLSearchParams());
+    const mine = r.items.filter((d) => d.day_number >= 40);
+    expect(mine.map((d) => [d.day_number, d.shoot_date])).toEqual([[40, '2027-03-01'], [41, '2027-03-02']]);
+    const err = await listScheduleDays(cast.riley.client, { kind: 'person', userId: cast.riley.id }, pid, new URLSearchParams()).catch((e) => e);
+    expect((err as ApiError).status).toBe(404);
   });
 });
 

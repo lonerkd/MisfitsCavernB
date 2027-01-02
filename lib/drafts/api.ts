@@ -67,6 +67,18 @@ export async function things(projectId: string): Promise<Array<{ id: string; lab
   const r = await call<{ items: Array<{ id: string; label: string | null; kind: string }> }>(`${pj(projectId)}/items?limit=200`);
   return r.items.map((x) => ({ id: x.id, label: x.label?.trim() || x.kind }));
 }
+export async function shootDays(projectId: string): Promise<Array<{ id: string; label: string; day: number; date: string | null }>> {
+  const r = await call<{ items: Array<{ id: string; day_number: number; shoot_date: string | null }> }>(`${pj(projectId)}/schedule/days`);
+  return r.items.map((x) => ({ id: x.id, day: x.day_number, date: x.shoot_date, label: `Day ${x.day_number}${x.shoot_date ? `, ${x.shoot_date}` : ''}` }));
+}
+export interface BreakdownRead {
+  categories: Array<{ id: string; label: string }>;
+  elements: Array<{ id: string; label: string; status: string | null }>;
+}
+export async function breakdown(projectId: string): Promise<BreakdownRead> {
+  const r = await call<{ categories: Array<{ id: string; label: string }>; elements: Array<{ id: string; name: string; status: string | null }> }>(`${pj(projectId)}/breakdown`);
+  return { categories: r.categories.map((c) => ({ id: c.id, label: c.label })), elements: r.elements.map((e) => ({ id: e.id, label: e.name, status: e.status })) };
+}
 export async function scenes(projectId: string): Promise<Array<{ id: string; label: string; note: string | null }>> {
   const r = await call<{ items: Array<{ id: string; scene_number: number | null; heading: string | null; note: string | null }> }>(`${pj(projectId)}/scenes?limit=200`);
   return r.items.map((x) => ({ id: x.id, label: [x.scene_number, x.heading].filter((v) => v !== null && v !== '').join('. ') || 'Scene', note: x.note }));
