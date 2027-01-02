@@ -14,7 +14,6 @@ import { lazyPanel } from '@/components/ui/lazyPanel';
 import { accentVars } from '@/components/progress/Bricks';
 import { Button } from '@/components/ui/Button';
 import { GuidePanel } from '@/components/guides/GuidePanel';
-import { NextCard } from '@/components/guides/NextCard';
 import { useGuideView } from '@/components/guides/useGuideView';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import { briefProgress, type ProjectBrief } from '@/lib/brief';
@@ -35,7 +34,7 @@ export function pathPartFor(hash: string): 'map' | 'brief' | 'place' | null {
 
 export function PathPanel({
   projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, onProjectOff,
-  brief, projectTitle, phase, canEdit, guidanceOff, hideNextHeadline = false, placeMap = null, milestones = null,
+  brief, projectTitle, phase, canEdit, guidanceOff, deadlineLeads = false, placeMap = null, milestones = null,
 }: {
   projectId: string;
   signals: ProjectSignals;
@@ -52,8 +51,9 @@ export function PathPanel({
   phase: Phase | null;
   canEdit: boolean;
   guidanceOff: boolean;
-  /** The hub's one Next slot already headlines the deadline/guide step (§6.4): the Path keeps detail, not a second headline. */
-  hideNextHeadline?: boolean;
+  /** The hub's one Next slot (`NextPress`) headlines the deadline and the guide's step (§6.4), so the Path draws no step of its own:
+   * all it says itself is that the guide is finished, and not even that while a deadline leads. */
+  deadlineLeads?: boolean;
   /** The stage-by-stage map of the project, folded under the Path so the page has one guidance panel, not two (#map opens it). */
   placeMap?: React.ReactNode;
   /** The project's milestones, listed with the guide's steps so the Path is the one list. */
@@ -98,10 +98,7 @@ export function PathPanel({
   return (
     <section id="guide" className={`${g.panel} ${p.path}`} style={accentVars(accent)} aria-label="The Path" data-testid="path">
       {userId && <TodayOnSet projectId={projectId} userId={userId} />}
-      {ready && !hideNextHeadline && (
-        <NextCard bare projectId={projectId} signals={signals} isOwner={isOwner} format={format} structure={structure}
-          accent={accent} userId={userId} role={role} projectOff={projectOff} />
-      )}
+      {ready && !deadlineLeads && !view.next && <p className={g.pace} data-testid="next-card" style={{ margin: 0 }}>Every step is done.</p>}
 
       <div className={p.bar}>
         {needsSetup && (

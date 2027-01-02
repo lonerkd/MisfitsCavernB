@@ -16,11 +16,9 @@ import { useGuidance } from '@/lib/guides/useGuidance';
 import { useGuideView } from './useGuideView';
 import g from './guides.module.css';
 
-export function NextCard({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, bare = false, compact = false }: {
+export function NextCard({ projectId, signals, isOwner, format, structure, accent, userId, role, projectOff = false, compact = false }: {
   projectId: string; signals: ProjectSignals; isOwner: boolean; format: string | null; structure: string | null;
   accent?: string; userId: string | null; role: string | null; projectOff?: boolean;
-  /** Drawn inside the Path panel, which gives it its frame: no frame of its own, and a heading for the panel. */
-  bare?: boolean;
   /** For a narrow rail (the editor's): a smaller step title. */
   compact?: boolean;
 }) {
@@ -39,15 +37,12 @@ export function NextCard({ projectId, signals, isOwner, format, structure, accen
     finally { setBusy(false); }
   };
 
-  // Inside the Path a finished path is one quiet line, not a card of its own (3.57).
-  if (!next && bare) return <p className={g.pace} data-testid="next-card" style={{ margin: 0 }}>Every step is done.</p>;
-
   const body = (
     <>
       <p className={g.eyebrow}>Next · {view.totals.done} of {view.totals.total} steps</p>
       {next ? (
         <>
-          <h2 id={bare ? 'path-title' : undefined} className={g.title} style={{ margin: '2px 0', ...(compact && { fontSize: 16 }) }}>{next.title}</h2>
+          <h2 className={g.title} style={{ margin: '2px 0', ...(compact && { fontSize: 16 }) }}>{next.title}</h2>
           <p className={g.do}>{next.text.do}</p>
           <div className={g.actions}>
             <Link href={placeHref(next.place, projectId)} className={g.btn}>Go <ArrowRight size={11} aria-hidden /></Link>
@@ -57,11 +52,10 @@ export function NextCard({ projectId, signals, isOwner, format, structure, accen
           </div>
         </>
       ) : (
-        <h2 id={bare ? 'path-title' : undefined} className={g.pace} style={{ margin: '2px 0 0' }}>Every step is done.</h2>
+        <h2 className={g.pace} style={{ margin: '2px 0 0' }}>Every step is done.</h2>
       )}
     </>
   );
-  if (bare) return <div data-testid="next-card">{body}</div>;
   return (
     <section className={`${g.panel} ${g.slim}`} style={accentVars(accent)} aria-label="Next step" data-testid="next-card">
       {body}
