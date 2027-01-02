@@ -8,6 +8,10 @@ let rows: { name: string }[] | null = [{ name: 'Dock Office' }];
 let stored: Array<Record<string, unknown>> | null = null;
 let omitted: Array<Record<string, unknown>> | null = [];
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const gone = new Set<string>();
+vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/lib/os/hooks', () => ({ useCurrentUser: () => ({ user: { id: 'u1' } }) }));
+vi.mock('@/lib/studio/useDismissedWorldNotes', () => ({ useDismissedWorldNotes: () => ({ ids: { has: (id: string) => gone.has(id) }, loaded: true, dismiss: (id: string) => { gone.add(id); }, restore: (id: string) => { gone.delete(id); } }) }));
 vi.mock('./StudioContext', () => ({ useStudio: () => ({ scriptId: 'scr1', project: { id: 'p1' }, scenes: { rows: stored }, omittedScenes: { rows: omitted } }) }));
 vi.mock('@/lib/studio', () => ({ useProjectLocations: () => ({ rows }) }));
 
@@ -66,6 +70,17 @@ describe('ProjectConsistency', () => {
     expect(screen.getAllByTestId('consistency-finding').map((e) => e.getAttribute('data-rule'))).toContain('cut-scene-scheduled');
     stored = null;
     omitted = [];
+  });
+  it('hides a finding that is on purpose and lists it as dismissed', () => {
+    gone.clear();
+    const { rerender } = render(<ProjectConsistency chars={chars} scenes={r.scenes} />);
+    const before = screen.getAllByTestId('consistency-finding').length;
+    fireEvent.click(screen.getAllByRole('button', { name: /^It is on purpose/ })[0]);
+    rerender(<ProjectConsistency chars={chars} scenes={r.scenes} />);
+    expect(screen.getAllByTestId('consistency-finding')).toHaveLength(before);
+    expect(screen.getByText(/Dismissed · 1/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Show again/ })).toHaveLength(1);
+    gone.clear();
   });
   it('claims nothing about places until Locations has loaded', () => {
     rows = null;
