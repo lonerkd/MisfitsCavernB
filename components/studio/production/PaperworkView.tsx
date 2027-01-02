@@ -1,5 +1,6 @@
 'use client';
 
+import { DocumentVersions } from './DocumentVersions';
 import { undoableDelete } from '@/lib/os/undo-rows';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FileCheck2, FileUp, Lightbulb, Plus, Trash2 } from 'lucide-react';
@@ -201,7 +202,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
   const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
-  const { project, userId, openCard } = useStudio();
+  const { project, userId, isOwner, openCard } = useStudio();
   const caps = useMyCapabilities(project.id);
   const entities = useEntities(project.id);
   const [busy, setBusy] = useState(false);
@@ -310,6 +311,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
               </label>
               <Button type="button" variant="ghost" size="sm" aria-label={`Remove ${doc.title}`} onClick={() => void remove()}><Trash2 size={12} /></Button>
             </div>
+            <div style={{ gridColumn: '1 / -1' }}><DocumentVersions documentId={doc.id} canShape={canShape} canApprove={isOwner} /></div>
           </div>
         )}
       </>}>
