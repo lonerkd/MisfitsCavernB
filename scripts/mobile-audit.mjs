@@ -24,7 +24,16 @@ const admin = createClient(s.API_URL, s.SERVICE_ROLE_KEY, { auth: { persistSessi
 const TAG = Date.now().toString(36), EMAIL = `phone.${TAG}@journey.test`, PASSWORD = randomUUID();
 const user = (await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true, user_metadata: { username: `phone${TAG}` } })).data.user;
 const project = (await admin.from('projects').insert({ title: `Phone ${TAG}`, creator_id: user.id }).select('id').single()).data;
-const script = (await admin.from('scripts').insert({ title: 'Kitchen', content: 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up.\n\nEXT. STREET - DAY\n\nJO\nGo.\n', project_id: project.id, created_by: user.id, last_edited_by: user.id }).select('id').single()).data;
+const script = (await admin.from('scripts').insert({ title: 'Kitchen', content: 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up.\n\nEXT. STREET - DAY\n\nJO\nGo.\n\nINT. HALL - DAY\n\nMAYA\nWait.\n', project_id: project.id, created_by: user.id, last_edited_by: user.id }).select('id').single()).data;
+
+// S3 (pack 52): the Casting Board and the Schedule need rows to show anything past their empty state: three scenes over two dated shoot days and four candidates.
+await admin.from('scenes').insert([
+  { project_id: project.id, script_id: script.id, ordinal: 0, scene_number: 1, title: 'INT. KITCHEN - NIGHT', heading: 'INT. KITCHEN - NIGHT', location: 'Kitchen', shoot_day: 1 },
+  { project_id: project.id, script_id: script.id, ordinal: 1, scene_number: 2, title: 'EXT. STREET - DAY', heading: 'EXT. STREET - DAY', location: 'Street', shoot_day: 1 },
+  { project_id: project.id, script_id: script.id, ordinal: 2, scene_number: 3, title: 'INT. HALL - DAY', heading: 'INT. HALL - DAY', location: 'Hall', shoot_day: 2 },
+]);
+await admin.from('shoot_days').insert([{ project_id: project.id, day_number: 1, shoot_date: '2027-03-01' }, { project_id: project.id, day_number: 2, shoot_date: '2027-03-02' }]);
+await admin.from('casting_candidates').insert(['Ada Lind', 'Bo Carter', 'Cy Okafor', 'Di Moreau'].map((name, i) => ({ project_id: project.id, created_by: user.id, name, character_name: i < 2 ? 'MAYA' : 'JO', status: ['shortlisted', 'callback', 'shortlisted', 'passed'][i], note: 'Reel looked strong; free on both dates.' })));
 
 const shareToken = `ph${TAG}${randomUUID().replace(/-/g, '').slice(0, 10)}`;
 await admin.from('projects').update({ visibility: 'link', share_token: shareToken }).eq('id', project.id);
@@ -52,6 +61,20 @@ const STATES = [
   { name: 'tool opened: call sheets', route: `${S}&tab=production&view=callsheets`, clicks: [/open it now/i] },
   { name: 'tool opened: crew', route: `${S}&tab=production&view=crew`, clicks: [/open it now/i] },
   { name: 'tool opened: locations', route: `${S}&tab=production&view=locations`, clicks: [/open it now/i] },
+  { name: 'cast with candidates', route: `${S}&tab=production&view=cast`, clicks: [/open it now/i, /^MAYA/], expectText: 'Ada Lind' },
+  { name: 'schedule with dated days', route: `${S}&tab=production&view=schedule`, clicks: [/open it now/i], expectText: 'Mar' },
+  { name: 'table tool: dood', route: `${S}&tab=production&view=dood`, clicks: [/open it now/i] },
+  { name: 'table tool: readiness', route: `${S}&tab=production&view=readiness`, clicks: [/open it now/i] },
+  { name: 'table tool: continuity', route: `${S}&tab=production&view=continuity`, clicks: [/open it now/i] },
+  { name: 'table tool: paperwork', route: `${S}&tab=production&view=paperwork`, clicks: [/open it now/i] },
+  { name: 'table tool: po', route: `${S}&tab=production&view=po` },
+  { name: 'table tool: permit', route: `${S}&tab=production&view=permit`, clicks: [/open it now/i] },
+  { name: 'table tool: transport', route: `${S}&tab=production&view=transport`, clicks: [/open it now/i] },
+  { name: 'table tool: catering', route: `${S}&tab=production&view=catering`, clicks: [/open it now/i] },
+  { name: 'table tool: rehearsal', route: `${S}&tab=production&view=rehearsal`, clicks: [/open it now/i] },
+  { name: 'table tool: editorial', route: `${S}&tab=production&view=editorial` },
+  { name: 'settings: notifications', route: '/settings', clicks: [/notifications/i] },
+  { name: 'settings: account', route: '/settings', clicks: [/account|privacy|appearance/i] },
   { name: 'search palette', route: `${S}&tab=scenes`, keys: ['Control+k'] },
   { name: 'editor: view sheet', route: `/editor?script=${script.id}`, clicks: [/^view/i] },
   { name: 'editor: search', route: `/editor?script=${script.id}`, keys: ['Control+k'] },
@@ -168,8 +191,9 @@ for (const mode of MODES) {
         if (await el.count()) { await el.click({ timeout: 3000 }).catch(() => entry.notFound.push(String(re))); await page.waitForTimeout(1200); } else entry.notFound.push(String(re));
       }
       for (const k of st.keys || []) { await page.keyboard.press(k); await page.waitForTimeout(1200); }
+      if (st.expectText && !(await page.getByText(st.expectText).first().isVisible().catch(() => false))) entry.notFound.push(`text "${st.expectText}"`);
       Object.assign(entry, await page.evaluate(measure));
-      await page.screenshot({ path: `${OUT}/${mode.name}-state-${st.name.replace(/[^a-z0-9]+/gi, '_')}.png` });
+      await page.screenshot({ path: `${OUT}/${mode.name}-state-${st.name.replace(/[^a-z0-9]+/gi, '_')}.png`, fullPage: !!st.expectText });
     } catch (e) { entry.error = String(e).slice(0, 200); }
     report.push(entry);
   }
