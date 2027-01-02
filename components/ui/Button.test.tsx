@@ -73,4 +73,16 @@ describe('Button', () => {
     expect(b.className).toContain('btnLine');
     expect(b.className).toContain('btnXs');
   });
+
+  it('a bare button keeps the caller\'s look: no size or colour class, a safe type, busy and disabled', () => {
+    render(<Button variant="bare" className="mine" isLoading>Go</Button>);
+    const b = screen.getByRole('button', { name: 'Go' });
+    expect(b.className).toContain('mine');
+    expect(b.className).toContain('btnBare');
+    expect(b.className).not.toMatch(/btnMd|btnPrimary|btnGhost/);
+    expect(b.getAttribute('type')).toBe('button');
+    expect(b.getAttribute('aria-busy')).toBe('true');
+    expect((b as HTMLButtonElement).disabled).toBe(true);
+    expect(b.querySelector('svg')).toBeNull();
+  });
 });
