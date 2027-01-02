@@ -1,0 +1,7 @@
+# 2027-01-02 — record a voice sample in the browser (4.8)
+
+The character card's Voice samples section gains **Record** and **Stop · m:ss** beside the file picker (`lib/characters/useVoiceRecorder.ts`, the browser's own `MediaRecorder`; two minutes at most, so a forgotten recording stays far under the 10 MB limit). Stopping hands back a `recording.webm` (or `.m4a` / `.ogg`), exactly what choosing a file gives, so the same form follows: the person names it, then presses Add sample; nothing is stored by recording alone, and leaving the card lets the microphone go. A refused microphone says so and points to the file picker; a browser without a recorder shows no Record button. The name field gained the placeholder "Name this recording". The Record button's accessible name is "Record a voice sample of <name>".
+
+Verified: unit tests for the hook (record and hand back a file, denied, the two-minute stop, unsupported) and `e2e/character-cards.spec.ts` with Chromium's fake microphone (record, name, add, and hear it after a reload). Looked at the section at 1280 and 390 px while recording and after: Record and Stop keep their width (`flexShrink: 0`; at 390 px the button was squeezed to an "R" before that). No migration. Left: linking a sample to the table read.
+
+Also recorded: in a cloud container Docker dies between commands, and a build made while it is down bakes empty Supabase keys, so sign-in silently fails; restart `dockerd` and the stack, then rebuild.

@@ -13,6 +13,9 @@ const SCRIPT = [
   'MAYA', 'It is cold.', '',
 ].join('\n');
 
+// A fake microphone stands in for a real one in the recording test (the launch flags apply to the file; the card test never asks for it).
+test.use({ permissions: ['microphone'], launchOptions: { ...(process.env.MC_LOCAL_CHROMIUM ? { executablePath: process.env.MC_LOCAL_CHROMIUM } : {}), args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
+
 test.describe('Character cards (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
 
@@ -93,5 +96,38 @@ test.describe('Character cards (local Supabase)', () => {
       const box = await page.getByTestId(id).boundingBox();
       expect(box!.x + box!.width).toBeLessThanOrEqual(390);
     }
+  });
+
+  // A voice sample recorded in the browser (BACKLOG 4.8): a fake microphone stands in for a real one. Nothing is saved until it is named and added.
+  test.describe('recording a voice sample', () => {
+    test('record, name it, add it, and hear it back after a reload', async ({ page, stack }) => {
+      test.setTimeout(120_000);
+      const sam = await stack.createUser({ label: 'voicerec' });
+      const project = await stack.createProject(sam, { title: `Voice ${stack.tag}`, status: 'pre-production' });
+      await stack.insert('scripts', { title: 'Ferry', content: SCRIPT, project_id: project.id, created_by: sam.id, last_edited_by: sam.id });
+      await signInAs(page, sam);
+      const open = async () => {
+        await page.goto('/studio?tab=story&section=characters');
+        await chooseProject(page, project.id);
+        await expect(page.getByTestId('character-insights')).toBeVisible({ timeout: 30_000 });
+        const maya = page.getByTestId('character-card-detail').first();
+        await maya.getByRole('button', { name: /Card, arc and relationships/ }).click();
+        return maya;
+      };
+      const maya = await open();
+      await maya.getByRole('button', { name: /^Record a voice sample/ }).click();
+      await expect(maya.getByRole('button', { name: /^Stop/ })).toBeVisible();
+      await page.waitForTimeout(1500);
+      await maya.getByRole('button', { name: /^Stop/ }).click();
+      // The recording waits for a name: the add button stays off until it has one, and nothing is stored yet.
+      await expect(maya.getByLabel('Name this sample')).toHaveValue('');
+      await expect(maya.getByRole('button', { name: 'Add sample' })).toBeDisabled();
+      await expect(maya.getByTestId('voice-sample')).toHaveCount(0);
+      await maya.getByLabel('Name this sample').fill('Calm, at the rail');
+      await maya.getByRole('button', { name: 'Add sample' }).click();
+      await expect(maya.getByTestId('voice-sample')).toContainText('Calm, at the rail');
+      const again = await open();
+      await expect(again.getByTestId('voice-sample')).toContainText('Calm, at the rail');
+    });
   });
 });
