@@ -20,7 +20,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useLoad } from '@/lib/hooks/useLoad';
 import { useStudio } from '../StudioContext';
 import { useCanShape } from '@/lib/brief';
-import { acknowledgeChange, listChangeAcks } from '@/lib/supabase/change-acks';
+import { acknowledgeChange, listChangeAcksForNotes, type ChangeAck } from '@/lib/supabase/change-acks';
 import { packageAckId, packageReceipts, type PackageSummary } from '@/lib/studio/editor-package';
 
 export type Entry = { id: string; scene_ids?: string[]; scene: string; item: string; version: string; recipient: string; person_id?: string | null; due: string; status: 'pending' | 'sent' | 'received'; notes: string; package?: PackageSummary };
@@ -32,6 +32,10 @@ export function EditorialView() {
   const { project, userId, isOwner } = useStudio();
   const canShape = useCanShape(project.id, isOwner);
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('editorial');
+  // Every package card's receipts in one read, not one call per card.
+  const packageIds = shown.filter((m) => m.package).map((m) => packageAckId(m.id)).join(',');
+  const acksLoaded = useLoad(`package-acks:${project.id}:${packageIds}`, () => listChangeAcksForNotes(project.id, packageIds ? packageIds.split(',') : []));
+  const acksByPackage = acksLoaded.data ?? new Map<string, ChangeAck[]>();
   const t = useRecordTargets();
   const links = useLinkTargets();
   const [draft, setDraft] = useState<Omit<Entry, 'id'>>(EMPTY);
@@ -89,7 +93,7 @@ export function EditorialView() {
               {canWrite && <Button variant="quiet" size="sm" onClick={() => remove(m.id)} title="Delete"><Trash2 size={12} /></Button>}
             </div>
             {m.notes && <p className={s.hint} style={{ marginTop: 4, whiteSpace: 'pre-wrap' }}>{m.notes}</p>}
-            {m.package && <PackageCard m={m} projectId={project.id} userId={userId} canShape={canShape} />}
+            {m.package && <PackageCard m={m} projectId={project.id} userId={userId} canShape={canShape} acks={acksByPackage.get(packageAckId(m.id)) ?? []} onAcked={() => void acksLoaded.reload()} />}
           </li>
         ))}
       </ul>
@@ -97,11 +101,9 @@ export function EditorialView() {
   );
 }
 
-function PackageCard({ m, projectId, userId, canShape }: { m: Entry; projectId: string; userId: string | null; canShape: boolean }) {
+function PackageCard({ m, projectId, userId, canShape, acks, onAcked }: { m: Entry; projectId: string; userId: string | null; canShape: boolean; acks: ChangeAck[]; onAcked: () => void }) {
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
-  const loaded = useLoad(`package-acks:${projectId}:${m.id}`, () => listChangeAcks(projectId, packageAckId(m.id)));
-  const acks = loaded.data ?? null;
   const pkg = m.package;
   if (!pkg) return null;
   const nameOf = (uid: string) => (acks ?? []).find((a) => a.user_id === uid)?.username ?? 'Crew';
@@ -114,7 +116,7 @@ function PackageCard({ m, projectId, userId, canShape }: { m: Entry; projectId: 
     try {
       await acknowledgeChange(projectId, packageAckId(m.id), userId);
       toast('Package received. Thanks.', 'success');
-      loaded.reload();
+      onAcked();
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not say you have it. Try again.', 'error');
     } finally { setBusy(false); }

@@ -12,7 +12,7 @@ import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { printHtmlString } from '@/lib/print/print';
 import { lazyPanel } from '@/components/ui/lazyPanel';
-import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUpToLine, LayoutGrid, Search, ChevronUp, ChevronDown, X, Presentation, Boxes, Users, Spline, Frame, GitBranch, CornerUpLeft, Merge } from 'lucide-react';
+import { MapPin, ImagePlus, Link2, Palette, Printer, StickyNote, Trash2, ArrowUpToLine, LayoutGrid, Search, ChevronUp, ChevronDown, X, Presentation, Boxes, Users, Spline, Frame, GitBranch, CornerUpLeft, Merge, ZoomIn, ZoomOut } from 'lucide-react';
 import { saveVersion } from '@/lib/review/versions';
 import EmptyState from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
@@ -38,7 +38,8 @@ import { useStudio } from '../StudioContext';
 import { UnstuckPanel } from '@/components/craft/UnstuckPanel';
 import { attach, detach, kindName, useEntities, useLinks } from '@/lib/film/links';
 import { addBoardGroup, addBoardPeople, addBoardThings, branchBoard, foldBranch, noteToIdea, removeBoardGroup, reopenBranch, setCardGroup, moveCards, updateBoardGroup, useMoodBoardGroups } from '@/lib/studio/canvas-api';
-import { boardLines, branchSeed, branchesOf, cardCentre, foldPlan, frameAround, groupAt, moveGroup, nodeOf, placeCandidates, trailOf, type GroupRow } from '@/lib/studio/canvas';
+import { boardLines, branchSeed, branchesOf, cardCentre, foldPlan, frameAround, groupAt, moveFrameTree, nestedFrames, nodeOf, placeCandidates, trailOf, type GroupRow } from '@/lib/studio/canvas';
+import { readZoom, saveZoom, scrollAfterZoom, zoomIn, zoomLabel, zoomOut, ZOOM_MAX, ZOOM_MIN } from '@/lib/studio/canvas-zoom';
 import { OPEN_BOARD_EVENT, boardOfAddress } from '@/lib/studio/canvas-nav';
 import { getProjectTeam, type TeamMember } from '@/lib/supabase/crew-management';
 import { ThingCard, PersonCard } from '@/components/boards/ThingCard';
@@ -117,6 +118,31 @@ export function BoardsPanel() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<HTMLDivElement>(null);
+  // The board can be zoomed in and panned (a view preference of this device; nothing saved moves).
+  const [zoom, setZoomState] = useState(() => (typeof window === 'undefined' ? ZOOM_MIN : readZoom()));
+  const setZoom = (next: number) => {
+    const v = viewRef.current;
+    const before = v?.scrollWidth ?? 0;
+    setZoomState(next);
+    saveZoom(next);
+    requestAnimationFrame(() => {
+      const el = viewRef.current;
+      if (!el || !v) return;
+      el.scrollLeft = scrollAfterZoom(v.scrollLeft, v.clientWidth, before, el.scrollWidth);
+      el.scrollTop = scrollAfterZoom(v.scrollTop, v.clientHeight, v.scrollHeight, el.scrollHeight);
+    });
+  };
+  // Dragging the empty board pans it when it is zoomed in (a mouse or a pen; a finger scrolls the window itself).
+  const panFrom = (e: React.PointerEvent) => {
+    const v = viewRef.current;
+    if (!v || zoom <= 1 || e.pointerType === 'touch' || e.target !== e.currentTarget || e.button !== 0) return;
+    const sx = e.clientX, sy = e.clientY, l = v.scrollLeft, t = v.scrollTop;
+    const move = (ev: PointerEvent) => { v.scrollLeft = l - (ev.clientX - sx); v.scrollTop = t - (ev.clientY - sy); };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   const [shareOpen, setShareOpen] = useState(false);
   const [share, setShare] = useState<{ boardId: string; row: MoodBoardShare | null } | null>(null);
   const [query, setQuery] = useState('');
@@ -437,15 +463,18 @@ export function BoardsPanel() {
     const made = await run(() => addBoardGroup(active, userId, label, frameAround(around), around.map((c) => c.id)), 'Could not make the frame');
     if (made) { groups.upsertLocal(made.group); made.cards.forEach((c) => items.upsertLocal(c)); setGroupId(made.group.id); toast('Frame made: drag its name to move it with its cards, double-click to rename it.', 'success'); }
   };
+  const movingFrames = useMemo(() => {
+    const g = frameDrag && boardGroups.find((x) => x.id === frameDrag.id);
+    return new Set(g ? [g.id, ...nestedFrames(g, boardGroups).map((f) => f.id)] : []);
+  }, [frameDrag, boardGroups]);
   const moveFrame = async (g: GroupRow, dx: number, dy: number) => {
-    const members = boardItems.filter((c) => c.group_id === g.id);
-    const plan = moveGroup(g, members, dx, dy);
-    const row = boardGroups.find((x) => x.id === g.id);
-    if (row) groups.upsertLocal({ ...row, ...plan.group });
-    plan.cards.forEach((c) => { const it = members.find((m) => m.id === c.id); if (it) items.upsertLocal({ ...it, ...c }); });
-    const saved = await run(async () => { const gr = await updateBoardGroup(g.id, plan.group); const cs = await moveCards(plan.cards); return { gr, cs }; }, 'Could not move the frame');
+    const plan = moveFrameTree(g, boardGroups, boardItems, dx, dy);
+    const all = [{ id: g.id, ...plan.group }, ...plan.nested];
+    all.forEach((f) => { const row = boardGroups.find((x) => x.id === f.id); if (row) groups.upsertLocal({ ...row, x: f.x, y: f.y }); });
+    plan.cards.forEach((c) => { const it = boardItems.find((m) => m.id === c.id); if (it) items.upsertLocal({ ...it, ...c }); });
+    const saved = await run(async () => { const grs = await Promise.all(all.map((f) => updateBoardGroup(f.id, { x: f.x, y: f.y }))); const cs = await moveCards(plan.cards); return { grs, cs }; }, 'Could not move the frame');
     if (!saved) return;
-    groups.upsertLocal(saved.gr);
+    saved.grs.forEach((gr) => groups.upsertLocal(gr));
     saved.cs.forEach((c) => items.upsertLocal(c));
   };
   const resizeFrame = async (g: GroupRow, w: number, h: number) => {
@@ -736,8 +765,15 @@ export function BoardsPanel() {
                   <IconButton size="sm" round onClick={() => { changeQuery(''); searchRef.current?.focus(); }} disabled={!query} label="Clear search"><X size={14} aria-hidden /></IconButton>
                 </div>
               )}
-              <div ref={canvasRef} className={b.canvas} role="listbox" aria-label={`Board: ${active.name}`} onPointerDown={(e) => { if (e.target === e.currentTarget) { setSelectedId(null); setGroupId(null); setLinkFrom(null); } }}>
-                <BoardFrames canvas={canvasRef} groups={boardGroups} canEdit={canEdit} selectedId={groupId} onSelect={(id) => { setGroupId(id); if (id) setSelectedId(null); }}
+              <div className={b.zoomBar} role="group" aria-label="Zoom the board">
+                <IconButton size="sm" round onClick={() => setZoom(zoomOut(zoom))} disabled={zoom <= ZOOM_MIN} label="Zoom out"><ZoomOut aria-hidden /></IconButton>
+                <span className={b.count} role="status" aria-live="polite">{zoomLabel(zoom)}</span>
+                <IconButton size="sm" round onClick={() => setZoom(zoomIn(zoom))} disabled={zoom >= ZOOM_MAX} label="Zoom in"><ZoomIn aria-hidden /></IconButton>
+                {zoom > ZOOM_MIN && <Button variant="quiet" size="sm" onClick={() => setZoom(ZOOM_MIN)}>Fit the board</Button>}
+              </div>
+              <div ref={viewRef} className={b.viewport} data-zoomed={zoom > ZOOM_MIN ? '' : undefined}>
+              <div ref={canvasRef} className={b.canvas} style={{ width: `${zoom * 100}%` }} role="listbox" aria-label={`Board: ${active.name}`} onPointerDown={(e) => { if (e.target === e.currentTarget) { setSelectedId(null); setGroupId(null); setLinkFrom(null); panFrom(e); } }}>
+                <BoardFrames canvas={canvasRef} groups={boardGroups} moving={frameDrag} canEdit={canEdit} selectedId={groupId} onSelect={(id) => { setGroupId(id); if (id) setSelectedId(null); }}
                   onPreview={setFrameDrag} onMove={(g, dx, dy) => void moveFrame(g, dx, dy)} onResize={(g, w, h) => void resizeFrame(g, w, h)} onRename={(g, l) => void renameFrame(g, l)} />
                 <BoardLines canvas={canvasRef} lines={found.active ? [] : lines} focusId={selectedId}
                   layoutKey={`${boardItems.map((i) => `${i.id}:${i.x}:${i.y}:${i.w}`).join('|')}|${drag ? `${drag.id}:${drag.x}:${drag.y}` : ''}|${frameDrag ? `${frameDrag.id}:${frameDrag.dx}:${frameDrag.dy}` : ''}`} />
@@ -745,7 +781,7 @@ export function BoardsPanel() {
                 {!boardItems.length && !boardGroups.length && <div className={b.empty}>An empty board. Bring anything from the project onto it (a scene, a character, a track, a person, a picture from the library) or write a note, then drag them where they belong and link what goes together.</div>}
                 {boardItems.map((i) => {
                   const m = i.media_id ? mediaById.get(i.media_id) : undefined;
-                  const pos = drag?.id === i.id ? drag : frameDrag && i.group_id === frameDrag.id ? clampPoint(i.x + frameDrag.dx, i.y + frameDrag.dy, i.w) : i;
+                  const pos = drag?.id === i.id ? drag : frameDrag && i.group_id && movingFrames.has(i.group_id) ? clampPoint(i.x + frameDrag.dx, i.y + frameDrag.dy, i.w) : i;
                   const ent = i.entity_id ? entityById.get(i.entity_id) : undefined;
                   const person = i.person_id ? teamById.get(i.person_id) : undefined;
                   const hit = matchById.get(i.id);
@@ -797,6 +833,7 @@ export function BoardsPanel() {
                     </PillZone>
                   );
                 })}
+              </div>
               </div>
 
               {selected && (pinsByItem.get(selected.id)?.length ?? 0) > 0 && (

@@ -1,3 +1,4 @@
+bucket character-voices public=false limit=10485760 mime={audio/*}
 bucket project-media public=false limit=52428800 mime={image/*,video/*,audio/*,application/pdf}
 bucket project-papers public=false limit=20971520 mime={application/pdf,image/*}
 bucket sfx_library public=true limit=20971520 mime={audio/*}
@@ -361,9 +362,20 @@ column character_relationships.created_at timestamp with time zone default now()
 column character_relationships.created_by uuid
 column character_relationships.id uuid default gen_random_uuid() not null
 column character_relationships.kind text not null
+column character_relationships.kind_back text
 column character_relationships.note text
 column character_relationships.other_id uuid not null
 column character_relationships.project_id uuid not null
+column character_voice_samples.character_id uuid not null
+column character_voice_samples.created_at timestamp with time zone default now() not null
+column character_voice_samples.created_by uuid default auth.uid()
+column character_voice_samples.duration_seconds numeric(7,1)
+column character_voice_samples.id uuid default gen_random_uuid() not null
+column character_voice_samples.label text not null
+column character_voice_samples.mime_type text not null
+column character_voice_samples.project_id uuid not null
+column character_voice_samples.size_bytes integer not null
+column character_voice_samples.storage_path text not null
 column characters.created_at timestamp with time zone default now() not null
 column characters.id uuid default gen_random_uuid() not null
 column characters.name text not null
@@ -443,6 +455,15 @@ column discord_link_codes.user_id uuid not null
 column discord_links.discord_user_id text not null
 column discord_links.linked_at timestamp with time zone default now() not null
 column discord_links.user_id uuid not null
+column document_versions.approved_at timestamp with time zone
+column document_versions.approved_by uuid
+column document_versions.created_at timestamp with time zone default now() not null
+column document_versions.created_by uuid default auth.uid()
+column document_versions.document_id uuid not null
+column document_versions.external_url text
+column document_versions.id uuid default gen_random_uuid() not null
+column document_versions.label text not null
+column document_versions.version_no integer default 0 not null
 column entities.id uuid not null
 column entities.kind text not null
 column entities.label text default ''::text not null
@@ -1624,12 +1645,23 @@ constraint character_media.character_media_pkey PRIMARY KEY (character_id, media
 constraint character_relationships.character_relationships_character_id_fkey FOREIGN KEY (character_id) REFERENCES script_characters(id) ON DELETE CASCADE
 constraint character_relationships.character_relationships_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
 constraint character_relationships.character_relationships_distinct CHECK ((character_id <> other_id))
+constraint character_relationships.character_relationships_kind_back_check CHECK (((kind_back IS NULL) OR ((char_length(btrim(kind_back)) >= 1) AND (char_length(btrim(kind_back)) <= 60))))
 constraint character_relationships.character_relationships_kind_check CHECK (((char_length(btrim(kind)) >= 1) AND (char_length(btrim(kind)) <= 60)))
 constraint character_relationships.character_relationships_note_check CHECK (((note IS NULL) OR (char_length(note) <= 500)))
 constraint character_relationships.character_relationships_other_id_fkey FOREIGN KEY (other_id) REFERENCES script_characters(id) ON DELETE CASCADE
 constraint character_relationships.character_relationships_pair_key UNIQUE (character_id, other_id)
 constraint character_relationships.character_relationships_pkey PRIMARY KEY (id)
 constraint character_relationships.character_relationships_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint character_voice_samples.character_voice_samples_character_id_fkey FOREIGN KEY (character_id) REFERENCES script_characters(id) ON DELETE CASCADE
+constraint character_voice_samples.character_voice_samples_created_by_fkey FOREIGN KEY (created_by) REFERENCES profiles(id) ON DELETE SET NULL
+constraint character_voice_samples.character_voice_samples_duration_seconds_check CHECK (((duration_seconds IS NULL) OR ((duration_seconds >= (0)::numeric) AND (duration_seconds <= (3600)::numeric))))
+constraint character_voice_samples.character_voice_samples_label_check CHECK (((char_length(btrim(label)) >= 1) AND (char_length(btrim(label)) <= 80)))
+constraint character_voice_samples.character_voice_samples_mime_type_check CHECK ((mime_type ~~ 'audio/%'::text))
+constraint character_voice_samples.character_voice_samples_path_in_project CHECK ((storage_path ~~ ((((project_id)::text || '/'::text) || (character_id)::text) || '/%'::text)))
+constraint character_voice_samples.character_voice_samples_pkey PRIMARY KEY (id)
+constraint character_voice_samples.character_voice_samples_project_id_fkey FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+constraint character_voice_samples.character_voice_samples_size_bytes_check CHECK (((size_bytes >= 1) AND (size_bytes <= 10485760)))
+constraint character_voice_samples.character_voice_samples_storage_path_key UNIQUE (storage_path)
 constraint characters.characters_id_project_key UNIQUE (id, project_id)
 constraint characters.characters_name_check CHECK ((((char_length(name) >= 1) AND (char_length(name) <= 200)) AND (name = upper(btrim(name)))))
 constraint characters.characters_name_key UNIQUE (project_id, name)
@@ -1699,6 +1731,13 @@ constraint discord_links.discord_links_discord_user_id_check CHECK ((discord_use
 constraint discord_links.discord_links_discord_user_id_key UNIQUE (discord_user_id)
 constraint discord_links.discord_links_pkey PRIMARY KEY (user_id)
 constraint discord_links.discord_links_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
+constraint document_versions.document_versions_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint document_versions.document_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint document_versions.document_versions_document_id_fkey FOREIGN KEY (document_id) REFERENCES project_documents(id) ON DELETE CASCADE
+constraint document_versions.document_versions_document_id_version_no_key UNIQUE (document_id, version_no)
+constraint document_versions.document_versions_external_url_check CHECK (((external_url IS NULL) OR (external_url ~ '^https?://'::text)))
+constraint document_versions.document_versions_label_check CHECK (((char_length(label) >= 1) AND (char_length(label) <= 200)))
+constraint document_versions.document_versions_pkey PRIMARY KEY (id)
 constraint entities.entities_id_project_id_key UNIQUE (id, project_id)
 constraint entities.entities_kind_check CHECK ((kind ~ '^[a-z][a-z0-9_]{1,31}$'::text))
 constraint entities.entities_pkey PRIMARY KEY (id)
@@ -2414,6 +2453,7 @@ function internal.castings_link_character() body=0f7629e2d449496c2a27abf57413b0e
 function internal.channels_default_audience() body=39feae12a06fec029f038df7f31d6dc2
 function internal.character_arcs_keep_author() body=da0d3f4be6e5d92aea8c938079d89fbb
 function internal.character_relationships_keep_author() body=91f622fe2146b13082dc7fadef4d43b3
+function internal.character_voice_samples_check() body=3211a26fa924fdfc6e623a50bdc52279
 function internal.characters_rename() body=9d2e665689965316fae9899eddee454a
 function internal.contract_lines_on_contract() body=052c11c6bb88ad48f76f1fa9bdf2384a
 function internal.credit_requests_guard() body=894d92e12c4c9d39898b073abdb61567
@@ -2425,6 +2465,7 @@ function internal.current_source() body=2932ca3977af541a73373d403b4bae08
 function internal.current_surface() body=c928a01f52efc8e0e852460b572460c3
 function internal.discord_integrations_ids_guard() body=c839a9c561475335efc25b7f05d8a881
 function internal.discord_resolve(p_discord_user text, p_discord_channel text) body=cf7b272ccc1e6b8baa4a5cb5d8f224ca
+function internal.document_versions_stamp() body=557e7c7999a729568e79ab40093afa1d
 function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) body=379f6d5e446a579c584b6ba7299e8ae7
 function internal.email_digest_release() body=3f451783dd755ab2526cc6b3e0f99dd5
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
@@ -2488,7 +2529,7 @@ function internal.portfolio_laurels_guard() body=92df427843493295fdf81484d546132
 function internal.portfolio_moderation_guard() body=03b97ae9dcc7f1d96f88e6c6ed638feb
 function internal.portfolio_pin_limit() body=4e0816ac860ac4927edf856512e82b69
 function internal.post_cuts_lock_guard() body=cb4c503568cd13e93f2dd0ab7d5677b2
-function internal.post_items_path_guard() body=4d24c354992b6cf3b1102ab67776db7e
+function internal.post_items_path_guard() body=5dfeb038909073128a678176db9b655b
 function internal.post_items_step_adds() body=6fa262b24b78ed1dcebeb45c26a12d9f
 function internal.post_items_step_stays() body=d62d714d0263d80c4e2ebe9caa89ed3e
 function internal.post_notes_guard() body=b1e66dd8d22ccaed960bda9b54dc1dfb
@@ -2605,7 +2646,7 @@ function public.get_review(p_token text) body=80465854668c42df97dc9bd7c9541b09
 function public.get_review_link_id(p_token text) body=22d1e8284e567775ca1cc1457ccc6a48
 function public.get_shared_board(p_token text) body=ccf5e123f091fa8d76da6893fc5d8d8f
 function public.get_shared_board_id(p_token text) body=5fcf9bc27d561e851b5311d4e74161e6
-function public.get_shared_lookbook(p_token text) body=26b5788e0484681e453d57f692928e72
+function public.get_shared_lookbook(p_token text) body=7aa4b3fdb690f9eef6ef3288ac9027a3
 function public.get_shared_portfolio(p_token text) body=89658da31f6f315c8648a2c6cb07a886
 function public.get_shared_project(p_token text) body=eb2fe3fedb6898a501f8e7bb1d42aac8
 function public.get_shared_project_id(p_token text) body=2901bb65cd311ce1cb675dac1bc78ae3
@@ -2707,6 +2748,10 @@ grant column deliverables.max_chars authenticated UPDATE
 grant column deliverables.max_seconds authenticated UPDATE
 grant column deliverables.notes authenticated UPDATE
 grant column deliverables.words_per_second authenticated UPDATE
+grant column document_versions.approved_at authenticated UPDATE
+grant column document_versions.document_id authenticated INSERT
+grant column document_versions.external_url authenticated INSERT
+grant column document_versions.label authenticated INSERT
 grant column intake_items.meta authenticated UPDATE
 grant column intake_items.promoted_item authenticated UPDATE
 grant column intake_items.state authenticated UPDATE
@@ -2827,6 +2872,7 @@ grant function internal.castings_link_character() postgres
 grant function internal.channels_default_audience() postgres
 grant function internal.character_arcs_keep_author() postgres
 grant function internal.character_relationships_keep_author() postgres
+grant function internal.character_voice_samples_check() postgres
 grant function internal.characters_rename() postgres
 grant function internal.contract_lines_on_contract() postgres
 grant function internal.credit_requests_guard() postgres
@@ -2838,6 +2884,7 @@ grant function internal.current_source() postgres
 grant function internal.current_surface() postgres
 grant function internal.discord_integrations_ids_guard() postgres
 grant function internal.discord_resolve(p_discord_user text, p_discord_channel text) postgres
+grant function internal.document_versions_stamp() postgres
 grant function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) postgres
 grant function internal.email_digest_release() postgres
 grant function internal.entity_sync() postgres
@@ -3166,6 +3213,7 @@ grant table character_media anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCAT
 grant table character_media authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table character_relationships anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table character_relationships authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
+grant table character_voice_samples authenticated DELETE,INSERT,SELECT
 grant table characters authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table client_errors anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table client_errors authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3183,6 +3231,7 @@ grant table deliverables authenticated INSERT,SELECT
 grant table discord_integrations anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table discord_integrations authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table discord_links authenticated DELETE,SELECT
+grant table document_versions authenticated DELETE,SELECT
 grant table entities authenticated SELECT
 grant table expenses authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table film_graph_ambiguous_names authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3410,6 +3459,9 @@ index CREATE INDEX character_media_project_idx ON public.character_media USING b
 index CREATE INDEX character_relationships_created_by_idx ON public.character_relationships USING btree (created_by)
 index CREATE INDEX character_relationships_other_idx ON public.character_relationships USING btree (other_id)
 index CREATE INDEX character_relationships_project_idx ON public.character_relationships USING btree (project_id)
+index CREATE INDEX character_voice_samples_character_idx ON public.character_voice_samples USING btree (character_id, created_at)
+index CREATE INDEX character_voice_samples_created_by_idx ON public.character_voice_samples USING btree (created_by)
+index CREATE INDEX character_voice_samples_project_idx ON public.character_voice_samples USING btree (project_id)
 index CREATE INDEX client_errors_created_idx ON public.client_errors USING btree (created_at DESC)
 index CREATE INDEX client_errors_user_idx ON public.client_errors USING btree (user_id)
 index CREATE INDEX contract_lines_budget_item_idx ON public.contract_lines USING btree (budget_item_id, project_id)
@@ -3427,6 +3479,9 @@ index CREATE INDEX deliverables_project_idx ON public.deliverables USING btree (
 index CREATE INDEX discord_integrations_created_by_fkey_idx ON public.discord_integrations USING btree (created_by)
 index CREATE INDEX discord_integrations_discord_channel_id_idx ON public.discord_integrations USING btree (discord_channel_id) WHERE (discord_channel_id IS NOT NULL)
 index CREATE INDEX discord_link_codes_user_id_idx ON public.discord_link_codes USING btree (user_id)
+index CREATE INDEX document_versions_approved_by_idx ON public.document_versions USING btree (approved_by)
+index CREATE INDEX document_versions_created_by_idx ON public.document_versions USING btree (created_by)
+index CREATE INDEX document_versions_document_idx ON public.document_versions USING btree (document_id)
 index CREATE INDEX entities_project_idx ON public.entities USING btree (project_id, kind)
 index CREATE INDEX expenses_budget_item_fkey_idx ON public.expenses USING btree (budget_item_id, project_id)
 index CREATE INDEX expenses_created_by_fkey_idx ON public.expenses USING btree (created_by)
@@ -3770,6 +3825,8 @@ index CREATE UNIQUE INDEX character_media_pkey ON public.character_media USING b
 index CREATE UNIQUE INDEX character_relationships_pair_key ON public.character_relationships USING btree (character_id, other_id)
 index CREATE UNIQUE INDEX character_relationships_pkey ON public.character_relationships USING btree (id)
 index CREATE UNIQUE INDEX character_relationships_unordered_pair_key ON public.character_relationships USING btree (LEAST(character_id, other_id), GREATEST(character_id, other_id))
+index CREATE UNIQUE INDEX character_voice_samples_pkey ON public.character_voice_samples USING btree (id)
+index CREATE UNIQUE INDEX character_voice_samples_storage_path_key ON public.character_voice_samples USING btree (storage_path)
 index CREATE UNIQUE INDEX characters_id_project_key ON public.characters USING btree (id, project_id)
 index CREATE UNIQUE INDEX characters_name_key ON public.characters USING btree (project_id, name)
 index CREATE UNIQUE INDEX characters_pkey ON public.characters USING btree (id)
@@ -3788,6 +3845,9 @@ index CREATE UNIQUE INDEX discord_integrations_pkey ON public.discord_integratio
 index CREATE UNIQUE INDEX discord_link_codes_pkey ON public.discord_link_codes USING btree (code_id)
 index CREATE UNIQUE INDEX discord_links_discord_user_id_key ON public.discord_links USING btree (discord_user_id)
 index CREATE UNIQUE INDEX discord_links_pkey ON public.discord_links USING btree (user_id)
+index CREATE UNIQUE INDEX document_versions_document_id_version_no_key ON public.document_versions USING btree (document_id, version_no)
+index CREATE UNIQUE INDEX document_versions_one_approved ON public.document_versions USING btree (document_id) WHERE (approved_at IS NOT NULL)
+index CREATE UNIQUE INDEX document_versions_pkey ON public.document_versions USING btree (id)
 index CREATE UNIQUE INDEX entities_id_project_id_key ON public.entities USING btree (id, project_id)
 index CREATE UNIQUE INDEX entities_pkey ON public.entities USING btree (id)
 index CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)
@@ -4120,6 +4180,10 @@ policy public.character_relationships "character_relationships delete" PERMISSIV
 policy public.character_relationships "character_relationships insert" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)) AND (( SELECT count(*) AS count FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = ANY (ARRAY[character_relationships.character_id, character_relationships.other_id])) AND (s.project_id = character_relationships.project_id))) = 2))
 policy public.character_relationships "character_relationships update" PERMISSIVE UPDATE to authenticated using internal.can_shape_project(project_id) check (internal.can_shape_project(project_id) AND (( SELECT count(*) AS count FROM (script_characters c JOIN scripts s ON ((s.id = c.script_id))) WHERE ((c.id = ANY (ARRAY[character_relationships.character_id, character_relationships.other_id])) AND (s.project_id = character_relationships.project_id))) = 2))
 policy public.character_relationships "character_relationships view" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.character_voice_samples "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.character_voice_samples "character voice samples add" PERMISSIVE INSERT to authenticated using - check (internal.can_shape_project(project_id) AND (created_by = ( SELECT auth.uid() AS uid)))
+policy public.character_voice_samples "character voice samples read" PERMISSIVE SELECT to authenticated using internal.can_access_project(project_id) check -
+policy public.character_voice_samples "character voice samples remove" PERMISSIVE DELETE to authenticated using internal.can_shape_project(project_id) check -
 policy public.characters "agent scope add" RESTRICTIVE INSERT to authenticated using - check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
 policy public.characters "agent scope change" RESTRICTIVE UPDATE to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text)) check ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.write'::text))
 policy public.characters "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'script.read'::text)) check -
@@ -4171,6 +4235,11 @@ policy public.discord_link_codes "agent scope" RESTRICTIVE ALL to authenticated 
 policy public.discord_links "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.discord_links "discord link read by its owner" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.discord_links "discord link removed by its owner" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.document_versions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.document_versions "document versions add" PERMISSIVE INSERT to authenticated using - check (EXISTS ( SELECT 1 FROM project_documents d WHERE ((d.id = document_versions.document_id) AND internal.has_capability(d.project_id, 'paperwork.write'::text))))
+policy public.document_versions "document versions approve" PERMISSIVE UPDATE to authenticated using internal.is_project_creator(( SELECT d.project_id FROM project_documents d WHERE (d.id = document_versions.document_id))) check internal.is_project_creator(( SELECT d.project_id FROM project_documents d WHERE (d.id = document_versions.document_id)))
+policy public.document_versions "document versions read" PERMISSIVE SELECT to authenticated using (EXISTS ( SELECT 1 FROM project_documents d WHERE ((d.id = document_versions.document_id) AND (internal.has_capability(d.project_id, 'paperwork.read'::text) OR (d.person_id = ( SELECT auth.uid() AS uid)))))) check -
+policy public.document_versions "document versions remove" PERMISSIVE DELETE to authenticated using (EXISTS ( SELECT 1 FROM project_documents d WHERE ((d.id = document_versions.document_id) AND internal.has_capability(d.project_id, 'paperwork.write'::text)))) check -
 policy public.entities "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.entities "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.entities "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
@@ -4609,6 +4678,9 @@ policy public.worlds "worlds_select" PERMISSIVE SELECT to public using internal.
 policy public.worlds "worlds_update" PERMISSIVE UPDATE to public using internal.can_access_project(project_id) check internal.is_project_creator(project_id)
 policy public.writing_days "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.writing_days "writing_days own" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy storage.objects "character-voices: delete" PERMISSIVE DELETE to authenticated using ((bucket_id = 'character-voices'::text) AND internal.can_shape_project(internal.path_project_id(name))) check -
+policy storage.objects "character-voices: read" PERMISSIVE SELECT to authenticated using ((bucket_id = 'character-voices'::text) AND internal.can_access_project(internal.path_project_id(name))) check -
+policy storage.objects "character-voices: upload" PERMISSIVE INSERT to authenticated using - check ((bucket_id = 'character-voices'::text) AND internal.can_shape_project(internal.path_project_id(name)))
 policy storage.objects "project-media: members read" PERMISSIVE SELECT to authenticated using ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name)) AND (NOT internal.media_object_hidden_from_me(name))) check -
 policy storage.objects "project-media: members upload" PERMISSIVE INSERT to authenticated using - check ((bucket_id = 'project-media'::text) AND internal.can_access_project(internal.path_project_id(name)))
 policy storage.objects "project-media: shared read" PERMISSIVE SELECT to anon,authenticated using ((bucket_id = 'project-media'::text) AND internal.is_shared_media_object(name)) check -
@@ -4714,6 +4786,7 @@ rls character_cards enabled=true forced=false
 rls character_castings enabled=true forced=false
 rls character_media enabled=true forced=false
 rls character_relationships enabled=true forced=false
+rls character_voice_samples enabled=true forced=false
 rls characters enabled=true forced=false
 rls client_errors enabled=true forced=false
 rls context_notices enabled=true forced=false
@@ -4727,6 +4800,7 @@ rls deliverables enabled=true forced=false
 rls discord_integrations enabled=true forced=false
 rls discord_link_codes enabled=true forced=false
 rls discord_links enabled=true forced=false
+rls document_versions enabled=true forced=false
 rls entities enabled=true forced=false
 rls expenses enabled=true forced=false
 rls google_accounts enabled=true forced=false
@@ -4873,6 +4947,7 @@ trigger CREATE TRIGGER character_arcs_scene_link BEFORE UPDATE ON public.charact
 trigger CREATE TRIGGER character_arcs_updated_at BEFORE UPDATE ON public.character_arcs FOR EACH ROW EXECUTE FUNCTION update_updated_at()
 trigger CREATE TRIGGER character_cards_touch_updated_at BEFORE UPDATE ON public.character_cards FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER character_relationships_keep_author BEFORE UPDATE ON public.character_relationships FOR EACH ROW EXECUTE FUNCTION internal.character_relationships_keep_author()
+trigger CREATE TRIGGER character_voice_samples_check BEFORE INSERT ON public.character_voice_samples FOR EACH ROW EXECUTE FUNCTION internal.character_voice_samples_check()
 trigger CREATE TRIGGER characters_rename AFTER UPDATE OF name ON public.characters FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION internal.characters_rename()
 trigger CREATE TRIGGER contract_lines_on_contract BEFORE INSERT OR UPDATE OF document_id, project_id ON public.contract_lines FOR EACH ROW EXECUTE FUNCTION internal.contract_lines_on_contract()
 trigger CREATE TRIGGER contract_lines_updated_at BEFORE UPDATE ON public.contract_lines FOR EACH ROW EXECUTE FUNCTION update_updated_at()
@@ -4881,6 +4956,7 @@ trigger CREATE TRIGGER credit_requests_guard BEFORE UPDATE ON public.credit_requ
 trigger CREATE TRIGGER csp_report_counts_touch_updated_at BEFORE UPDATE ON public.csp_report_counts FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER deliverables_touch_updated_at BEFORE UPDATE ON public.deliverables FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER discord_integrations_ids_guard BEFORE INSERT OR UPDATE ON public.discord_integrations FOR EACH ROW EXECUTE FUNCTION internal.discord_integrations_ids_guard()
+trigger CREATE TRIGGER document_versions_stamp BEFORE INSERT OR UPDATE ON public.document_versions FOR EACH ROW EXECUTE FUNCTION internal.document_versions_stamp()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF day_number ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF label ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF name ON public.characters FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()

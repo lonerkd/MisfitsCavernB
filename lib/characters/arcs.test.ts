@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { arcBeatsByScene, arcSceneText, beatsFor, clean, matchSceneRef, moveBeat, nextPosition, relationshipsOf, type ArcBeat, type NamedRelationship } from './arcs';
+import { arcBeatsByScene, arcSceneText, beatsFor, clean, matchSceneRef, moveBeat, nextPosition, relationshipReading, relationshipsOf, type ArcBeat, type NamedRelationship } from './arcs';
 
 const beat = (id: string, character_id: string, position: number, created_at = '2026-01-01'): ArcBeat => ({ id, character_id, project_id: 'p', position, label: id, note: null, scene_ref: null, scene_id: null, created_by: null, created_at, updated_at: created_at });
 
@@ -39,10 +39,23 @@ describe('arc beats', () => {
 });
 
 describe('named relationships', () => {
-  const rel = (id: string, character_id: string, other_id: string): NamedRelationship => ({ id, character_id, other_id, project_id: 'p', kind: 'Rival', note: null, created_by: null, created_at: '' });
+  const rel = (id: string, character_id: string, other_id: string): NamedRelationship => ({ id, character_id, other_id, project_id: 'p', kind: 'Rival', kind_back: null, note: null, created_by: null, created_at: '' });
   it('lists those that touch a character from either side', () => {
     const r = [rel('1', 'M', 'L'), rel('2', 'R', 'M'), rel('3', 'R', 'L')];
     expect(relationshipsOf(r, 'M').map((x) => [x.rel.id, x.otherId, x.outgoing])).toEqual([['1', 'L', true], ['2', 'R', false]]);
+  });
+});
+
+describe('how a named relationship reads from each card', () => {
+  const both: NamedRelationship = { id: '1', character_id: 'M', other_id: 'B', project_id: 'p', kind: 'Mentor', kind_back: 'Student', note: null, created_by: null, created_at: '' };
+  const oneWay: NamedRelationship = { ...both, kind_back: null };
+  it('says what each is to the other when both were named', () => {
+    expect(relationshipReading({ rel: both, otherId: 'B', outgoing: true }, 'MAYA', 'BEN')).toEqual({ main: 'Mentor · BEN', back: 'BEN is student to MAYA' });
+    expect(relationshipReading({ rel: both, otherId: 'M', outgoing: false }, 'BEN', 'MAYA')).toEqual({ main: 'Student · MAYA', back: 'MAYA is mentor to BEN' });
+  });
+  it('keeps the one-word reading when only one side was named', () => {
+    expect(relationshipReading({ rel: oneWay, otherId: 'B', outgoing: true }, 'MAYA', 'BEN')).toEqual({ main: 'Mentor · BEN', back: null });
+    expect(relationshipReading({ rel: oneWay, otherId: 'M', outgoing: false }, 'BEN', 'MAYA')).toEqual({ main: 'Named by MAYA as mentor', back: null });
   });
 });
 

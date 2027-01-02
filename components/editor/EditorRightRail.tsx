@@ -250,6 +250,7 @@ export function EditorRightRail(p: RailProps) {
             projectId={currentScript?.project_id ?? null}
             userId={sessionUser?.id ?? null}
             sceneNumber={currentSceneIdx >= 0 ? currentSceneIdx + 1 : null}
+            sceneLabel={currentSceneIdx >= 0 ? sceneLabels[currentSceneIdx] ?? null : null}
             heading={currentSceneIdx >= 0 ? parsedScenes[currentSceneIdx]?.heading ?? null : null}
             row={currentSceneIdx >= 0 ? sceneIndex.rows[currentSceneIdx] ?? null : null}
             note={currentSceneIdx >= 0 ? sceneIndex.notes[currentSceneIdx] ?? '' : ''}

@@ -28,6 +28,22 @@ describe('checkConsistency', () => {
   it('says nothing about places when the tool was not read', () => {
     expect(checkConsistency({ scenes, locations: null })).toEqual([]);
   });
+  it('flags a cut scene that is still on a shoot day, and only that', () => {
+    const st = (id: string, n: number, extra = {}) => ({ id, scene_number: n, omitted: false, shoot_day: null, story_day: null, ...extra });
+    const f = checkConsistency({ scenes, stored: [st('a', 1, { omitted: true, shoot_day: 2 }), st('b', 2, { omitted: true }), st('c', 3, { shoot_day: 1 })] });
+    expect(rules(f)).toEqual(['cut-scene-scheduled']);
+    expect(f[0].message).toContain('Scene 1');
+  });
+  it('flags a present-line scene that goes back a story day, but not a flashback or a cut scene', () => {
+    const st = (id: string, n: number, story_day: number | null, extra = {}) => ({ id, scene_number: n, ordinal: n, omitted: false, shoot_day: null, story_day, ...extra });
+    const f = checkConsistency({ scenes, stored: [st('a', 1, 3), st('b', 2, 1, { story_layer: 'Flashback' }), st('c', 3, 2, { omitted: true }), st('d', 4, 2), st('e', 5, 4)] });
+    expect(rules(f)).toEqual(['story-days-backwards']);
+    expect(f[0].message).toContain('Scene 4');
+    expect(checkConsistency({ scenes, stored: [st('a', 1, 1), st('b', 2, null), st('c', 3, 1), st('d', 4, 2)] })).toEqual([]);
+  });
+  it('says nothing about the schedule or the story days when the stored scenes were not read', () => {
+    expect(checkConsistency({ scenes, stored: null })).toEqual([]);
+  });
   it('ids are stable, so a dismissal survives', () => {
     const a = checkConsistency({ scenes, cast: ['Zed'] });
     const b = checkConsistency({ scenes: [...scenes], cast: ['ZED'] });

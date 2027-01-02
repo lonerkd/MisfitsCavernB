@@ -35,6 +35,7 @@ import { placeCellHref } from '@/lib/island/places';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { readRecent, rememberCommand, withRecent } from '@/lib/os/recent-commands';
 import { withContext } from '@/lib/os/context-commands';
+import { studioAddressHref } from '@/lib/os/studio-paths';
 
 const HIT_ICON: Record<HitKind, React.ReactNode> = {
   project: <Film size={16} />, script: <FileText size={16} />, scene: <Clapperboard size={16} />, character: <UserRound size={16} />,
@@ -157,7 +158,7 @@ export default function CommandPalette() {
       toast(`Put “${dropping.title}” on ${board.name}`, 'success');
       setOpen(false);
       if (pathname?.startsWith('/studio')) openBoard(board.id);
-      else router.push(`/studio?tab=library&section=boards&board=${board.id}`);
+      else router.push(`${studioAddressHref({ tab: 'library', section: 'boards' })}?board=${board.id}`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not put that on the board', 'error');
     } finally {
@@ -254,7 +255,7 @@ export default function CommandPalette() {
         keywords: 'asset reference image video file library media',
         run: () => {
           if (projMatch) setActiveProject(projMatch);
-          router.push('/studio?tab=library');
+          router.push(studioAddressHref({ tab: 'library' }));
           setOpen(false);
         },
       };
@@ -304,7 +305,7 @@ export default function CommandPalette() {
     const last = activeId ? lastDropBoard(activeId) : null;
     const make: Command = {
       id: 'board-new', label: boardList?.length ? 'Make a new board' : 'This project has no boards yet: make one', hint: 'Library › Boards', icon: BOARD_ICON, group, found: true,
-      run: () => { router.push('/studio?tab=library&section=boards'); setOpen(false); },
+      run: () => { router.push(studioAddressHref({ tab: 'library', section: 'boards' })); setOpen(false); },
     };
     if (!boardList) return [];
     return [

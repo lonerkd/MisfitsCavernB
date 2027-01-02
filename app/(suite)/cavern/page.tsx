@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCavern } from '@/lib/cavern/CavernContext';
+import { studioAddressHref } from '@/lib/os/studio-paths';
 
 /**
  * The cavern as its own page, to leave open on a second screen (a wallpaper you can steer). The cave itself is the suite's one
@@ -15,7 +16,7 @@ export default function CavernPage() {
   useEffect(() => { open(); }, [open]);
   useEffect(() => {
     if (mode === 'full') seen.current = true;
-    else if (seen.current) router.push('/studio?tab=library&section=sound');
+    else if (seen.current) router.push(studioAddressHref({ tab: 'library', section: 'sound' }));
   }, [mode, router]);
   return null;
 }

@@ -12,6 +12,7 @@ import { MediaThumbVisual } from '@/components/studio/media/MediaThumb';
 import { MediaViewer } from '@/components/studio/media/MediaViewer';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { Textarea } from '@/components/ui/Textarea';
 
 const label: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginBottom: 8 };
 // Names for CARD_COLORS, by index — a swatch a person can say out loud.
@@ -24,11 +25,13 @@ const hint: React.CSSProperties = { fontFamily: 'var(--mono)', fontSize: 11, lin
  * Studio shows, live. Add from the project library, or upload on the spot.
  */
 export function SceneReferencesPanel({
-  projectId, userId, sceneNumber, heading, row, note, color, onNote, onTag, syncState,
+  projectId, userId, sceneNumber, sceneLabel, heading, row, note, color, onNote, onTag, syncState,
 }: {
   projectId: string | null;
   userId: string | null;
   sceneNumber: number | null;
+  /** What the script calls the scene (its locked number, `12A`); the position when it has none. */
+  sceneLabel?: string | null;
   heading: string | null;
   row: SceneRow | null;
   note: string;
@@ -82,7 +85,7 @@ export function SceneReferencesPanel({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div>
-        <div style={label}>Scene {sceneNumber}</div>
+        <div style={label}>Scene {sceneLabel ?? sceneNumber}</div>
         <div style={{ fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 600, color: 'var(--fg)', textTransform: 'var(--caps)', lineHeight: 1.4 }}>{heading}</div>
         {!row && (
           <div style={{ ...hint, marginTop: 6 }}>{syncState === 'error' ? 'Couldn’t save the scene list — check your connection.' : 'Saving this scene…'}</div>
@@ -120,7 +123,8 @@ export function SceneReferencesPanel({
             {draft !== null && draft !== note ? 'Unsaved' : noteSave === 'saving' ? 'Saving…' : noteSave === 'saved' ? 'Saved' : noteSave === 'failed' ? 'Couldn’t save' : ''}
           </span>
         </div>
-        <textarea
+        <Textarea
+          autoResize={false}
           value={draft ?? note}
           disabled={!row}
           placeholder="What this scene needs — tone, intent, what the references are for"
@@ -134,7 +138,6 @@ export function SceneReferencesPanel({
             void onNote(value).then((ok) => setNoteSave(ok ? 'saved' : 'failed'));
           }}
           rows={3}
-          style={{ width: '100%', resize: 'vertical', background: 'var(--sunken)', border: '1px solid rgba(var(--fg-rgb), 0.12)', borderRadius: 8, padding: '8px 10px', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11, lineHeight: 1.5, outline: 'none' }}
         />
       </div>
 
@@ -156,7 +159,7 @@ export function SceneReferencesPanel({
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <Link href={`/studio?tab=library&section=find&scene=${sceneNumber}`} style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <ExternalLink size={12} /> Find references for scene {sceneNumber} — stills, clips, films, music
+          <ExternalLink size={12} /> Find references for scene {sceneLabel ?? sceneNumber} — stills, clips, films, music
         </Link>
         <Link href="/studio?tab=story&section=scenes" style={{ ...hint, color: 'var(--violet)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <ExternalLink size={12} /> All scenes in the Studio
@@ -165,7 +168,7 @@ export function SceneReferencesPanel({
 
       {picking && row && (
         <MediaPicker
-          title={`References for scene ${sceneNumber}`}
+          title={`References for scene ${sceneLabel ?? sceneNumber}`}
           projectId={projectId}
           userId={userId}
           media={media}

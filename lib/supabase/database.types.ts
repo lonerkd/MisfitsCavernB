@@ -2090,6 +2090,7 @@ export type Database = {
           created_by: string | null;
           id: string;
           kind: string;
+          kind_back: string | null;
           note: string | null;
           other_id: string;
           project_id: string;
@@ -2101,6 +2102,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           kind: string;
+          kind_back?: string | null;
           note?: string | null;
           other_id: string;
           project_id: string;
@@ -2111,6 +2113,7 @@ export type Database = {
           created_by?: string | null;
           id?: string;
           kind?: string;
+          kind_back?: string | null;
           note?: string | null;
           other_id?: string;
           project_id?: string;
@@ -2139,6 +2142,68 @@ export type Database = {
           },
           {
             foreignKeyName: "character_relationships_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      character_voice_samples: {
+        Row: {
+          character_id: string;
+          created_at: string;
+          created_by: string | null;
+          duration_seconds: number | null;
+          id: string;
+          label: string;
+          mime_type: string;
+          project_id: string;
+          size_bytes: number;
+          storage_path: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          character_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          duration_seconds?: number | null;
+          id?: string;
+          label: string;
+          mime_type: string;
+          project_id: string;
+          size_bytes: number;
+          storage_path: string;
+        };
+        Update: {
+          character_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          duration_seconds?: number | null;
+          id?: string;
+          label?: string;
+          mime_type?: string;
+          project_id?: string;
+          size_bytes?: number;
+          storage_path?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "character_voice_samples_character_id_fkey";
+            columns: ["character_id"];
+            isOneToOne: false;
+            referencedRelation: "script_characters";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_voice_samples_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "character_voice_samples_project_id_fkey";
             columns: ["project_id"];
             isOneToOne: false;
             referencedRelation: "projects";
@@ -2646,6 +2711,51 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: true;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      document_versions: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          document_id: string;
+          external_url: string | null;
+          id: string;
+          label: string;
+          version_no: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          document_id: string;
+          external_url?: string | null;
+          id?: string;
+          label: string;
+          version_no?: number;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string;
+          external_url?: string | null;
+          id?: string;
+          label?: string;
+          version_no?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_versions_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "project_documents";
             referencedColumns: ["id"];
           },
         ];

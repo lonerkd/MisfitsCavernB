@@ -79,7 +79,7 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     seen?.jumps?.[0].onClick();
     expect(t.push).toHaveBeenCalledWith('/projects/p1#brief');
     seen?.jumps?.[1].onClick();
-    expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=money&project=p1');
+    expect(t.push).toHaveBeenCalledWith('/studio/office/money?project=p1');
   });
 
   it('carries at most the island’s limit, however long the list', () => {
@@ -97,7 +97,7 @@ describe('the hub’s island controls — the brain’s next-ups where they can 
     const actions = seen?.jumps ?? [];
     expect(actions.map((a) => a.id)).toEqual(['need:brief:development', 'suggestion:stripboard:proposal']);
     actions[1].onClick();
-    expect(t.push).toHaveBeenCalledWith('/studio?tab=production&view=schedule&project=p1');
+    expect(t.push).toHaveBeenCalledWith('/studio/prep/schedule?project=p1');
 
     cleanup();
     mount(rec([]), [BOARD_OFFER]);

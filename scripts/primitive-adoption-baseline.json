@@ -146,8 +146,7 @@
     "button": 2
   },
   "components/editor/CharacterBibleModal.tsx": {
-    "button": 1,
-    "select": 1
+    "button": 1
   },
   "components/editor/CompareVersions.tsx": {
     "button": 3
@@ -171,8 +170,7 @@
     "input": 1
   },
   "components/editor/EditorSidePanels.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 2
   },
   "components/editor/LineOverrideButton.tsx": {
     "button": 3
@@ -190,8 +188,7 @@
     "button": 1
   },
   "components/editor/SceneReferencesPanel.tsx": {
-    "button": 3,
-    "textarea": 1
+    "button": 3
   },
   "components/editor/ShareScriptButton.tsx": {
     "button": 1
