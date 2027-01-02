@@ -17,6 +17,13 @@ a sandbox never moves money), and `tests/integration/sandbox-registry.test.ts` f
 budget lines needs the owner's word to lift that rule first. A board card is left out while the board-access lane
 (#2017) is open.
 
+**Review** (RULES 11, risk rated high; the `code-review` skill at medium): three real findings fixed before merge. A
+new element needs a category (the column is NOT NULL), so the recipe asks for one and says so when the project has none;
+a second new day in the same draft takes the number after the first (the draft's staged days are counted); an element's
+name stops at 120 characters, as its CHECK does. The picker says None yet for an empty list. Left as nits: on a project
+with more breakdown elements than the read returns, the category list fails with them; a new day's number does not
+follow its date (the schedule's renumbering decides that).
+
 **Verified:** `npx tsc --noEmit`, eslint, the drafts component tests (the four recipes), `lib/api` and `lib/mcp` unit
 tests, and `sandbox-registry` on the local stack (the days list for Jordan in order; Riley 404). Not verified: a browser
 look at the new choices (owner's ruling of 2027-01-01).

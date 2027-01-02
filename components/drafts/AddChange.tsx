@@ -32,8 +32,10 @@ export function recipesFor(tables: readonly RegistryTable[]) {
   return RECIPES.filter((r) => tables.some((t) => t.table === r.table && t.ops.includes(r.op)));
 }
 
-export function AddChange({ projectId, sandboxId, tables, onStaged, onError }: {
+export function AddChange({ projectId, sandboxId, tables, stagedDays = [], onStaged, onError }: {
   projectId: string; sandboxId: string; tables: readonly RegistryTable[];
+  /** Day numbers this draft already adds, so a second new day takes the next one. */
+  stagedDays?: readonly number[];
   onStaged: () => void; onError: (e: unknown) => void;
 }) {
   const offered = recipesFor(tables);
@@ -71,10 +73,10 @@ export function AddChange({ projectId, sandboxId, tables, onStaged, onError }: {
     : recipe === 'library.note' ? !!b.trim()
     : recipe === 'day.add' ? read && /^\d{4}-\d{2}-\d{2}$/.test(a)
     : recipe === 'day.move' ? !!row && /^\d{4}-\d{2}-\d{2}$/.test(a) && a !== picked?.date
-    : recipe === 'element.add' ? !!b.trim()
+    : recipe === 'element.add' ? !!b.trim() && !!row
     : recipe === 'element.status' ? !!row && a !== picked?.status : false;
   // A new shoot day takes the next number after the project's last one.
-  const nextDay = rows.reduce((n, r) => Math.max(n, r.day ?? 0), 0) + 1;
+  const nextDay = Math.max(rows.reduce((n, r) => Math.max(n, r.day ?? 0), 0), ...stagedDays, 0) + 1;
 
   const add = async () => {
     if (!ready || busy) return;
@@ -122,7 +124,7 @@ export function AddChange({ projectId, sandboxId, tables, onStaged, onError }: {
             setA(recipe === 'scene.note' ? (r?.note ?? '') : recipe === 'day.move' ? (r?.date ?? '')
               : recipe === 'element.status' ? (r?.status ?? 'needed') : (r?.label ?? ''));
           }}>
-          <option value="">{rows.length ? 'Choose one' : 'Reading…'}</option>
+          <option value="">{read ? (rows.length ? 'Choose one' : 'None yet') : 'Reading…'}</option>
           {rows.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
         </Select>
       )}
@@ -135,10 +137,11 @@ export function AddChange({ projectId, sandboxId, tables, onStaged, onError }: {
       {recipe === 'day.add' && <Input label={`Date of day ${nextDay}`} type="date" value={a} onChange={(e) => setA(e.target.value)} size="sm" />}
       {recipe === 'day.move' && row && <Input label="New date" type="date" value={a} onChange={(e) => setA(e.target.value)} size="sm" />}
       {recipe === 'element.add' && (<>
-        <Input label="Name" value={b} onChange={(e) => setB(e.target.value)} size="sm" maxLength={200} />
+        <Input label="Name" value={b} onChange={(e) => setB(e.target.value)} size="sm" maxLength={120} />
+        {read && !cats.length && <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-muted)' }}>This project has no breakdown categories yet, so an element can’t be added here.</p>}
         {cats.length > 0 && (
           <Select label="Category" value={row} onChange={(e) => setRow(e.target.value)} size="sm">
-            <option value="">No category</option>
+            <option value="">Choose a category</option>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </Select>
         )}

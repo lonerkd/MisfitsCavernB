@@ -52,6 +52,22 @@ describe('more changes to add', () => {
     expect(staged()).toMatchObject({ table: 'shoot_days', op: 'insert', patch: { day_number: 3, shoot_date: '2027-02-05' } });
   });
 
+  it('numbers a second new day after the one this draft already adds', async () => {
+    render(<AddChange projectId="p1" sandboxId="s1" tables={tables} stagedDays={[3]} onStaged={() => {}} onError={() => {}} />);
+    pick('Add a change', 'day.add');
+    expect(await screen.findByLabelText('Date of day 4')).toBeTruthy();
+  });
+
+  it('needs a category for a new element, and says so when the project has none', async () => {
+    routes = routes.filter((r) => !r.m('/api/v1/projects/p1/breakdown'));
+    route((u) => u.endsWith('/breakdown'), { status: 200, body: { categories: [], elements: [] } });
+    mount();
+    pick('Add a change', 'element.add');
+    await screen.findByText(/no breakdown categories yet/);
+    pick('Name', 'Oil lamp');
+    expect((screen.getByRole('button', { name: 'Add to draft' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('moves a day’s date on its own read', async () => {
     mount();
     pick('Add a change', 'day.move');

@@ -205,7 +205,8 @@ export function DraftView({ projectId, draft, me, tables, onChanged }: {
           })}
         </ul>
       )}
-      {editable && <AddChange projectId={projectId} sandboxId={draft.id} tables={tables} onStaged={() => { void reload(); onChanged(); }} onError={onError} />}
+      {editable && <AddChange projectId={projectId} sandboxId={draft.id} tables={tables}
+        stagedDays={(changes ?? []).filter((c) => c.table === 'shoot_days' && c.op === 'insert' && typeof c.patch.day_number === 'number').map((c) => c.patch.day_number as number)} onStaged={() => { void reload(); onChanged(); }} onError={onError} />}
       {editable && (
         <DiscSwitch on={shared} label="Share with the people who shape this project"
           onChange={(next) => void act('share', async () => { await share(draft.id, next); setShared(next); onChanged(); })} />
