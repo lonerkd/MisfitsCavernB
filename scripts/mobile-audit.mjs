@@ -111,7 +111,7 @@ const MODES = [
 const measure = () => {
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   const visible = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0'; };
-  const out = { wide: [], small: [], tiny: [], hiddenUnderBar: [], scrollsSideways: document.documentElement.scrollWidth > vw + 1 };
+  const out = { wide: [], small: [], tiny: [], hiddenUnderBar: [], closeOverlap: [], scrollsSideways: document.documentElement.scrollWidth > vw + 1 };
   const bars = [...document.querySelectorAll('*')].filter((el) => { const cs = getComputedStyle(el); return cs.position === 'fixed' && visible(el) && el.getBoundingClientRect().height > 30 && el.getBoundingClientRect().width > vw * 0.5 && cs.pointerEvents !== 'none'; });
   for (const el of document.body.querySelectorAll('*')) {
     if (!visible(el)) continue;
@@ -134,12 +134,28 @@ const measure = () => {
       for (const b of bars) { if (b.contains(el)) continue; const br = b.getBoundingClientRect(); if (r.bottom > br.top + 4 && r.top < br.bottom - 4 && r.left < br.right && r.right > br.left && getComputedStyle(b).zIndex !== 'auto') { out.hiddenUnderBar.push(`${label} under ${b.tagName.toLowerCase()}.${String(b.className).split(' ')[0]}`); break; } }
     }
   }
+  // A dialog's Close (or Dismiss, Cancel, ×) may not sit over the dialog's own text: the control's box is tested against every text run's box.
+  for (const dlg of document.querySelectorAll('[role=dialog],[role=alertdialog]')) {
+    if (!visible(dlg)) continue;
+    for (const btn of dlg.querySelectorAll('button,[role=button],a[href]')) {
+      const name = (btn.getAttribute('aria-label') || btn.textContent || '').trim();
+      if (!/^(close|dismiss|cancel|done|×|✕)/i.test(name) || !visible(btn)) continue;
+      const b = btn.getBoundingClientRect();
+      const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || btn.contains(n) || n.parentElement.closest('[aria-hidden=true]')) continue;
+        const range = document.createRange(); range.selectNodeContents(n);
+        const hit = [...range.getClientRects()].some((r) => r.width > 2 && r.height > 2 && r.left < b.right - 2 && r.right > b.left + 2 && r.top < b.bottom - 2 && r.bottom > b.top + 2);
+        if (hit) { out.closeOverlap.push(`"${name.slice(0, 20)}" over "${n.textContent.trim().slice(0, 30)}"`); break; }
+      }
+    }
+  }
   const cut = (a) => [...new Set(a)].slice(0, 12);
   // Chrome height: the fixed bars a page carries at rest (island/pill, top
   // bars), as px and as a share of the viewport — the workspace number the
   // Apple scale audit tracks per page. Report-only; the ratchet counts stay.
   const chromePx = Math.round(bars.reduce((n, b) => n + Math.min(b.getBoundingClientRect().height, vh), 0));
-  return { ...out, wide: cut(out.wide), small: cut(out.small), tiny: cut(out.tiny), hiddenUnderBar: cut(out.hiddenUnderBar), chromePx, chromePct: Math.round((chromePx / vh) * 1000) / 10, counts: { wide: out.wide.length, small: out.small.length, tiny: out.tiny.length, hiddenUnderBar: out.hiddenUnderBar.length } };
+  return { ...out, wide: cut(out.wide), small: cut(out.small), tiny: cut(out.tiny), hiddenUnderBar: cut(out.hiddenUnderBar), closeOverlap: cut(out.closeOverlap), chromePx, chromePct: Math.round((chromePx / vh) * 1000) / 10, counts: { wide: out.wide.length, small: out.small.length, tiny: out.tiny.length, hiddenUnderBar: out.hiddenUnderBar.length, closeOverlap: out.closeOverlap.length } };
 };
 
 const report = [];
