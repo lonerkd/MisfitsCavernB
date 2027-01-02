@@ -8,7 +8,7 @@ export interface OwnedProject { id: string; title: string; phase: string }
 export interface OwnerData {
   pendingCrew: { project_id: string }[];
   openTasks: { project_id: string; due_date: string | null }[];
-  sheets: { project_id: string; shoot_date: string | null; shoot_day: number; issued_at: string | null }[];
+  sheets: { project_id: string; shoot_date: string | null; shoot_day: number; shoot_day_id?: string | null; issued_at: string | null }[];
   /** Issued call sheets for today or later that some confirmed crew have not acknowledged. */
   unacked?: UnackedSheet[];
   /** Projects whose spend has passed the plan. */
@@ -18,7 +18,21 @@ export interface OwnerData {
 }
 export interface UnackedSheet { id: string; project_id: string; shoot_day: number; date: string; waiting: number; of: number }
 
-export interface IssuedSheet { id: string; project_id: string; shoot_day: number; shoot_date: string | null; version: number; issued_at: string | null }
+export interface IssuedSheet { id: string; project_id: string; shoot_day: number; shoot_day_id?: string | null; shoot_date: string | null; version: number; issued_at: string | null }
+
+/**
+ * A sheet and a day are the same day by the day's record (`shoot_day_id`), the link the film graph keeps; the number is only the
+ * fallback for a row that carries no link. A day that was renumbered after its sheet was made still finds its own sheet, and a
+ * sheet never rides on another day that happens to hold its old number.
+ */
+const sheetKey = (s: { project_id: string; shoot_day: number; shoot_day_id?: string | null }) => (s.shoot_day_id ? `id:${s.shoot_day_id}` : `${s.project_id}:${s.shoot_day}`);
+const dayKey = (d: ScheduledDay) => (d.id ? `id:${d.id}` : `${d.project_id}:${d.day_number}`);
+/** What a lookup by a day's record or by a day number should read: the date for a sheet, from the days read. */
+export function dateLookup(days: ScheduledDay[]) {
+  const byKey = new Map(days.filter((d) => d.shoot_date).map((d) => [dayKey(d), d.shoot_date as string]));
+  const byNumber = new Map(days.filter((d) => d.shoot_date).map((d) => [`${d.project_id}:${d.day_number}`, d.shoot_date as string]));
+  return (s: { project_id: string; shoot_day: number; shoot_day_id?: string | null }) => (s.shoot_day_id ? byKey.get(`id:${s.shoot_day_id}`) : byNumber.get(`${s.project_id}:${s.shoot_day}`));
+}
 
 /**
  * Issued sheets for today or later (the schedule's date wins over the sheet's copy) that are still waiting on somebody:
@@ -28,9 +42,9 @@ export function unackedSheets(
   sheets: IssuedSheet[], days: ScheduledDay[], crew: { project_id: string; user_id: string | null }[],
   acks: { call_sheet_id: string; user_id: string; version: number }[], today: string,
 ): UnackedSheet[] {
-  const dateOf = new Map(days.filter((d) => d.shoot_date).map((d) => [`${d.project_id}:${d.day_number}`, d.shoot_date as string]));
+  const dateOf = dateLookup(days);
   return sheets.flatMap((s) => {
-    const date = dateOf.get(`${s.project_id}:${s.shoot_day}`) ?? s.shoot_date;
+    const date = dateOf(s) ?? s.shoot_date;
     if (!s.issued_at || !date || date < today) return [];
     const people = new Set(crew.filter((c) => c.project_id === s.project_id && c.user_id).map((c) => c.user_id as string));
     const seen = new Set(acks.filter((a) => a.call_sheet_id === s.id && a.version === s.version && people.has(a.user_id)).map((a) => a.user_id));
@@ -72,9 +86,9 @@ export interface OwnerRow {
   needsYou: boolean;
 }
 
-export interface ScheduledDay { project_id: string; day_number: number; shoot_date: string | null }
+export interface ScheduledDay { id?: string; project_id: string; day_number: number; shoot_date: string | null }
 /** The call sheets of the scheduled days, whatever their own date says (so one the date filter dropped still counts). */
-export interface DaySheet { project_id: string; shoot_day: number; issued_at: string | null }
+export interface DaySheet { project_id: string; shoot_day: number; shoot_day_id?: string | null; issued_at: string | null }
 
 /**
  * A shoot day is dated on the schedule before it has a call sheet. The owner's "next day on set" has to see those
@@ -83,14 +97,17 @@ export interface DaySheet { project_id: string; shoot_day: number; issued_at: st
  * sheet knows (whether it was issued), even when the sheet itself fell outside the date window the caller read.
  */
 export function withScheduledDays(sheets: OwnerData['sheets'], days: ScheduledDay[], daySheets: DaySheet[] = []): OwnerData['sheets'] {
-  const key = (project: string, day: number) => `${project}:${day}`;
-  const dateOf = new Map(days.filter((d) => d.shoot_date).map((d) => [key(d.project_id, d.day_number), d.shoot_date as string]));
-  const issuedOf = new Map(daySheets.map((s) => [key(s.project_id, s.shoot_day), s.issued_at]));
-  const have = new Set(sheets.map((s) => key(s.project_id, s.shoot_day)));
-  const known = sheets.map((s) => ({ ...s, shoot_date: dateOf.get(key(s.project_id, s.shoot_day)) ?? s.shoot_date }));
+  const dateOf = dateLookup(days);
+  const issuedOf = new Map(daySheets.map((s) => [sheetKey(s), s.issued_at]));
+  // A sheet with a link is the sheet of that day's record; one without is matched by number.
+  const have = new Set(sheets.flatMap((s) => (s.shoot_day_id ? [`id:${s.shoot_day_id}`] : [`${s.project_id}:${s.shoot_day}`])));
+  const known = sheets.map((s) => ({ ...s, shoot_date: dateOf(s) ?? s.shoot_date }));
   const extra = days
-    .filter((d) => d.shoot_date && !have.has(key(d.project_id, d.day_number)))
-    .map((d) => ({ project_id: d.project_id, shoot_date: d.shoot_date, shoot_day: d.day_number, issued_at: issuedOf.get(key(d.project_id, d.day_number)) ?? null }));
+    .filter((d) => d.shoot_date && !have.has(dayKey(d)) && !have.has(`${d.project_id}:${d.day_number}`))
+    .map((d) => ({
+      project_id: d.project_id, shoot_date: d.shoot_date, shoot_day: d.day_number, ...(d.id ? { shoot_day_id: d.id } : {}),
+      issued_at: issuedOf.get(dayKey(d)) ?? issuedOf.get(`${d.project_id}:${d.day_number}`) ?? null,
+    }));
   return [...known, ...extra];
 }
 

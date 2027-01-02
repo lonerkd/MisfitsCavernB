@@ -103,9 +103,9 @@ describe('getOwnerData', () => {
 describe('getUnackedSheets (BACKLOG 3.62: reads only what lies ahead)', () => {
   it('reads every project at once, and a sheet counts only on its own project\'s day', async () => {
     const f = useFake({
-      shoot_days: { data: [{ project_id: 'p1', day_number: 3, shoot_date: '2026-10-12' }] },
+      shoot_days: { data: [{ id: 'd3', project_id: 'p1', day_number: 3, shoot_date: '2026-10-12' }] },
       // p2 has no day 3 ahead and its sheet is dated in the past: the shared day number must not carry it.
-      call_sheets: { data: [sheet, { ...sheet, id: 'c2', project_id: 'p2', shoot_date: '2026-09-01' }] },
+      call_sheets: { data: [sheet, { ...sheet, id: 'c2', project_id: 'p2', shoot_day_id: 'd-p2', shoot_date: '2026-09-01' }] },
       project_crew: { data: [{ project_id: 'p1', user_id: 'u1' }, { project_id: 'p2', user_id: 'u2' }] },
       call_sheet_acks: { data: [] },
     });
@@ -116,17 +116,17 @@ describe('getUnackedSheets (BACKLOG 3.62: reads only what lies ahead)', () => {
     expect(f.argsOf('project_crew', 'in')).toEqual([['project_id', ['p1']]]);
   });
 
-  const sheet = { id: 'c1', project_id: 'p1', shoot_day: 3, shoot_date: '2026-10-12', version: 1, issued_at: '2026-10-01' };
+  const sheet = { id: 'c1', project_id: 'p1', shoot_day: 3, shoot_day_id: 'd3', shoot_date: '2026-10-12', version: 1, issued_at: '2026-10-01' };
   it('asks for the shoot days from today, then the issued sheets on those days or dated from today', async () => {
     const f = useFake({
-      shoot_days: { data: [{ project_id: 'p1', day_number: 3, shoot_date: '2026-10-12' }] },
+      shoot_days: { data: [{ id: 'd3', project_id: 'p1', day_number: 3, shoot_date: '2026-10-12' }] },
       call_sheets: { data: [sheet] },
       project_crew: { data: [{ project_id: 'p1', user_id: 'u1' }] },
       call_sheet_acks: { data: [] },
     });
     const rows = await getUnackedSheets(['p1'], '2026-10-10');
     expect(f.argsOf('shoot_days', 'gte')).toEqual([['shoot_date', '2026-10-10']]);
-    expect(f.argsOf('call_sheets', 'or')).toEqual([['shoot_day.in.(3),shoot_date.gte.2026-10-10']]);
+    expect(f.argsOf('call_sheets', 'or')).toEqual([['shoot_day_id.in.(d3),shoot_date.gte.2026-10-10']]);
     expect(rows).toEqual([{ id: 'c1', project_id: 'p1', shoot_day: 3, date: '2026-10-12', waiting: 1, of: 1 }]);
   });
   it('with no days ahead, asks only for sheets dated from today', async () => {
@@ -137,11 +137,11 @@ describe('getUnackedSheets (BACKLOG 3.62: reads only what lies ahead)', () => {
   });
   it('drops a sheet dated ahead whose day the schedule has since dated earlier', async () => {
     const f = useFake({
-      shoot_days: [{ data: [] }, { data: [{ project_id: 'p1', day_number: 3, shoot_date: '2026-10-01' }] }],
+      shoot_days: [{ data: [] }, { data: [{ id: 'd3', project_id: 'p1', day_number: 3, shoot_date: '2026-10-01' }] }],
       call_sheets: { data: [sheet] },
     });
     expect(await getUnackedSheets(['p1'], '2026-10-10')).toEqual([]);
-    expect(f.argsOf('shoot_days', 'in')).toEqual([['project_id', ['p1']], ['project_id', ['p1']], ['day_number', [3]]]);
+    expect(f.argsOf('shoot_days', 'in')).toEqual([['project_id', ['p1']], ['id', ['d3']]]);
     expect(f.calls.some((c) => c.table === 'call_sheet_acks')).toBe(false);
   });
 });
