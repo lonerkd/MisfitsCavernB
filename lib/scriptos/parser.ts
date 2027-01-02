@@ -365,7 +365,11 @@ export class ScriptParser {
   }
 
   /** Is this line a transition, with or without its colon or full stop? */
+  /** Transitions this script writes in its own words ("LAP DISSOLVE"), found by preScanOwnTransitions: its document profile. */
+  private ownTransitions = new Set<string>();
+
   private isTransitionText(upper: string): boolean {
+    if (this.ownTransitions.size && this.ownTransitions.has(upper.trim())) return true;
     const bare = upper.replace(/[:.]+$/, '').trim();
     return KNOWLEDGE.TRANSITIONS.has(upper) || KNOWLEDGE.TRANSITIONS.has(upper.replace(/:$/, '')) || KNOWLEDGE.TRANSITION_BARE.has(bare) || TRANSITION_TO_COLOUR.test(bare);
   }
@@ -399,6 +403,7 @@ export class ScriptParser {
     if (this.usesScreenplayGrammar()) {
       this.preScanCharacters();
       this.preScanBareHeadings();
+      this.preScanOwnTransitions();
       this.preScanTitleCaseCues();
     } else if (this.format === 'podcast' || this.format === 'video-script' || this.format === 'game-script') {
       this.preScanSpeakers();
@@ -649,6 +654,29 @@ export class ScriptParser {
       found.push(trim);
     });
     if (found.length >= THRESHOLDS.bareHeadingMinCount.value) this.bareHeadings = new Set(found);
+  }
+
+  /**
+   * A script's own transition words: a speaker never stands directly before a scene heading, so a short shouted line,
+   * alone between blank lines, with a scene heading next, that says the same words at least three times is a
+   * transition this script writes its own way ("LAP DISSOLVE"). Words the reader already knows as something else
+   * (a heading, a time of day, a camera angle) are left alone.
+   */
+  private preScanOwnTransitions() {
+    this.ownTransitions = new Set();
+    const count = new Map<string, number>();
+    this.rawLines.forEach((line, idx) => {
+      const trim = line.trim();
+      if (!trim || trim.length > 28 || !this.isCaps(trim) || /[^\p{L}\p{N} :.'’-]/u.test(trim) || trim.split(/\s+/).length > 4) return;
+      if (idx > 0 && this.rawLines[idx - 1].trim()) return;
+      if ((this.rawLines[idx + 1] || '').trim()) return;
+      const next = (this.rawLines[idx + 2] || '').trim();
+      if (!next || !this.isSceneHeading(next)) return;
+      const upper = trim.toUpperCase();
+      if (this.isSceneHeading(trim) || KNOWLEDGE.TIME_OF_DAY.has(upper.replace(/[:.]+$/, '')) || KNOWLEDGE.CAMERA_ANGLES.has(upper) || KNOWLEDGE.SCENE_PREFIXES.has(upper)) return;
+      count.set(upper, (count.get(upper) ?? 0) + 1);
+    });
+    for (const [upper, n] of count) if (n >= THRESHOLDS.ownTransitionMinCount.value) this.ownTransitions.add(upper);
   }
 
   private preScanTitleCaseCues() {

@@ -175,3 +175,16 @@ describe('a script that writes its headings as PLACE - TIME with no INT./EXT.', 
     expect(parseScript('KITCHEN - NIGHT\n\nMaya stirs a pot.\n\nMAYA\nSoon.').lines.filter((l) => l.type === 'slug')).toHaveLength(0);
   });
 });
+
+describe('a script that writes its own transition words', () => {
+  const own = ['INT. A - DAY', '', 'Maya stirs.', '', 'LAP DISSOLVE', '', 'INT. B - DAY', '', 'Tools.', '', 'LAP DISSOLVE', '', 'INT. C - DAY', '', 'Wind.', '', 'LAP DISSOLVE', '', 'INT. D - DAY', '', 'Sleeps.'].join('\n');
+  it('reads the repeated line before each heading as a transition', () => {
+    expect(parseScript(own).lines.filter((l) => l.type === 'transition')).toHaveLength(3);
+  });
+  it('leaves a line said only twice, and one not before a heading, as it was', () => {
+    const twice = own.replace('LAP DISSOLVE', 'LAP DISSOLVE').split('\n').slice(0, 17).join('\n');
+    expect(parseScript(twice).lines.filter((l) => l.type === 'transition')).toHaveLength(0);
+    const notBefore = ['INT. A - DAY', '', 'LAP DISSOLVE', '', 'Tools.', '', 'LAP DISSOLVE', '', 'Wind.', '', 'LAP DISSOLVE', '', 'Sleeps.'].join('\n');
+    expect(parseScript(notBefore).lines.filter((l) => l.type === 'transition')).toHaveLength(0);
+  });
+});

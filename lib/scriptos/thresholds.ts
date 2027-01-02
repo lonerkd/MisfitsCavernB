@@ -30,6 +30,10 @@ export const THRESHOLDS = {
     value: 3,
     what: 'a script with no INT./EXT. headings reads "PLACE - TIME" lines (a time of day after a dash, after a blank line) as its scene headings when at least this many appear',
   },
+  ownTransitionMinCount: {
+    value: 3,
+    what: 'a short shouted line that stands alone right before a scene heading reads as this script\'s own transition when the same words do so at least this many times',
+  },
   uncasedCueMaxLength: {
     value: 24,
     what: 'the longest an unpunctuated line can be and still read as a cue in a script with no capitals (CJK, Arabic, Hebrew)',
