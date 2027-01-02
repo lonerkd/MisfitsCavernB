@@ -107,7 +107,7 @@ const NONE = { download: false, sign: false, signMany: false, info: false };
 describe('storage, for people outside the project', () => {
   it('has exactly these buckets, and only the sound library is public', async () => {
     const buckets = ok(await adminClient().storage.listBuckets()).map((b) => [b.id, b.public]).sort();
-    expect(buckets).toEqual([['character-voices', false], ['project-media', false], ['project-papers', false], ['sfx_library', true]]);
+    expect(buckets).toEqual([['character-voices', false], ['project-media', false], ['project-papers', false], ['sfx_library', true], ['support-screenshots', false]]);
   });
 
   it('the files it refuses exist, and the public ones open for a visitor', async () => {

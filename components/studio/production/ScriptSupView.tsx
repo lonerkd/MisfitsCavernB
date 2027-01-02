@@ -26,6 +26,8 @@ import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { Button } from '@/components/ui/Button';
 import { PagedLinedScript } from './PagedLinedScript';
 import { Select } from '@/components/ui/Select';
+import { PrintButton } from '@/components/ui/PrintButton';
+import { linedPagesDoc } from '@/lib/studio/lined-pages-print';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 
@@ -57,7 +59,7 @@ function useSceneLines(scene: { id: string; script_id: string | null; heading: s
 }
 
 export function ScriptSupView() {
-  const { shots, media } = useStudio();
+  const { project, shots, media } = useStudio();
   const { items, shown, save, remove, canWrite, readOnlyReason } = useSettingsList('scriptNotes');
   const t = useRecordTargets();
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -206,6 +208,14 @@ export function ScriptSupView() {
             <option value="column">Column</option>
             <option value="pages">Pages</option>
           </Select>
+          {linedScene && lines && lines.length > 0 && (
+            <PrintButton label="the lined script" sheet="Lined script" csv={false} build={() => linedPagesDoc({
+              project: project.title, accent: project.accent_color, logo: project.logo_url,
+              scene: `${sceneLabel(linedScene)}${linedScene.heading ? ` · ${linedScene.heading}` : ''}`,
+              lines, takes: sceneTakes, shotOf: (k) => (k.shot_id ? shotName(k.shot_id) : null),
+              generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
+            })} />
+          )}
         </div>
         {t.scenesFailed ? <p className={s.hint} role="alert">Could not load the scenes. <Button type="button" variant="quiet" size="sm" onClick={() => void t.reloadScenes()}>Try again</Button></p>
           : !linedScene ? <p className={s.hint}>{t.scenesLoading ? 'Reading the project’s scenes…' : 'Add a scene to the project, then log takes with their lines, to see them lined.'}</p>

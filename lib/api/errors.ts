@@ -5,11 +5,11 @@
 
 export type ApiCode =
   | 'invalid' | 'unauthenticated' | 'forbidden' | 'not_found' | 'conflict' | 'stale_cursor' | 'too_large'
-  | 'rate_limited' | 'internal' | 'paused';
+  | 'rate_limited' | 'internal' | 'paused' | 'unprocessable';
 
 export const STATUS: Record<ApiCode, number> = {
   invalid: 400, unauthenticated: 401, forbidden: 403, not_found: 404, conflict: 409, stale_cursor: 410, too_large: 413,
-  rate_limited: 429, internal: 500, paused: 503,
+  rate_limited: 429, internal: 500, paused: 503, unprocessable: 422,
 };
 
 const MESSAGE: Record<ApiCode, string> = {
@@ -23,6 +23,7 @@ const MESSAGE: Record<ApiCode, string> = {
   rate_limited: 'Too many requests. Try again in a moment.',
   internal: 'Something went wrong on our side.',
   paused: 'The API is paused right now.',
+  unprocessable: 'That needs a person who shapes the project to review it.',
 };
 
 export interface ApiErrorBody {
@@ -54,6 +55,21 @@ export function fromPostgres(err: { code?: string | null; message?: string | nul
   if (code === '22P02') return new ApiError('invalid', { reason: 'bad_id' });
   if (code === '23514') return new ApiError('invalid', { reason: 'check' });
   return new ApiError('internal');
+}
+
+/** What a sandbox function raises, by its message (BACKLOG 3.88 slice 12; build pack 10-13, 3.2's error mapping). */
+const SANDBOX_INVALID = new Set(['bad_state', 'bad_op', 'bad_column', 'bad_table', 'bad_name', 'bad_tool', 'bad_mode', 'bad_decision', 'bad_version', 'bad_value', 'empty']);
+export function fromSandbox(err: { code?: string | null; message?: string | null } | null | undefined): ApiError {
+  const code = err?.code ?? '';
+  const message = (err?.message ?? '').trim();
+  if (code === 'P0002' || message === 'not_found') return new ApiError('not_found');
+  if (code === '42501' && message === 'missing_scope') return new ApiError('forbidden', { reason: 'missing_scope' });
+  if (code === '42501' && message === 'needs_review') return new ApiError('unprocessable', { reason: 'needs_review' });
+  if (code === '42501' && message === 'not_allowed') return new ApiError('forbidden', { reason: 'not_allowed' });
+  if (code === '54000' || message === 'too_many_changes') return new ApiError('too_large', { reason: 'too_many_changes' });
+  if (message === 'sandbox_limit') return new ApiError('conflict', { reason: 'sandbox_limit' });
+  if (SANDBOX_INVALID.has(message)) return new ApiError('invalid', { reason: message });
+  return fromPostgres(err);
 }
 
 /** Turn anything thrown in a handler into an ApiError; an unknown throw is internal and its message is never shown. */

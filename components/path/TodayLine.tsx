@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useCallSheetCalls, useProjectScenes, useProjectShots, useSetLog, type CallSheet } from '@/lib/studio';
 import { dayClock, dayProgress } from '@/lib/studio/onset';
 import { dayOfSheet, scenesOnShootDay } from '@/lib/film/on-day';
-import { placeHref } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { dayStepView, useDayPath } from '@/components/studio/production/useDayPath';
 import g from '@/components/guides/guides.module.css';
 import p from './path.module.css';

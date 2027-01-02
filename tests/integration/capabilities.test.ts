@@ -152,6 +152,13 @@ describe('the owner’s per-person overrides', () => {
     expect((await cast.jordan.client.from('crew_capability_overrides').update({ granted: false }).eq('project_id', projectId).select('capability')).data ?? []).toEqual([]);
   });
 
+  it('a non-live key is held by nobody, however granted; the same key held once live is the owner exception', async () => {
+    // 'post.write' is seeded live=false in 20261228020000 with templates on Showrunner/Producer.
+    expect((await override('post.write', true)).error).toBeNull();
+    expect(await caps('jordan')).not.toContain('post.write');
+    expect(await caps('sam')).not.toContain('post.write');
+  });
+
   it('the tier is the ceiling: a view-only member never holds a capability that edits, even when granted; reads and approvals stand', async () => {
     await setJordan('Production designer', 'viewer');
     expect(await caps('jordan')).toEqual(['budget.read']); // media.write edits, so it is gone

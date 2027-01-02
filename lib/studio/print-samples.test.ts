@@ -29,6 +29,7 @@ import { editorPackage } from './editor-package';
 import { editorPackageDoc } from './editor-package-print';
 import { recordsDoc } from './records-print';
 import { boardPrintHtml } from './boards-print';
+import { linedPagesDoc } from './lined-pages-print';
 
 const OUT = process.env.PRINT_SAMPLES_DIR ?? mkdtempSync(join(tmpdir(), 'print-samples-'));
 const N = 40;
@@ -84,6 +85,10 @@ const docs: Record<string, () => string> = {
   'records-gear': () => printHtml(recordsDoc({ kind: 'gear', project: base.project, generated: base.generated, rows: range(N).map((i) => ({ id: `${i}`, item: `Camera package number ${i + 1} with extended accessories`, notes: LONG, status: 'ready' })) as never })),
   'records-scriptnotes': () => printHtml(recordsDoc({ kind: 'scriptNotes', project: base.project, generated: base.generated, rows: range(N).map((i) => ({ id: `${i}`, scene: `${i + 1}`, take: `${i}A`, from_line: 3, to_line: 9, circle: i % 2 === 0, notes: LONG })) as never })),
   'records-camerareports': () => printHtml(recordsDoc({ kind: 'cameraReports', project: base.project, generated: base.generated, rows: range(N).map((i) => ({ id: `${i}`, scene: `${i + 1}`, notes: LONG })) as never })),
+  'lined-pages': () => printHtml(linedPagesDoc({ ...base, scene: '12A · EXT. THE OLD FERRY TERMINAL - GOLDEN HOUR',
+    lines: range(70).flatMap((i) => (i % 3 ? [{ type: 'action', text: LONG }] : [{ type: 'character', text: NAMES[i % 4].toUpperCase() }, { type: 'dialogue', text: LONG }])),
+    takes: range(6).map((i) => ({ id: `k${i}`, take: `${i + 1}`, circle: i === 2, scene_ids: ['s'], from_line: 1 + i * 12, to_line: 30 + i * 15, off_camera: i === 4 })),
+    shotOf: (k) => `12${'ABC'[Number(k.take) % 3]}` })),
   boards: () => boardPrintHtml({ name: 'Look board — the harbour at dawn' }, range(16).map((i) => ({ id: `i${i}`, board_id: 'b', project_id: 'p', media_id: i % 2 ? 'm' : null, note: LONG, entity_id: null, person_id: null, group_id: null, x: (i % 4) * 24, y: Math.floor(i / 4) * 24, w: 22, z: i, created_by: null, created_at: '', updated_at: '' })),
     { titleOf: () => 'A long title for a reference still', srcOf: () => null, palette: ['#0f766e', '#b45309', '#1e3a8a'] }),
 };

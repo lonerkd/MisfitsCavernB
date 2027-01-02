@@ -7478,6 +7478,7 @@ export type Database = {
       };
       support_case_messages: {
         Row: {
+          attachment_path: string | null;
           author_id: string | null;
           body: string;
           case_id: string;
@@ -7487,6 +7488,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          attachment_path?: string | null;
           author_id?: string | null;
           body: string;
           case_id: string;
@@ -7495,6 +7497,7 @@ export type Database = {
           id?: string;
         };
         Update: {
+          attachment_path?: string | null;
           author_id?: string | null;
           body?: string;
           case_id?: string;
@@ -8158,6 +8161,7 @@ export type Database = {
         Returns: undefined;
       };
       agent_whoami: { Args: Record<PropertyKey, never>; Returns: Json };
+      api_registry: { Args: Record<PropertyKey, never>; Returns: Json };
       api_take: {
         Args: {
           p_bytes: number;

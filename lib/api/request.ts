@@ -28,7 +28,9 @@ export async function readJsonBody(req: NextRequest): Promise<string> {
 export async function apiRequest(
   req: NextRequest,
   name: string,
-  projectId: string | null,
+  // A route keyed by another id (a sandbox) names its project with a resolver, so the agent's grant on that project is
+  // checked and the bytes sent are filed under it.
+  projectOf: string | null | ((client: Client) => Promise<string>),
   fn: (client: Client, principal: Principal) => Promise<{ status?: number; body?: unknown }>,
 ): Promise<NextResponse> {
   const requestId = randomUUID();
@@ -37,6 +39,7 @@ export async function apiRequest(
     const caller = await resolveCaller(req, requestId);
     finish = caller.finish;
     const { client, principal } = caller;
+    const projectId = typeof projectOf === 'function' ? await projectOf(client) : projectOf;
     await agentGate(client, principal, name, projectId);
     const out = await fn(client, principal);
     const headers = { 'X-Request-Id': requestId, 'Cache-Control': NO_STORE };

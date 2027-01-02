@@ -8,9 +8,9 @@ import { REVISION_COLORS, diffSnapshots, loadRevisionsDB, type Revision } from '
 import { useStudio } from '../StudioContext';
 import { useSettingsList } from './useSettingsList';
 import { useToast } from '@/components/ui/Toast';
-import { Button } from '@/components/ui/Button';
-import { touchedByRevision } from '@/lib/studio/revision-touched';
-import { noteForRevision, revisionNoteDraft } from '@/lib/studio/change-impact';
+import { latestRevisionDraft } from '@/lib/studio/revision-touched';
+import { noteForRevision, revisionNoteRecord } from '@/lib/studio/change-impact';
+import { PROPOSAL_ADDED, RevisionProposalCard } from './RevisionProposalCard';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { revisionsDoc } from '@/lib/studio/revisions-print';
 import { ToolHeader } from '../ToolHeader';
@@ -56,17 +56,14 @@ export function RevisionsView() {
   );
   // The latest lock against the one before it: the scenes it touched and the Changes the plan note it proposes (written only when asked).
   const latest = rows.length > 1 ? rows[rows.length - 1] : null;
-  const draft = latest ? revisionNoteDraft({
-    revisionId: latest.id,
-    colour: REVISION_COLORS[latest.colorIndex % REVISION_COLORS.length].name,
-    touched: touchedByRevision(rows[rows.length - 2].snapshot, latest.snapshot, scenes.rows.map((r) => ({ id: r.id, ordinal: r.ordinal ?? 0, scene_number: r.scene_number })), script.format),
-    headingOf: (id) => scenes.rows.find((r) => r.id === id)?.heading ?? '',
-  }) : null;
+  // This script's own stored scenes: the sync numbers each script's scenes from 0, so another script's would match by order too.
+  const stored = scenes.rows.filter((r) => r.script_id === scriptId).map((r) => ({ id: r.id, ordinal: r.ordinal ?? 0, scene_number: r.scene_number, heading: r.heading }));
+  const draft = latestRevisionDraft(rows, stored, script.format);
   const already = latest ? noteForRevision(notebook.items, latest.id) : null;
   const addNote = async () => {
     if (!draft) return;
-    const ok = await notebook.save([...notebook.items, { ...draft, id: `dn-${Date.now()}`, createdAt: new Date().toISOString(), scene: '', reference: '' }]);
-    if (ok) toast('Added to the Director’s notebook. Send it from there when you are ready.', 'success');
+    const ok = await notebook.save([...notebook.items, revisionNoteRecord(draft)]);
+    if (ok) toast(PROPOSAL_ADDED, 'success');
   };
   return (
     <div className={s.stack} style={{ gap: 24, maxWidth: 900 }}>
@@ -78,17 +75,7 @@ export function RevisionsView() {
           })} />}
           <Link className={s.btn} href={editorHref}>Open in the editor</Link>
         </div></>} />
-      {draft && (
-        <section className={s.panel} style={{ padding: 12 }} data-testid="revision-proposal" aria-label="What the latest revision changes">
-          <p style={{ fontWeight: 600, margin: 0 }}>{draft.title}</p>
-          <pre className={s.hint} style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0', font: 'inherit' }}>{draft.notes}</pre>
-          {already ? (
-            <p className={s.hint} style={{ marginTop: 8 }}>Already in the Director’s notebook.</p>
-          ) : notebook.canWrite ? (
-            <div style={{ marginTop: 8 }}><Button size="sm" onClick={() => void addNote()}>Add as a “Changes the plan” note</Button></div>
-          ) : null}
-        </section>
-      )}
+      {draft && latest && <RevisionProposalCard draft={draft} already={!!already} canWrite={notebook.canWrite} onAdd={() => void addNote()} />}
       {rows.length === 0 ? (
         <EmptyState
           icon={<FileText size={26} />}

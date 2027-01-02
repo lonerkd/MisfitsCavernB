@@ -363,7 +363,11 @@ which leaves out Capture's bookkeeping rows by `intake_gate`, and `PATCH { state
 restores one), `POST /api/v1/projects/{pid}/intake/{id}/promote` (a kept item becomes a Spark, a Library link or a Library
 note; people only, never an agent), `GET /api/v1/projects/{pid}/provenance/{eid}` (where a thing came from), and the
 person-only agent routes (`/api/v1/agents`: list, make with the token shown once, revoke, grant and take back a scope;
-`/api/v1/projects/{pid}/agents` and its `policy` for the project's creator; `lib/api/handlers/agents.ts`). Every API
+`/api/v1/projects/{pid}/agents` and its `policy` for the project's creator; `lib/api/handlers/agents.ts`). The sandbox routes (slice 12, `lib/api/handlers/sandboxes.ts`) open,
+stage, submit and decide staged changes through the sandbox functions: `GET`/`POST /api/v1/projects/{pid}/sandboxes`,
+`GET /api/v1/sandboxes/{sid}`, its `versions`, `changes` (`PUT` to stage, `DELETE …/changes/{cid}` to unstage), `share`,
+`submit`, `decide` and `abandon`, and `POST /api/v1/projects/{pid}/changes` (a person's quick change: open, stage and apply
+in one call). Share, decide and the quick change are people only; a write is metered by the rows it applies. Every API
 request sends its `X-Request-Id` to the database as `x-cavern-request`, so the event log names the request behind a change.
 **People, and agents once switched on.** A person's call runs under their Supabase session cookie, with RLS, never the
 service role. An agent's call carries `Authorization: Bearer cav_…` (BACKLOG 3.88 slice 10b, `lib/api/session.ts` and
@@ -375,6 +379,25 @@ dismiss are `403 people_only`. **Tokens stay off** (`401 tokens_not_enabled`) un
 the signing key and the `agents` flag (`lib/flags.ts`: on locally only; off in previews too, since a preview may point at
 production's database). An endpoint the scope table (`lib/api/scopes.ts`) does not name is closed to agents, and a test
 fails when a route's name is missing from it.
+
+**The MCP server (slice 13, `app/api/mcp/route.ts`, `lib/mcp/`).** `POST /api/mcp` is Streamable HTTP in its stateless
+form (no session id, no stream, one JSON answer): `initialize` (protocol versions `2025-11-25`, `2025-06-18`,
+`2025-03-26`; a batch only on `2025-03-26`), `ping`, `tools/list` and `tools/call`; `GET` and `DELETE` are `405`. Agents
+only: a bearer token, never a cookie (`401` with JSON-RPC `-32001` otherwise); a page on another site is `403`; where
+the `agents` flag cannot be on the path is `404`. Each tool (`lib/mcp/tools.ts`, 25 of them: the reads, intake, and the
+sandbox loop of open, versions, stage, status, submit and abandon; since slice 14 a sandbox opens for `things`, `scenes`,
+`schedule`, `breakdown` or `library`, and shoot days, deletes and provenance links always wait for a person) calls the same handler as its `/api/v1` route, with the
+same scope, the same grant check on its project and the same meter, so an agent reaches nothing over MCP that it could
+not over the API. There is no tool for agents and grants, share, decide, promote, the quick change, settings, membership
+or admin. A tool's API error is a tool result with `isError` and the API's error body. **To connect Claude Code:** make an
+agent in Settings › Agents, give it scopes on a project, and run the line the token dialog shows:
+`claude mcp add --transport http cavern https://misfitscavern.com/api/mcp --header "Authorization: Bearer <token>"`.
+**Scopes in plain words:** each `*.read` lets it read that part of a project; `items.write` lets it open sandboxes, stage
+changes to things and links and submit them; `intake.write` lets it keep links and notes in its own intake. **Review or
+direct:** a grant in `review` (the default) means a submitted sandbox waits on the Changes page for a person who shapes
+the project; `direct` lets it apply changes itself (never a delete). **Revoke** in Settings › Agents stops its token at
+once. Its calls take from the meter like a person's (`internal.api_limits`). Web connectors (claude.ai) are not supported
+yet (they need OAuth, D13). Owner's choice, O10: a GitHub push-protection pattern for `cav_[a-z0-9]{8}_[A-Za-z0-9_-]{43}`.
 
 **The signing key (owner, O8; a session never handles the value).** Recommended: a key only for agents. On your own
 computer, run `npx supabase gen signing-key --algorithm ES256` once per project (two keys, never one shared), import each

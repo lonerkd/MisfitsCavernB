@@ -16,6 +16,18 @@ export const METER = {
   'agents.ungrant': { calls: 1, writes: 1 },
   'project.agents': { calls: 1, writes: 0 },
   'project.agents.policy': { calls: 1, writes: 1 },
+  // Sandboxes: applying takes one more write for each row after the first (takeWrites in lib/api/meter.ts).
+  'sandboxes.list': { calls: 1, writes: 0 },
+  'sandboxes.open': { calls: 1, writes: 1 },
+  'sandbox.get': { calls: 1, writes: 0 },
+  'sandbox.versions': { calls: 1, writes: 0 },
+  'sandbox.stage': { calls: 1, writes: 1 },
+  'sandbox.unstage': { calls: 1, writes: 1 },
+  'sandbox.share': { calls: 1, writes: 1 },
+  'sandbox.submit': { calls: 1, writes: 1 },
+  'sandbox.decide': { calls: 1, writes: 1 },
+  'sandbox.abandon': { calls: 1, writes: 1 },
+  'changes.quick': { calls: 1, writes: 1 },
 } as const;
 
 /** The largest request body any endpoint reads (a list's page limit is PAGE_BYTES in list.ts). */

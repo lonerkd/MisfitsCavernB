@@ -15,6 +15,7 @@ import { HubMarkdown } from '@/components/hub/HubMarkdown';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useConfirm } from '@/components/ui/Confirm';
+import { countBroadcastAudience, broadcastMessage } from '@/lib/hub/broadcast';
 import { SEVERITY_LABEL } from '@/lib/hub/status';
 import { listConsentingProjects } from '@/lib/hub/caseStudies';
 import { SkeletonList } from '@/components/ui/Skeleton';
@@ -67,7 +68,8 @@ export default function AdminHubPage() {
 
   const publish = async (p: HubPost, on: boolean) => {
     if (on && (p.important || p.kind === 'incident')) {
-      const ok = await confirm({ title: `Publish “${p.title}”?`, message: p.kind === 'incident' ? 'An incident notifies everyone, shows the banner across the suite, and pushes to phones.' : 'It is marked important, so everyone gets a notification and a push.', confirmLabel: 'Publish and notify', danger: false });
+      const audience = !p.viewer || p.viewer === 'everyone' ? await countBroadcastAudience() : null;
+      const ok = await confirm({ title: `Publish “${p.title}”?`, message: broadcastMessage(p, audience), confirmLabel: 'Publish and notify', danger: false });
       if (!ok) return;
     }
     if (!on) {

@@ -9,7 +9,15 @@ type Client = SupabaseClient<Database>;
 interface Take { allowed: boolean; reason: string | null; retry_after: number | null }
 
 export async function take(client: Client, projectId: string | null, endpoint: keyof typeof METER): Promise<void> {
-  const w = METER[endpoint];
+  return spend(client, projectId, METER[endpoint]);
+}
+
+/** One call, no writes: for a read the MCP server makes through a handler that does not take from the meter itself. */
+export async function takeCall(client: Client, projectId: string | null): Promise<void> {
+  return spend(client, projectId, { calls: 1, writes: 0 });
+}
+
+async function spend(client: Client, projectId: string | null, w: { calls: number; writes: number }): Promise<void> {
   const { data, error } = await client.rpc('api_take', { p_project: projectId as string, p_calls: w.calls, p_bytes: 0, p_writes: w.writes });
   if (error) throw new ApiError('internal');
   const t = data as unknown as Take | null;
@@ -31,4 +39,19 @@ export async function recordBytes(client: Client, projectId: string | null, byte
   try {
     await client.rpc('api_take', { p_project: projectId as string, p_calls: 0, p_bytes: Math.min(Math.round(bytes), 536870912), p_writes: 0 });
   } catch { /* a lost bytes record is not worth failing anything for */ }
+}
+
+/** More writes after the fact: an applied sandbox counts each row it wrote (the first was taken with the call). */
+// Taken in takes of at most 100 (the meter's bound per take). A take past the minute's or the day's limit is refused and
+// records nothing: the rows are already written, so the next call is the one that waits.
+export async function takeWrites(client: Client, projectId: string | null, writes: number): Promise<void> {
+  let left = Math.max(0, Math.floor(writes));
+  while (left > 0) {
+    const n = Math.min(100, left);
+    left -= n;
+    try {
+      const r = await client.rpc('api_take', { p_project: projectId as string, p_calls: 0, p_bytes: 0, p_writes: n });
+      if (r.error || (r.data as { allowed?: boolean } | null)?.allowed === false) return;
+    } catch { return; /* a lost count is not worth failing the answer for */ }
+  }
 }

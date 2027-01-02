@@ -72,6 +72,8 @@ export interface EditorRightPanelsProps {
   onViewRevision: (revisionId: string) => void;
   /** Open the two-version comparison (any revision against another or the draft). */
   onCompare?: () => void;
+  /** What the newest lock changed and the "Changes the plan" note it proposes (`EditorRevisionProposal`), above the revisions. */
+  revisionProposal?: React.ReactNode;
   /** Branches of the open script and merging them (`ScriptBranches`), under the revisions. */
   branchesPanel?: React.ReactNode;
   setContent: (v: string) => void;
@@ -150,7 +152,7 @@ export function EditorRightPanels({
   getSceneType, sceneTypeColor, sceneWordCounts, sceneLabels, sceneRuntimes, sceneCharMap, insertElement,
   writingPanel,
   typewriterMode, setTypewriterMode, nightModePreview,
-  setNightModePreview, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel,
+  setNightModePreview, handleLockRevision, revisions, onViewRevision, onCompare, branchesPanel, revisionProposal,
   setContent, toast, showSceneNumbers, setShowSceneNumbers, showWatermark,
   setShowWatermark, lintIssues, onJumpToLine, stash, textareaRef, currentScript,
   referencesPanel, notesPanel, sceneMusic, soundPanel, breakdownPanel, nextStep, sceneNumberPanel, readingPanel, analyticsPanel, analyticsInitiallyOpen = false, showBreakdown = true, currentStory = null, onRenamePlace, loadPlaceNames,
@@ -392,6 +394,7 @@ export function EditorRightPanels({
                           </div>
                         )}
                       />
+                      {revisionsOpen && revisionProposal}
                       {revisionsOpen && (
                         revisions.length === 0 ? (
                           <div style={{ fontSize: 12, color: 'var(--fg-muted)', fontStyle: 'italic', padding: '0 4px' }}>No revisions locked yet. Lock your first draft to start tracking changes.</div>

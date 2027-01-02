@@ -28,6 +28,7 @@ export interface CaseMessage {
   author_id: string | null;
   from_admin: boolean;
   body: string;
+  attachment_path: string | null;
   created_at: string;
 }
 
@@ -82,7 +83,7 @@ export async function getCase(id: string): Promise<SupportCase | null> {
 export async function listMessages(caseId: string): Promise<CaseMessage[]> {
   const { data, error } = await supabase
     .from('support_case_messages')
-    .select('id, case_id, author_id, from_admin, body, created_at')
+    .select('id, case_id, author_id, from_admin, body, attachment_path, created_at')
     .eq('case_id', caseId)
     .order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
@@ -102,11 +103,42 @@ export async function openCase(input: { subject: string; body: string; page?: st
 }
 
 /** Add a message to a case. Returns an error message, or null. */
-export async function sendMessage(caseId: string, body: string): Promise<string | null> {
+export async function sendMessage(caseId: string, body: string, screenshot?: File | null): Promise<string | null> {
   const problem = checkMessage(body);
   if (problem) return problem;
-  const { error } = await supabase.from('support_case_messages').insert({ case_id: caseId, body: body.trim() });
+  let attachment_path: string | null = null;
+  if (screenshot) {
+    const bad = checkScreenshot(screenshot);
+    if (bad) return bad;
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return 'Sign in to attach a screenshot.';
+    attachment_path = `${auth.user.id}/${crypto.randomUUID()}.${SCREENSHOT_TYPES[screenshot.type]}`;
+    const up = await supabase.storage.from(SCREENSHOT_BUCKET).upload(attachment_path, screenshot, { contentType: screenshot.type });
+    if (up.error) return `the screenshot did not upload (${up.error.message})`;
+  }
+  const { error } = await supabase.from('support_case_messages').insert({ case_id: caseId, body: body.trim(), attachment_path });
   return error ? error.message : null;
+}
+
+export const SCREENSHOT_BUCKET = 'support-screenshots';
+export const SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
+export const SCREENSHOT_TYPES: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
+
+/** A screenshot must be a small picture; returns what is wrong, or null. */
+export function checkScreenshot(file: { type: string; size: number }): string | null {
+  if (!SCREENSHOT_TYPES[file.type]) return 'A screenshot must be a PNG, JPEG, WebP or GIF picture.';
+  if (file.size > SCREENSHOT_MAX_BYTES) return 'Keep a screenshot under 5 MB.';
+  return null;
+}
+
+/** Signed addresses for the screenshots on a conversation, by path. */
+export async function screenshotUrls(paths: string[]): Promise<Record<string, string>> {
+  const unique = [...new Set(paths)];
+  if (unique.length === 0) return {};
+  const { data } = await supabase.storage.from(SCREENSHOT_BUCKET).createSignedUrls(unique, 3600);
+  const out: Record<string, string> = {};
+  for (const row of data ?? []) if (row.path && row.signedUrl) out[row.path] = row.signedUrl;
+  return out;
 }
 
 /** Admin: set a case's status. Returns an error message, or null. */

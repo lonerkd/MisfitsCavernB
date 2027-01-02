@@ -20,7 +20,8 @@ export {
 export { ProtectedPage, type PageRequirement } from './guards';
 export { OSProvider } from './OSProvider';
 export { mapStatusToPhase, phasesFor, phaseIndexIn, toFormatRules, PHASES, PHASE_STATUS } from './phases';
-export { computeProgress, toolsOpenedAt, toolState, toSignals, placeHref, EMPTY_SIGNALS, MILESTONES, TOOLS, STUDIO_TAB_TOOL, PRODUCTION_VIEW_TOOL } from './progress';
+export { placeHref } from './place-href';
+export { computeProgress, toolsOpenedAt, toolState, toSignals, EMPTY_SIGNALS, MILESTONES, TOOLS, STUDIO_TAB_TOOL, PRODUCTION_VIEW_TOOL } from './progress';
 export type { ProjectSignals, ProjectProgress, PhaseState, MilestoneState, ToolState, ToolId, Place, StudioTab, ProductionView } from './progress';
 export type { Phase, PhaseDef, FormatRules } from './phases';
 export { osNotify, registerOSNotifier } from './notify';

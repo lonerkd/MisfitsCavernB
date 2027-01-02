@@ -2,7 +2,7 @@
 
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
 import { Bell, Check, X } from 'lucide-react';
@@ -17,6 +17,7 @@ import { useIslandPopover } from '@/lib/island/popover';
 import { useIslandSurface } from '@/lib/island/useIslandSurface';
 import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { deliveryNote } from '@/lib/notifications/delivery';
+import { holdNotice } from '@/lib/island/noticeActivity';
 import { IconButton } from '@/components/ui/IconButton';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 
@@ -39,6 +40,9 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
   const [loadedOnce, setLoadedOnce] = useState(false);
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
+  // Read by the live subscription: whether the list is open now, and the open that a press in the list runs (set below).
+  const openRef = useRef(false);
+  const openItemRef = useRef<((n: Notification) => void) | null>(null);
   const [hovered, setHovered] = useState(false);
   const [whyOpen, setWhyOpen] = useState<string | null>(null);
   // "Why this?" text is loaded when first asked for: its words for every kind stay out of the bundle every page loads.
@@ -98,7 +102,11 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
         const n = payload.new as Notification;
         // The person's own switches, read now (they may have just changed): without them a switched-off kind still arrived live,
         // and one switched on that is off by default never did.
-        const show = () => setItems(prev => [n, ...prev.filter(x => x.id !== n.id)].slice(0, 30));
+        // It also shows on the island for a few seconds, with Open and Dismiss (4.1), unless the bell's list is already open.
+        const show = () => {
+          setItems(prev => [n, ...prev.filter(x => x.id !== n.id)].slice(0, 30));
+          if (!openRef.current) holdNotice(n, () => openItemRef.current?.(n));
+        };
         getNotificationPrefs(userId).then((prefs) => { if (notificationWanted(n, prefs)) show(); }, () => { if (notificationWanted(n)) show(); });
       })
       .subscribe();
@@ -133,6 +141,9 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
     setOpen(false);
     if (n.link) router.push(n.link);
   };
+  // The island's Open on a live notice runs the same open as a press in the list (marks it read, then goes to its place).
+  useEffect(() => { openItemRef.current = openItem; });
+  useEffect(() => { openRef.current = open; }, [open]);
 
   // Mute the project a notification is about (3.53): its notifications leave the bell now and stop reaching the phone, except the
   // kinds that are always on. Settings › Notifications lists muted projects and brings one back.

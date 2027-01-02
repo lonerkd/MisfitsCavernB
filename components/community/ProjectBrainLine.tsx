@@ -18,7 +18,7 @@ import { WhyThis } from '@/components/brain/WhyThis';
 import { useGuidance } from '@/lib/guides/useGuidance';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { useCurrentUser } from '@/lib/os/hooks';
-import { placeHref } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import { useMyCapabilities } from '@/lib/roles/capabilities';
 
 /**

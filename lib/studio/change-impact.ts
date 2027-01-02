@@ -179,6 +179,11 @@ export function revisionNoteDraft(a: { revisionId: string; colour: string; touch
   };
 }
 
+/** The Director's notebook record a proposal becomes when the person adds it: a "Changes the plan" note, never sent from here. */
+export function revisionNoteRecord(draft: RevisionNoteDraft, now: Date = new Date()) {
+  return { ...draft, id: `dn-${now.getTime()}`, createdAt: now.toISOString(), scene: '', reference: '' };
+}
+
 /** The note already added for a revision, if any: then the card says so instead of offering another. */
 export function noteForRevision<T extends { revision_id?: string | null; data?: { revision_id?: string | null } | null }>(notes: readonly T[], revisionId: string): T | null {
   return notes.find((n) => (n.revision_id ?? n.data?.revision_id) === revisionId) ?? null;

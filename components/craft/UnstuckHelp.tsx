@@ -10,7 +10,8 @@ import { formOf } from '@/lib/story/forms';
 import { defaultStructure, getStructure } from '@/lib/story/structures';
 import { useStoryChoice } from '@/lib/story/useStoryChoice';
 import { readSignals } from '@/lib/supabase/progress';
-import { computeProgress, placeHref } from '@/lib/os/progress';
+import { computeProgress } from '@/lib/os/progress';
+import { placeHref } from '@/lib/os/place-href';
 import type { UnstuckPanelProps } from './UnstuckPanel';
 
 export function UnstuckHelp({ projectId, format, entity, status, entities, links, scenes, onOpen, onClose }: UnstuckPanelProps & { onClose: () => void }) {

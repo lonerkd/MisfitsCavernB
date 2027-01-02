@@ -23,7 +23,7 @@ function lounge(o: Record<string, unknown> = {}): Lounge {
     activeProject: { id: 'p1', title: 'Night Shift', creator_id: 'u1' },
     channels: [ch('crew', { project_id: 'p1', audience: 'team' }), ch('rooms', { project_id: 'p1', type: 'voice', audience: 'team' }), ch('news', { post_policy: 'managers' }), ch('general')],
     activeChannel: null, dmTarget: null, setShowNewChannel: vi.fn(), isAdmin: false, currentUser: { id: 'u1' }, myProfile: { username: 'Sam' },
-    openChannel: vi.fn(), openDM: vi.fn(), ownsActive: false, suggested: [], addPreset: vi.fn(), unreadOf: () => 0, unreadFrom: () => 0,
+    openChannel: vi.fn(), openDM: vi.fn(), ownsActive: false, suggested: [], addPreset: vi.fn(), unreadOf: () => 0, unreadFrom: () => 0, mutedIds: [], pinnedIds: [], toggleMute: vi.fn(), togglePin: vi.fn(),
     dmPeople: [], onlineIds: new Set<string>(), unreadPeopleTotal: 0, toast: vi.fn(),
     ...o,
   } as unknown as Lounge;
@@ -163,5 +163,29 @@ describe('the Lounge on a phone (CSS)', () => {
 
   it('makes the thread panel a sheet inside the safe areas and the app rail', () => {
     expect(css).toMatch(/\.mc-lounge-thread-panel \{ left: max\(env\(safe-area-inset-left\), var\(--mc-rail\)\) !important; right: env\(safe-area-inset-right\) !important; width: auto !important;/);
+  });
+});
+
+describe('pin and mute on a channel row', () => {
+  it('puts a pinned channel first in its group and says so, and a muted one says so too', () => {
+    render(<ChannelRail l={lounge({ channels: [ch('general'), ch('random'), ch('news', { post_policy: 'managers' })], pinnedIds: ['random'], mutedIds: ['general'] })} />);
+    const names = [...document.querySelector('[data-area="community"]')!.querySelectorAll('button.mc-lounge-row')].map((b) => b.getAttribute('aria-label'));
+    expect(names[0]).toBe('random, pinned');
+    expect(names).toContain('general, muted');
+  });
+
+  it('asks to pin and to mute the channel whose buttons were pressed', () => {
+    const togglePin = vi.fn(); const toggleMute = vi.fn();
+    render(<ChannelRail l={lounge({ togglePin, toggleMute })} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pin general' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mute general' }));
+    expect(togglePin).toHaveBeenCalledWith('general');
+    expect(toggleMute).toHaveBeenCalledWith('general');
+  });
+
+  it('offers to undo what is set', () => {
+    render(<ChannelRail l={lounge({ pinnedIds: ['general'], mutedIds: ['general'] })} />);
+    expect(screen.getByRole('button', { name: 'Unpin general' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Unmute general' })).toBeTruthy();
   });
 });

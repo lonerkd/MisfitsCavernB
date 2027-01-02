@@ -1,8 +1,8 @@
 // The scenes one locked revision touched, read from two stored snapshots (the previous lock and this one). Pure: the rows are the
 // Studio's stored scenes, matched to a snapshot's scenes by their order (a stored scene's `ordinal`), which is how the sync keeps them.
 import { parseScript } from '@/lib/scriptos/parser';
-import { diffSnapshots } from '@/lib/scriptos/revisions';
-import { scenesTouched, type TouchedScene } from './change-impact';
+import { REVISION_COLORS, diffSnapshots } from '@/lib/scriptos/revisions';
+import { revisionNoteDraft, scenesTouched, type RevisionNoteDraft, type TouchedScene } from './change-impact';
 
 export interface StoredSceneLite { id: string; ordinal: number; scene_number: number; heading?: string | null }
 
@@ -32,4 +32,25 @@ export function touchedByRevision(prevText: string, nextText: string, stored: re
   const next = sceneStarts(nextText, format).map((s, i) => ({ id: byOrdinal.get(i)?.id ?? null, scene_number: byOrdinal.get(i)?.scene_number ?? i + 1, startLine: s.startLine }));
   const before = sceneStarts(prevText, format).map((_, i) => byOrdinal.get(i)).filter((s): s is StoredSceneLite => !!s);
   return scenesTouched(diffSnapshots(prevText, nextText), next, before.map((s) => ({ id: s.id, scene_number: s.scene_number })));
+}
+
+/**
+ * The "Changes the plan" note the latest lock proposes, against the lock before it (null with fewer than two locks, or when
+ * nothing scene-shaped changed). One reader for every place that offers it: Script revisions in the Studio, and the editor's
+ * Revisions panel right after a lock. `stored` is the script's own stored scenes (matched by order, as the sync keeps them).
+ */
+export function latestRevisionDraft(
+  revisions: ReadonlyArray<{ id: string; colorIndex: number; snapshot: string }>,
+  stored: ReadonlyArray<StoredSceneLite>,
+  format?: string | null,
+): RevisionNoteDraft | null {
+  if (revisions.length < 2) return null;
+  const latest = revisions[revisions.length - 1];
+  const before = revisions[revisions.length - 2];
+  return revisionNoteDraft({
+    revisionId: latest.id,
+    colour: REVISION_COLORS[latest.colorIndex % REVISION_COLORS.length].name,
+    touched: touchedByRevision(before.snapshot, latest.snapshot, stored, format),
+    headingOf: (id) => stored.find((r) => r.id === id)?.heading ?? '',
+  });
 }

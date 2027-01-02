@@ -2,7 +2,8 @@
 
 // The project's Changes page (BACKLOG 3.88, build pack slice 3, 3.4): what changed in the project, newest first, read
 // from the event log through GET /api/v1/projects/{id}/events. Shapers only; anyone else sees the not-found state.
-// Quick runs of edits by one person on one thing read as one line (lib/changes/projection).
+// Quick runs of edits by one person on one thing read as one line (lib/changes/projection). Above the list, the
+// sandboxes waiting for review (components/changes/ReviewSection, 3.88 slice 12).
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -13,6 +14,8 @@ import { useToast } from '@/components/ui/Toast';
 import { mergePages, project as projectLines, type ApiEvent, type ChangeLine } from '@/lib/changes/projection';
 import { dayHeading, sentence } from '@/lib/changes/sentence';
 import { ago } from '@/lib/pocket/places';
+import { useOSGate } from '@/lib/os';
+import { ReviewSection } from '@/components/changes/ReviewSection';
 
 type Load = { kind: 'loading' } | { kind: 'missing' } | { kind: 'failed' } | { kind: 'ready' };
 interface Page { items: ApiEvent[]; next: string | null }
@@ -31,6 +34,7 @@ async function readPage(projectId: string, before: string | null): Promise<Page 
 export default function ChangesPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const { user } = useOSGate();
   const timeZone = useMemo(() => zone(), []);
   const [state, setState] = useState<Load>({ kind: 'loading' });
   const [events, setEvents] = useState<ApiEvent[]>([]);
@@ -106,6 +110,8 @@ export default function ChangesPage() {
       {state.kind === 'failed' && (
         <EmptyState icon={null} title="Couldn’t load the changes" action={<Button onClick={retry} size="sm">Retry</Button>} />
       )}
+
+      {state.kind === 'ready' && <ReviewSection projectId={id} me={user?.id ?? null} onApplied={retry} />}
 
       {state.kind === 'ready' && !lines.length && (
         <EmptyState icon={null} title="No changes yet" subtitle="Edits to this project show here." />

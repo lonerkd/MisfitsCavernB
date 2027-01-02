@@ -101,6 +101,8 @@ describe('reminders', () => {
     await cast.sam.client.rpc('issue_call_sheet', { p_sheet: sheetId });
 
     expect((await cast.sam.client.rpc('send_call_sheet_reminders')).error).not.toBeNull();
+    // UTC semantics, pinned (deep review #1911 P3; note for 3.83): the worker's window is UTC
+    // current_date..current_date+1, so in a western zone a tomorrow sheet is reminded only once UTC reaches its day.
     const { data: sent, error } = await admin.rpc('send_call_sheet_reminders');
     expect(error).toBeNull();
     expect(sent).toBeGreaterThanOrEqual(3);

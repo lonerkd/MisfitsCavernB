@@ -5,7 +5,8 @@ import { canAddSteps, oneFileNote, setUpFailure,
   DELIVERABLE_KEYS, FINISH_PATHS, FINISH_STEPS, PIPELINE, STAGE_KEYS,
   blockerPlace, blockerText, finishSteps, isMine, missingSteps, nextStep, parseBlocker, pathBadges, pathFor, refusalText, stepLabel,
   tally, toFinishSignals, type FinishKey, type FinishSignal, lookalikes } from './finish';
-import { EMPTY_SIGNALS, computeProgress, placeHref, toSignals, type ProjectSignals } from './progress';
+import { EMPTY_SIGNALS, computeProgress, toSignals, type ProjectSignals } from './progress';
+import { placeHref } from './place-href';
 import { TOOLKITS } from '@/lib/roles/toolkit';
 
 const MIGRATION = readFileSync(join(process.cwd(), 'supabase/migrations/20261127000700_finishing_path.sql'), 'utf8');

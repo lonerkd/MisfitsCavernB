@@ -14,6 +14,7 @@ import c from './[id]/call.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { getAfterShoot } from '@/lib/supabase/today';
 import type { AfterShoot } from '@/lib/studio/after-shoot';
+import { PICKUP_MEANS } from '@/lib/studio/call-sheet';
 
 const shortDate = (d: string | null) => (d ? new Date(`${d}T00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Date to be set');
 
@@ -67,6 +68,9 @@ export default function MyCallsPage() {
   const today = localDay();
   const upcoming = (calls ?? []).filter((x) => !x.sheet.shoot_date || x.sheet.shoot_date >= today);
   const earlier = (calls ?? []).filter((x) => x.sheet.shoot_date && x.sheet.shoot_date < today).reverse();
+  // A pickup day already under Coming up is not listed again under After the shoot.
+  const listed = (sheetId: string) => upcoming.some((u) => u.sheet.id === sheetId);
+  const afterItems = (after?.items ?? []).filter((x) => x.clear || x.adr.length > 0 || (x.pickup && !listed(x.pickup.sheet_id)));
 
   return (
     <div className={c.page}>
@@ -93,14 +97,25 @@ export default function MyCallsPage() {
             <ul className={c.list}>{earlier.map((x) => <Row key={x.sheet.id} call={x} />)}</ul>
           </section>
         )}
-        {after && after.items.length > 0 && (
+        {afterItems.length > 0 && after && (
           <section aria-labelledby="calls-after" data-testid="after-shoot">
             <h2 id="calls-after" className={c.h2}>After the shoot</h2>
-            {after.items.map((x) => (
+            {afterItems.map((x) => (
               <div key={x.project_id}>
                 <p className={c.callTitle}>{after.titles.get(x.project_id) ?? 'A project'}</p>
                 {x.clear ? <p className={c.dim}>Nothing more is asked of you here.</p> : (
                   <ul className={c.list}>
+                    {x.pickup && !listed(x.pickup.sheet_id) && (
+                      <li>
+                        <Link href={`/call/${x.pickup.sheet_id}`} className={c.callRow}>
+                          <span className={c.callMeta}>
+                            <span className={c.callTitle}>Pickup day · {shortDate(x.pickup.date)}</span>
+                            <span className={c.dim}>{PICKUP_MEANS}</span>
+                          </span>
+                          <span className={`${c.callBadge} ${c.callBadgeAsk}`}>Open</span>
+                        </Link>
+                      </li>
+                    )}
                     {x.adr.map((a) => (
                       <li key={a.id} className={c.callRow}>
                         <span className={c.callMeta}>
