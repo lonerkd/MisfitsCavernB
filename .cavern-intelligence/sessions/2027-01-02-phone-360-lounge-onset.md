@@ -1,0 +1,3 @@
+# 2027-01-02 — the 360 audit covers the Lounge thread and On set (pack 52 S7, S8)
+
+`scripts/mobile-audit.mjs` seeds a project channel with eight messages (long lines, a long link) and a call sheet for today, and its `--states` pass gains four states: the Lounge thread, the Lounge composer with the keyboard up, the On set day, and the On set note field with the keyboard up (`kb: true` focuses the first field and measures it above the fake keyboard). Ran on the built app at 360 px: no control under 44 px, no sideways scroll, the focused field in view in both keyboard states. Rows added to the baseline. No app code changed, so nothing to revert and desktop is untouched. What is left of 3.95 is S2, S3, S4 and S6.

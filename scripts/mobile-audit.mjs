@@ -29,6 +29,16 @@ const script = (await admin.from('scripts').insert({ title: 'Kitchen', content: 
 const shareToken = `ph${TAG}${randomUUID().replace(/-/g, '').slice(0, 10)}`;
 await admin.from('projects').update({ visibility: 'link', share_token: shareToken }).eq('id', project.id);
 
+// Something in the Lounge and a call sheet for today, so the states that need a thread of messages and an On set day have them (pack 52 S7, S8).
+const chan = (await admin.from('channels').insert({ project_id: project.id, name: 'phone-audit', type: 'text', audience: 'team', is_private: false, created_by: user.id }).select('id').single()).data;
+if (chan) {
+  await admin.from('channel_members').insert({ channel_id: chan.id, user_id: user.id, can_post: true, can_manage: true });
+  const lines = ['Call time is 6:30, coffee at the truck.', 'Can someone confirm the second unit has the wide lens for the ridge, and the drone permit is printed and in the grip truck?', 'On my way.', 'Lunch moves to 1:15 if the light holds. Otherwise we break when the sun goes behind the ridge, so keep the plates ready.', 'Thanks all.', 'Reminder: https://example.com/a/very/long/link/that/keeps/going/and/going/and/going/without/a/break/for/the/phone', 'Copy.', 'Wrap at 7, everyone out by 8.'];
+  await admin.from('messages').insert(lines.map((content) => ({ sender_id: user.id, content, channel_uuid: chan.id, reactions: {} })));
+}
+const today = new Date().toISOString().slice(0, 10);
+await admin.from('call_sheets').insert({ project_id: project.id, shoot_day: 1, shoot_date: today });
+
 const ROUTES = [
   '/', '/call', '/projects', `/projects/${project.id}`, `/studio?project=${project.id}`,
   `/studio?project=${project.id}&tab=scenes`, `/studio?project=${project.id}&tab=production`, `/studio?project=${project.id}&tab=library`,
@@ -57,6 +67,12 @@ const STATES = [
   { name: 'editor: search', route: `/editor?script=${script.id}`, keys: ['Control+k'] },
   { name: 'projects: new project', route: '/projects', clicks: [/new project|create project|start a project/i] },
   { name: 'lounge: channel menu', route: '/lounge', clicks: [/channels|menu/i] },
+  // S7: a thread of messages (long lines, a long link), and the composer with the keyboard up.
+  { name: 'lounge: a thread', route: '/lounge', clicks: [/phone-audit/i] },
+  { name: 'lounge: composer with keyboard', route: '/lounge', clicks: [/phone-audit/i], kb: true },
+  // S8: the On set day, and its first field with the keyboard up.
+  { name: 'on set: the day', route: `${S}&tab=production&view=onset`, clicks: [/open it now/i] },
+  { name: 'on set: field with keyboard', route: `${S}&tab=production&view=onset`, clicks: [/open it now/i], kb: true },
 ];
 
 // A dark device: the audit's baseline was taken on Misfit, and with no saved choice the app follows the device (headless is light).
@@ -168,6 +184,18 @@ for (const mode of MODES) {
         if (await el.count()) { await el.click({ timeout: 3000 }).catch(() => entry.notFound.push(String(re))); await page.waitForTimeout(1200); } else entry.notFound.push(String(re));
       }
       for (const k of st.keys || []) { await page.keyboard.press(k); await page.waitForTimeout(1200); }
+      if (st.kb) {
+        const field = page.locator('textarea:visible, input[type=text]:visible, input:not([type]):visible, input[type=search]:visible').first();
+        if (await field.count()) {
+          await field.scrollIntoViewIfNeeded().catch(() => {}); await field.focus({ timeout: 3000 }).catch(() => {});
+          await page.evaluate((n) => window.__setKb(n), 336); await page.waitForTimeout(1200);
+          entry.keyboard = await page.evaluate(() => {
+            const el = document.activeElement; if (!el || el === document.body) return { focused: false };
+            const r = el.getBoundingClientRect(), vh = window.innerHeight - window.__kb;
+            return { focused: true, inView: r.top >= 0 && r.bottom <= vh, actionInView: null, top: Math.round(r.top), bottom: Math.round(r.bottom), screen: vh, name: `${el.tagName.toLowerCase()} ${(el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').slice(0, 30)}` };
+          });
+        } else entry.notFound.push('a text field');
+      }
       Object.assign(entry, await page.evaluate(measure));
       await page.screenshot({ path: `${OUT}/${mode.name}-state-${st.name.replace(/[^a-z0-9]+/gi, '_')}.png` });
     } catch (e) { entry.error = String(e).slice(0, 200); }
