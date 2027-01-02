@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createActivityStore } from './activityStore';
-import { holdNotice, NOTICE_HOLD_MS, noticeActivity, releaseNotice } from './noticeActivity';
+import { holdNotice, NOTICE_HOLD_MS, noticeActivity, pauseNotice, releaseNotice, resumeNotice } from './noticeActivity';
 
 describe('noticeActivity', () => {
   it('names the notification on one line, with Open when it links and always Dismiss', () => {
@@ -45,5 +45,42 @@ describe('holdNotice', () => {
     store.getSnapshot()[0].controls!.find((c) => c.id === 'dismiss')!.run();
     expect(open).toHaveBeenCalledOnce();
     expect(store.getSnapshot()).toHaveLength(0);
+  });
+});
+
+describe('a notice being read is not taken away', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { releaseNotice(); vi.useRealTimers(); });
+
+  it('pausing stops the clock, and leaving gives back what was left', () => {
+    const store = createActivityStore();
+    holdNotice({ id: '1', title: 'One' }, () => {}, 10_000, store);
+    vi.advanceTimersByTime(4000);
+    pauseNotice();
+    vi.advanceTimersByTime(60_000);
+    expect(store.getSnapshot()).toHaveLength(1);
+    resumeNotice(store);
+    vi.advanceTimersByTime(5999);
+    expect(store.getSnapshot()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(store.getSnapshot()).toHaveLength(0);
+  });
+  it('leaving with almost nothing left still gives a second, and a new notice starts a full hold', () => {
+    const store = createActivityStore();
+    holdNotice({ id: '1', title: 'One' }, () => {}, 10_000, store);
+    vi.advanceTimersByTime(9900);
+    pauseNotice();
+    resumeNotice(store);
+    vi.advanceTimersByTime(999);
+    expect(store.getSnapshot()).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(store.getSnapshot()).toHaveLength(0);
+    holdNotice({ id: '2', title: 'Two' }, () => {}, 10_000, store);
+    pauseNotice(); resumeNotice(store);
+    vi.advanceTimersByTime(9999);
+    expect(store.getSnapshot()).toHaveLength(1);
+  });
+  it('pause and resume do nothing when nothing is held', () => {
+    expect(() => { pauseNotice(); resumeNotice(); }).not.toThrow();
   });
 });
