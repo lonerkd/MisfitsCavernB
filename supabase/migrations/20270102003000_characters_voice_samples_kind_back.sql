@@ -60,6 +60,9 @@ CREATE POLICY "character voice samples add" ON public.character_voice_samples FO
 CREATE POLICY "character voice samples remove" ON public.character_voice_samples FOR DELETE TO authenticated
   USING (internal.can_shape_project(project_id));
 -- No update policy: a sample is recorded again, not edited.
+-- Agents are kept out of this table (the per-table agent layer, 3.88): a person's recordings are not in an agent's scope.
+CREATE POLICY "agent scope" ON public.character_voice_samples AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT internal.current_agent()) IS NULL) WITH CHECK ((SELECT internal.current_agent()) IS NULL);
 
 REVOKE ALL ON public.character_voice_samples FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.character_voice_samples TO authenticated;
