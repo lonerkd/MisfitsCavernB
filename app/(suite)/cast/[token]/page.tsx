@@ -92,9 +92,9 @@ export default function CastTapePage() {
                 <Input value={url} onChange={(e) => setUrl(e.target.value)} type="url" inputMode="url" placeholder="https://" maxLength={2000} required disabled={locked} />
               </label>
               <label className={c.label}>A note for the team (optional)
-                <Textarea autoResize={false} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} disabled={locked} />
+                <Textarea autoResize={false} style={{ marginBottom: 18 }} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} disabled={locked} />
               </label>
-              {!locked && <Button variant="primary" type="submit" disabled={busy || !name.trim() || !url.trim()}>{view.mine ? 'Replace my tape' : 'Send my tape'}</Button>}
+              {!locked && <Button variant="primary" type="submit" style={{ justifySelf: 'start' }} disabled={busy || !name.trim() || !url.trim()}>{view.mine ? 'Replace my tape' : 'Send my tape'}</Button>}
             </form>
             <Link href="/cast" className={c.eyebrow} style={{ color: 'var(--accent)' }}>See all the tapes you sent →</Link>
           </>
