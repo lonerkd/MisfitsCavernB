@@ -8,15 +8,8 @@
   "app/(public)/review/[token]/ReviewClient.tsx": {
     "button": 3
   },
-  "app/(public)/shared/[token]/AskToBeCredited.tsx": {
-    "button": 4,
-    "input": 1,
-    "textarea": 1
-  },
   "app/(public)/sign/[token]/SignClient.tsx": {
-    "button": 4,
-    "input": 2,
-    "textarea": 1
+    "input": 1
   },
   "app/(suite)/admin/crafts/page.tsx": {
     "input": 1
@@ -150,8 +143,7 @@
     "button": 2
   },
   "components/editor/CharacterBibleModal.tsx": {
-    "button": 1,
-    "select": 1
+    "button": 1
   },
   "components/editor/CompareVersions.tsx": {
     "button": 3
@@ -175,8 +167,7 @@
     "input": 1
   },
   "components/editor/EditorSidePanels.tsx": {
-    "button": 2,
-    "input": 1
+    "button": 2
   },
   "components/editor/LineOverrideButton.tsx": {
     "button": 3
@@ -194,8 +185,7 @@
     "button": 1
   },
   "components/editor/SceneReferencesPanel.tsx": {
-    "button": 3,
-    "textarea": 1
+    "button": 3
   },
   "components/editor/ShareScriptButton.tsx": {
     "button": 1

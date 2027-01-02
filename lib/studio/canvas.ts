@@ -108,6 +108,38 @@ export function moveGroup<T extends Pick<CardRow, 'id' | 'x' | 'y' | 'w'>>(
   };
 }
 
+/** The frames drawn inside `g` (fully within its box, smaller than it), at any depth. Nesting is the frames' geometry: nothing is stored. */
+export function nestedFrames(g: GroupRow, groups: readonly GroupRow[]): GroupRow[] {
+  const inside = (a: GroupRow, o: GroupRow) =>
+    a.id !== o.id && a.w * a.h < o.w * o.h && a.x >= o.x && a.y >= o.y && a.x + a.w <= o.x + o.w && a.y + a.h <= o.y + o.h;
+  const out: GroupRow[] = [];
+  const seen = new Set([g.id]);
+  const walk = (o: GroupRow) => {
+    for (const a of groups) if (!seen.has(a.id) && inside(a, o)) { seen.add(a.id); out.push(a); walk(a); }
+  };
+  walk(g);
+  return out;
+}
+
+/**
+ * Moving a frame moves what is inside it: its cards, the frames drawn within it and their cards, all by the same step (the
+ * outer frame stops at the board's edge, so everything inside stays on the board).
+ */
+export function moveFrameTree<T extends Pick<CardRow, 'id' | 'x' | 'y' | 'w' | 'group_id'>>(
+  g: GroupRow, groups: readonly GroupRow[], cards: readonly T[], dx: number, dy: number,
+): { group: { x: number; y: number }; nested: Array<{ id: string; x: number; y: number }>; cards: Array<{ id: string; x: number; y: number }> } {
+  const inner = nestedFrames(g, groups);
+  const ids = new Set([g.id, ...inner.map((f) => f.id)]);
+  const box = clampGroup({ ...g, x: g.x + dx, y: g.y + dy });
+  const rx = box.x - g.x, ry = box.y - g.y;
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return {
+    group: { x: r(box.x), y: r(box.y) },
+    nested: inner.map((f) => ({ id: f.id, x: r(f.x + rx), y: r(f.y + ry) })),
+    cards: cards.filter((c) => c.group_id && ids.has(c.group_id)).map((c) => { const p = clampPoint(c.x + rx, c.y + ry, c.w); return { id: c.id, x: r(p.x), y: r(p.y) }; }),
+  };
+}
+
 /** A new frame drawn around the cards it should hold (a margin of 2), or a default frame where there is room. */
 export function frameAround(cards: readonly Pick<CardRow, 'x' | 'y' | 'w'>[]): { x: number; y: number; w: number; h: number } {
   if (!cards.length) return { x: 5, y: 5, w: 40, h: 30 };
@@ -214,4 +246,17 @@ export function foldPlan(branch: readonly CardRow[], parent: readonly CardRow[])
     out.push({ media_id: c.media_id, note: c.note, entity_id: c.entity_id ?? null, person_id: c.person_id ?? null, ...spot, w, z: ++z });
   }
   return out;
+}
+
+/**
+ * The board a branch started from the open card should fold back into: the oldest board the person can see that holds the
+ * thing as a card, preferring a board that is not itself a branch that was folded in already. Null when no board holds it
+ * (the branch then has no parent, as before).
+ */
+export function parentBoardFor<B extends BoardRow & { created_at: string; access?: string }>(
+  node: string, cards: ReadonlyArray<Pick<CardRow, 'board_id' | 'media_id' | 'entity_id'>>, boards: readonly B[],
+): B | null {
+  const holding = new Set(cards.filter((c) => nodeOf(c) === node).map((c) => c.board_id));
+  const open = boards.filter((b) => holding.has(b.id) && !b.folded_at).sort((a, z) => a.created_at.localeCompare(z.created_at));
+  return open.find((b) => !b.parent_board_id) ?? open[0] ?? null;
 }

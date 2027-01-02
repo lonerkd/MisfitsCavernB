@@ -384,8 +384,8 @@ fails when a route's name is missing from it.
 form (no session id, no stream, one JSON answer): `initialize` (protocol versions `2025-11-25`, `2025-06-18`,
 `2025-03-26`; a batch only on `2025-03-26`), `ping`, `tools/list` and `tools/call`; `GET` and `DELETE` are `405`. Agents
 only: a bearer token, never a cookie (`401` with JSON-RPC `-32001` otherwise); a page on another site is `403`; where
-the `agents` flag cannot be on the path is `404`. Each tool (`lib/mcp/tools.ts`, 26 of them: the reads, intake, `cavern_what_can_i_change` (the registry route), and the
-sandbox loop of open, versions, stage, status, submit and abandon; since slice 14 a sandbox opens for `things`, `scenes`,
+the `agents` flag cannot be on the path is `404`. Each tool (`lib/mcp/tools.ts`, 28 of them: the reads (`cavern_schedule_days` since slice 17), intake, `cavern_what_can_i_change` (the registry route), and the
+sandbox loop of open, versions, stage, status, rebase, submit and abandon; since slice 14 a sandbox opens for `things`, `scenes`,
 `schedule`, `breakdown` or `library`, and shoot days, deletes and provenance links always wait for a person) calls the same handler as its `/api/v1` route, with the
 same scope, the same grant check on its project and the same meter, so an agent reaches nothing over MCP that it could
 not over the API. There is no tool for agents and grants, share, decide, promote, the quick change, settings, membership

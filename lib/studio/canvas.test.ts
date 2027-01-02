@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boardLines, branchName, branchSeed, branchesOf, cardKind, clampGroup, foldPlan, frameAround, groupAt, moveGroup, nodeOf, placeCandidates, trailOf,
+  boardLines, branchName, branchSeed, branchesOf, cardKind, clampGroup, foldPlan, frameAround, groupAt, moveFrameTree, parentBoardFor, moveGroup, nestedFrames, nodeOf, placeCandidates, trailOf,
   type CardRow,
 } from './canvas';
 
@@ -60,6 +60,19 @@ describe('frames', () => {
     const moved = moveGroup(groups[1], [card({ id: 'c', x: 12, y: 12, w: 10 })], 100, 5);
     expect(moved.group).toEqual({ x: 80, y: 15 });
     expect(moved.cards).toEqual([{ id: 'c', x: 82, y: 17 }]);
+  });
+  it('a frame drawn inside another is nested in it, at any depth', () => {
+    const deep = [...groups, { id: 'tiny', board_id: 'b', label: 'Shot', x: 12, y: 12, w: 5, h: 5 }, { id: 'apart', board_id: 'b', label: 'Elsewhere', x: 70, y: 70, w: 10, h: 10 }];
+    expect(nestedFrames(deep[0], deep).map((g) => g.id).sort()).toEqual(['small', 'tiny']);
+    expect(nestedFrames(deep[1], deep).map((g) => g.id)).toEqual(['tiny']);
+    expect(nestedFrames(deep[3], deep)).toEqual([]);
+  });
+  it('moving the outer frame carries the inner frame and the cards of both', () => {
+    const cards = [card({ id: 'out', x: 40, y: 40, w: 10, group_id: 'big' }), card({ id: 'in', x: 12, y: 12, w: 10, group_id: 'small' }), card({ id: 'free', x: 80, y: 80, w: 10 })];
+    const moved = moveFrameTree(groups[0], groups, cards, 10, 5);
+    expect(moved.group).toEqual({ x: 10, y: 5 });
+    expect(moved.nested).toEqual([{ id: 'small', x: 20, y: 15 }]);
+    expect(moved.cards).toEqual([{ id: 'out', x: 50, y: 45 }, { id: 'in', x: 22, y: 17 }]);
   });
   it('a new frame wraps the cards it is drawn around', () => {
     expect(frameAround([{ x: 10, y: 20, w: 10 }, { x: 30, y: 25, w: 10 }])).toEqual({ x: 8, y: 14, w: 34, h: 23 });
@@ -160,5 +173,22 @@ describe('the address of a board', () => {
     expect(u.searchParams.get('view')).toBeNull();
     expect(boardOfAddress(u.search)).toBe('b9');
     expect(boardOfAddress('?tab=library')).toBeNull();
+  });
+});
+
+describe('the parent of a branch started from a card', () => {
+  const boards = [
+    { id: 'b2', name: 'Look', created_at: '2027-01-02', parent_board_id: 'b1' },
+    { id: 'b1', name: 'Film', created_at: '2027-01-01', parent_board_id: null },
+    { id: 'b3', name: 'Folded', created_at: '2026-12-01', parent_board_id: null, folded_at: '2026-12-30' },
+  ];
+  const on = (board_id: string, entity_id: string) => ({ board_id, entity_id, media_id: null });
+  it('is the oldest open board that holds the thing, a top-level one first', () => {
+    expect(parentBoardFor('maya', [on('b2', 'maya'), on('b1', 'maya'), on('b3', 'maya')], boards)?.id).toBe('b1');
+    expect(parentBoardFor('maya', [on('b2', 'maya')], boards)?.id).toBe('b2');
+  });
+  it('is nothing when no board holds it, or only a folded one does', () => {
+    expect(parentBoardFor('maya', [on('b1', 'dock')], boards)).toBeNull();
+    expect(parentBoardFor('maya', [on('b3', 'maya')], boards)).toBeNull();
   });
 });

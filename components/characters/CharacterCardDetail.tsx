@@ -11,9 +11,10 @@ import { undoableDelete } from '@/lib/os/undo-rows';
 import { CARD_FIELDS, CARD_LABELS, draftFromCard, filledFields, listCharacterCards, saveCharacterCard, type CardDraft, type CharacterCard } from '@/lib/characters/cards';
 import type { CharacterWeight } from '@/lib/characters/weight';
 import {
-  BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, arcSceneText, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipsOf, saveRelationship, setBeatPositions,
-  type ArcBeat, type NamedRelationship,
+  BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, arcSceneText, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipReading, relationshipsOf, saveRelationship, setBeatPositions,
+  type ArcBeat, type NamedRelationship, type RelView,
 } from '@/lib/characters/arcs';
+import { MAX_VOICE_SAMPLES, addVoiceSample, listVoiceSamples, removeVoiceSample, samplesOf, voiceLabelFromFile, voiceSampleUrl, type VoiceSample } from '@/lib/characters/voice';
 import type { ScriptCharacter, SavedCharacter } from '@/components/studio/production/useScriptCharacters';
 import s from '@/components/studio/studio.module.css';
 import { IconButton } from '@/components/ui/IconButton';
@@ -26,16 +27,17 @@ export interface CharacterDepth {
   cards: CharacterCard[];
   beats: ArcBeat[];
   rels: NamedRelationship[];
+  voices: VoiceSample[];
   status: 'loading' | 'ready' | 'error';
   reload: () => Promise<void>;
 }
 
 /** The stored card fields, arc beats and named relationships of a project, loaded together. */
 export function useCharacterDepth(projectId: string): CharacterDepth {
-  const [data, setData] = useState<{ cards: CharacterCard[]; beats: ArcBeat[]; rels: NamedRelationship[] }>({ cards: [], beats: [], rels: [] });
+  const [data, setData] = useState<{ cards: CharacterCard[]; beats: ArcBeat[]; rels: NamedRelationship[]; voices: VoiceSample[] }>({ cards: [], beats: [], rels: [], voices: [] });
   const [status, setStatus] = useState<CharacterDepth['status']>('loading');
-  const reload = useCallback(() => Promise.all([listCharacterCards(projectId), listBeats(projectId), listRelationships(projectId)]).then(([cards, beats, rels]) => {
-    setData({ cards, beats, rels });
+  const reload = useCallback(() => Promise.all([listCharacterCards(projectId), listBeats(projectId), listRelationships(projectId), listVoiceSamples(projectId)]).then(([cards, beats, rels, voices]) => {
+    setData({ cards, beats, rels, voices });
     setStatus('ready');
   }).catch(() => setStatus('error')), [projectId]);
   useEffect(() => { void reload(); }, [reload]);
@@ -60,6 +62,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
   const [beatScene, setBeatScene] = useState('');
   const [relOther, setRelOther] = useState('');
   const [relKind, setRelKind] = useState<string>(RELATIONSHIP_KINDS[0]);
+  const [relBack, setRelBack] = useState('');
   const [busy, setBusy] = useState(false);
 
   const id = char.row?.id ?? null;
@@ -102,9 +105,28 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
     const other = others.find((c) => c.name === relOther);
     if (!other) throw new Error('Pick the other character');
     const [row, otherRow] = [await ensureRow(char), await ensureRow(other)];
-    await saveRelationship({ projectId, characterId: row.id, otherId: otherRow.id, userId, kind: relKind });
-    setRelOther('');
+    await saveRelationship({ projectId, characterId: row.id, otherId: otherRow.id, userId, kind: relKind, kindBack: relBack });
+    setRelOther(''); setRelBack('');
   });
+
+  const reading = (rv: RelView) => relationshipReading(rv, char.name, nameOf(rv.otherId));
+  const voices = id ? samplesOf(depth.voices ?? [], id) : [];
+  const [voiceFile, setVoiceFile] = useState<File | null>(null);
+  const [voiceLabel, setVoiceLabel] = useState('');
+  const [voiceInputKey, setVoiceInputKey] = useState(0); // a file input cannot be cleared from outside: a new key gives a fresh one after each save
+  const pickVoice = (f: File | null) => { setVoiceFile(f); setVoiceLabel(f ? voiceLabelFromFile(f.name) : ''); };
+  const addVoice = () => run('add the voice sample', async () => {
+    if (!voiceFile) throw new Error('Choose a recording first');
+    const row = await ensureRow(char);
+    await addVoiceSample({ projectId, characterId: row.id, userId, file: voiceFile, label: voiceLabel, held: voices.length });
+    pickVoice(null);
+    setVoiceInputKey((k) => k + 1);
+    toast('Voice sample added', 'success');
+  });
+  const removeVoice = async (v: VoiceSample) => {
+    if (!await confirm(`Remove the voice sample "${v.label}"? This deletes the recording.`)) return;
+    await run('remove the voice sample', () => removeVoiceSample(v));
+  };
 
   const removeRel = async (r: NamedRelationship) => {
     if (!await confirm('Remove this relationship? Ctrl/⌘ Z brings it back.')) return;
@@ -183,12 +205,15 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
             <div className={s.panelTitle} style={{ margin: 0 }}>Relationships</div>
             {rels.length === 0 && <p className={s.hint} style={{ margin: '4px 0' }}>None named yet. Who talks to whom is derived separately, below.</p>}
             <ul style={{ listStyle: 'none', margin: '6px 0', padding: 0, display: 'grid', gap: 4, fontSize: 12 }}>
-              {rels.map(({ rel, otherId, outgoing }) => (
+              {rels.map((rv) => { const { rel, otherId } = rv; return (
                 <li key={rel.id} data-testid="named-relationship" className={s.row} style={{ justifyContent: 'space-between' }}>
-                  <span style={{ color: 'var(--fg)' }}>{outgoing ? `${rel.kind} · ` : 'Named by '}{nameOf(otherId)}{outgoing ? '' : ` as ${rel.kind.toLowerCase()}`}</span>
+                  <span style={{ color: 'var(--fg)' }}>
+                    {reading(rv).main}
+                    {reading(rv).back && <span style={{ color: 'var(--fg-muted)' }}> · {reading(rv).back}</span>}
+                  </span>
                   {canShape && <IconButton label={`Remove ${rel.kind} with ${nameOf(otherId)}`} size="sm" onClick={() => void removeRel(rel)}><Trash2 size={11} /></IconButton>}
                 </li>
-              ))}
+              ); })}
             </ul>
             {canShape && others.length > 0 && (
               <div className={s.row} style={{ flexWrap: 'wrap', gap: 6 }}>
@@ -199,12 +224,49 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
                   <option value="">With…</option>
                   {others.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
                 </Select>
+                <Input size="sm" style={{ ...area, width: 150 }} aria-label="What they are to you (optional)" placeholder="And back, e.g. Student" maxLength={60} value={relBack} onChange={(e) => setRelBack(e.target.value)} />
                 <Button type="button" variant="primary" size="sm" disabled={busy || !relOther} onClick={() => void addRel()}>Add</Button>
+              </div>
+            )}
+          </section>
+
+          <section aria-label={`${char.name} voice samples`} data-testid="voice-samples">
+            <div className={s.panelTitle} style={{ margin: 0 }}>Voice samples</div>
+            {voices.length === 0 && <p className={s.hint} style={{ margin: '4px 0' }}>{canShape ? `None yet. Add up to ${MAX_VOICE_SAMPLES} short recordings of how ${char.name} sounds.` : 'None yet.'}</p>}
+            <ul style={{ listStyle: 'none', margin: '6px 0', padding: 0, display: 'grid', gap: 6, fontSize: 12 }}>
+              {voices.map((v) => <VoiceSampleRow key={v.id} sample={v} onRemove={canShape ? () => void removeVoice(v) : undefined} />)}
+            </ul>
+            {canShape && voices.length < MAX_VOICE_SAMPLES && (
+              <div className={s.row} style={{ flexWrap: 'wrap', gap: 6 }}>
+                <Input key={voiceInputKey} size="sm" type="file" accept="audio/*" style={area} aria-label={`A recording of ${char.name}`} onChange={(e) => pickVoice(e.target.files?.[0] ?? null)} />
+                {voiceFile && <Input size="sm" style={{ ...area, width: 170 }} aria-label="Name this sample" maxLength={80} value={voiceLabel} onChange={(e) => setVoiceLabel(e.target.value)} />}
+                <Button type="button" variant="primary" size="sm" disabled={busy || !voiceFile || !voiceLabel.trim()} onClick={() => void addVoice()}>Add sample</Button>
               </div>
             )}
           </section>
         </div>
       )}
     </div>
+  );
+}
+
+/** One recording: its name and length, with a player that asks for a short-lived link only when the person presses it. */
+function VoiceSampleRow({ sample, onRemove }: { sample: VoiceSample; onRemove?: () => void }) {
+  const { toast } = useToast();
+  const [url, setUrl] = useState<string | null>(null);
+  const load = async () => {
+    try { setUrl(await voiceSampleUrl(sample.storage_path)); } catch (e) { toast(e instanceof Error ? e.message : 'Could not open the recording', 'error'); }
+  };
+  const length = sample.duration_seconds != null ? ` · ${Math.floor(Number(sample.duration_seconds) / 60)}:${String(Math.round(Number(sample.duration_seconds) % 60)).padStart(2, '0')}` : '';
+  return (
+    <li data-testid="voice-sample" className={s.row} style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+      <span style={{ color: 'var(--fg)' }}>{sample.label}<span style={{ color: 'var(--fg-muted)' }}>{length}</span></span>
+      <span className={s.row} style={{ gap: 6 }}>
+        {url
+          ? <audio controls autoPlay preload="none" src={url} aria-label={sample.label} style={{ height: 28, maxWidth: 220 }} />
+          : <Button type="button" variant="ghost" size="sm" onClick={() => void load()}>Play</Button>}
+        {onRemove && <Button type="button" size="sm" variant="quiet" aria-label={`Remove the voice sample ${sample.label}`} onClick={onRemove}>Remove</Button>}
+      </span>
+    </li>
   );
 }

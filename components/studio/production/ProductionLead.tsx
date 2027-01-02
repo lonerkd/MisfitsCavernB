@@ -63,13 +63,22 @@ export function ProductionLead({ onView }: { onView: (view: ProductionView) => v
   const items = own ? [] : all.slice(0, 1);
   if (items.length === 0) return null;
   return (
-    <section aria-label="Also open" data-testid="production-lead" style={{ margin: '0 0 8px', padding: '6px 12px', borderRadius: 14, border: '1px solid var(--line)', background: 'rgba(var(--ink-rgb), 0.04)' }}>
+    <section aria-label="Also open" data-testid="production-lead" style={{ margin: '0 0 8px' }}>
       <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
         {items.map((it) => (
-          <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ flex: '1 1 220px', minWidth: 0, fontSize: 13, color: 'var(--fg)' }}><strong>Also open:</strong> {it.label} · {it.detail}</span>
-            <Button type="button" variant="quiet" size="sm" onClick={() => onView(it.view)} aria-label={`${it.detail}. Open ${PRODUCTION_VIEW_LABELS[it.view]}`}>
-              {PRODUCTION_VIEW_LABELS[it.view]} →
+          <li key={it.id}>
+            {/* The whole card is the button; the tool's name is only the cue (design-tokens.md, whole-card buttons). */}
+            <Button
+              type="button"
+              variant="quiet"
+              size="lg"
+              fullWidth
+              onClick={() => onView(it.view)}
+              aria-label={`${it.detail}. Open ${PRODUCTION_VIEW_LABELS[it.view]}`}
+              style={{ height: 'auto', minHeight: 44, flexWrap: 'wrap', justifyContent: 'flex-start', padding: '6px 12px', borderRadius: 14, textAlign: 'left', fontWeight: 400 }}
+            >
+              <span style={{ flex: '1 1 220px', minWidth: 0, fontSize: 13 }}><strong>Also open:</strong> {it.label} · {it.detail}</span>
+              <span aria-hidden style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg-muted)' }}>{PRODUCTION_VIEW_LABELS[it.view]} →</span>
             </Button>
           </li>
         ))}

@@ -38,6 +38,7 @@ import { useLoadingHold } from '@/components/ui/useLoadingHold';
 import { PillZone } from '@/components/island/PillZone';
 import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/IconButton';
+import { studioAddressHref } from '@/lib/os/studio-paths';
 
 type Sheet = TodaySheet;
 type Task = TodayTask;
@@ -314,7 +315,7 @@ export function YourDay() {
                 {r.tools.length > 0 && (
                   <div className={t.actions}>
                     {r.tools.map((tool) => (
-                      <Button key={tool.view} type="button" variant="quiet" size="sm" onClick={() => void goTo(r.project_id, `/studio?tab=production&view=${tool.view}`)}>{tool.label}</Button>
+                      <Button key={tool.view} type="button" variant="quiet" size="sm" onClick={() => void goTo(r.project_id, studioAddressHref({ tab: 'production', view: tool.view }))}>{tool.label}</Button>
                     ))}
                   </div>
                 )}
@@ -350,8 +351,8 @@ export function YourDay() {
                   ))}
                 </ol>
                 <div className={t.actions}>
-                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=shots')}>Shot list</Button>
-                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=schedule')}>Schedule</Button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, studioAddressHref({ tab: 'production', view: 'shots' }))}>Shot list</Button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, studioAddressHref({ tab: 'production', view: 'schedule' }))}>Schedule</Button>
                   {g.date === today && <Button href={`/direct/${project_id}`} variant="quiet" size="sm">Live day</Button>}
                 </div>
               </div>
@@ -379,7 +380,7 @@ export function YourDay() {
                   ))}
                 </ol>
                 <div className={t.actions}>
-                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, '/studio?tab=production&view=continuity')}>Continuity</Button>
+                  <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(project_id, studioAddressHref({ tab: 'production', view: 'continuity' }))}>Continuity</Button>
                 </div>
               </div>
             </article>
@@ -395,10 +396,10 @@ export function YourDay() {
           const p = projectById.get(d.project_id);
           const mine = myCalls[d.id];
           const isToday = daysUntil(d.shoot_date!, today) === 0;
-          const schedule = '/studio?tab=production&view=schedule';
+          const schedule = studioAddressHref({ tab: 'production', view: 'schedule' });
           return (
             <PillZone key={d.id} descriptor={{ module: 'home', title: `${p?.title ?? 'A project'} · Day ${d.shoot_day}`, fields: [{ label: 'Call', value: clock(mine) ?? clock(d.general_call) ?? dayLabel(d.shoot_date!, today) }], actions: [
-              ...(isToday ? [{ id: `onset-${d.id}`, slot: 'live' as const, label: '→ Open On Set', onClick: () => void goTo(d.project_id, '/studio?tab=production&view=onset') }] : []),
+              ...(isToday ? [{ id: `onset-${d.id}`, slot: 'live' as const, label: '→ Open On Set', onClick: () => void goTo(d.project_id, studioAddressHref({ tab: 'production', view: 'onset' })) }] : []),
               { id: `callsheet-${d.id}`, slot: 'open', label: '→ Call sheet', onClick: () => { if (p?.creator_id === user.id) void goTo(d.project_id, schedule); else router.push(`/call/${d.id}`); } },
             ] }}>
             <article className={`${t.day} ${isToday ? t.dayNow : ''}`} aria-label={`${p?.title ?? 'Project'}, day ${d.shoot_day}, ${dayLabel(d.shoot_date!, today)}`}>
@@ -419,7 +420,7 @@ export function YourDay() {
                   {d.location_address && (
                     <a className={t.btn} href={mapsHref(d.location_address)} target="_blank" rel="noopener noreferrer"><MapPin size={15} aria-hidden /> {d.location_address.length > 26 ? 'Directions' : d.location_address}</a>
                   )}
-                  {isToday && <Button type="button" variant="primary" size="sm" onClick={() => void goTo(d.project_id, '/studio?tab=production&view=onset')}>Open On Set</Button>}
+                  {isToday && <Button type="button" variant="primary" size="sm" onClick={() => void goTo(d.project_id, studioAddressHref({ tab: 'production', view: 'onset' }))}>Open On Set</Button>}
                   {p?.creator_id === user.id
                     ? <Button type="button" variant="quiet" size="sm" onClick={() => void goTo(d.project_id, schedule)}>Call sheet</Button>
                     : <Link className={t.btn} href={`/call/${d.id}`}>{mine ? 'My call' : 'Call sheet'}</Link>}
@@ -544,7 +545,7 @@ export function YourDay() {
                   <div className={t.jump}>
                     <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/editor')}><FileText size={17} aria-hidden /> Script</button>
                     <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/studio')}><LayoutGrid size={17} aria-hidden /> Studio</button>
-                    <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/studio?tab=production&view=schedule')}><CalendarDays size={17} aria-hidden /> Schedule</button>
+                    <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, studioAddressHref({ tab: 'production', view: 'schedule' }))}><CalendarDays size={17} aria-hidden /> Schedule</button>
                   </div>
                 </div>
               );
