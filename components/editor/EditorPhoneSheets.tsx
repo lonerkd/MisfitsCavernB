@@ -2,6 +2,7 @@
 
 // Moved out of the editor page unchanged: its wiring, with the page's state passed in as props.
 
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
 import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { ShareScriptButton } from '@/components/editor/ShareScriptButton';
@@ -9,8 +10,9 @@ import { BottomSheet } from '@/components/phone/BottomSheet';
 import { VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
 import { lazyPanel } from '@/components/ui/lazyPanel';
 
-// Only a phone shows this sheet, so a desktop never loads its code.
-const PhoneIdentitySheet = lazyPanel(() => import('@/components/editor/PhoneIdentitySheet').then((m) => m.PhoneIdentitySheet));
+// Only a phone shows this sheet, so a desktop's first load leaves its code out (it is fetched when the page is idle).
+const loadPhoneIdentitySheet = () => import('@/components/editor/PhoneIdentitySheet').then((m) => m.PhoneIdentitySheet);
+const PhoneIdentitySheet = lazyPanel(loadPhoneIdentitySheet);
 
 
 
@@ -36,6 +38,15 @@ export interface EditorPhoneSheetsProps {
 
 export function EditorPhoneSheets(p: EditorPhoneSheetsProps) {
   const { isMobile, sheet, closeSheet, phone, editorCtx, leftNavEl, activeView, setActiveView, rightPanelsEl, saving, handleSave, setShowFindReplace, setShowCharBible, setFocusMode, currentScript, handleExport, activeProject } = p;
+  // This sheet is where a script says it is saved on this device only. Fetch its code once the page is idle (not in the first
+  // load), so it still opens after the signal goes, including when a window is narrowed or a tablet turned while offline:
+  // a chunk first asked for with no connection cannot be fetched.
+  useEffect(() => {
+    const warm = () => { void loadPhoneIdentitySheet().catch(() => undefined); };
+    if (typeof requestIdleCallback === 'function') { const id = requestIdleCallback(warm); return () => cancelIdleCallback(id); }
+    const t = setTimeout(warm, 1500);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <>
       {isMobile && (
