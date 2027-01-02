@@ -92,7 +92,8 @@ export const BOARD_ACCESS_INFO: Record<BoardAccess, { label: string; blurb: stri
 export const isBoardAccess = (v: unknown): v is BoardAccess => typeof v === 'string' && (BOARD_ACCESS as readonly string[]).includes(v);
 
 /** May this person edit the board's cards, pins and settings? (The database makes the same call.) */
-export const canEditBoard = (access: string, canShape: boolean): boolean => access === 'open' || canShape;
+/** `granted`: this board has been shared with this person (`mood_board_editors`). */
+export const canEditBoard = (access: string, canShape: boolean, granted = false): boolean => access === 'open' || canShape || granted;
 
 /** A pin's spot on a card, in percent of the card, kept inside it and rounded to a tenth. */
 export function pinPoint(clientX: number, clientY: number, rect: { left: number; top: number; width: number; height: number }): { x: number; y: number } {

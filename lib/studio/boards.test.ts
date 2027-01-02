@@ -96,3 +96,12 @@ describe('share link expiry', () => {
     expect(shareExpiryState('not a date', now)).toBe('never');
   });
 });
+
+describe('canEditBoard with a grant', () => {
+  it('a granted person edits a view board they could only look at', () => {
+    expect(canEditBoard('view', false)).toBe(false);
+    expect(canEditBoard('view', false, true)).toBe(true);
+    expect(canEditBoard('private', false, true)).toBe(true);
+    expect(canEditBoard('open', false)).toBe(true);
+  });
+});
