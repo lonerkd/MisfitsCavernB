@@ -4,6 +4,7 @@
 // Chromium only imitates an iPhone: real Safari (the toolbar, safe areas, the keyboard) still needs a real device.
 // `--check` fails (exit 1) when any route is worse than scripts/mobile-audit-baseline.json (the CI job); `--update` rewrites the baseline from this run.
 // The baseline only shrinks: fix something, run --update, commit the smaller numbers.
+// `--narrow` adds a 360 x 740 phone to the run and `--only-narrow` runs just that one (the baseline holds its rows as "narrow <route>").
 //   MC_LOCAL_CHROMIUM=/opt/pw-browsers/chromium PLAYWRIGHT_BASE_URL=http://localhost:3000 node scripts/mobile-audit.mjs [outDir]
 import { execSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -43,7 +44,9 @@ const base = { ...devices['iPhone 15 Pro'], colorScheme: 'dark' };
 const MODES = [
   { name: 'portrait', ctx: { ...base } },
   { name: 'landscape', ctx: { ...base, viewport: { width: 852, height: 393 }, screen: { width: 852, height: 393 } } },
-];
+  // The narrow phone (360 x 740, a small Android): opt-in with --narrow (alone: --only-narrow) so the default run and the CI job keep their time.
+  { name: 'narrow', ctx: { ...base, viewport: { width: 360, height: 740 }, screen: { width: 360, height: 740 } } },
+].filter((m) => (ARGS.includes('--only-narrow') ? m.name === 'narrow' : m.name !== 'narrow' || ARGS.includes('--narrow')));
 
 const measure = () => {
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
@@ -113,7 +116,7 @@ for (const mode of MODES) {
       if (await field.count()) {
         await field.scrollIntoViewIfNeeded().catch(() => {});
         await field.focus({ timeout: 3000 }).catch(() => {});
-        const kb = mode.name === 'portrait' ? 336 : 200;
+        const kb = mode.name === 'landscape' ? 200 : 336;
         await page.evaluate((n) => window.__setKb(n), kb);
         await page.waitForTimeout(1200);
         entry.keyboard = await page.evaluate(() => {
@@ -150,8 +153,12 @@ for (const r of report) {
 const current = {};
 for (const r of report) current[`${r.mode} ${normRoute(r.route)}`] = metrics(r);
 if (UPDATE) {
-  writeFileSync(BASELINE, JSON.stringify(current, null, 1) + '\n');
-  console.log(`\nBaseline written: ${Object.keys(current).length} route views.`);
+  // A run of some modes keeps the baseline rows of the modes it did not run.
+  const ran = new Set(report.map((r) => r.mode));
+  const kept = existsSync(BASELINE) ? Object.fromEntries(Object.entries(JSON.parse(readFileSync(BASELINE, 'utf8'))).filter(([k]) => !ran.has(k.split(' ')[0]))) : {};
+  const next = { ...kept, ...current };
+  writeFileSync(BASELINE, JSON.stringify(next, null, 1) + '\n');
+  console.log(`\nBaseline written: ${Object.keys(next).length} route views (${Object.keys(current).length} from this run).`);
 } else if (CHECK) {
   const { worse, better } = compareToBaseline(current, existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, 'utf8')) : {});
   if (worse.length) { console.error(`\nThe phone audit got worse:\n  ${worse.join('\n  ')}\nFix it, or (if it is deliberate) say why and run: node scripts/mobile-audit.mjs --update`); process.exit(1); }
