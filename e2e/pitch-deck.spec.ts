@@ -29,16 +29,16 @@ test.describe('Pitch deck (local Supabase)', () => {
 
     await page.getByRole('button', { name: 'Present' }).click();
     const dialog = page.getByRole('dialog', { name: 'Pitch deck presentation' });
-    await expect(dialog.getByRole('status')).toHaveText('1 / 4');
+    await expect(dialog.getByRole('status')).toHaveText('1 / 5');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
-    await expect(dialog.getByRole('status')).toHaveText('3 / 4');
+    await expect(dialog.getByRole('status')).toHaveText('3 / 5');
     await expect(dialog.getByRole('button', { name: 'Exit presentation' })).toBeInViewport();
     await page.screenshot({ path: 'test-results/pitch-deck-present.png' });
     // Paging to the end with the Next button keeps the keyboard inside the dialog.
     await dialog.getByRole('button', { name: 'Next slide' }).focus();
     for (let i = 0; i < 2; i++) await page.keyboard.press('Enter');
-    await expect(dialog.getByRole('status')).toHaveText('4 / 4');
+    await expect(dialog.getByRole('status')).toHaveText('5 / 5');
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press('Tab');
       expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);

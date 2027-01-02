@@ -50,7 +50,12 @@ test.describe('Dialogs on a phone (local Supabase)', () => {
           expect(b.x + b.width, name).toBeLessThanOrEqual(d.x + d.width + 1);
           expect(b.y, name).toBeGreaterThanOrEqual(d.y - 1);
           expect(b.y + b.height, name).toBeLessThanOrEqual(d.y + d.height + 1);
-          if (phone.viewport.width < 500) expect(b.y, `${name} sits under the title`).toBeGreaterThanOrEqual(title.y + title.height - 1);
+          if (phone.viewport.width < 500 && name !== 'Close') expect(b.y, `${name} sits under the title`).toBeGreaterThanOrEqual(title.y + title.height - 1);
+          // The shared dialog chrome (3.72) keeps Close in the header's corner, beside the title and never over its text.
+          if (name === 'Close') {
+            expect(b.y, 'Close sits in the header').toBeLessThan(title.y + title.height);
+            expect(b.x, 'Close does not cover the title').toBeGreaterThanOrEqual(title.x + title.width - 1);
+          }
         }
 
         // The search field: a short placeholder and at least 60% of the dialog.
