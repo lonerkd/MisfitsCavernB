@@ -8,6 +8,7 @@ import type { Database, Json } from '@/lib/supabase/database.types';
 import { ApiError, fromPostgres, fromSandbox } from '../errors';
 import { afterFilter, page, readCursor } from '../list';
 import { take, takeWrites } from '../meter';
+import { rowScopedTables } from '../registry';
 import type { Principal } from '../principal';
 import {
   MAX_STAGED_PER_CALL, pageSize, parseBody, parseId, parseQuery, SANDBOXES_REASONS, SandboxDecideBody, SandboxesQuery,
@@ -22,10 +23,15 @@ type ChangeRow = Database['public']['Tables']['sandbox_changes']['Row'];
 /** The tools a sandbox is opened for when the request names none: the one registered so far. */
 export const DEFAULT_TOOLS = ['things'];
 /**
- * Tables whose readers are narrowed row by row (Π18): the values a change read from them are not shown to a reviewer who
- * may not read that row, only the field names. None of the registered tables is, yet; a table joins here when it is.
+ * Tables whose readers are narrowed row by row (Π18: the Library and boards) come from the registry (`rowScopedTables`):
+ * the values a change read from them are not shown to a reviewer who may not read that row, only the field names.
  */
-export const ROW_SCOPED_TABLES: ReadonlySet<string> = new Set<string>();
+const NONE: ReadonlySet<string> = new Set<string>();
+/** A row-scoped change's patch as its column names with no values. */
+function namesOnly(patch: Json): Json {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return patch;
+  return Object.fromEntries(Object.keys(patch).map((k) => [k, null]));
+}
 
 const SANDBOX_COLUMNS = 'id, project_id, owner_id, agent_id, name, tools, state, shared, base_event, created_at, updated_at, expires_at, submitted_at, decided_at, decision_note';
 const CHANGE_COLUMNS = 'id, sandbox_id, table_name, row_id, op, base_event, base, patch, status, conflict, created_at, updated_at';
@@ -54,12 +60,13 @@ function toSandbox(r: Pick<SandboxRow, keyof ApiSandbox>): ApiSandbox {
 }
 
 /** A change as the API shows it. The values read from a row-scoped table stay back; the names of its fields do not. */
-export function toChange(r: Pick<ChangeRow, 'id' | 'table_name' | 'row_id' | 'op' | 'base_event' | 'base' | 'patch' | 'status' | 'conflict'>): ApiChange {
+export function toChange(r: Pick<ChangeRow, 'id' | 'table_name' | 'row_id' | 'op' | 'base_event' | 'base' | 'patch' | 'status' | 'conflict'>, scoped: ReadonlySet<string> = NONE): ApiChange {
   const out: ApiChange = {
     id: r.id, table: r.table_name, row_id: r.row_id, op: r.op, base_event: r.base_event, status: r.status,
-    conflict: redactConflict(r.table_name, r.conflict) as Json | null, patch: r.patch, row_scoped: ROW_SCOPED_TABLES.has(r.table_name),
+    conflict: redactConflict(r.table_name, r.conflict, scoped) as Json | null, patch: scoped.has(r.table_name) ? namesOnly(r.patch) : r.patch,
+    row_scoped: scoped.has(r.table_name),
   };
-  if (!ROW_SCOPED_TABLES.has(r.table_name)) out.base = r.base;
+  if (!scoped.has(r.table_name)) out.base = r.base;
   else if (r.base && typeof r.base === 'object' && !Array.isArray(r.base)) out.base = Object.fromEntries(Object.keys(r.base).map((k) => [k, null]));
   return out;
 }
@@ -90,21 +97,21 @@ export async function sandboxProject(client: Client, rawSid: string): Promise<st
 }
 
 /** A conflict on a row-scoped table keeps its column names and drops the values (the reviewer may not read the row). */
-function redactConflict(table: string, conflict: unknown): unknown {
-  if (!ROW_SCOPED_TABLES.has(table) || !conflict || typeof conflict !== 'object' || Array.isArray(conflict)) return conflict;
+function redactConflict(table: string, conflict: unknown, scoped: ReadonlySet<string>): unknown {
+  if (!scoped.has(table) || !conflict || typeof conflict !== 'object' || Array.isArray(conflict)) return conflict;
   const c = conflict as { columns?: Array<{ name: string }> };
   return { ...c, columns: (c.columns ?? []).map((col) => ({ name: col.name, base: null, current: null, yours: null })) };
 }
 
 /** A receipt, or the conflict as the database stored it (409, `details.conflicts`). */
-function receiptOf(data: unknown): Receipt {
+function receiptOf(data: unknown, scoped: ReadonlySet<string> = NONE): Receipt {
   const out = data as Receipt | Conflicted | null;
   if (!out || typeof out !== 'object') throw new ApiError('internal');
   if (out.ok === false) {
     const conflicts = (out.conflicts ?? []).map((c) => {
       const x = c as { table?: string; table_name?: string };
       const table = x.table ?? x.table_name ?? '';
-      return ROW_SCOPED_TABLES.has(table) ? redactConflict(table, c) : c;
+      return redactConflict(table, c, scoped);
     });
     throw new ApiError('conflict', { reason: 'conflict', sandbox_id: out.sandbox_id, conflicts });
   }
@@ -157,7 +164,8 @@ export async function getSandbox(client: Client, principal: Principal, rawSid: s
   await take(client, s.data.project_id, 'sandbox.get');
   const c = await client.from('sandbox_changes').select(CHANGE_COLUMNS).eq('sandbox_id', sid).order('id', { ascending: true });
   if (c.error) throw fromPostgres(c.error);
-  return { ...toSandbox(s.data), changes: (c.data ?? []).map(toChange) };
+  const scoped = await rowScopedTables(client);
+  return { ...toSandbox(s.data), changes: (c.data ?? []).map((x) => toChange(x, scoped)) };
 }
 
 /** POST /api/v1/sandboxes/{sid}/versions: the log position each named row was last changed at, to stage against. */
@@ -201,7 +209,8 @@ export async function stageChanges(client: Client, principal: Principal, rawSid:
   await take(client, s.project_id, 'sandbox.stage');
   const r = await client.rpc('sandbox_stage', { p_sandbox: sid, p_changes: changes });
   if (r.error) throw fromSandbox(r.error);
-  return { items: ((r.data ?? []) as unknown as ChangeRow[]).map(toChange) };
+  const scoped = await rowScopedTables(client);
+  return { items: ((r.data ?? []) as unknown as ChangeRow[]).map((x) => toChange(x, scoped)) };
 }
 
 /** DELETE /api/v1/sandboxes/{sid}/changes/{cid}: take one staged change back out. */
@@ -237,9 +246,10 @@ export async function submitSandbox(client: Client, principal: Principal, rawSid
   const body = parseBody(SandboxSubmitBody, bodyText || '{}', { mode: 'bad_mode' });
   const s = await sandboxOf(client, sid);
   await take(client, s.project_id, 'sandbox.submit');
+  const scoped = await rowScopedTables(client);   // read before the write, so a failed read never follows an applied one
   const r = await client.rpc('sandbox_submit', { p_sandbox: sid, p_mode: body.mode, p_source: source });
   if (r.error) throw fromSandbox(r.error);
-  const receipt = receiptOf(r.data);
+  const receipt = receiptOf(r.data, scoped);
   await takeWrites(client, s.project_id, (receipt.applied?.length ?? 0) - 1);
   return receipt;
 }
@@ -252,9 +262,10 @@ export async function decideSandbox(client: Client, principal: Principal, rawSid
   const s = await sandboxOf(client, sid);
   await take(client, s.project_id, 'sandbox.decide');
   const note = body.note?.trim() ? body.note.trim() : null;
+  const scoped = await rowScopedTables(client);
   const r = await client.rpc('sandbox_decide', { p_sandbox: sid, p_decision: body.decision, ...(note ? { p_note: note } : {}) });
   if (r.error) throw fromSandbox(r.error);
-  const receipt = receiptOf(r.data);
+  const receipt = receiptOf(r.data, scoped);
   await takeWrites(client, s.project_id, (receipt.applied?.length ?? 0) - 1);
   return receipt;
 }
@@ -280,6 +291,7 @@ export async function quickChange(client: Client, principal: Principal, rawPid: 
   const pid = parseId(rawPid);
   const changes = stagedChanges(parseStage(bodyText));
   await take(client, pid, 'changes.quick');
+  const scoped = await rowScopedTables(client);
   const opened = await client.rpc('sandbox_open', { p_project: pid, p_name: 'quick', p_tools: DEFAULT_TOOLS });
   if (opened.error) throw fromSandbox(opened.error);
   const sid = (opened.data as unknown as SandboxRow).id;
@@ -289,7 +301,7 @@ export async function quickChange(client: Client, principal: Principal, rawPid: 
   const r = await client.rpc('sandbox_submit', { p_sandbox: sid, p_mode: 'apply', p_source: 'api' });
   if (r.error) { await giveUp(); throw fromSandbox(r.error); }
   let receipt: Receipt;
-  try { receipt = receiptOf(r.data); } catch (e) {
+  try { receipt = receiptOf(r.data, scoped); } catch (e) {
     await giveUp();
     if (e instanceof ApiError && e.code === 'conflict') {
       const d = (e.details ?? {}) as { conflicts?: unknown };

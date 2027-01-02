@@ -385,7 +385,8 @@ form (no session id, no stream, one JSON answer): `initialize` (protocol version
 `2025-03-26`; a batch only on `2025-03-26`), `ping`, `tools/list` and `tools/call`; `GET` and `DELETE` are `405`. Agents
 only: a bearer token, never a cookie (`401` with JSON-RPC `-32001` otherwise); a page on another site is `403`; where
 the `agents` flag cannot be on the path is `404`. Each tool (`lib/mcp/tools.ts`, 25 of them: the reads, intake, and the
-sandbox loop of open, versions, stage, status, submit and abandon) calls the same handler as its `/api/v1` route, with the
+sandbox loop of open, versions, stage, status, submit and abandon; since slice 14 a sandbox opens for `things`, `scenes`,
+`schedule`, `breakdown` or `library`, and shoot days, deletes and provenance links always wait for a person) calls the same handler as its `/api/v1` route, with the
 same scope, the same grant check on its project and the same meter, so an agent reaches nothing over MCP that it could
 not over the API. There is no tool for agents and grants, share, decide, promote, the quick change, settings, membership
 or admin. A tool's API error is a tool result with `isError` and the API's error body. **To connect Claude Code:** make an
