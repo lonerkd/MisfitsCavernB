@@ -11,6 +11,9 @@ import { useParams } from 'next/navigation';
 import { useOSGate } from '@/lib/os';
 import { useToast } from '@/components/ui/Toast';
 import { getTapeRequest, getMyUsername, submitTape, type TapeRequestView } from '@/lib/supabase/casting';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import c from './cast.module.css';
 import { SkeletonList } from '@/components/ui/Skeleton';
 
@@ -83,15 +86,15 @@ export default function CastTapePage() {
             {view.mine && <p className={c.banner} role="status">{STATUS_NOTE[view.mine.status]}</p>}
             <form className={c.form} onSubmit={send}>
               <label className={c.label}>Your name
-                <input className={c.input} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required disabled={locked} autoComplete="name" />
+                <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required disabled={locked} autoComplete="name" />
               </label>
               <label className={c.label}>Link to your tape
-                <input className={c.input} value={url} onChange={(e) => setUrl(e.target.value)} type="url" inputMode="url" placeholder="https://" maxLength={2000} required disabled={locked} />
+                <Input value={url} onChange={(e) => setUrl(e.target.value)} type="url" inputMode="url" placeholder="https://" maxLength={2000} required disabled={locked} />
               </label>
               <label className={c.label}>A note for the team (optional)
-                <textarea className={c.input} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} disabled={locked} />
+                <Textarea autoResize={false} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} disabled={locked} />
               </label>
-              {!locked && <button type="submit" className={c.send} disabled={busy || !name.trim() || !url.trim()}>{view.mine ? 'Replace my tape' : 'Send my tape'}</button>}
+              {!locked && <Button variant="primary" type="submit" disabled={busy || !name.trim() || !url.trim()}>{view.mine ? 'Replace my tape' : 'Send my tape'}</Button>}
             </form>
             <Link href="/cast" className={c.eyebrow} style={{ color: 'var(--accent)' }}>See all the tapes you sent →</Link>
           </>
