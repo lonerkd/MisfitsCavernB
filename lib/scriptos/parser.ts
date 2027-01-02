@@ -381,7 +381,11 @@ export class ScriptParser {
       .trim();
   }
 
+  /** Headings this script writes without INT./EXT. ("KITCHEN - NIGHT"), found by preScanBareHeadings: its document profile. */
+  private bareHeadings = new Set<string>();
+
   private isSceneHeading(text: string): boolean {
+    if (this.bareHeadings.size && this.bareHeadings.has(text.trim())) return true;
     const m = /^\s*(?:\d+[A-Z]?\.?\s+)?(INTERIOR|EXTERIOR|INT\.?\/EXT\.?|EXT\.?\/INT\.?|INT|EXT|EST|I\/E|E\/I)\b/i.exec(text);
     if (!m) return false;
     // "INT." / "EXT." / "I/E" are headings on sight. A bare word ("Interior lights flicker on.")
@@ -394,6 +398,7 @@ export class ScriptParser {
     this.lines = [];
     if (this.usesScreenplayGrammar()) {
       this.preScanCharacters();
+      this.preScanBareHeadings();
       this.preScanTitleCaseCues();
     } else if (this.format === 'podcast' || this.format === 'video-script' || this.format === 'game-script') {
       this.preScanSpeakers();
@@ -626,6 +631,26 @@ export class ScriptParser {
    * a line of speech under it, and that RECURS. A one-off is not enough (a lone "Silence" is just a word); a name
    * that is also seen between two recurring ones (a two-person exchange) is.
    */
+  /**
+   * A script whose headings are "PLACE - TIME" with no INT./EXT. (a profile fact, like the title-case cues): when the
+   * script has no prefixed heading at all, a shouted line of a place, a dash and a time of day, after a blank line, that recurs, is a scene heading. A script that uses INT./EXT. anywhere is read as before.
+   */
+  private preScanBareHeadings() {
+    this.bareHeadings = new Set();
+    if (this.rawLines.some(l => this.isSceneHeading(l.trim()))) return;
+    const found: string[] = [];
+    this.rawLines.forEach((line, idx) => {
+      const trim = line.trim();
+      if (!trim || trim.length > 60 || !this.isCaps(trim) || /[.!?:]$/.test(trim)) return;
+      const m = /^(.+?)\s[-–—]\s(.+)$/.exec(trim);
+      if (!m || !KNOWLEDGE.TIME_OF_DAY.has(m[2].trim().toUpperCase())) return;
+      if (idx > 0 && this.rawLines[idx - 1].trim()) return;
+      if (idx === this.rawLines.length - 1) return;
+      found.push(trim);
+    });
+    if (found.length >= THRESHOLDS.bareHeadingMinCount.value) this.bareHeadings = new Set(found);
+  }
+
   private preScanTitleCaseCues() {
     if (!this.usesScreenplayGrammar()) return;
     const shape = /^\p{Lu}[\p{L}'’\-.]*(?: \p{Lu}[\p{L}'’\-.]*){0,2}(?: \d+)?$/u;
