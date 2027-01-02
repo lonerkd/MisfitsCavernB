@@ -9,6 +9,7 @@ const hub = vi.hoisted(() => ({ unread: 0 }));
 vi.mock('@/components/hub/useHubUnread', () => ({ useHubUnread: () => hub.unread }));
 const people = vi.hoisted(() => ({ find: vi.fn() }));
 vi.mock('@/lib/supabase/profiles', () => ({ findPeopleByName: (...a: unknown[]) => people.find(...a) }));
+vi.mock('@/lib/webrtc/useVoiceRoster', async (orig) => ({ ...(await orig<typeof import('@/lib/webrtc/useVoiceRoster')>()), useVoiceRoster: () => ({}) }));
 
 import { ChannelRail } from '@/components/lounge/ChannelRail';
 import { LoungeWelcome, PaneEmptyState, WELCOME_KEY } from '@/components/lounge/LoungeEmpty';
