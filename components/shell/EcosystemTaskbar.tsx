@@ -670,7 +670,13 @@ export default function EcosystemTaskbar() {
   // records it in the bounce ring.
   const locationSearch = useLocationSearch();
   const herePlace = currentPlaceId(pathname, locationSearch);
-  useEffect(() => { if (herePlace) recordPlace(herePlace); }, [herePlace]);
+  // The ring records the place the address names when the effect runs, not the snapshot the render saw: during a navigation the
+  // render's search can lag the address (a load, or a short path rewritten to its query form), which wrote a phantom "overview"
+  // between two real places and made Schedule no longer the previous place after Schedule, then Money.
+  useEffect(() => {
+    const id = currentPlaceId(window.location.pathname, window.location.search);
+    if (id) recordPlace(id);
+  }, [pathname, locationSearch]);
   useOnChange(pathname, () => setMapOpen(false));
   // The Map is one island popover among the others: opening it closes the
   // bell, Sound and projects, and opening any of those closes it — two
