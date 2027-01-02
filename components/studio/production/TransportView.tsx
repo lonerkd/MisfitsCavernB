@@ -1,5 +1,6 @@
 'use client';
 
+import { scenesOnShootDay } from '@/lib/film/on-day';
 import React, { useMemo } from 'react';
 import EmptyState from '@/components/ui/EmptyState';
 import Link from 'next/link';
@@ -20,16 +21,8 @@ export function TransportView() {
 
   const locByName = useMemo(() => new Map(locations.rows.map((l) => [l.name, l])), [locations.rows]);
 
-  const scenesByDay = useMemo(() => {
-    const m = new Map<number, typeof scenes.rows>();
-    for (const sc of scenes.rows) {
-      if (sc.shoot_day == null) continue;
-      const list = m.get(sc.shoot_day) ?? [];
-      list.push(sc);
-      m.set(sc.shoot_day, list);
-    }
-    return m;
-  }, [scenes]);
+  // A day's scenes are those linked to its record (a scene with no link yet is placed by its number): `lib/film/on-day.ts`.
+  const onDay = (d: { id: string; day_number: number }) => scenesOnShootDay(scenes.rows, d);
 
   if (shootDays.status !== 'loading' && shootDays.rows.filter((d) => d.shoot_date).length === 0) {
     return (
@@ -51,14 +44,14 @@ export function TransportView() {
           project: project.title, accent: project.accent_color, logo: project.logo_url,
           generated: new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }),
           days: datedDays.map((d) => {
-            const names = Array.from(new Set((scenesByDay.get(d.day_number) ?? []).map((sc) => sc.location).filter(Boolean))) as string[];
+            const names = Array.from(new Set(onDay(d).map((sc) => sc.location).filter(Boolean))) as string[];
             return { day: d.day_number, date: d.shoot_date, stops: names.map((name) => ({ name, address: locByName.get(name)?.address ?? null, contact: locByName.get(name)?.contact ?? null })) };
           }),
         })} />} />
 
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {datedDays.map((day) => {
-          const dayScenes = scenesByDay.get(day.day_number) ?? [];
+          const dayScenes = onDay(day);
           // Unique locations for this day
           const dayLocs = Array.from(new Set(dayScenes.map((sc) => sc.location).filter(Boolean))) as string[];
           const locRecords = dayLocs.map((name) => locByName.get(name)).filter(Boolean);
