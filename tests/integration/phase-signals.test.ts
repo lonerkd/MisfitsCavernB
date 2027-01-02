@@ -118,6 +118,27 @@ describe('project_progress: the new signals', () => {
     expect(last.scenes).toBe(after.scenes);
   });
 
+  it('an omitted scene leaves scenes, scenes_read and scenes_wrapped, not just the role counts', async () => {
+    const admin = adminClient();
+    const before = await progress();
+    const { data: live, error } = await admin.from('scenes').insert({
+      project_id: projectId, scene_number: 31, title: 'OMIT ME', heading: 'INT. OMIT ME - DAY',
+      status: 'wrapped', read_seconds: 45, read_at: new Date().toISOString(),
+    }).select('id,title').single();
+    expect(error).toBeNull();
+    const counted = await progress();
+    expect(counted.scenes).toBe(before.scenes + 1);
+    expect(counted.scenes_read).toBe(before.scenes_read + 1);
+    expect(counted.scenes_wrapped).toBe(before.scenes_wrapped + 1);
+    // Cut it: scenes/scenes_read/scenes_wrapped all return to the before counts (the direct omitted flag stands in for the sync cut; see omitted-scene-counts.test.ts for the sync path).
+    const cut = await admin.from('scenes').update({ omitted: true }).eq('id', live!.id);
+    expect(cut.error).toBeNull();
+    const after = await progress();
+    expect(after.scenes).toBe(before.scenes);
+    expect(after.scenes_read).toBe(before.scenes_read);
+    expect(after.scenes_wrapped).toBe(before.scenes_wrapped);
+  });
+
   it('the paperwork list: rows, done ones, and the ones still needed or pending; crew read it, an outsider gets nothing', async () => {
     const admin = adminClient();
     const base = await progress();
