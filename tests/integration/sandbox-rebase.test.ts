@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
 import { getSandbox, openSandbox, rebaseSandbox, sandboxVersions, stageChanges, submitSandbox } from '@/lib/api/handlers/sandboxes';
 import type { Principal } from '@/lib/api/principal';
+import type { Json } from '@/lib/supabase/database.types';
 import { resolveAgent } from '@/lib/api/session';
 import { createCast, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
@@ -167,7 +168,7 @@ describe('bringing a sandbox up to date', () => {
 });
 
 describe('merging a thing’s fields key by key', () => {
-  async function fieldsDraft(fields: Record<string, string>, yours: Record<string, string>) {
+  async function fieldsDraft(fields: { [k: string]: Json }, yours: { [k: string]: Json }) {
     const row = await cast.sam.client.from('project_items').insert({ project_id: pid, kind: 'idea', label: 'Fields', fields }).select('id').single();
     expect(row.error).toBeNull();
     const id = row.data!.id as string;
@@ -216,7 +217,43 @@ describe('merging a thing’s fields key by key', () => {
     expect((await db.query(`select fields from public.project_items where id = $1`, [id])).rows[0].fields).toEqual({ b: null });
   });
 
+  // `20270102190000`: the merge goes inside a field both sides changed, and a list of plain values merges as a set.
+  async function rebasedTo(fields: { [k: string]: Json }, yours: { [k: string]: Json }, now: { [k: string]: Json }) {
+    const { id, sid } = await fieldsDraft(fields, yours);
+    expect((await cast.sam.client.from('project_items').update({ fields: now }).eq('id', id)).error).toBeNull();
+    return { id, sid, r: await rebaseSandbox(cast.sam.client, me(cast.sam), sid) };
+  }
+
+  it('merges inside a field both sides changed, then applies', async () => {
+    const { id, sid, r } = await rebasedTo({ look: { hair: 'short', coat: 'grey' } }, { look: { hair: 'long', coat: 'grey' } },
+                                           { look: { hair: 'short', coat: 'red' } });
+    expect([r.merged, r.conflicts.length]).toEqual([1, 0]);
+    expect((await submitSandbox(cast.sam.client, me(cast.sam), sid, j({ mode: 'apply' }))).state).toBe('merged');
+    expect((await db.query(`select fields from public.project_items where id = $1`, [id])).rows[0].fields)
+      .toEqual({ look: { hair: 'long', coat: 'red' } });
+  });
+
+  it('merges a list of plain values as a set: both sides add, both sides remove', async () => {
+    const { id, sid, r } = await rebasedTo({ props: ['lamp', 'rope'] }, { props: ['lamp', 'rope', 'net'] }, { props: ['rope', 'oar'] });
+    expect([r.merged, r.conflicts.length]).toEqual([1, 0]);
+    expect((await submitSandbox(cast.sam.client, me(cast.sam), sid, j({ mode: 'apply' }))).state).toBe('merged');
+    expect((await db.query(`select fields from public.project_items where id = $1`, [id])).rows[0].fields).toEqual({ props: ['rope', 'oar', 'net'] });
+  });
+
+  it('keeps a clash for the same value inside a field, a list with repeats and a list of objects', async () => {
+    for (const [base, yours, now] of [
+      [{ look: { hair: 'short' } }, { look: { hair: 'long' } }, { look: { hair: 'shaved' } }],
+      [{ tags: ['a', 'a'] }, { tags: ['a', 'a', 'b'] }, { tags: ['a'] }],
+      [{ beats: [{ n: 1 }] }, { beats: [{ n: 1 }, { n: 2 }] }, { beats: [] }],
+    ] as Array<[{ [k: string]: Json }, { [k: string]: Json }, { [k: string]: Json }]>) {
+      await db.query(`delete from internal.api_meter where principal = $1`, [`u:${cast.sam.id}`]);   // three drafts in one test
+      const { r } = await rebasedTo(base, yours, now);
+      expect([r.merged, r.conflicts.length]).toEqual([0, 1]);
+    }
+  });
+
   it('merges nothing for a plain text field', async () => {
+    await db.query(`delete from internal.api_meter where principal = $1`, [`u:${cast.sam.id}`]);
     const { id, sid } = await staged('Reef');
     expect((await cast.sam.client.from('project_items').update({ label: 'Reef at low tide' }).eq('id', id)).error).toBeNull();
     const r = await rebaseSandbox(cast.sam.client, me(cast.sam), sid);
