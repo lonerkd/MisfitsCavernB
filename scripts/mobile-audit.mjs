@@ -24,7 +24,16 @@ const admin = createClient(s.API_URL, s.SERVICE_ROLE_KEY, { auth: { persistSessi
 const TAG = Date.now().toString(36), EMAIL = `phone.${TAG}@journey.test`, PASSWORD = randomUUID();
 const user = (await admin.auth.admin.createUser({ email: EMAIL, password: PASSWORD, email_confirm: true, user_metadata: { username: `phone${TAG}` } })).data.user;
 const project = (await admin.from('projects').insert({ title: `Phone ${TAG}`, creator_id: user.id }).select('id').single()).data;
-const script = (await admin.from('scripts').insert({ title: 'Kitchen', content: 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up.\n\nEXT. STREET - DAY\n\nJO\nGo.\n', project_id: project.id, created_by: user.id, last_edited_by: user.id }).select('id').single()).data;
+const script = (await admin.from('scripts').insert({ title: 'Kitchen', content: 'INT. KITCHEN - NIGHT\n\nMAYA\nStill up.\n\nEXT. STREET - DAY\n\nJO\nGo.\n\nINT. HALL - DAY\n\nMAYA\nWait.\n', project_id: project.id, created_by: user.id, last_edited_by: user.id }).select('id').single()).data;
+
+// S3 (pack 52): the Casting Board and the Schedule need rows to show anything past their empty state: three scenes over two dated shoot days and four candidates.
+await admin.from('scenes').insert([
+  { project_id: project.id, script_id: script.id, ordinal: 0, scene_number: 1, title: 'INT. KITCHEN - NIGHT', heading: 'INT. KITCHEN - NIGHT', location: 'Kitchen', shoot_day: 1 },
+  { project_id: project.id, script_id: script.id, ordinal: 1, scene_number: 2, title: 'EXT. STREET - DAY', heading: 'EXT. STREET - DAY', location: 'Street', shoot_day: 1 },
+  { project_id: project.id, script_id: script.id, ordinal: 2, scene_number: 3, title: 'INT. HALL - DAY', heading: 'INT. HALL - DAY', location: 'Hall', shoot_day: 2 },
+]);
+await admin.from('shoot_days').insert([{ project_id: project.id, day_number: 1, shoot_date: '2027-03-01' }, { project_id: project.id, day_number: 2, shoot_date: '2027-03-02' }]);
+await admin.from('casting_candidates').insert(['Ada Lind', 'Bo Carter', 'Cy Okafor', 'Di Moreau'].map((name, i) => ({ project_id: project.id, created_by: user.id, name, character_name: i < 2 ? 'MAYA' : 'JO', status: ['shortlisted', 'callback', 'shortlisted', 'passed'][i], note: 'Reel looked strong; free on both dates.' })));
 
 // A long script (pack 52 S6): sixty scenes with dialogue, parentheticals, transitions, a long character name and a line with no break
 // in it, so the editor's margins and bars are measured with a page that scrolls, not with two scenes.
@@ -63,6 +72,22 @@ const STATES = [
   { name: 'tool opened: call sheets', route: `${S}&tab=production&view=callsheets`, clicks: [/open it now/i] },
   { name: 'tool opened: crew', route: `${S}&tab=production&view=crew`, clicks: [/open it now/i] },
   { name: 'tool opened: locations', route: `${S}&tab=production&view=locations`, clicks: [/open it now/i] },
+  { name: 'cast with candidates', route: `${S}&tab=production&view=cast`, clicks: [/open it now/i, /^MAYA/], expectText: 'Ada Lind' },
+  { name: 'schedule with dated days', route: `${S}&tab=production&view=schedule`, clicks: [/open it now/i], expectText: 'Mar' },
+  { name: 'table tool: dood', route: `${S}&tab=production&view=dood`, clicks: [/open it now/i] },
+  { name: 'table tool: readiness', route: `${S}&tab=production&view=readiness`, clicks: [/open it now/i] },
+  { name: 'table tool: continuity', route: `${S}&tab=production&view=continuity`, clicks: [/open it now/i] },
+  { name: 'table tool: paperwork', route: `${S}&tab=production&view=paperwork`, clicks: [/open it now/i] },
+  { name: 'table tool: po', route: `${S}&tab=production&view=po` },
+  { name: 'table tool: permit', route: `${S}&tab=production&view=permit`, clicks: [/open it now/i] },
+  { name: 'table tool: transport', route: `${S}&tab=production&view=transport`, clicks: [/open it now/i] },
+  { name: 'table tool: catering', route: `${S}&tab=production&view=catering`, clicks: [/open it now/i] },
+  { name: 'table tool: rehearsal', route: `${S}&tab=production&view=rehearsal`, clicks: [/open it now/i] },
+  { name: 'table tool: editorial', route: `${S}&tab=production&view=editorial` },
+  { name: 'settings: notifications', route: '/settings', clicks: [/notifications/i] },
+  { name: 'settings: account', route: '/settings', clicks: [/account|privacy|appearance/i] },
+  { name: 'profile: projects panel', route: '/profile', clicks: [/^\d+\s*Projects/i] },
+  { name: 'profile: scripts panel', route: '/profile', clicks: [/^\d+\s*Scripts/i] },
   { name: 'search palette', route: `${S}&tab=scenes`, keys: ['Control+k'] },
   { name: 'editor: view sheet', route: `/editor?script=${script.id}`, clicks: [/^view/i] },
   { name: 'editor: search', route: `/editor?script=${script.id}`, keys: ['Control+k'] },
@@ -86,7 +111,7 @@ const MODES = [
 const measure = () => {
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   const visible = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0'; };
-  const out = { wide: [], small: [], tiny: [], hiddenUnderBar: [], scrollsSideways: document.documentElement.scrollWidth > vw + 1 };
+  const out = { wide: [], small: [], tiny: [], hiddenUnderBar: [], closeOverlap: [], scrollsSideways: document.documentElement.scrollWidth > vw + 1 };
   const bars = [...document.querySelectorAll('*')].filter((el) => { const cs = getComputedStyle(el); return cs.position === 'fixed' && visible(el) && el.getBoundingClientRect().height > 30 && el.getBoundingClientRect().width > vw * 0.5 && cs.pointerEvents !== 'none'; });
   for (const el of document.body.querySelectorAll('*')) {
     if (!visible(el)) continue;
@@ -109,12 +134,28 @@ const measure = () => {
       for (const b of bars) { if (b.contains(el)) continue; const br = b.getBoundingClientRect(); if (r.bottom > br.top + 4 && r.top < br.bottom - 4 && r.left < br.right && r.right > br.left && getComputedStyle(b).zIndex !== 'auto') { out.hiddenUnderBar.push(`${label} under ${b.tagName.toLowerCase()}.${String(b.className).split(' ')[0]}`); break; } }
     }
   }
+  // A dialog's Close (or Dismiss, Cancel, ×) may not sit over the dialog's own text: the control's box is tested against every text run's box.
+  for (const dlg of document.querySelectorAll('[role=dialog],[role=alertdialog]')) {
+    if (!visible(dlg)) continue;
+    for (const btn of dlg.querySelectorAll('button,[role=button],a[href]')) {
+      const name = (btn.getAttribute('aria-label') || btn.textContent || '').trim();
+      if (!/^(close|dismiss|cancel|done|×|✕)/i.test(name) || !visible(btn)) continue;
+      const b = btn.getBoundingClientRect();
+      const walker = document.createTreeWalker(dlg, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.textContent.trim() || btn.contains(n) || n.parentElement.closest('[aria-hidden=true]')) continue;
+        const range = document.createRange(); range.selectNodeContents(n);
+        const hit = [...range.getClientRects()].some((r) => r.width > 2 && r.height > 2 && r.left < b.right - 2 && r.right > b.left + 2 && r.top < b.bottom - 2 && r.bottom > b.top + 2);
+        if (hit) { out.closeOverlap.push(`"${name.slice(0, 20)}" over "${n.textContent.trim().slice(0, 30)}"`); break; }
+      }
+    }
+  }
   const cut = (a) => [...new Set(a)].slice(0, 12);
   // Chrome height: the fixed bars a page carries at rest (island/pill, top
   // bars), as px and as a share of the viewport — the workspace number the
   // Apple scale audit tracks per page. Report-only; the ratchet counts stay.
   const chromePx = Math.round(bars.reduce((n, b) => n + Math.min(b.getBoundingClientRect().height, vh), 0));
-  return { ...out, wide: cut(out.wide), small: cut(out.small), tiny: cut(out.tiny), hiddenUnderBar: cut(out.hiddenUnderBar), chromePx, chromePct: Math.round((chromePx / vh) * 1000) / 10, counts: { wide: out.wide.length, small: out.small.length, tiny: out.tiny.length, hiddenUnderBar: out.hiddenUnderBar.length } };
+  return { ...out, wide: cut(out.wide), small: cut(out.small), tiny: cut(out.tiny), hiddenUnderBar: cut(out.hiddenUnderBar), closeOverlap: cut(out.closeOverlap), chromePx, chromePct: Math.round((chromePx / vh) * 1000) / 10, counts: { wide: out.wide.length, small: out.small.length, tiny: out.tiny.length, hiddenUnderBar: out.hiddenUnderBar.length, closeOverlap: out.closeOverlap.length } };
 };
 
 const report = [];
@@ -190,8 +231,9 @@ for (const mode of MODES) {
         if (await el.count()) { await el.click({ timeout: 3000 }).catch(() => entry.notFound.push(String(re))); await page.waitForTimeout(1200); } else entry.notFound.push(String(re));
       }
       for (const k of st.keys || []) { await page.keyboard.press(k); await page.waitForTimeout(1200); }
+      if (st.expectText && !(await page.getByText(st.expectText).first().isVisible().catch(() => false))) entry.notFound.push(`text "${st.expectText}"`);
       Object.assign(entry, await page.evaluate(measure));
-      await page.screenshot({ path: `${OUT}/${mode.name}-state-${st.name.replace(/[^a-z0-9]+/gi, '_')}.png` });
+      await page.screenshot({ path: `${OUT}/${mode.name}-state-${st.name.replace(/[^a-z0-9]+/gi, '_')}.png`, fullPage: !!st.expectText });
     } catch (e) { entry.error = String(e).slice(0, 200); }
     report.push(entry);
   }

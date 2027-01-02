@@ -163,3 +163,15 @@ describe('review fixes: forced cues and shouted speech', () => {
     expect(r.characters.map((c) => c.name.toUpperCase())).toContain('MAYA');
   });
 });
+
+describe('a script that writes its headings as PLACE - TIME with no INT./EXT.', () => {
+  const bare = ['KITCHEN - NIGHT', '', 'Maya stirs a pot.', '', 'MAYA', 'Soon.', '', 'GARAGE - DAY', '', 'Tools everywhere.', '', 'ROOFTOP - DAWN', '', 'Wind.', '', 'BEDROOM - NIGHT', '', 'She sleeps.'].join('\n');
+  it('reads each one as a scene heading', () => {
+    expect(parseScript(bare).lines.filter((l) => l.type === 'slug').map((l) => l.text.trim())).toEqual(['KITCHEN - NIGHT', 'GARAGE - DAY', 'ROOFTOP - DAWN', 'BEDROOM - NIGHT']);
+  });
+  it('leaves a script that has INT./EXT. headings, and a lone PLACE - TIME line, as it was', () => {
+    const mixed = 'INT. KITCHEN - NIGHT\n\nMaya stirs.\n\nGARAGE - DAY\n\nTools.\n\nROOFTOP - DAWN\n\nWind.\n\nBEDROOM - NIGHT\n\nSleeps.';
+    expect(parseScript(mixed).lines.filter((l) => l.type === 'slug')).toHaveLength(1);
+    expect(parseScript('KITCHEN - NIGHT\n\nMaya stirs a pot.\n\nMAYA\nSoon.').lines.filter((l) => l.type === 'slug')).toHaveLength(0);
+  });
+});

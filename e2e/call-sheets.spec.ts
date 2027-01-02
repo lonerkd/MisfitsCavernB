@@ -74,8 +74,8 @@ test.describe('Call sheets reach the crew (local Supabase)', () => {
 
     await sam.getByLabel('Date', { exact: true }).fill('2026-11-03');
     await sam.getByLabel('Date', { exact: true }).blur();
-    await sam.getByLabel('Location address').fill('12 Harbor Rd');
-    await sam.getByLabel('Location address').blur();
+    await sam.getByRole('textbox', { name: 'Location address' }).fill('12 Harbor Rd');
+    await sam.getByRole('textbox', { name: 'Location address' }).blur();
     await sam.getByLabel(`Call time for ${crew.name}`).fill('07:15');
     await sam.getByLabel(`Call time for ${crew.name}`).blur();
     await expect.poll(async () => (await admin.from('call_sheet_calls').select('call_time').eq('project_id', projectId).eq('crew_user_id', crew.id)).data?.[0]?.call_time).toBe('07:15:00');
@@ -110,8 +110,8 @@ test.describe('Call sheets reach the crew (local Supabase)', () => {
     await expect(sam.getByText(/Confirmed v1: 1 of 1/)).toBeVisible({ timeout: 20_000 });
 
     // A change makes it a revision.
-    await sam.getByLabel('Location address').fill('40 Pier St');
-    await sam.getByLabel('Location address').blur();
+    await sam.getByRole('textbox', { name: 'Location address' }).fill('40 Pier St');
+    await sam.getByRole('textbox', { name: 'Location address' }).blur();
     await expect(sam.getByRole('status').filter({ hasText: 'Changed since v1 · location' })).toBeVisible();
     await sam.getByRole('button', { name: 'Send revision v2' }).click();
     await expect(sam.getByRole('status').filter({ hasText: /^Issued v2/ })).toBeVisible();

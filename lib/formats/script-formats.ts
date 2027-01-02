@@ -27,3 +27,10 @@ export const SCRIPT_FORMATS = Object.keys(SCRIPT_FORMAT_REGISTRY) as ScriptForma
 export function isScriptFormat(value: unknown): value is ScriptFormat {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(SCRIPT_FORMAT_REGISTRY, value);
 }
+
+/** What a format's scripts start as, with the right article: "a screenplay", "an article / blog / newsletter", "lyrics", "copy". */
+export function scriptsStartAs(label: string): string {
+  const l = label.toLowerCase();
+  if (l === 'lyrics' || l === 'copy') return l;
+  return `${/^[aeiou]/.test(l) ? 'an' : 'a'} ${l}`;
+}

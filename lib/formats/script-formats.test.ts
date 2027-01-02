@@ -4,6 +4,7 @@ import {
   DEFAULT_SCRIPT_FORMAT,
   SCRIPT_FORMATS,
   isScriptFormat,
+  scriptsStartAs,
 } from './script-formats';
 
 describe('SCRIPT_FORMAT_REGISTRY', () => {
@@ -157,5 +158,15 @@ describe('isScriptFormat', () => {
     expect(isScriptFormat('Screenplay')).toBe(false);
     expect(isScriptFormat('SCREENPLAY')).toBe(false);
     expect(isScriptFormat('Stage-Play')).toBe(false);
+  });
+});
+
+describe('scriptsStartAs', () => {
+  it('puts the right article before each format\'s script', () => {
+    expect(scriptsStartAs('Screenplay')).toBe('a screenplay');
+    expect(scriptsStartAs('Article / Blog / Newsletter')).toBe('an article / blog / newsletter');
+    expect(scriptsStartAs('Lyrics')).toBe('lyrics');
+    expect(scriptsStartAs('Copy')).toBe('copy');
+    expect(scriptsStartAs('YouTube / Video Script')).toBe('a youtube / video script');
   });
 });
