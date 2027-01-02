@@ -1,0 +1,5 @@
+# 2027-01-02 — A test holds the version-links list to the entities policy (nightly #2075, P3)
+
+`20270102100000_item_versions_links.sql` hard-codes the kinds a version leaves out of its kept links (`brand_rule`, `note`, and media that is hidden), copying the `entities read` policy. `tests/integration/versions-links-policy.test.ts` reads the live policy's restricted kinds and the migration file's two lists (one per link direction) and fails unless they are the same set plus the media rule, so a new restricted kind that the list forgets stops CI instead of leaking a label into stored snapshots. Test only, no migration. It reads the file, not the function, so it holds on a stack not yet migrated to it (the shared local stack sits at `20270102030000`).
+
+**Verified:** passes on the local stack; with `'note'` removed from the file's first list it fails (file restored). Typecheck and lint clean. The nightly's other P3 asks (a persona test that crew read no brand rule, note or hidden-media link) are already in `versions-anything.test.ts` for the brand rule and hidden media; a linked note is not (a note is a margin annotation entity, left for later).
