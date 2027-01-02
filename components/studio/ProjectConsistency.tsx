@@ -9,6 +9,8 @@ import { useRouter } from 'next/navigation';
 import { checkConsistency, CONSISTENCY_LABELS } from '@/lib/scriptos/consistency-checks';
 import { useProjectLocations } from '@/lib/studio';
 import { Button } from '@/components/ui/Button';
+import { characterAnchor } from '@/lib/os/anchors';
+import { placeHref } from '@/lib/os/place-href';
 import { useStudio } from './StudioContext';
 import type { ScriptCharacter } from './production/useScriptCharacters';
 import type { Scene } from '@/lib/scriptos/types';
@@ -41,6 +43,14 @@ export function ProjectConsistency({ chars, scenes }: { chars: ScriptCharacter[]
               <div style={{ fontSize: 11, color: f.severity === 'warn' ? 'var(--warn)' : 'var(--fg-muted)' }}>{CONSISTENCY_LABELS[f.rule]}</div>
               <div style={{ fontSize: 13, color: 'var(--fg)' }}>{f.message}</div>
               <div style={{ fontSize: 12, color: 'var(--fg-muted)' }}>{f.reason}</div>
+              {f.character && (
+                <div>
+                  <Button variant="quiet" size="sm" type="button"
+                    onClick={() => router.push(placeHref({ kind: 'studio', tab: 'story', section: 'characters', anchor: characterAnchor(f.character!) }, project.id))}>
+                    Open {f.character} in Characters
+                  </Button>
+                </div>
+              )}
               {f.scene !== null && scriptId && scenes[f.scene] && (
                 <div>
                   <Button variant="quiet" size="sm" type="button"
