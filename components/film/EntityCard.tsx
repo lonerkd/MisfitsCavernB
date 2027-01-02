@@ -110,8 +110,10 @@ export function EntityCardHost() {
     if (!current || !card) return;
     try {
       // Loaded on the press: the card ships everywhere in the Studio, the canvas code only when someone branches.
-      const [{ branchBoard }, { branchSeed }] = await Promise.all([import('@/lib/studio/canvas-api'), import('@/lib/studio/canvas')]);
-      const made = await branchBoard(project.id, userId, { origin: { id: current, label: card.title }, parent: null, seed: branchSeed(current, links.rows, entities.rows) });
+      const [{ branchBoard, parentBoardOf }, { branchSeed }] = await Promise.all([import('@/lib/studio/canvas-api'), import('@/lib/studio/canvas')]);
+      // A board that already holds this thing is the branch's parent, so "Fold back in" has somewhere to go.
+      const parent = await parentBoardOf(project.id, current).catch(() => null);
+      const made = await branchBoard(project.id, userId, { origin: { id: current, label: card.title }, parent, seed: branchSeed(current, links.rows, entities.rows) });
       closeCard();
       openBoard(made.board.id);
     } catch (e) { toast(`Could not start the branch: ${e instanceof Error ? e.message : 'try again'}`, 'error'); }
