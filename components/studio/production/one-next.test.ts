@@ -12,6 +12,12 @@ describe('the strip above a Prep tool', () => {
     expect(lead).toContain('Also open');
     expect(lead).toContain('all.slice(0, 1)');
   });
+  it('is one whole-card button, the tool name only a cue', () => {
+    expect(lead).not.toContain("components/ui/Button");
+    expect(lead).toContain("onClick={() => onView(it.view)}");
+    expect(lead.match(/<button/g)).toHaveLength(1);
+    expect(lead).toContain("aria-hidden");
+  });
 });
 
 describe('the phase panel when the Path lists every step', () => {
