@@ -5,6 +5,7 @@ import { PixelLoader } from '@/components/brand/PixelLoader';
 import { ScrollingTitle } from '@/components/ui/ScrollingTitle';
 import type { Activity, ActivityTone } from '@/lib/island/activities';
 import s from './island.module.css';
+import { Button } from '@/components/ui/Button';
 
 /** The island's colour while it holds an activity (or is a dot that stands for one). */
 export const ACTIVITY_TONE_COLOR: Record<ActivityTone, string> = {
@@ -50,12 +51,12 @@ export function ActivityControls({ activity, count, onCycle }: { activity: Activ
   return (
     <span className={s.activityControls} data-activity-controls role="group" aria-label={`${activity.title} — controls`}>
       {controls.map((c) => (
-        <button key={c.id} type="button" className={s.activityBtn} onClick={c.run}>{c.label}</button>
+        <Button variant="bare" key={c.id} type="button" className={s.activityBtn} onClick={c.run}>{c.label}</Button>
       ))}
       {count > 1 && (
-        <button type="button" className={s.activityMore} onClick={onCycle} aria-label={`${count - 1} more running — show the next`}>
+        <Button variant="bare" type="button" className={s.activityMore} onClick={onCycle} aria-label={`${count - 1} more running — show the next`}>
           +{count - 1}
-        </button>
+        </Button>
       )}
     </span>
   );

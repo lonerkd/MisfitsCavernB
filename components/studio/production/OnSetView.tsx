@@ -259,9 +259,9 @@ function ClockButton({ label, at, entry, canEdit, onStamp, onCorrect }: {
   const [value, setValue] = useState('');
   if (!at || !entry) {
     return (
-      <button type="button" className={o.clockBtn} onClick={onStamp}>
+      <Button variant="bare" type="button" className={o.clockBtn} onClick={onStamp}>
         <span className={o.clockLabel}>{label}</span>{" "}<span className={o.clockTap}>Tap now</span>
-      </button>
+      </Button>
     );
   }
   if (editing) {
@@ -285,11 +285,11 @@ function ClockButton({ label, at, entry, canEdit, onStamp, onCorrect }: {
   }
   const time = new Date(at);
   return (
-    <button type="button" className={cx(o.clockBtn, o.clockOn)} disabled={!canEdit(entry)}
+    <Button variant="bare" type="button" className={cx(o.clockBtn, o.clockOn)} disabled={!canEdit(entry)}
       aria-label={`${label} ${fmtTime(at)}${canEdit(entry) ? ', correct the time' : ''}`}
       onClick={() => { setValue(`${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`); setEditing(true); }}>
       <span className={o.clockLabel}>{label}</span>{" "}<span className={o.clockTime}>{fmtTime(at)}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -358,18 +358,18 @@ function SceneOnSet({ sync, scene, shots, continuity, onLog, onUnlog, onOpenScri
             <li key={sh.id} className={cx(o.shot, sh.status === 'shot' && o.shotGot, sh.status === 'omitted' && o.shotDropped)}>
               <span className={o.shotNum}>{sh.shot_number}</span>
               <span className={o.shotWhat}>{[sh.shot_size, sh.angle, sh.movement, sh.lens].filter(Boolean).join(' · ') || 'Shot'}{sh.description ? ` — ${sh.description}` : ''}</span>
-              <button type="button" className={o.got} aria-pressed={sh.status === 'shot'} aria-label={`Shot ${sh.shot_number}: ${sh.status === 'shot' ? 'got it — undo' : 'mark got'}`}
-                onClick={() => void setShot(sh, sh.status === 'shot' ? 'planned' : 'shot')}><Check size={14} /> Got</button>
-              <button type="button" className={o.drop} aria-pressed={sh.status === 'omitted'} aria-label={`Shot ${sh.shot_number}: ${sh.status === 'omitted' ? 'dropped — undo' : 'drop'}`}
-                onClick={() => void setShot(sh, sh.status === 'omitted' ? 'planned' : 'omitted')}><Minus size={14} /> Drop</button>
+              <Button variant="bare" type="button" className={o.got} aria-pressed={sh.status === 'shot'} aria-label={`Shot ${sh.shot_number}: ${sh.status === 'shot' ? 'got it — undo' : 'mark got'}`}
+                onClick={() => void setShot(sh, sh.status === 'shot' ? 'planned' : 'shot')}><Check size={14} /> Got</Button>
+              <Button variant="bare" type="button" className={o.drop} aria-pressed={sh.status === 'omitted'} aria-label={`Shot ${sh.shot_number}: ${sh.status === 'omitted' ? 'dropped — undo' : 'drop'}`}
+                onClick={() => void setShot(sh, sh.status === 'omitted' ? 'planned' : 'omitted')}><Minus size={14} /> Drop</Button>
             </li>
           ))}
         </ul>
       )}
 
-      <button type="button" className={o.contToggle} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <Button variant="bare" type="button" className={o.contToggle} aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         Continuity · {continuity.length}
-      </button>
+      </Button>
       {open && (
         <div className={o.cont}>
           {continuity.length > 0 && (

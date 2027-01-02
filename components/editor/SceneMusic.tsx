@@ -25,8 +25,8 @@ export function SceneMusic({ sceneId, refs, play, openSound }: SceneMusicProps) 
         <p style={{ margin: 0, fontSize: 12, color: 'var(--fg-dim)' }}>No music tagged to this scene.</p>
       ) : mine.map((r) => (
         <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button type="button" aria-label={`Play ${r.title || r.name || 'track'}`} onClick={() => play(r)}
-            style={{ flexShrink: 0, width: 44, height: 44, borderRadius: '50%', border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><Play size={16} /></button>
+          <Button variant="bare" type="button" aria-label={`Play ${r.title || r.name || 'track'}`} onClick={() => play(r)}
+            style={{ flexShrink: 0, width: 44, height: 44, borderRadius: '50%', border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}><Play size={16} /></Button>
           <div style={{ minWidth: 0, fontSize: 12 }}>
             <div style={{ color: 'var(--fg)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title || r.name || 'Track'}</div>
             <div style={{ color: 'var(--fg-muted)' }}>{[r.role ? ROLE_LABEL[r.role] ?? r.role : '', ...(r.tags ?? [])].filter(Boolean).join(' · ')}</div>

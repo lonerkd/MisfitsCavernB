@@ -211,13 +211,13 @@ export function BudgetLines({ projectId, userId, lines, onChange, projectCurrenc
           <div className={s.hint}>Start from a template. You can change every line afterwards.</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
             {templates.map((t) => (
-              <button key={t.id} type="button" className={s.panel} disabled={starting !== null} onClick={() => void startFrom(t)}
+              <Button variant="bare" key={t.id} type="button" className={s.panel} disabled={starting !== null} onClick={() => void startFrom(t)}
                 aria-label={`Start from ${t.name}, ${money(templateTotal(t))}`}
                 style={{ textAlign: 'left', padding: 12, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 4, color: 'inherit' }}>
                 <span style={{ fontWeight: 600 }}>{t.name}</span>
                 <span style={{ fontFamily: 'var(--display)', fontSize: '1.2rem' }}>{money(templateTotal(t))}</span>
                 <span className={s.hint} style={{ margin: 0 }}>{t.description}</span>
-              </button>
+              </Button>
             ))}
           </div>
         </div>

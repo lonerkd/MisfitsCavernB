@@ -138,7 +138,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
   const wholeScene = scene.status === 'added' || scene.status === 'removed' || scene.status === 'moved';
   return (
     <section aria-label={`${tone.label}: ${name}`} style={{ borderBottom: '1px solid rgba(var(--ink-rgb), 0.07)', padding: '4px 0 8px' }}>
-      <button
+      <Button variant="bare"
         id={sceneId} onClick={onToggle} aria-expanded={open}
         style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', background: 'transparent', border: 'none', padding: '8px 4px', cursor: 'pointer', color: 'var(--fg)', ...(currentId === sceneId ? { outline: '2px solid var(--accent)', outlineOffset: -2, borderRadius: 8 } : {}) }}
       >
@@ -153,7 +153,7 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
         {scene.counts.removed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>−{scene.counts.removed}</span>}
         {scene.counts.moved > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>↕{scene.counts.moved}</span>}
         {scene.counts.changed > 0 && <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg)' }}>~{scene.counts.changed}</span>}
-      </button>
+      </Button>
       {open && scene.status === 'moved' && (
         <p style={{ margin: '2px 8px 4px 24px', fontSize: 12, color: 'var(--fg-muted)' }}>
           Scene {scene.from} became scene {scene.to}. Not a word changed.
@@ -171,9 +171,9 @@ function SceneBlock({ scene, filter, stacked, open, onToggle, expandedGaps, onGa
               return scene.rows.slice(it.from, it.from + it.count).map((r, k) => <Row key={`${key}-${k}`} row={r} id={null} filter={filter} stacked={stacked} current={false} />);
             }
             return (
-              <button key={key} onClick={() => onGap(key)} style={{ display: 'block', width: '100%', margin: '2px 0', padding: '2px 8px', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', background: tint('var(--fg)', 4), border: '1px dashed rgba(var(--ink-rgb), 0.18)', borderRadius: 8, cursor: 'pointer', textAlign: 'center' }}>
+              <Button variant="bare" key={key} onClick={() => onGap(key)} style={{ display: 'block', width: '100%', margin: '2px 0', padding: '2px 8px', fontSize: 11, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', background: tint('var(--fg)', 4), border: '1px dashed rgba(var(--ink-rgb), 0.18)', borderRadius: 8, cursor: 'pointer', textAlign: 'center' }}>
                 {it.count} unchanged line{it.count === 1 ? '' : 's'} — show
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -513,10 +513,10 @@ export function CompareVersions({
                       const open = unchangedOpen.has(key);
                       return (
                         <div key={`u-${key}`} style={{ padding: '4px 0' }}>
-                          <button aria-expanded={open} onClick={() => setUnchangedOpen((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; })}
+                          <Button variant="bare" aria-expanded={open} onClick={() => setUnchangedOpen((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; })}
                             style={{ display: 'block', width: '100%', padding: '6px 8px', fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--fg-muted)', background: tint('var(--fg)', 4), border: '1px dashed rgba(var(--ink-rgb), 0.18)', borderRadius: 8, cursor: 'pointer', textAlign: 'center' }}>
                             {it.scenes.length} {filter === 'all' ? 'unchanged scene' : 'scene'}{it.scenes.length === 1 ? '' : 's'}{filter === 'all' ? '' : ' with nothing to show'} — {open ? 'hide' : 'show'}
-                          </button>
+                          </Button>
                           {open && (
                             <ul style={{ margin: '6px 0 2px', padding: '0 0 0 16px', fontFamily: 'var(--script)', fontSize: 12, color: 'var(--fg-muted)' }}>
                               {it.scenes.map((s) => <li key={s.id}>{s.heading || 'Before the first scene'}</li>)}

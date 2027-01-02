@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { ChevronsDown, ChevronsUp, KeyboardOff, MoreHorizontal, PanelRight, Redo2, Search, StickyNote, Undo2, ArrowRightToLine } from 'lucide-react';
 import type { LineType } from '@/lib/scriptos/types';
+import { Button } from '@/components/ui/Button';
 
 /** The elements a line can be made into from the strip, in the order a scene is written. */
 export type StripElement = 'slug' | 'action' | 'character' | 'dialogue' | 'transition';
@@ -80,7 +81,7 @@ export function PhoneToolStrip(p: PhoneToolStripProps) {
   // Every button on the strip: it never takes focus from the script (pointerdown is cancelled), so the keyboard stays up.
   // After the tool runs the field gets its focus back, so the keyboard stays up (not for Done, which puts it away).
   const tap = (id: string, aria: Record<string, string | boolean>, fn: () => void, style: CSSProperties, children: ReactNode) => (
-    <button key={id} type="button" {...aria} {...keep} onClick={() => { fn(); if (id !== 'hide') restore(); else held.current = null; }} style={{ border: 'none', cursor: 'pointer', ...style }}>{children}</button>
+    <Button variant="bare" key={id} type="button" {...aria} {...keep} onClick={() => { fn(); if (id !== 'hide') restore(); else held.current = null; }} style={{ border: 'none', cursor: 'pointer', ...style }}>{children}</Button>
   );
 
   const elements = (

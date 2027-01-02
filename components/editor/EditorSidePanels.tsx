@@ -24,7 +24,7 @@ import type { GutterItem } from '@/lib/film/gutter';
     as announced — drawn by the suite's one disc (components/ui/DiscSwitch), like every other on/off. */
 export function ViewToggle({ label, hint, on, set }: { label: string; hint?: string; on: boolean; set: (v: boolean) => void }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => set(!on)}
+    <Button variant="bare" type="button" role="switch" aria-checked={on} onClick={() => set(!on)}
       style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 44, width: '100%', padding: '0 4px', background: 'transparent', border: 'none', textAlign: 'left', color: 'var(--fg)', cursor: 'pointer' }}>
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
         <span style={{ fontSize: 13 }}>{label}</span>
@@ -34,7 +34,7 @@ export function ViewToggle({ label, hint, on, set }: { label: string; hint?: str
         <Lamp on={on} />
         <span aria-hidden style={{ fontSize: 11, fontWeight: 600, minWidth: 16, color: on ? 'var(--fg)' : 'var(--fg-dim)' }}>{on ? 'On' : 'Off'}</span>
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -134,7 +134,7 @@ function SectionHeader({
       onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--border-accent)'}
       onMouseLeave={e => e.currentTarget.style.borderColor = 'rgba(var(--fg-rgb), 0.08)'}
     >
-      <button type="button" aria-expanded={open} aria-label={label} onClick={onToggle}
+      <Button variant="bare" type="button" aria-expanded={open} aria-label={label} onClick={onToggle}
         style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 auto', minWidth: 0, background: 'transparent', border: 0, padding: 0, cursor: 'pointer', textAlign: 'left', font: 'inherit', fontSize: 13, fontWeight: 600, color: 'var(--fg-strong)' }}>
         <DisclosureChevron open={open} />
         <span aria-hidden style={{ width: 22, height: 22, borderRadius: 8, display: 'grid', placeItems: 'center', flexShrink: 0, color: 'var(--accent)', background: 'color-mix(in srgb, var(--accent) 14%, transparent)', border: '1px solid color-mix(in srgb, var(--accent) 38%, transparent)' }}><Icon size={12} /></span>
@@ -142,7 +142,7 @@ function SectionHeader({
         {count != null && (
           <span style={{ fontSize: 11, fontFamily: 'var(--mono)', color }}>{count}</span>
         )}
-      </button>
+      </Button>
       {right}
     </div>
   );

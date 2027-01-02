@@ -296,7 +296,7 @@ export function OutlineView({
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
         {(['all', 'int', 'ext', 'day', 'night'] as const).map(f => (
-          <button key={f} onClick={() => setSceneFilter(f)} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: sceneFilter === f ? 'rgba(var(--ink-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.03)', color: sceneFilter === f ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{f}</button>
+          <Button variant="bare" key={f} onClick={() => setSceneFilter(f)} style={{ padding: '6px 12px', borderRadius: 20, fontSize: 11, fontWeight: 600, border: 'none', background: sceneFilter === f ? 'rgba(var(--ink-rgb), 0.12)' : 'rgba(var(--ink-rgb), 0.03)', color: sceneFilter === f ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', textTransform: 'var(--caps)', letterSpacing: 'var(--caps-track)' }}>{f}</Button>
         ))}
         <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--fg-muted)', alignSelf: 'center' }}>{filteredScenes.length} scene{filteredScenes.length !== 1 ? 's' : ''}</span>
         {onStoryInterview && (
@@ -325,7 +325,7 @@ export function OutlineView({
                       ? CARD_COLORS.map(color => {
                         const active = sceneColors[globalIdx] === color;
                         return (
-                        <button
+                        <Button variant="bare"
                           key={color}
                           type="button"
                           title={active ? 'Remove tag' : 'Tag scene'}
@@ -336,10 +336,10 @@ export function OutlineView({
                           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
                         >
                           <span aria-hidden style={{ width: active ? 14 : 10, height: active ? 14 : 10, borderRadius: '50%', background: color, border: active ? '2px solid #fff' : '1px solid rgba(var(--ink-rgb), 0.1)', transition: 'all 0.15s' }} />
-                        </button>
+                        </Button>
                       ); })
                       : (
-                        <button
+                        <Button variant="bare"
                           type="button"
                           title="Tag this scene with a colour"
                           aria-label={sceneColors[globalIdx] ? `Scene colour ${sceneColors[globalIdx]}. Change` : 'Tag scene with a colour'}
@@ -348,7 +348,7 @@ export function OutlineView({
                           style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
                         >
                           <span aria-hidden style={{ width: 14, height: 14, borderRadius: '50%', boxSizing: 'border-box', background: sceneColors[globalIdx] || 'transparent', border: sceneColors[globalIdx] ? '2px solid #fff' : '1.5px dashed rgba(var(--ink-rgb), 0.35)' }} />
-                        </button>
+                        </Button>
                       )}
                   </div>
                 </div>

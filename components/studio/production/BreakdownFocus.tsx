@@ -57,11 +57,11 @@ function FocusRow({ item, projectId, onAction }: { item: FocusItem; projectId: s
   const to = item.to;
   return (
     <li className={cx(v.focusRow, item.kind === 'blocker' && v.focusRowBlocker)} data-kind={item.kind}>
-      <button type="button" className={v.focusToggle} aria-expanded={open} title={item.title} onClick={() => setOpen((x) => !x)}>
+      <Button variant="bare" type="button" className={v.focusToggle} aria-expanded={open} title={item.title} onClick={() => setOpen((x) => !x)}>
         <span className={v.focusKind}>{item.kind === 'blocker' ? 'Blocking' : 'Next'}</span>
         <span className={v.focusRowTitle}>{item.title}</span>
         <ChevronDown size={14} aria-hidden className={open ? v.focusChevOpen : v.focusChev} />
-      </button>
+      </Button>
       {'action' in to
         ? <Button type="button" variant="quiet" size="sm" onClick={() => onAction(to.action)}>{label}</Button>
         : <Link href={placeHref(to.place, projectId)} className={cx(s.btn, s.small)}>{label}</Link>}

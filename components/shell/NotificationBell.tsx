@@ -20,6 +20,7 @@ import { deliveryNote } from '@/lib/notifications/delivery';
 import { holdNotice } from '@/lib/island/noticeActivity';
 import { IconButton } from '@/components/ui/IconButton';
 import { lazyPanel } from '@/components/ui/lazyPanel';
+import { Button } from '@/components/ui/Button';
 
 const MuteProjectButton = lazyPanel(() => import('./MuteProjectButton').then((m) => m.default));
 
@@ -215,9 +216,9 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                 Notifications{unread > 0 ? ` · ${unread} new` : ''}
               </span>
               {unread > 0 && (
-                <button onClick={allRead} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer' }}>
+                <Button variant="bare" onClick={allRead} style={{ display: 'flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', color: 'var(--fg-dim)', fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', cursor: 'pointer' }}>
                   <Check size={12} /> MARK ALL
-                </button>
+                </Button>
               )}
             </div>
 
@@ -225,7 +226,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
               {loadFailed && (
                 <div role="alert" style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--fg-dim)', fontSize: 12 }}>
                   Could not load your notifications.{' '}
-                  <button type="button" onClick={() => void load(userId)} style={{ background: 'none', border: 'none', color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}>Try again</button>
+                  <Button variant="bare" type="button" onClick={() => void load(userId)} style={{ background: 'none', border: 'none', color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer', fontSize: 12 }}>Try again</Button>
                 </div>
               )}
               {items.length === 0 ? (loadFailed ? null : (
@@ -244,7 +245,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                     {n.body && <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 2, lineHeight: 1.4 }}>{n.body}</div>}
                     {deliveryNote(n) && <div data-testid="delivery-note" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, fontStyle: 'italic' }}>{deliveryNote(n)}</div>}
                     <div style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 4, fontFamily: 'var(--mono)', letterSpacing: 'var(--caps-track)' }}>{timeAgo(n.created_at)}</div>
-                    <button type="button" aria-expanded={whyOpen === n.id} onClick={(e) => toggleWhy(e, n)} style={{ background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--fg-dim)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Why this?</button>
+                    <Button variant="bare" type="button" aria-expanded={whyOpen === n.id} onClick={(e) => toggleWhy(e, n)} style={{ background: 'none', border: 'none', padding: '4px 0 0', color: 'var(--fg-dim)', fontSize: 11, textDecoration: 'underline', cursor: 'pointer' }}>Why this?</Button>
                     {whyOpen === n.id && <div data-testid="why-this" style={{ fontSize: 11, color: 'var(--fg-dim)', marginTop: 3, lineHeight: 1.4 }}>{whyText ?? <Skeleton height={11} width="80%" radius="sm" label="Loading why this was sent" />}</div>}
                     {whyOpen === n.id && userId && n.project_id && !isAlwaysOn(n.type) && (
                       <MuteProjectButton userId={userId} projectId={n.project_id} onMuted={projectMuted} />

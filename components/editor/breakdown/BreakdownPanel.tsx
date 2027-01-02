@@ -66,9 +66,9 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, sceneLabel, heading, s
           <div className={b.eyebrow}>{sceneIdx >= 0 ? `Scene ${sceneLabel ?? sceneIdx + 1} breakdown` : 'Breakdown'}</div>
           {heading && <div className={b.heading}>{heading}</div>}
         </div>
-        <button type="button" role="switch" aria-checked={bd.mode} className={b.switch} onClick={() => bd.setMode(!bd.mode)} title="Highlight the breakdown in the script and tag by selecting text (Ctrl+Shift+B)">
+        <Button variant="bare" type="button" role="switch" aria-checked={bd.mode} className={b.switch} onClick={() => bd.setMode(!bd.mode)} title="Highlight the breakdown in the script and tag by selecting text (Ctrl+Shift+B)">
           <Lamp on={bd.mode} small /> Tag mode {bd.mode ? 'On' : 'Off'}
-        </button>
+        </Button>
       </div>
 
       {!bd.mode && (
@@ -98,11 +98,11 @@ export function BreakdownPanel({ bd, projectId, sceneIdx, sceneLabel, heading, s
                 <div className={b.groupLabel}><span className={b.dot} aria-hidden />{g.category.label}</div>
                 <div className={b.chips}>
                   {g.elements.map((e) => (
-                    <button key={e.id} type="button" className={`${b.chip} ${openElementId === e.id ? b.chipOn : ''}`} aria-expanded={openElementId === e.id} onClick={() => setOpenElementId(openElementId === e.id ? null : e.id)}>
+                    <Button variant="bare" key={e.id} type="button" className={`${b.chip} ${openElementId === e.id ? b.chipOn : ''}`} aria-expanded={openElementId === e.id} onClick={() => setOpenElementId(openElementId === e.id ? null : e.id)}>
                       <span className={`${b.status} ${b[`status_${e.status}`]}`} aria-hidden />
                       {e.name}
                       <span className="sr-only">, {STATUS_LABEL[e.status]}</span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
