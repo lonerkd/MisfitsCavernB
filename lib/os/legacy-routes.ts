@@ -6,6 +6,11 @@
 
 import { SOUND_TABS } from '@/lib/audio/links';
 
+/** A path segment decoded once; a malformed escape keeps the raw segment. */
+function safeDecode(segment: string): string {
+  try { return decodeURIComponent(segment); } catch { return segment; }
+}
+
 /**
  * The Studio address an old route means, or null when `pathname` is not one.
  * Sound folded into the Library (owner, 2026-12-10): `/soundtrack?tab=X`
@@ -28,7 +33,7 @@ export function legacyRouteTarget(pathname: string, search: URLSearchParams): st
   const page = /^\/projects\/([^/]+)\/(world|pitch)\/?$/.exec(pathname);
   if (page) {
     let id = page[1];
-    try { id = decodeURIComponent(id); } catch { /* keep the raw segment */ }
+    id = safeDecode(id);
     const out = page[2] === 'world'
       ? new URLSearchParams({ project: id, tab: 'story', view: 'world' })
       : new URLSearchParams({ project: id, tab: 'library', section: 'pitch' });

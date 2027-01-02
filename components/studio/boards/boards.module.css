@@ -6,6 +6,11 @@
 .grow { flex: 1; min-width: 180px; }
 .hint { color: var(--fg-muted); font-size: 13px; margin: 0 0 8px; }
 .canvas { position: relative; width: 100%; aspect-ratio: 16 / 10; background: var(--bg-3); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; touch-action: none; }
+.viewport { width: 100%; border-radius: 12px; }
+.viewport[data-zoomed] { overflow: auto; max-height: 80dvh; overscroll-behavior: contain; border: 1px solid var(--border); touch-action: pan-x pan-y; }
+.viewport[data-zoomed] .canvas { border: 0; border-radius: 0; touch-action: pan-x pan-y; }
+.viewport[data-zoomed] .card, .viewport[data-zoomed] .frameLabel { touch-action: none; }
+.zoomBar { display: flex; gap: 6px; align-items: center; margin: 8px 0; }
 .card { position: absolute; box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 3px; cursor: grab; user-select: none; touch-action: none;
   backdrop-filter: var(--frost, none);
   -webkit-backdrop-filter: var(--frost, none);
