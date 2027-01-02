@@ -39,7 +39,7 @@
 | `components/editor/useEditorPill.ts` | stage | (computed) | `Scene` · `Words` · `Pages` · `Save` | — | — | — |
 | `components/jobs/JobCards.tsx` | zone | (computed) | `Role` · `Posted` | — | — | **2** `open-job-…` → Open posting · **1** `apply-job-…` Apply (conditional) · **9** `more-job-…` More actions |
 | `components/jobs/JobCards.tsx` | zone | (computed) | `Role` · `Status` | — | — | **9** `close-job-…` Close posting (conditional) |
-| `components/lounge/ChannelRail.tsx` | zone | (computed) | `Channel` · `Unread (conditional)` | — | — | **1** `open-channel-…` (computed) |
+| `components/lounge/ChannelRail.tsx` | zone | (computed) | `Channel` · `In the room (conditional)` · `Unread (conditional)` | — | — | **1** `open-channel-…` (computed) |
 | `components/lounge/CrewList.tsx` | zone | (computed) | `Role` · `Status` | — | — | **5** `message-…` → Message … |
 | `components/lounge/useLounge.ts` | stage | (computed) | `Online` · `Msgs` · `Unread (conditional)` | — | — | — |
 | `components/progress/NextPress.tsx` | zone | Also open | — | — | — | **9** `why` (computed) |
