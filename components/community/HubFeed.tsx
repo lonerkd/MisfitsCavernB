@@ -19,12 +19,6 @@ import { isOpen, sortIncidents, SEVERITY_LABEL } from '@/lib/hub/status';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 
-const pill = (on: boolean): React.CSSProperties => ({
-  padding: '6px 12px', borderRadius: 9999, fontSize: 13, cursor: 'pointer',
-  border: `1px solid ${on ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.14)'}`,
-  background: on ? 'rgba(var(--accent-rgb), 0.12)' : 'transparent', color: on ? 'var(--fg-strong)' : 'var(--fg-muted)',
-});
-
 function when(p: HubPost) {
   const at = p.published_at ?? p.updated_at;
   return new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -67,14 +61,14 @@ export function HubFeed() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
           <div role="tablist" aria-label="Section" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {kinds.map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => choose(k, audience)} style={pill(kind === k)}>{KIND_LABEL[k]}</button>
+              <Button key={k} size="sm" variant={kind === k ? 'primary' : 'quiet'} role="tab" aria-selected={kind === k} onClick={() => choose(k, audience)}>{KIND_LABEL[k]}</Button>
             ))}
           </div>
-          <Link href="/help" style={{ ...pill(false), textDecoration: 'none' }}>Help</Link>
+          <Button href="/help" size="sm" variant="quiet">Help</Button>
         </div>
         {kind !== 'incident' && <div role="group" aria-label="Audience" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
           {HUB_AUDIENCES.map((a) => (
-            <button key={a} type="button" aria-pressed={audience === a} onClick={() => choose(kind, a)} style={pill(audience === a)}>{AUDIENCE_LABEL[a]}</button>
+            <Button key={a} size="sm" variant={audience === a ? 'primary' : 'quiet'} aria-pressed={audience === a} onClick={() => choose(kind, a)}>{AUDIENCE_LABEL[a]}</Button>
           ))}
         </div>}
         {kind === 'incident' && <div style={{ marginBottom: 24 }} />}

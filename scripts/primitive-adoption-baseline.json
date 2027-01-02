@@ -22,7 +22,7 @@
     "input": 1
   },
   "app/(suite)/admin/hub/page.tsx": {
-    "button": 3
+    "button": 1
   },
   "app/(suite)/admin/support/page.tsx": {
     "button": 1
@@ -42,7 +42,7 @@
     "button": 1
   },
   "app/(suite)/editor/page.tsx": {
-    "button": 2
+    "button": 1
   },
   "app/(suite)/jobs/[id]/page.tsx": {
     "button": 4
@@ -136,14 +136,11 @@
   "components/characters/RelationshipMap.tsx": {
     "input": 2
   },
-  "components/community/HubFeed.tsx": {
-    "button": 2
-  },
   "components/community/ProjectBrainLine.tsx": {
     "button": 1
   },
   "components/community/YourDay.tsx": {
-    "button": 7
+    "button": 6
   },
   "components/crafts/CraftPicker.tsx": {
     "button": 3,

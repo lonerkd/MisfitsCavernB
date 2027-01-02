@@ -142,8 +142,8 @@ export default function AdminHubPage() {
             </label>
           </div>
           <div style={{ display: 'flex', gap: 8, fontSize: 13 }}>
-            <button type="button" onClick={() => setPreview(false)} aria-pressed={!preview} style={{ background: 'none', border: 'none', color: preview ? 'var(--fg-muted)' : 'var(--fg-strong)', cursor: 'pointer', textDecoration: preview ? 'none' : 'underline' }}>Write</button>
-            <button type="button" onClick={() => setPreview(true)} aria-pressed={preview} style={{ background: 'none', border: 'none', color: preview ? 'var(--fg-strong)' : 'var(--fg-muted)', cursor: 'pointer', textDecoration: preview ? 'underline' : 'none' }}>Preview</button>
+            <Button size="sm" variant={preview ? 'ghost' : 'quiet'} onClick={() => setPreview(false)} aria-pressed={!preview}>Write</Button>
+            <Button size="sm" variant={preview ? 'quiet' : 'ghost'} onClick={() => setPreview(true)} aria-pressed={preview}>Preview</Button>
           </div>
           {preview
             ? <div style={{ minHeight: 200, padding: 12, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.08)' }}><HubMarkdown source={draft.body} /></div>

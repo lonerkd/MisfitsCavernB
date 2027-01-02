@@ -37,6 +37,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import { useLoadingHold } from '@/components/ui/useLoadingHold';
 import { PillZone } from '@/components/island/PillZone';
 import { Button } from '@/components/ui/Button';
+import { IconButton } from '@/components/ui/IconButton';
 
 type Sheet = TodaySheet;
 type Task = TodayTask;
@@ -462,7 +463,7 @@ export function YourDay() {
                   { id: `open-task-${task.id}`, slot: 'open', label: '→ Open project', onClick: () => router.push(`/projects/${task.project_id}`) },
                 ] }}>
                 <li className={t.task}>
-                  <button type="button" className={t.check} onClick={() => void complete(task)} aria-label={`Mark done: ${plain(task.title)}`}><Circle size={20} aria-hidden /></button>
+                  <IconButton size="lg" label={`Mark done: ${plain(task.title)}`} onClick={() => void complete(task)}><Circle size={20} aria-hidden /></IconButton>
                   <Link href={`/projects/${task.project_id}`} className={t.taskText}>
                     <span className={t.taskTitle}>{plain(task.title)}</span>
                     <span className={`${t.taskMeta} ${u === 'overdue' ? t.overdue : u === 'today' ? t.dueToday : ''}`}>
