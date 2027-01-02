@@ -23,7 +23,7 @@ import { getMe } from '@/lib/api/handlers/me';
 import { listProjects, projectSummary } from '@/lib/api/handlers/projects';
 import { getProvenance } from '@/lib/api/handlers/provenance';
 import {
-  abandonSandbox, getSandbox, listSandboxes, openSandbox, sandboxProject, sandboxVersions, stageChanges, submitSandbox,
+  abandonSandbox, rebaseSandbox, getSandbox, listSandboxes, openSandbox, sandboxProject, sandboxVersions, stageChanges, submitSandbox,
 } from '@/lib/api/handlers/sandboxes';
 import { getWritable } from '@/lib/api/handlers/registry';
 import { getBreakdown, getBudget, getScheduleDay, getScript, listLibrary, listScenes, listScripts } from '@/lib/api/handlers/tools';
@@ -149,6 +149,9 @@ export const TOOLS: readonly Tool[] = [
   { name: 'cavern_sandbox_submit', endpoint: 'sandbox.submit', input: inSandbox(SandboxSubmitBody), annotations: WRITE, project: ofSandbox,
     description: d('Send a sandbox for review by a person who shapes the project (the default), or apply it where this agent may.'),
     metered: true, run: (c, p, i) => submitSandbox(c, p, str(i.sandbox_id), body(i, ['sandbox_id']), 'mcp') },
+  { name: 'cavern_sandbox_rebase', endpoint: 'sandbox.rebase', input: sid, annotations: WRITE, project: ofSandbox,
+    description: d('Bring an open sandbox up to date with the project: changes whose rows moved only in other fields move forward; real conflicts come back marked, with the values at stake. Nothing is applied.'),
+    metered: true, run: (c, p, i) => rebaseSandbox(c, p, str(i.sandbox_id)) },
   { name: 'cavern_sandbox_abandon', endpoint: 'sandbox.abandon', input: sid, annotations: WRITE, project: ofSandbox,
     description: d('Give a sandbox up; nothing in it reaches the project.'),
     metered: true, run: (c, p, i) => abandonSandbox(c, p, str(i.sandbox_id)) },

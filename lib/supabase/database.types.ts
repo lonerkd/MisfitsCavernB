@@ -8727,6 +8727,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      sandbox_rebase: { Args: { p_sandbox: string }; Returns: Json };
       sandbox_share: {
         Args: { p_sandbox: string; p_shared: boolean };
         Returns: undefined;
