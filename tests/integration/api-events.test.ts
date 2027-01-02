@@ -90,6 +90,19 @@ describe('the events endpoint, feed mode', () => {
   });
 });
 
+describe('the meter', () => {
+  const spent = async () => Number((await db.query(`select coalesce(sum(calls), 0) as n from internal.api_meter where principal = $1`, [`u:${cast.sam.id}`])).rows[0].n);
+  it('a read takes one call from the person asking, and a request that is refused before any work takes none', async () => {
+    await db.query(`delete from internal.api_meter where principal = $1`, [`u:${cast.sam.id}`]);
+    await call(cast.sam);
+    expect(await spent()).toBe(1);
+    await call(cast.sam, 'limit=5');
+    expect(await spent()).toBe(2);
+    expect((await refused(call(cast.sam, 'after=nonsense'))).code).toBe('invalid');
+    expect(await spent()).toBe(2);
+  });
+});
+
 describe('who reads it', () => {
   it('a viewer is 403 not_a_shaper and an outsider 404', async () => {
     await setJordanRole('viewer');
