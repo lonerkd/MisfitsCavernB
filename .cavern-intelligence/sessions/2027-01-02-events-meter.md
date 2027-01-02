@@ -4,6 +4,6 @@
 
 No migration: the endpoint's key was already in the meter's table of costs.
 
-Tests: `tests/integration/api-events.test.ts` "the meter" (a read takes one call, two reads two, a refused cursor none; fails without the change), plus `mcp.test.ts` and `api-core-reads.test.ts` still pass.
+Tests: `tests/integration/api-events.test.ts` "the meter" (a read takes one call, two reads two, a refused cursor none; fails without the change), plus `mcp.test.ts` "reading the log costs the agent exactly one call" (one call, a malformed read none; it fails with `2` when `metered: true` is taken off the tool, the double charge). `api-core-reads.test.ts` still passes.
 
-Verified: `npx vitest run -c vitest.integration.config.ts tests/integration/api-events.test.ts tests/integration/mcp.test.ts tests/integration/api-core-reads.test.ts` 32 passed on the local stack; the new case fails with the handler and tool changes stashed; `tsc --noEmit` and lint clean. Nothing on screen changes.
+Verified: `npx vitest run -c vitest.integration.config.ts tests/integration/api-events.test.ts tests/integration/mcp.test.ts tests/integration/api-core-reads.test.ts` 33 passed on the local stack; the new case fails with the handler and tool changes stashed; `tsc --noEmit` and lint clean; the whole unit suite runs in the pre-push hook; `npm run build` not run (no page or route shape changed). Nothing on screen changes.
