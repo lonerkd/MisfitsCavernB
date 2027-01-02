@@ -60,10 +60,10 @@ describe('unfurlIntake', () => {
     expect(out.meta).toEqual({ failed_at: '2026-12-26T10:00:00.000Z' });
   });
 
-  it('takes one call and one write from the meter, and stops on a refusal', async () => {
+  it('takes four calls and one write from the meter, and stops on a refusal', async () => {
     const { fake, p } = run({ intake_items: [{ data: row() }, { data: [{}] }] });
     await p;
-    expect(fake.argsOf('rpc:api_take', 'rpc')).toEqual([[{ p_project: PID, p_calls: 1, p_bytes: 0, p_writes: 1 }]]);
+    expect(fake.argsOf('rpc:api_take', 'rpc')).toEqual([[{ p_project: PID, p_calls: 4, p_bytes: 0, p_writes: 1 }]]);
     const refused = createFakeSupabase({ intake_items: { data: row() } }, { api_take: { data: { allowed: false, reason: 'minute', retry_after: 20 } } });
     const linkDetails = vi.fn();
     expect(await code(unfurlIntake(refused.client as unknown as SupabaseClient<Database>, me, PID, ID, {}, { linkDetails, now }))).toEqual(['rate_limited', 'minute']);

@@ -72,6 +72,16 @@ describe('unfurling a kept link', () => {
     expect(r.meta).toHaveProperty('failed_at');
   });
 
+  it('spends four calls and one write from the meter', async () => {
+    const id = await keepLink(cast.sam);
+    const spent = async () => (await db.query(`select coalesce(sum(calls), 0)::int c, coalesce(sum(writes), 0)::int w from internal.api_meter where principal = $1`, [`u:${cast.sam.id}`])).rows[0];
+    const before = await spent();
+    await unfurl(cast.sam, id, async () => page('x'));
+    const after = await spent();
+    expect(after.c - before.c).toBe(4);
+    expect(after.w - before.w).toBe(1);
+  });
+
   it('refuses a body with fields, a note that is not a link, and a row of another project', async () => {
     const id = await keepLink(cast.sam);
     expect((await refused(unfurl(cast.sam, id, async () => page('x'), { url: 'https://evil.example' }))).code).toBe('invalid');
