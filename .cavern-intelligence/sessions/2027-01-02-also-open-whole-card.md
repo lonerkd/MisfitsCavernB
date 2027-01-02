@@ -1,0 +1,3 @@
+# 2027-01-02 — the "Also open" line is one whole-card button (3.75)
+
+The owner's rule (`sessions/2026-12-03-whole-card-buttons.md`): the card is the button, the name is only the cue. A scan of forty Prep views at 390 px for a bordered card holding one small link or button found one navigation card built the old way: the "Also open" line above a Prep tool (`ProductionLead`), where a small "Locations →" button sat in the corner. The card is now the button; the tool name is a cue inside it, and the spoken name is unchanged. The other one-button cards the scan found are actions, not doors, and stay small on purpose: Approve budget, Add as a fringe, Write the credit line, Date it, Add, Got it.
