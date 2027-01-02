@@ -86,6 +86,12 @@ export function EditorPackagePanel({ editorialItems, onSaveEditorial }: { editor
         const err = await notify(r.user_id, { type: 'crew', title: m.title, body: m.body, link: `/studio?project=${project.id}&tab=post&view=editorial` }, userId);
         if (err) failed++; else sent++;
       }
+      if (sent === 0) {
+        // Nobody was reached: un-log the package so an unsent send does not read as sent (deep review #1911 P3).
+        await latest.current.onSaveEditorial(latest.current.editorialItems.filter((i) => i.id !== record.id));
+        toast(`Could not reach anyone. Package v${savedVersion} was not sent and has been removed from the list; try again.`, 'error');
+        return;
+      }
       toast(failed ? `Sent to ${sent}; could not reach ${failed}. Package v${savedVersion} is logged; try again for the rest.` : `Sent to ${sent} ${sent === 1 ? 'person' : 'people'}. Package v${savedVersion} logged.`, failed ? 'error' : 'success');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Could not send the package. Try again.', 'error');
