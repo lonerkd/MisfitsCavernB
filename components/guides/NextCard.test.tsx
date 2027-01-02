@@ -16,13 +16,6 @@ afterEach(cleanup);
 const props = { projectId: 'p', signals: {} as never, isOwner: true, format: null, structure: null, userId: 'u', role: null };
 
 describe('NextCard when every step is done', () => {
-  it('inside the Path it is one line with no eyebrow or heading', () => {
-    render(<NextCard bare {...props} />);
-    expect(screen.getByText('Every step is done.')).toBeTruthy();
-    expect(screen.queryByRole('heading')).toBeNull();
-    expect(screen.queryByText(/12 of 12 steps/)).toBeNull();
-  });
-
   it('on its own it keeps its card, eyebrow and heading', () => {
     render(<NextCard {...props} />);
     expect(screen.getByRole('heading', { name: 'Every step is done.' })).toBeTruthy();

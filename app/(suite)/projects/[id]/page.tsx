@@ -289,8 +289,7 @@ export default function ProjectHubPage() {
                 <ProjectPathMap projectId={id} progress={progressState.progress} accent={project.accent || 'var(--accent)'}
                   projectType={progressState.signals?.project_type} packs={progressState.signals?.packs} />
               ) : null}
-              hideNextHeadline={!!(progressState.signals && deadlineCandidate(progressState.signals, localDay()))
-                || !!(me?.id && !guideView.progress.hidden && guideView.profile && guideView.view?.next)} />
+              deadlineLeads={!!(progressState.signals && deadlineCandidate(progressState.signals, localDay()))} />
           </m.div>
         )}
 
