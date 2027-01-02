@@ -75,6 +75,8 @@ const STATES = [
   { name: 'table tool: editorial', route: `${S}&tab=production&view=editorial` },
   { name: 'settings: notifications', route: '/settings', clicks: [/notifications/i] },
   { name: 'settings: account', route: '/settings', clicks: [/account|privacy|appearance/i] },
+  { name: 'profile: projects panel', route: '/profile', clicks: [/^\d+\s*Projects/i] },
+  { name: 'profile: scripts panel', route: '/profile', clicks: [/^\d+\s*Scripts/i] },
   { name: 'search palette', route: `${S}&tab=scenes`, keys: ['Control+k'] },
   { name: 'editor: view sheet', route: `/editor?script=${script.id}`, clicks: [/^view/i] },
   { name: 'editor: search', route: `/editor?script=${script.id}`, keys: ['Control+k'] },

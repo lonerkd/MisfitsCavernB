@@ -1158,5 +1158,25 @@
   "keyboardHidesField": 0,
   "keyboardHidesAction": 0,
   "error": 0
+ },
+ "narrow /profile#profile: projects panel": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /profile#profile: scripts panel": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
  }
 }

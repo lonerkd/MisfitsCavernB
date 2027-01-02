@@ -8,4 +8,4 @@ Found and fixed: on the Casting Board the note "Add" button wrapped to "Ad / d" 
 
 Gotcha: a stale `next-server` from an earlier session kept serving an old build on port 3000 and made every control look 42 px; check `pgrep -af next-server` before trusting a run.
 
-Not done: profile edit and share invite dialogs (no stable control to open them by), S5 to S8.
+Also added the Profile's Projects and Scripts panels; the Share tab has no invite dialog. Not done here: S6 to S8 (other lanes).
