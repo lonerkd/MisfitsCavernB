@@ -29,11 +29,27 @@ function stageOf(status: string | null, format: ProjectFormat | null) {
   return { phase: phases[index]?.id ?? phase, label: phases[index]?.label ?? phase, index, of: phases.length };
 }
 
-/** Every project format, in order (read by any signed-in person). */
+const FORMATS_TTL_MS = 60_000;
+let formatsCache: { at: number; rows: Promise<ProjectFormat[]> } | null = null;
+/** For tests: forget the formats a server kept. */
+export function resetFormatsCache() { formatsCache = null; }
+
+/**
+ * Every project format, in order (read by any signed-in person). The table is the same for everyone who can read it and
+ * changes only when an admin edits a format, so a server keeps it for a minute instead of asking on every request: the
+ * request-count budget (tests/integration/api-request-budget.test.ts) counts on it. A failed read is never kept.
+ */
 export async function loadFormats(client: Client): Promise<ProjectFormat[]> {
-  const r = await client.from('project_formats').select('*').order('position');
-  if (r.error) throw fromPostgres(r.error);
-  return (r.data ?? []).map((row) => toProjectFormat(row as unknown as Parameters<typeof toProjectFormat>[0]));
+  if (formatsCache && Date.now() - formatsCache.at < FORMATS_TTL_MS) return formatsCache.rows;
+  const rows = (async () => {
+    const r = await client.from('project_formats').select('*').order('position');
+    if (r.error) throw fromPostgres(r.error);
+    return (r.data ?? []).map((row) => toProjectFormat(row as unknown as Parameters<typeof toProjectFormat>[0]));
+  })();
+  const entry = { at: Date.now(), rows };
+  formatsCache = entry;
+  rows.catch(() => { if (formatsCache === entry) formatsCache = null; });
+  return rows;
 }
 
 export async function listProjects(client: Client, principal: Principal, params: URLSearchParams) {
@@ -86,19 +102,22 @@ export async function projectSummary(client: Client, principal: Principal, rawPi
   const pid = parseId(rawPid);
   parseQuery(NoQuery, params);
   const { project, role } = await openProject(client, principal.userId, pid, ['title', 'description', 'project_type', 'status', 'settings', 'updated_at'] as const);
-  const fmts = await loadFormats(client);
+  // The three reads below do not depend on each other: ask together.
+  const [fmts, state, access] = await Promise.all([
+    loadFormats(client),
+    client.rpc('project_state', { p_project: pid }),
+    client.rpc('project_event_access', { p_project: pid }),
+  ]);
   const format = findFormat(fmts, project.project_type);
   const s = (project.settings && typeof project.settings === 'object' ? project.settings : {}) as { kinds?: unknown; packs?: unknown };
   const kinds = kindsFor(project.project_type, s.kinds, toPacks(s.packs, project.project_type), formatKindsOf(fmts))
     .map((k) => ({ kind: k.kind, label: k.label, plural: k.plural }));
 
-  const state = await client.rpc('project_state', { p_project: pid });
   if (state.error) throw fromPostgres(state.error);
   const graph = ((state.data ?? {}) as { graph?: Record<string, unknown> }).graph ?? {};
   const counts: Record<string, number> = {};
   for (const key of ['scenes', 'characters', 'locations', 'shoot_days', 'shots', 'elements', 'items']) counts[key] = Number(graph[key] ?? 0);
 
-  const access = await client.rpc('project_event_access', { p_project: pid });
   if (access.error) throw fromPostgres(access.error);
 
   return {
