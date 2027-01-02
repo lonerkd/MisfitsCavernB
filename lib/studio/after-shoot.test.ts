@@ -42,3 +42,31 @@ describe('after the shoot', () => {
     expect(afterShoot({ castings: [], spots: [spot({})], sheets, today: '2026-12-20' })).toEqual([]);
   });
 });
+
+describe('after the shoot, with pickup days marked on the call sheet', () => {
+  const cast = [{ project_id: 'p', character_id: 'maya' }];
+  it('ends the principal shoot on the last unmarked day and names the marked day that calls the person', () => {
+    const out = afterShoot({
+      castings: cast, spots: [], today: '2026-12-20',
+      sheets: [...sheets, { id: 'pk', project_id: 'p', shoot_date: '2026-12-28', pickup: true }],
+      calledOn: new Set(['pk']),
+    });
+    expect(out).toEqual([{ project_id: 'p', adr: [], pickup: { date: '2026-12-28', sheet_id: 'pk' }, clear: false }]);
+  });
+  it('leaves out a marked day that does not call the person, so the shoot reads as over', () => {
+    const out = afterShoot({
+      castings: cast, spots: [], today: '2026-12-20',
+      sheets: [...sheets, { id: 'pk', project_id: 'p', shoot_date: '2026-12-28', pickup: true }],
+      calledOn: new Set(['d2']),
+    });
+    expect(out).toEqual([{ project_id: 'p', adr: [], pickup: null, clear: true }]);
+  });
+  it('forgets a marked day once it has passed', () => {
+    const out = afterShoot({
+      castings: cast, spots: [], today: '2026-12-30',
+      sheets: [...sheets, { id: 'pk', project_id: 'p', shoot_date: '2026-12-28', pickup: true }],
+      calledOn: new Set(['pk']),
+    });
+    expect(out[0].pickup).toBeNull();
+  });
+});

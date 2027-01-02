@@ -12,7 +12,7 @@ vi.mock('@/lib/scriptos/revisions', async (orig) => ({ ...(await orig<typeof imp
 import { RevisionsView } from './RevisionsView';
 
 const script = { id: 's1', title: 'Pilot', updated_at: null, format: null };
-beforeEach(() => { studio = { project: { title: 'P', accent_color: null }, scripts: [script], scriptId: 's1', scriptsStatus: 'ready', scenes: { rows: [{ id: 'sc1', ordinal: 0, scene_number: 1, heading: 'INT. HARBOR - NIGHT' }] } };
+beforeEach(() => { studio = { project: { title: 'P', accent_color: null }, scripts: [script], scriptId: 's1', scriptsStatus: 'ready', scenes: { rows: [{ id: 'sc1', script_id: 's1', ordinal: 0, scene_number: 1, heading: 'INT. HARBOR - NIGHT' }, { id: 'loose', script_id: null, ordinal: 0, scene_number: 9, heading: 'EXT. ELSEWHERE - DAY' }] } };
   notebook = { items: [], save: async () => true, canWrite: true }; });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
@@ -39,7 +39,8 @@ describe('RevisionsView reads the editor\'s locked revisions', () => {
     render(<RevisionsView />);
     const card = await screen.findByTestId('revision-proposal');
     expect(card.textContent).toContain('Blue revision: 1 scene changed');
-    expect(card.textContent).toContain('Scene 1');
+    expect(card.textContent).toContain('Scene 1: INT. HARBOR - NIGHT');
+    expect(card.textContent).not.toContain('ELSEWHERE');
     expect(saved).toHaveLength(0);
     (await screen.findByRole('button', { name: /changes the plan/i })).click();
     await waitFor(() => expect(saved).toHaveLength(1));

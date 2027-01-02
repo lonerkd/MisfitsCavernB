@@ -36,7 +36,7 @@ Statuses: **Done** (built and tested when it shipped) · **Mostly** (built, smal
 
 | Ask | Status | Left |
 |---|---|---|
-| Every role's full suite, connected (Nov 15, 3.51) | Mostly | The practitioner run per role |
+| Every role's full suite, connected (Nov 15, 3.51) | Built (3.51 closed 2027-01-01) | The practitioner run per role, and three product calls (BACKLOG §1) |
 | The role model, 28 roles (Nov 13, 3.50) | Done | A fuller role-shaped Today |
 | 26 production tools made real (Nov 7, 3.38) | Mostly | Crew save in their own department's tools: built 2026-12-05 (`20261205000600`, the department map is data admins edit) |
 | Competitor parity (Nov 22) | Mostly (gaps 1–4) | Hospital lookup and SMS (keys), union rate tables, breakdown speed (a model), storyboard notes |
