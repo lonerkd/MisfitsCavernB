@@ -878,5 +878,145 @@
   "keyboardHidesField": 0,
   "keyboardHidesAction": 0,
   "error": 0
+ },
+ "narrow /studio?project=<id>&tab=scenes#island open": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=stripboard#tool opened: stripboard": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=schedule#tool opened: schedule": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=cast#tool opened: cast": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=money#tool opened: money": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=breakdown#tool opened: breakdown": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=callsheets#tool opened: call sheets": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=crew#tool opened: crew": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=production&view=locations#tool opened: locations": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /studio?project=<id>&tab=scenes#search palette": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 21,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: view sheet": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 8,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /editor?script=<id>#editor: search": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 5,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /projects#projects: new project": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 6,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
+ },
+ "narrow /lounge#lounge: channel menu": {
+  "wide": 0,
+  "small": 0,
+  "tiny": 0,
+  "underBar": 0,
+  "sideways": 0,
+  "keyboardHidesField": 0,
+  "keyboardHidesAction": 0,
+  "error": 0
  }
 }
