@@ -126,7 +126,9 @@ export function transformLineForType(text: string, type: LineType): string {
 }
 
 /** `compact` is a phone: the page's indents shrink so a speech keeps a readable column instead of one word a line. */
-export function LinePreview({ line, index, nightModePreview, sceneNumber, showSceneNumbers, compact }: { line: ScriptLine; index: number; nightModePreview: boolean; sceneNumber?: string; showSceneNumbers?: boolean; compact?: boolean }) {
+export function LinePreview({ line, index, nightModePreview, sceneNumber, showSceneNumbers, compact, elementStyle }: { line: ScriptLine; index: number; nightModePreview: boolean; sceneNumber?: string; showSceneNumbers?: boolean; compact?: boolean; elementStyle?: string }) {
+  // A look the writer chose for this kind of line on the Title Page (bold, italic, both); the PDF draws the same.
+  const chosen: React.CSSProperties = elementStyle ? { fontWeight: elementStyle.includes('bold') ? 700 : 400, fontStyle: elementStyle.includes('italic') ? 'italic' : 'normal' } : {};
   const style: React.CSSProperties = {
     fontFamily: 'var(--script)',
     fontSize: 14,
@@ -155,7 +157,7 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
 
   if (line.type === 'slug') {
     return (
-      <div data-preview-line={index} data-scene-number={sceneNumber} style={{ ...style, position: 'relative', fontWeight: 700, textTransform: 'uppercase', marginTop: index > 0 ? 24 : 0, marginBottom: 8, background: nightModePreview ? 'var(--page-night-wash)' : 'var(--page-wash)', padding: '4px 8px', borderRadius: 4 }}>
+      <div data-preview-line={index} data-scene-number={sceneNumber} style={{ ...style, position: 'relative', fontWeight: 700, ...chosen, textTransform: 'uppercase', marginTop: index > 0 ? 24 : 0, marginBottom: 8, background: nightModePreview ? 'var(--page-night-wash)' : 'var(--page-wash)', padding: '4px 8px', borderRadius: 4 }}>
         {showSceneNumbers && !compact && sceneNumber != null && (
           <>
             <span style={{ position: 'absolute', left: -44, fontSize: 12, fontWeight: 400, color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)' }}>{sceneNumber}</span>
@@ -168,16 +170,16 @@ export function LinePreview({ line, index, nightModePreview, sceneNumber, showSc
   }
   if (line.type === 'character') {
     const name = line.meta?.isDualDialogue ? displayContent.replace(/^\^/, '') : displayContent;
-    return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '8ch' : '22ch', textTransform: 'uppercase', fontWeight: 600, marginTop: 16, marginBottom: 0 }}>{name}{contd ? " (CONT'D)" : ''}</div>;
+    return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '8ch' : '22ch', textTransform: 'uppercase', fontWeight: 600, ...chosen, marginTop: 16, marginBottom: 0 }}>{name}{contd ? " (CONT'D)" : ''}</div>;
   }
   if (line.type === 'dialogue') {
     return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '2ch' : '10ch', marginRight: compact ? '2ch' : '15ch', marginBottom: 12 }}>{displayContent}</div>;
   }
   if (line.type === 'parenthetical') {
-    return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '5ch' : '16ch', marginRight: compact ? '3ch' : '20ch', fontStyle: 'italic', opacity: 0.6, marginBottom: 0 }}>{displayContent}</div>;
+    return <div data-preview-line={index} style={{ ...style, marginLeft: compact ? '5ch' : '16ch', marginRight: compact ? '3ch' : '20ch', fontStyle: 'italic', opacity: 0.6, ...chosen, marginBottom: 0 }}>{displayContent}</div>;
   }
   if (line.type === 'transition') {
-    return <div data-preview-line={index} style={{ ...style, textAlign: 'right', fontWeight: 700, textTransform: 'uppercase', marginTop: 16, marginBottom: 16 }}>{displayContent}</div>;
+    return <div data-preview-line={index} style={{ ...style, textAlign: 'right', fontWeight: 700, ...chosen, textTransform: 'uppercase', marginTop: 16, marginBottom: 16 }}>{displayContent}</div>;
   }
   if (line.type === 'note') {
     const clean = displayContent.replace(/^\[\[\s*/, '').replace(/\s*\]\]$/, '');
