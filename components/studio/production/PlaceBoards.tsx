@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ImageIcon, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { openBoard } from '@/lib/studio/canvas-nav';
@@ -55,13 +54,13 @@ export function PlaceBoards({ place }: { place: { id: string; name: string } }) 
           {boards.map((b) => (
             <li key={b.id}>
               <Button type="button" variant="quiet" size="sm" onClick={() => openBoard(b.id)}>
-                <ImageIcon size={12} aria-hidden /> {b.name}{b.folded_at ? ' (folded)' : ''}{b.access === 'private' ? ' · private' : ''}
+                {b.name}{b.folded_at ? ' (folded)' : ''}{b.access === 'private' ? ' · private' : ''}
               </Button>
             </li>
           ))}
         </ul>
       )}
-      <div><Button type="button" variant="ghost" size="sm" onClick={() => void start()} disabled={busy}><Plus size={12} aria-hidden /> {busy ? 'Starting…' : 'Start a board'}</Button></div>
+      <div><Button type="button" variant="ghost" size="sm" onClick={() => void start()} disabled={busy}>{busy ? 'Starting…' : 'Start a board'}</Button></div>
     </section>
   );
 }
