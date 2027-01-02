@@ -5,3 +5,5 @@
 Result over all 204 views (portrait, landscape, 360 px, every state): no overlaps, so the baseline needs no row (a missing number reads as 0) and the check is a guard from now on.
 
 Verified: full `node scripts/mobile-audit.mjs --narrow --states` on a build of main with the change, 0 flagged; ratchet unit test 7 passed (1 new).
+
+**Proof it still catches a fault.** The measure moved to `scripts/mobile-audit-measure.mjs` and `lib/ci/mobile-audit-measure.test.ts` runs it in real Chromium on small pages: one button over another, a control under a sticky bar at rest and a control under a fixed bar are each flagged, and a clean page and a card action inside its card link are not. A sticky bar stuck at the top at scroll 0 now counts as a bar for `underBar`, like a fixed one. That moved two narrow rows up by 2 (`/editor` View sheet and the long script's View sheet, 8 to 10: the sheet's backdrop over the editor's sticky bar, the same by-design case as the other sheet rows); the CI check (portrait and landscape routes) did not move.
