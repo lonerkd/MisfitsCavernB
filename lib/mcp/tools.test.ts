@@ -14,7 +14,7 @@ describe('the MCP tools', () => {
       'cavern_list_links', 'cavern_provenance', 'cavern_changes_since', 'cavern_list_items', 'cavern_list_scripts',
       'cavern_script_scenes', 'cavern_read_script', 'cavern_library', 'cavern_breakdown', 'cavern_schedule_day',
       'cavern_budget', 'cavern_intake_add', 'cavern_intake_list', 'cavern_list_sandboxes', 'cavern_sandbox_open',
-      'cavern_sandbox_versions', 'cavern_sandbox_stage', 'cavern_sandbox_status', 'cavern_sandbox_submit', 'cavern_sandbox_abandon',
+      'cavern_sandbox_versions', 'cavern_sandbox_stage', 'cavern_sandbox_status', 'cavern_sandbox_submit', 'cavern_sandbox_abandon', 'cavern_sandbox_rebase',
     ]));
     for (const t of TOOLS) {
       expect(PERSON_ONLY.has(t.endpoint), t.name).toBe(false);
@@ -42,6 +42,7 @@ describe('the MCP tools', () => {
     expect(required('cavern_sandbox_status')).toEqual(['sandbox_id']);
     expect(required('cavern_sandbox_submit')).toEqual(['sandbox_id']);
     expect(required('cavern_sandbox_abandon')).toEqual(['sandbox_id']);
+    expect(required('cavern_sandbox_rebase')).toEqual(['sandbox_id']);
   });
 
   it('marks reads read-only and the sandbox submit neither destructive nor idempotent', () => {

@@ -48,6 +48,7 @@ export const ENDPOINT_SCOPES = {
   'sandbox.unstage': 'items.write',
   'sandbox.submit': 'items.write',
   'sandbox.abandon': 'items.write',
+  'sandbox.rebase': 'items.write',
   // Sharing a draft, deciding on one in review and the one-press quick change are a person's own.
   'sandbox.share': 'person',
   'sandbox.decide': 'person',

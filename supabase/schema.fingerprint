@@ -2543,6 +2543,7 @@ function internal.sandbox_check(p_sandbox uuid) body=3e212a053952140ba1e0c8d774f
 function internal.sandbox_load(p_sandbox uuid, owner_may_act boolean) body=8b99ea8db3526f1d4632edd4c9005da2
 function internal.sandbox_mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) body=d7faaf9571121f5aa1f3574e33a22251
 function internal.sandbox_may_apply(p_sandbox uuid) body=ff4103f91b8cb65f6e6bea2a9f97ce7d
+function internal.sandbox_rebase_moves(p_sandbox uuid) body=7e10b7e3fcf48c4efa2ba70815ba40ba
 function internal.sandboxes_expire() body=77e2950cf29e678c333dcd1bca2ca447
 function internal.scene_link_follows_text() body=f18c015c89aa93f1e461f17f8c205794
 function internal.scenes_link_place_and_day() body=f07e46cfa1c41da70e4cf57f05e2dc62
@@ -2668,6 +2669,7 @@ function public.rls_auto_enable() body=6998ea6b4c2480f5d2e34b5dcf3f8d36
 function public.sandbox_abandon(p_sandbox uuid) body=e68abc5eb9b75077701c3691f250435c
 function public.sandbox_decide(p_sandbox uuid, p_decision text, p_note text) body=150dc77840c8b2e4f8c1e86f5f371719
 function public.sandbox_open(p_project uuid, p_name text, p_tools text[]) body=6354f368c81c94f26086082c6ad20536
+function public.sandbox_rebase(p_sandbox uuid) body=4aae2c3d6ef7a6f9c8b611a1f885db2c
 function public.sandbox_share(p_sandbox uuid, p_shared boolean) body=f72e89929d3fe543e6194e8542b479f9
 function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) body=14a399024fedaa64bde24a2e28d41cb3
 function public.sandbox_submit(p_sandbox uuid, p_mode text, p_source text) body=bac61aa295207deb6f1249a609ad9cc7
@@ -2696,6 +2698,7 @@ function sandbox_rt.check(p_sandbox uuid) body=9fd4aad193703e288863ffd26a535c7d
 function sandbox_rt.hold(p_sandbox uuid, p_for text) body=04996de4d2df1acbdae751c28d45cc21
 function sandbox_rt.mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) body=97a5b6efd98b5ceb29d49b8eaf4ab37f
 function sandbox_rt.may_apply(p_sandbox uuid) body=1e1dd2bbeb70fe096a6681a60dc3ca5b
+function sandbox_rt.rebase_moves(p_sandbox uuid) body=aace5fcffca38e6881a7147eb2d1dac0
 grant column ad_references.content authenticated INSERT,UPDATE
 grant column ad_references.kind authenticated INSERT,UPDATE
 grant column ad_references.project_id authenticated INSERT
@@ -2961,6 +2964,7 @@ grant function internal.sandbox_check(p_sandbox uuid) postgres
 grant function internal.sandbox_load(p_sandbox uuid, owner_may_act boolean) postgres
 grant function internal.sandbox_mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) postgres
 grant function internal.sandbox_may_apply(p_sandbox uuid) postgres
+grant function internal.sandbox_rebase_moves(p_sandbox uuid) postgres
 grant function internal.sandboxes_expire() postgres
 grant function internal.scene_link_follows_text() postgres
 grant function internal.scenes_link_place_and_day() postgres
@@ -3086,6 +3090,7 @@ grant function public.rls_auto_enable() postgres,service_role
 grant function public.sandbox_abandon(p_sandbox uuid) authenticated,postgres,service_role
 grant function public.sandbox_decide(p_sandbox uuid, p_decision text, p_note text) authenticated,postgres,service_role
 grant function public.sandbox_open(p_project uuid, p_name text, p_tools text[]) authenticated,postgres,service_role
+grant function public.sandbox_rebase(p_sandbox uuid) authenticated,postgres,service_role
 grant function public.sandbox_share(p_sandbox uuid, p_shared boolean) authenticated,postgres,service_role
 grant function public.sandbox_stage(p_sandbox uuid, p_changes jsonb) authenticated,postgres,service_role
 grant function public.sandbox_submit(p_sandbox uuid, p_mode text, p_source text) authenticated,postgres,service_role
@@ -3114,6 +3119,7 @@ grant function sandbox_rt.check(p_sandbox uuid) authenticated,postgres
 grant function sandbox_rt.hold(p_sandbox uuid, p_for text) authenticated,postgres
 grant function sandbox_rt.mark(p_sandbox uuid, p_marks jsonb, p_state text, p_note text) authenticated,postgres
 grant function sandbox_rt.may_apply(p_sandbox uuid) authenticated,postgres
+grant function sandbox_rt.rebase_moves(p_sandbox uuid) authenticated,postgres
 grant table activity_feed anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table activity_feed authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table ad_references authenticated DELETE,SELECT

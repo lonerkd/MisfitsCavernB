@@ -270,6 +270,26 @@ export async function decideSandbox(client: Client, principal: Principal, rawSid
   return receipt;
 }
 
+/** What bringing a sandbox up to date did: how many changes moved forward, and the conflicts it left (values held back
+ *  on row-scoped tables). */
+export interface Rebased { sandbox_id: string; state: 'open'; moved: number; cleared: number; conflicts: unknown[] }
+
+/** POST /api/v1/sandboxes/{sid}/rebase: bring an open sandbox up to date with the project. A change whose row moved
+ *  only in other columns moves forward; a real conflict is marked and returned, never applied. */
+export async function rebaseSandbox(client: Client, principal: Principal, rawSid: string): Promise<Rebased> {
+  requireScope(principal, 'sandbox.rebase');
+  const sid = parseId(rawSid);
+  const s = await sandboxOf(client, sid);
+  await take(client, s.project_id, 'sandbox.rebase');
+  const scoped = await rowScopedTables(client);
+  const r = await client.rpc('sandbox_rebase', { p_sandbox: sid });
+  if (r.error) throw fromSandbox(r.error);
+  const out = r.data as { ok?: boolean; moved?: number; cleared?: number; conflicts?: unknown[] } | null;
+  if (!out || out.ok !== true) throw new ApiError('internal');
+  const conflicts = (out.conflicts ?? []).map((c) => redactConflict((c as { table?: string }).table ?? '', c, scoped));
+  return { sandbox_id: sid, state: 'open', moved: out.moved ?? 0, cleared: out.cleared ?? 0, conflicts };
+}
+
 /** POST /api/v1/sandboxes/{sid}/abandon: give it up; nothing in it reaches the project. */
 export async function abandonSandbox(client: Client, principal: Principal, rawSid: string): Promise<{ state: 'abandoned' }> {
   requireScope(principal, 'sandbox.abandon');

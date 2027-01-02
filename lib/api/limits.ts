@@ -28,6 +28,7 @@ export const METER = {
   'sandbox.submit': { calls: 1, writes: 1 },
   'sandbox.decide': { calls: 1, writes: 1 },
   'sandbox.abandon': { calls: 1, writes: 1 },
+  'sandbox.rebase': { calls: 1, writes: 0 },   // moves a sandbox's own versions and marks; writes no project row
   'changes.quick': { calls: 1, writes: 1 },
 } as const;
 
