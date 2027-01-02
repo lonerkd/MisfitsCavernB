@@ -77,6 +77,15 @@ export function relationshipsOf(rels: NamedRelationship[], characterId: string):
   return rels.flatMap((r): RelView[] => (r.character_id === characterId ? [{ rel: r, otherId: r.other_id, outgoing: true }] : r.other_id === characterId ? [{ rel: r, otherId: r.character_id, outgoing: false }] : []));
 }
 
+/** How a named relationship reads from one character's card: what they are to the other, and what the other is to them when that was said. */
+export function relationshipReading(r: RelView, name: string, otherName: string): { main: string; back: string | null } {
+  const { rel, outgoing } = r;
+  const theirs = outgoing ? rel.kind : rel.kind_back;   // what this character is to the other
+  const others = outgoing ? rel.kind_back : rel.kind;   // what the other is to this character
+  if (theirs) return { main: `${theirs} · ${otherName}`, back: others ? `${otherName} is ${others.toLowerCase()} to ${name}` : null };
+  return { main: `Named by ${otherName} as ${rel.kind.toLowerCase()}`, back: null };
+}
+
 export async function listBeats(projectId: string): Promise<ArcBeat[]> {
   const { data, error } = await supabase.from('character_arcs').select('*').eq('project_id', projectId).order('position').order('created_at');
   if (error) throw new Error(error.message || 'Could not load the arcs');
@@ -166,7 +175,7 @@ export async function listRelationships(projectId: string): Promise<NamedRelatio
   return data ?? [];
 }
 
-export async function saveRelationship(p: { projectId: string; characterId: string; otherId: string; userId: string; kind: string; note?: string }): Promise<NamedRelationship> {
+export async function saveRelationship(p: { projectId: string; characterId: string; otherId: string; userId: string; kind: string; /** What the other character is to this one; null clears it, left out keeps what is stored. */ kindBack?: string | null; note?: string }): Promise<NamedRelationship> {
   const kind = clean(p.kind, 60);
   if (!kind) throw new Error('Say what they are to each other');
   if (p.characterId === p.otherId) throw new Error('A character cannot be related to themselves');
@@ -176,7 +185,7 @@ export async function saveRelationship(p: { projectId: string; characterId: stri
     .or(`and(character_id.eq.${p.characterId},other_id.eq.${p.otherId}),and(character_id.eq.${p.otherId},other_id.eq.${p.characterId})`)
     .limit(1).maybeSingle();
   if (existing.error) throw new Error(existing.error.message || 'Could not save the relationship');
-  const fields = { kind, note: clean(p.note ?? '', 500) };
+  const fields = { kind, note: clean(p.note ?? '', 500), ...(p.kindBack === undefined ? {} : { kind_back: clean(p.kindBack ?? '', 60) }) };
   // The kind reads from the first character to the other ("Ann is parent to Bob"): saving it from the other card turns the row round,
   // so "Bob is parent to Ann" is not stored as the opposite.
   const { data, error } = existing.data
