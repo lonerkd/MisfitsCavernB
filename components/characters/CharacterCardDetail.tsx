@@ -14,6 +14,7 @@ import {
   BEAT_STARTERS, RELATIONSHIP_KINDS, addBeat, arcSceneText, beatsFor, deleteBeat, deleteRelationship, listBeats, listRelationships, moveBeat, nextPosition, relationshipReading, relationshipsOf, saveRelationship, setBeatPositions,
   type ArcBeat, type NamedRelationship, type RelView,
 } from '@/lib/characters/arcs';
+import { useVoiceRecorder } from '@/lib/characters/useVoiceRecorder';
 import { MAX_VOICE_SAMPLES, addVoiceSample, listVoiceSamples, removeVoiceSample, samplesOf, voiceLabelFromFile, voiceSampleUrl, type VoiceSample } from '@/lib/characters/voice';
 import type { ScriptCharacter, SavedCharacter } from '@/components/studio/production/useScriptCharacters';
 import s from '@/components/studio/studio.module.css';
@@ -115,6 +116,7 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
   const [voiceLabel, setVoiceLabel] = useState('');
   const [voiceInputKey, setVoiceInputKey] = useState(0); // a file input cannot be cleared from outside: a new key gives a fresh one after each save
   const pickVoice = (f: File | null) => { setVoiceFile(f); setVoiceLabel(f ? voiceLabelFromFile(f.name) : ''); };
+  const recorder = useVoiceRecorder((f) => { setVoiceFile(f); setVoiceLabel(''); setVoiceInputKey((k) => k + 1); });
   const addVoice = () => run('add the voice sample', async () => {
     if (!voiceFile) throw new Error('Choose a recording first');
     const row = await ensureRow(char);
@@ -239,10 +241,14 @@ export function CharacterCardDetail({ projectId, userId, char, all, depth, ensur
             {canShape && voices.length < MAX_VOICE_SAMPLES && (
               <div className={s.row} style={{ flexWrap: 'wrap', gap: 6 }}>
                 <Input key={voiceInputKey} size="sm" type="file" accept="audio/*" style={area} aria-label={`A recording of ${char.name}`} onChange={(e) => pickVoice(e.target.files?.[0] ?? null)} />
-                {voiceFile && <Input size="sm" style={{ ...area, width: 170 }} aria-label="Name this sample" maxLength={80} value={voiceLabel} onChange={(e) => setVoiceLabel(e.target.value)} />}
+                {recorder.state !== 'unsupported' && (recorder.state === 'recording'
+                  ? <Button type="button" variant="danger" size="sm" style={{ flexShrink: 0 }} onClick={recorder.stop}>Stop · {Math.floor(recorder.seconds / 60)}:{String(recorder.seconds % 60).padStart(2, '0')}</Button>
+                  : <Button type="button" variant="quiet" size="sm" style={{ flexShrink: 0 }} disabled={busy} aria-label={`Record a voice sample of ${char.name}`} onClick={() => void recorder.start()}>Record</Button>)}
+                {voiceFile && <Input size="sm" style={{ ...area, width: 170 }} aria-label="Name this sample" placeholder="Name this recording" maxLength={80} value={voiceLabel} onChange={(e) => setVoiceLabel(e.target.value)} />}
                 <Button type="button" variant="primary" size="sm" disabled={busy || !voiceFile || !voiceLabel.trim()} onClick={() => void addVoice()}>Add sample</Button>
               </div>
             )}
+            {canShape && recorder.state === 'denied' && <p role="status" className={s.hint} style={{ margin: '4px 0 0' }}>The microphone is blocked. Allow it for this site to record, or choose a recording instead.</p>}
           </section>
         </div>
       )}
