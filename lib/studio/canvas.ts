@@ -247,3 +247,16 @@ export function foldPlan(branch: readonly CardRow[], parent: readonly CardRow[])
   }
   return out;
 }
+
+/**
+ * The board a branch started from the open card should fold back into: the oldest board the person can see that holds the
+ * thing as a card, preferring a board that is not itself a branch that was folded in already. Null when no board holds it
+ * (the branch then has no parent, as before).
+ */
+export function parentBoardFor<B extends BoardRow & { created_at: string; access?: string }>(
+  node: string, cards: ReadonlyArray<Pick<CardRow, 'board_id' | 'media_id' | 'entity_id'>>, boards: readonly B[],
+): B | null {
+  const holding = new Set(cards.filter((c) => nodeOf(c) === node).map((c) => c.board_id));
+  const open = boards.filter((b) => holding.has(b.id) && !b.folded_at).sort((a, z) => a.created_at.localeCompare(z.created_at));
+  return open.find((b) => !b.parent_board_id) ?? open[0] ?? null;
+}

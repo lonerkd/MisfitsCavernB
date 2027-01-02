@@ -13,6 +13,7 @@ import { mapStatusToPhase } from '@/lib/os/phases';
 import { useDeviceValue, writeDeviceValue } from '@/lib/hooks/useDeviceValue';
 import { useHubUnread } from '@/components/hub/useHubUnread';
 import { useVoiceCall } from '@/lib/webrtc/VoiceCall';
+import { rosterLabel, useVoiceRoster, type RosterPerson } from '@/lib/webrtc/useVoiceRoster';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { PillZone } from '@/components/island/PillZone';
 import { IconButton } from '@/components/ui/IconButton';
@@ -62,12 +63,15 @@ function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   );
 }
 
-/** A voice room's row shows who is in it while you are: the call is peer to peer, so the room is only visible from inside. */
-function InRoom({ channel }: { channel: Channel }) {
+/** A voice room's row shows who is in it: from the call while you are in it, otherwise from the room's presence, which the rail only listens to. */
+function InRoom({ channel, others }: { channel: Channel; others: RosterPerson[] }) {
   const call = useVoiceCall();
-  if (call.channel?.id !== channel.id) return null;
-  const n = call.peers.length + 1;
-  return <span className="mc-lounge-inroom" style={{ marginLeft: 'auto', flexShrink: 0, fontSize: MONO, color: 'var(--ok)' }} aria-label={`You are in this room with ${call.peers.length} other${call.peers.length === 1 ? '' : 's'}`}>● {n} in</span>;
+  if (call.channel?.id === channel.id) {
+    const n = call.peers.length + 1;
+    return <span className="mc-lounge-inroom" style={{ marginLeft: 'auto', flexShrink: 0, fontSize: MONO, color: 'var(--ok)' }} aria-label={`You are in this room with ${call.peers.length} other${call.peers.length === 1 ? '' : 's'}`}>● {n} in</span>;
+  }
+  if (others.length === 0) return null;
+  return <span className="mc-lounge-inroom" title={rosterLabel(others)} style={{ marginLeft: 'auto', flexShrink: 0, fontSize: MONO, color: 'var(--fg-muted)' }}>● {others.length} in</span>;
 }
 
 // Row icons go through one helper so the icon-size census counts the scale, not every glyph.
@@ -75,18 +79,18 @@ function Glyph({ I, n, ...rest }: { I: typeof Pin; n: number } & Omit<React.Comp
   return <I size={n} {...rest} />;
 }
 
-function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute }: { ch: Channel; active: boolean; n: number; onOpen: (c: Channel) => void; pinned: boolean; muted: boolean; onPin: (id: string) => void; onMute: (id: string) => void }) {
+function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute, inRoom }: { inRoom: RosterPerson[]; ch: Channel; active: boolean; n: number; onOpen: (c: Channel) => void; pinned: boolean; muted: boolean; onPin: (id: string) => void; onMute: (id: string) => void }) {
   const Icon = ch.type === 'voice' ? Volume2 : ch.is_private ? Lock : AUD_ICON[ch.audience] ?? Hash;
   const who = ch.audience === 'users' || ch.audience === 'team' ? undefined : audienceLabel(ch.audience);
   const announce = ch.type !== 'voice' && ch.post_policy === 'managers';
   const state = [ch.type === 'voice' ? 'voice room' : null, ch.is_private ? 'invite only' : null, announce ? 'announcements, only managers post' : null].filter(Boolean).join(', ');
   return (
     <div className={s.channelRow}>
-    <PillZone descriptor={{ module: 'lounge', title: ch.name, fields: [{ label: 'Channel', value: state || 'Open to the crew' }, ...(n > 0 ? [{ label: 'Unread', value: `${n}`, color: 'var(--ok)' }] : [])], actions: [{ id: `open-channel-${ch.id}`, slot: ch.type === 'voice' ? 'live' : 'open', label: ch.type === 'voice' ? '→ Join voice room' : '→ Open channel', onClick: () => onOpen(ch) }] }}>
+    <PillZone descriptor={{ module: 'lounge', title: ch.name, fields: [{ label: 'Channel', value: state || 'Open to the crew' }, ...(inRoom.length > 0 ? [{ label: 'In the room', value: rosterLabel(inRoom) }] : []), ...(n > 0 ? [{ label: 'Unread', value: `${n}`, color: 'var(--ok)' }] : [])], actions: [{ id: `open-channel-${ch.id}`, slot: ch.type === 'voice' ? 'live' : 'open', label: ch.type === 'voice' ? '→ Join voice room' : '→ Open channel', onClick: () => onOpen(ch) }] }}>
     <button type="button" className="mc-lounge-row" data-active={active || undefined} data-unread={n > 0 || undefined}
       title={[who, ch.is_private ? 'Invite-only' : null, announce ? 'Announcements: only managers post' : null, ch.topic].filter(Boolean).join(' · ') || undefined}
       aria-current={active ? 'true' : undefined}
-      aria-label={`${ch.name}${state ? `, ${state}` : ''}${n > 0 ? `, ${unreadLabel(n)} unread` : ''}${pinned ? ', pinned' : ''}${muted ? ', muted' : ''}`}
+      aria-label={`${ch.name}${state ? `, ${state}` : ''}${n > 0 ? `, ${unreadLabel(n)} unread` : ''}${pinned ? ', pinned' : ''}${muted ? ', muted' : ''}${inRoom.length > 0 ? `, in the room: ${rosterLabel(inRoom)}` : ''}`}
       onClick={() => onOpen(ch)}
       style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 4, background: active ? 'var(--accent-dim)' : 'transparent', border: 'none', color: active || n > 0 ? 'var(--fg-strong)' : 'var(--fg-dim)', fontWeight: n > 0 ? 700 : 400, cursor: 'pointer', fontFamily: 'var(--mono)', fontSize: 11, width: '100%', textAlign: 'left' }}>
       <Icon size={12} aria-hidden color={active ? 'var(--accent)' : n > 0 ? 'var(--ok)' : 'var(--fg-dim)'} style={{ flexShrink: 0 }} />
@@ -94,7 +98,7 @@ function ChannelRow({ ch, active, n, onOpen, pinned, muted, onPin, onMute }: { c
       {announce && <Megaphone size={12} aria-hidden color="var(--warn)" style={{ flexShrink: 0 }} />}
       {pinned && <Glyph I={Pin} n={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
       {muted && <Glyph I={BellOff} n={12} aria-hidden color="var(--fg-dim)" style={{ flexShrink: 0 }} />}
-      {ch.type === 'voice' && <InRoom channel={ch} />}
+      {ch.type === 'voice' && <InRoom channel={ch} others={inRoom} />}
       <Count n={n} />
     </button>
     </PillZone>
@@ -153,11 +157,13 @@ function PeopleFinder({ l }: { l: Lounge }) {
 export function ChannelRail({ l }: { l: Lounge }) {
   const { mutedIds, pinnedIds, toggleMute, togglePin, activeProject, channels, activeChannel, setShowNewChannel, isAdmin, dmTarget, currentUser, myProfile, openChannel, openDM, ownsActive, suggested, addPreset, unreadOf, unreadFrom, dmPeople, onlineIds } = l;
   const hubUnread = useHubUnread();
+  const call = useVoiceCall();
+  const rosters = useVoiceRoster(channels.filter((c) => c.type === 'voice').map((c) => c.id), call.channel?.id ?? null);
   const groups = groupChannels(channels, activeProject?.id ?? null);
   // Voice rooms sit under the text channels, so the production's rooms read as a group of their own.
   const project = [...pinnedFirst(groups.project.filter((c) => c.type !== 'voice'), pinnedIds), ...pinnedFirst(groups.project.filter((c) => c.type === 'voice'), pinnedIds)];
   const open = (c: Channel) => <ChannelRow key={c.id} ch={c} active={activeChannel?.id === c.id && !dmTarget} n={unreadOf(c.id)} onOpen={openChannel}
-    pinned={pinnedIds.includes(c.id)} muted={mutedIds.includes(c.id)} onPin={togglePin} onMute={toggleMute} />;
+    pinned={pinnedIds.includes(c.id)} muted={mutedIds.includes(c.id)} onPin={togglePin} onMute={toggleMute} inRoom={rosters[c.id] ?? []} />;
   const productionsUnread = sumUnread([...groups.project, ...groups.open].map((c) => c.id), unreadOf);
   const communityUnread = sumUnread(groups.community.map((c) => c.id), unreadOf);
   const peopleUnread = l.unreadPeopleTotal;

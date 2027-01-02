@@ -23,10 +23,10 @@ import { getMe } from '@/lib/api/handlers/me';
 import { listProjects, projectSummary } from '@/lib/api/handlers/projects';
 import { getProvenance } from '@/lib/api/handlers/provenance';
 import {
-  abandonSandbox, getSandbox, listSandboxes, openSandbox, sandboxProject, sandboxVersions, stageChanges, submitSandbox,
+  abandonSandbox, rebaseSandbox, getSandbox, listSandboxes, openSandbox, sandboxProject, sandboxVersions, stageChanges, submitSandbox,
 } from '@/lib/api/handlers/sandboxes';
 import { getWritable } from '@/lib/api/handlers/registry';
-import { getBreakdown, getBudget, getScheduleDay, getScript, listLibrary, listScenes, listScripts } from '@/lib/api/handlers/tools';
+import { getBreakdown, getBudget, getScheduleDay, listScheduleDays, getScript, listLibrary, listScenes, listScripts } from '@/lib/api/handlers/tools';
 
 type Client = SupabaseClient<Database>;
 type Input = Record<string, unknown>;
@@ -116,6 +116,9 @@ export const TOOLS: readonly Tool[] = [
   { name: 'cavern_breakdown', endpoint: 'breakdown.list', input: inProject(BreakdownQuery), annotations: READ, project: ofProject,
     description: d('The breakdown of a project, or of one `scene`, without costs.'),
     run: (c, p, i) => getBreakdown(c, p, str(i.project_id), query(i, ['project_id'])) },
+  { name: 'cavern_schedule_days', endpoint: 'schedule.days', input: pid, annotations: READ, project: ofProject,
+    description: d('A project\'s shoot days in order, each with its number and date.'),
+    run: (c, p, i) => listScheduleDays(c, p, str(i.project_id), new URLSearchParams()) },
   { name: 'cavern_schedule_day', endpoint: 'schedule.day', input: pid.extend({ day: z.string().regex(/^\d{1,4}$/) }), annotations: READ, project: ofProject,
     description: d('One shoot day by its number: its scenes, places and call.'),
     run: (c, p, i) => getScheduleDay(c, p, str(i.project_id), str(i.day), new URLSearchParams()) },
@@ -149,6 +152,9 @@ export const TOOLS: readonly Tool[] = [
   { name: 'cavern_sandbox_submit', endpoint: 'sandbox.submit', input: inSandbox(SandboxSubmitBody), annotations: WRITE, project: ofSandbox,
     description: d('Send a sandbox for review by a person who shapes the project (the default), or apply it where this agent may.'),
     metered: true, run: (c, p, i) => submitSandbox(c, p, str(i.sandbox_id), body(i, ['sandbox_id']), 'mcp') },
+  { name: 'cavern_sandbox_rebase', endpoint: 'sandbox.rebase', input: sid, annotations: WRITE, project: ofSandbox,
+    description: d('Bring an open sandbox up to date with the project: changes whose rows moved only in other fields move forward; real conflicts come back marked, with the values at stake. Nothing is applied.'),
+    metered: true, run: (c, p, i) => rebaseSandbox(c, p, str(i.sandbox_id)) },
   { name: 'cavern_sandbox_abandon', endpoint: 'sandbox.abandon', input: sid, annotations: WRITE, project: ofSandbox,
     description: d('Give a sandbox up; nothing in it reaches the project.'),
     metered: true, run: (c, p, i) => abandonSandbox(c, p, str(i.sandbox_id)) },
