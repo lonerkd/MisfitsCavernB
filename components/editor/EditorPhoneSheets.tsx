@@ -7,7 +7,10 @@ import { exportChoicesFor, exportChoiceLabel } from '@/lib/scriptos/export';
 import { ShareScriptButton } from '@/components/editor/ShareScriptButton';
 import { BottomSheet } from '@/components/phone/BottomSheet';
 import { VIEW_LABELS } from '@/components/editor/PhoneEditorBar';
-import { PhoneIdentitySheet } from '@/components/editor/PhoneIdentitySheet';
+import { lazyPanel } from '@/components/ui/lazyPanel';
+
+// Only a phone shows this sheet, so a desktop never loads its code.
+const PhoneIdentitySheet = lazyPanel(() => import('@/components/editor/PhoneIdentitySheet').then((m) => m.PhoneIdentitySheet));
 
 
 
