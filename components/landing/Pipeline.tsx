@@ -4,7 +4,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { PenTool, Layers, Users, Film, Briefcase } from 'lucide-react';
 
 /* ─── Workflow Pipeline ───────────────────────────────────────────────────── */
@@ -20,7 +20,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
   const [hovered, setHovered] = useState(false);
   const Icon = stage.icon;
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
@@ -28,7 +28,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
       style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, cursor: 'default' }}
     >
       <Link href={stage.href} aria-label={stage.label} style={{ textDecoration: 'none' }}>
-        <motion.div
+        <m.div
           onHoverStart={() => setHovered(true)}
           onHoverEnd={() => setHovered(false)}
           whileHover={{ y: -5, scale: 1.08 }}
@@ -50,7 +50,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
         >
           <Icon size={20} strokeWidth={1.5} />
           {hovered && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0, scale: 0.6 }}
               animate={{ opacity: 1, scale: 1 }}
               style={{
@@ -62,7 +62,7 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
               }}
             />
           )}
-        </motion.div>
+        </m.div>
       </Link>
       <span style={{
         fontFamily: 'var(--mono)',
@@ -74,13 +74,13 @@ export function PipelineStage({ stage, index }: { stage: typeof STAGES[0]; index
       }}>
         {stage.label}
       </span>
-    </motion.div>
+    </m.div>
   );
 }
 
 export function PipelineConnector({ index }: { index: number }) {
   return (
-    <motion.div
+    <m.div
       initial={{ scaleX: 0 }}
       whileInView={{ scaleX: 1 }}
       viewport={{ once: true }}
@@ -95,7 +95,7 @@ export function PipelineConnector({ index }: { index: number }) {
         background: 'linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.6), transparent)',
         animation: `travel ${3 + index * 0.4}s ease-in-out ${index * 0.6}s infinite`,
       }} />
-    </motion.div>
+    </m.div>
   );
 }
 

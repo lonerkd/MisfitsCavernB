@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/Button';
 import { Lamp } from '@/components/ui/DiscSwitch';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { X, AlignLeft, Type, ChevronDown, ChevronUp } from 'lucide-react';
 import * as Diff from 'diff';
 import { PrintButton } from '@/components/ui/PrintButton';
@@ -243,7 +243,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
 
   return (
     <AnimatePresence>
-      <motion.div
+      <m.div
         key="diff-backdrop"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -256,7 +256,7 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
         }}
         onClick={onClose}
       >
-        <motion.div
+        <m.div
           key="diff-panel"
           initial={{ opacity: 0, y: 24, scale: 0.97 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -549,8 +549,8 @@ export function DiffModal({ isOpen, onClose, originalText, modifiedText, label, 
               </Button>
             </div>
           </div>
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
     </AnimatePresence>
   );
 }

@@ -10,7 +10,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useEdgeFades } from '@/components/ui/fades';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { Home, FileText, LayoutGrid, MessageSquare, Briefcase, FolderOpen, User, Settings, Search, Check, Columns2, Compass, ChevronLeft, Undo2, Plus, Map as MapIcon, Library, ClipboardList, Clapperboard, Scissors, Send, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -110,7 +110,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
     ? { position: 'fixed', left: 12, right: 12, bottom: 'calc(100dvh - var(--island-room, 70dvh) - 14px)', width: 'auto', marginBottom: 0 }
     : { position: 'absolute', bottom: '100%', left: '50%', width: 220, marginBottom: 14 };
   return (
-    <motion.div
+    <m.div
       role="listbox" aria-label="Projects"
       // x centres it over its button (a CSS transform here would be overwritten by the animation).
       initial={{ opacity: 0, x: compact ? 0 : '-50%', y: 10, scale: 0.95 }}
@@ -163,7 +163,7 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
         const isActive = activeProject?.id === proj.id;
         const focused = highlight === i;
         return (
-          <motion.div
+          <m.div
             key={proj.id}
             role="option"
             aria-selected={focused}
@@ -198,10 +198,10 @@ function ProjectSwitcher({ onClose, highlight = -1, compact = false }: { onClose
               aria-label="open hub"
               style={{ background: 'none', border: 'none', color: 'var(--fg-dim)', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
             >›</button>
-          </motion.div>
+          </m.div>
         );
       })}
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -1019,14 +1019,14 @@ export default function EcosystemTaskbar() {
           />
         )}
       </AnimatePresence>
-      <motion.div
+      <m.div
         layoutRoot
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.3, duration: DUR.slower, ease: EASE_EXPO }}
         style={{ display: 'flex', justifyContent: 'center', maxWidth: '100%' }}
       >
-        <motion.div
+        <m.div
           ref={islandRef}
           layout
           transition={MORPH}
@@ -1069,7 +1069,7 @@ export default function EcosystemTaskbar() {
           onKeyDown={(e) => { if (e.key === 'Escape' && deck) { e.stopPropagation(); close(); } }}
         >
           {/* The suite. Always mounted — the audio player lives here and must keep playing — and shown on the deck. */}
-          <motion.div ref={navRef} layout="position" className={`${s.nav} mc-edge-fade`} data-more-left={navFades.left || undefined} data-more-right={navFades.right || undefined}>
+          <m.div ref={navRef} layout="position" className={`${s.nav} mc-edge-fade`} data-more-left={navFades.left || undefined} data-more-right={navFades.right || undefined}>
             {/* The owner's deck order (2026-12-13; DECK_ORDER in lib/island/keymap.ts):
                 Home · Projects · Search | Tool Map · Split | the remaining suite apps
                 in workflow order (W–P; Undo rides after them when there is one) |
@@ -1121,7 +1121,7 @@ export default function EcosystemTaskbar() {
 
             <span className={s.rule} aria-hidden />
 
-            <motion.div
+            <m.div
               ref={stripRef}
               className={`mc-app-strip ${s.strip}`}
               role="group"
@@ -1138,7 +1138,7 @@ export default function EcosystemTaskbar() {
               onClickCapture={(e) => { if (deckSuppressClick.current) { deckSuppressClick.current = false; e.preventDefault(); e.stopPropagation(); } }}
             >
               {deckShownApps.map(renderSuiteApp)}
-            </motion.div>
+            </m.div>
 
             {undoLabel && (
               <span className={s.slot} data-tip={`Undo: ${undoLabel}`}>
@@ -1157,9 +1157,9 @@ export default function EcosystemTaskbar() {
             <GlobalAudioWidget />
 
             {renderPersonalLink('Settings', '/settings', Settings)}
-          </motion.div>
+          </m.div>
 
-          <motion.div layout="position" className={s.main}>
+          <m.div layout="position" className={s.main}>
             {route.back && mode !== 'dot' && (
               <Link
                 href={route.back.href}
@@ -1207,7 +1207,7 @@ export default function EcosystemTaskbar() {
 
             {/* What the dot is about: the page's (or the hovered thing's) numbers and controls. */}
             {hasControls && (
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.inline} role="group" aria-label={`${title} controls`}>
+              <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.inline} role="group" aria-label={`${title} controls`}>
                 {renderFields(deck ? 4 : 3)}
                 {fields.length > 0 && shown.length > 0 && <span className={s.rule} aria-hidden />}
                 {shown.map(c => renderControl(c, controls.indexOf(c)))}
@@ -1218,7 +1218,7 @@ export default function EcosystemTaskbar() {
                     <span aria-hidden>×</span>
                   </Button>
                 )}
-              </motion.div>
+              </m.div>
             )}
 
             {/* Capture, beside the island on a phone — the pill's button, moved here with the surface. */}
@@ -1228,12 +1228,12 @@ export default function EcosystemTaskbar() {
                 {waiting > 0 && <span className={s.captureWaiting}>{waiting}</span>}
               </button>
             )}
-          </motion.div>
+          </m.div>
 
           {/* On `keys`, not the caps shape: a pointer on the deck makes it 'open', and dropping this row then would
               move the deck out from under that pointer. */}
           {keys && statePrefs.hints && (
-            <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.hints}>
+            <m.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DUR.base, delay: 0.05 }} className={s.hints}>
               {holdState === 'peek' && <span role="status">Keys work while <Key>{holdLabel}</Key> is held; let go to put it away</span>}
               {holdState === 'latched' && !capsLayer && <span role="status"><Key>{holdLabel}</Key> or <Key>Esc</Key> to stop</span>}
               <span><Key>Tab</Key> project</span>
@@ -1247,10 +1247,10 @@ export default function EcosystemTaskbar() {
               {splitShown && <span><Key>\</Key> split</span>}
               {undoLabel && <span><Key>{keymap.islandKeys.undo.toUpperCase()}</Key> undo</span>}
               <span><Key>Esc</Key> put away</span>
-            </motion.div>
+            </m.div>
           )}
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
       {capturing && hasCapture && <CaptureSheet start={captureStart} onClose={() => setCapturing(false)} />}
     </nav>
     <ZoneKeyHints show={keys && contextSource !== 'page'} hints={controls.flatMap((c, i) => (deckKeys[i] ? [{ key: deckKeys[i]!.shift ? `⇧${deckKeys[i]!.key}` : deckKeys[i]!.key, label: c.label }] : []))} />

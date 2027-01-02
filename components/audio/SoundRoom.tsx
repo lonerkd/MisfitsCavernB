@@ -10,7 +10,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { parseSoundTab, SOUND_TABS, type SoundTab } from '@/lib/audio/links';
 import { useSearchParam } from '@/lib/hooks/useSearchParam';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { Disc, Search, ShieldAlert, Play, Plus, Wand2 } from 'lucide-react';
 import { useSpotify } from '@/lib/os/SpotifyContext';
 import { redirectToSpotifyAuth, SPOTIFY_CONFIGURED, SPOTIFY_SETUP_GUIDANCE } from '@/lib/spotify/auth';
@@ -289,7 +289,7 @@ export function SoundRoom({ project, userId }: {
       </div>
 
       <AnimatePresence mode="wait">
-        <motion.div
+        <m.div
           key={activeTab}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -435,7 +435,7 @@ export function SoundRoom({ project, userId }: {
               </div>
             </div>
           )}
-        </motion.div>
+        </m.div>
       </AnimatePresence>
     </div>
   );

@@ -4,7 +4,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 import { lockScroll } from '@/lib/ui/scrollLock';
@@ -85,13 +85,13 @@ export function Modal({
   const sheet = variant === 'sheet';
   const width = size ?? (wide ? 'md' : 'sm');
   return createPortal(
-    <motion.div
+    <m.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
       className={`${p.backdrop} ${sheet ? p.backdropSheet : ''}`}
       style={typing ? { top: phone.offset, bottom: 'auto', height: phone.height, alignItems: 'flex-start', padding: 8 } : undefined}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <motion.div
+      <m.div
         ref={ref}
         role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
         initial={sheet ? { y: 24, opacity: 0 } : { scale: 0.97, y: 8, opacity: 0 }}
@@ -113,8 +113,8 @@ export function Modal({
         </div>
         {children}
         {actions && <div className={p.modalActions}>{actions}</div>}
-      </motion.div>
-    </motion.div>,
+      </m.div>
+    </m.div>,
     document.body,
   );
 }

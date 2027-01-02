@@ -9,7 +9,7 @@ import { getStructure, checkCoverage } from '@/lib/story/structures';
 import { templateSkeleton, type SkeletonScene } from '@/lib/story/interview';
 import type { StoryChoice } from '@/lib/story/useStoryChoice';
 import { useToast } from '@/components/ui/Toast';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { formatRuntime } from '@/lib/scriptos/timing';
 import { TYPE_COLORS } from './editorConstants';
@@ -166,7 +166,7 @@ function SceneBoardCard({
       onContextMenu={zoneHandlers.onContextMenu}
       style={{ cursor: 'grab' }}
     >
-      <motion.div
+      <m.div
         initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: staggerDelay(index, 0.04) }}
         whileHover={{ y: -4, boxShadow: `0 20px 48px rgba(var(--scrim-rgb), 0.5), 0 0 0 1px ${cardColor}25` }}
 
@@ -217,7 +217,7 @@ function SceneBoardCard({
       <div style={{ flex: 1, fontSize: 11, color: 'var(--fg-dim)', overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
         {preview}
       </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 }
@@ -313,7 +313,7 @@ export function OutlineView({
           const wc = row?.wc ?? 0;
           const actionPreview = row?.preview ?? '';
           return (
-            <motion.div key={scene.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: staggerDelay(i, 0.03) }} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
+            <m.div key={scene.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: staggerDelay(i, 0.03) }} style={{ display: 'flex', gap: 16, padding: '16px 0', borderBottom: '1px solid rgba(var(--ink-rgb), 0.05)' }}>
               {(() => { const tag = sceneColors[globalIdx]; return (
                 <div style={{ width: 40, textAlign: 'right', fontSize: 12, fontWeight: 700, color: tag || 'var(--fg-muted)', fontFamily: 'var(--mono)', flexShrink: 0, paddingTop: 2, borderLeft: tag ? `3px solid ${tag}` : '3px solid transparent', paddingRight: 6 }}>{globalIdx + 1}</div>
               ); })()}
@@ -359,7 +359,7 @@ export function OutlineView({
                 </div>
               </div>
               <div style={{ fontSize: 11, color: 'var(--fg-muted)', fontFamily: 'var(--mono)', flexShrink: 0, textAlign: 'right', paddingTop: 2 }}>{wc}w</div>
-            </motion.div>
+            </m.div>
           );
         })
       )}

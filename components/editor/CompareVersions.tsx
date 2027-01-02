@@ -12,7 +12,7 @@ import { DUR } from '@/lib/ui/motion';
 // passes `onTake`, review mode (`ReviewChanges`) takes the other side's changes into the draft one at a time.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ArrowLeftRight, ArrowRight, X } from 'lucide-react';
 import { DisclosureChevron } from './DisclosureChevron';
 import { useToast } from '@/components/ui/Toast';
@@ -436,7 +436,7 @@ export function CompareVersions({
       onClick={onClose}
       style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'color-mix(in srgb, var(--bg) 72%, transparent)', display: 'flex', alignItems: stacked ? 'flex-end' : 'center', justifyContent: 'center', padding: stacked ? 'var(--mc-safe-top) 0 0' : 'calc(24px + var(--mc-safe-top)) calc(24px + var(--mc-safe-right)) calc(24px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(24px + var(--mc-safe-left))' }}
     >
-      <motion.div
+      <m.div
         ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Compare script versions" onKeyDown={onKeyDown}
         initial={{ opacity: 0, y: stacked ? 40 : 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base }}
         onClick={(e) => e.stopPropagation()}
@@ -537,7 +537,7 @@ export function CompareVersions({
               </div>
             </>
           )}
-      </motion.div>
+      </m.div>
     </div>
     {reviewing && canBranch && onBranch && (
       <ReviewChanges

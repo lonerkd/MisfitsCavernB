@@ -7,7 +7,7 @@ import { Mark } from '@/components/brand/Mark';
 import { useOnChange } from '@/lib/hooks/useOnChange';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { X, Menu } from 'lucide-react';
 import { useCurrentUser, useAuthState, useAuthActions } from '@/lib/os';
 import { usePhoneLayout } from '@/lib/os/usePhone';
@@ -47,7 +47,7 @@ export default function Navigation() {
 
   return (
     <>
-      <motion.nav
+      <m.nav
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, ease: EASE_EXPO }}
@@ -139,7 +139,7 @@ export default function Navigation() {
                   }}
                 >
                   {active && (
-                    <motion.div
+                    <m.div
                       layoutId="nav-pill"
                       style={{
                         position: 'absolute',
@@ -238,11 +238,11 @@ export default function Navigation() {
         >
           {open ? <X size={20} /> : <Menu size={20} />}
         </button>
-      </motion.nav>
+      </m.nav>
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, x: '100%' }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: '100%' }}
@@ -263,7 +263,7 @@ export default function Navigation() {
             }}
           >
             {NAV_LINKS.map((link, i) => (
-              <motion.div
+              <m.div
                 key={link.href}
                 initial={{ opacity: 0, x: 18 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -285,10 +285,10 @@ export default function Navigation() {
                 >
                   {link.label}
                 </Link>
-              </motion.div>
+              </m.div>
             ))}
 
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.36 }}
@@ -345,14 +345,14 @@ export default function Navigation() {
                   Sign In
                 </Link>
               )}
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

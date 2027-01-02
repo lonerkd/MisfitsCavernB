@@ -3,7 +3,7 @@
 import { EASE_EXPO } from '@/lib/ui/motion';
 import AmbientLight from '@/components/ui/AmbientLight';
 
-import { motion, type MotionValue } from 'framer-motion';
+import { m, type MotionValue } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { Mark3D } from '@/components/brand/Mark3D';
 import { Viewfinder } from '@/components/landing/Viewfinder';
@@ -34,10 +34,10 @@ export function Hero({
     }}>
       <AmbientLight strength={0.8} />
 
-      <motion.div style={{ opacity: heroOpacity, y: heroY, position: 'relative', zIndex: 2, textAlign: 'center', width: '100%' }}>
+      <m.div style={{ opacity: heroOpacity, y: heroY, position: 'relative', zIndex: 2, textAlign: 'center', width: '100%' }}>
 
       <h1 className="sr-only">{NAME_AND_TAGLINE}</h1>
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 40, filter: 'blur(16px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 1.3, ease: EASE_EXPO }}
@@ -45,9 +45,9 @@ export function Hero({
         >
           <Mark3D />
           <Viewfinder size={22} color="rgba(var(--accent-rgb), 0.45)" />
-        </motion.div>
+        </m.div>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.4 }}
@@ -63,9 +63,9 @@ export function Hero({
           aria-hidden
         >
           by Misfits Cavern
-        </motion.div>
+        </m.div>
 
-        <motion.p
+        <m.p
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, delay: 0.55 }}
@@ -86,9 +86,9 @@ export function Hero({
           }}
         >
           {TAGLINE}
-        </motion.p>
+        </m.p>
 
-        <motion.div
+        <m.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.85, duration: 0.9 }}
@@ -97,23 +97,23 @@ export function Hero({
             <Button href="/auth" variant="primary" size="lg">Enter The Cavern</Button>
             <Button href="/portfolios" variant="ghost" size="lg">View Work</Button>
         </div>
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
 
-      <motion.div
+      <m.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 0.2 }}
         transition={{ delay: 2 }}
         style={{ position: 'absolute', bottom: 36, left: '50%', transform: 'translateX(-50%)' }}
       >
-        <motion.div
+        <m.div
           animate={{ y: [0, 7, 0] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}
         >
           <div style={{ width: 1, height: 36, background: 'linear-gradient(180deg, transparent, rgba(var(--fg-rgb), 0.4))' }} />
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
     </section>
   );
 }

@@ -3,7 +3,7 @@
 import { EASE_EXPO } from '@/lib/ui/motion';
 
 import { Send, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
 import { IconButton } from '@/components/ui/IconButton';
@@ -19,7 +19,7 @@ export function ThreadPanel({ l }: { l: Lounge }) {
   return (
     <>
       <div aria-hidden className="mc-lounge-backdrop" onClick={() => setThreadParent(null)} />
-      <motion.div
+      <m.div
       className="mc-lounge-thread-panel"
       initial={{ x: reduce ? 0 : 380 }} animate={{ x: 0 }} exit={{ x: reduce ? 0 : 380 }} transition={{ duration: reduce ? 0 : 0.25, ease: EASE_EXPO }}
       style={{ position: 'fixed', top: 0, right: 0, bottom: 0, paddingTop: 'var(--mc-safe-top)', paddingRight: 'var(--mc-safe-right)', width: 'min(94vw, 380px)', background: 'var(--surface)', borderLeft: '1px solid rgba(var(--ink-rgb), 0.08)', backdropFilter: 'var(--blur-lg)', zIndex: 200, display: 'flex', flexDirection: 'column', boxShadow: '-20px 0 60px rgba(var(--scrim-rgb), 0.6)' }}
@@ -50,7 +50,7 @@ export function ThreadPanel({ l }: { l: Lounge }) {
           aria-label="Reply" placeholder="Reply…" />
         <IconButton onClick={handleThreadSend} label="Send message" style={{ padding: '10px 12px', background: threadInput.trim() ? 'var(--accent)' : 'rgba(var(--ink-rgb), 0.05)', border: 'none', color: threadInput.trim() ? 'var(--bg)' : 'var(--fg-muted)', borderRadius: 8, cursor: 'pointer', display: 'flex', alignItems: 'center' }}><Send size={14} aria-hidden /></IconButton>
       </div>
-    </motion.div>
+    </m.div>
     </>
   );
 }

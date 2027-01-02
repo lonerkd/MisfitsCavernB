@@ -5,7 +5,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 import React, { useState } from 'react';
 import { useNow } from '@/lib/hooks/useNow';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ExternalLink } from 'lucide-react';
 import { type MilestoneRow } from '@/lib/supabase/project-hub';
 import { readable, tint } from '@/lib/util/color';
@@ -31,7 +31,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
   const ink = rawColor.startsWith('var(') ? `color-mix(in srgb, ${rawColor} 55%, var(--fg))` : readable(rawColor);
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay, duration: DUR.slower, ease: EASE_EXPO }}
@@ -94,7 +94,7 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
             </div>
           ))}
         </div>
-        <motion.div
+        <m.div
           aria-hidden
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 4,
@@ -105,9 +105,9 @@ export function DeptWindow({ title, tag, color: rawColor, href, stats, preview, 
           }}
         >
           Open <ExternalLink size={12} />
-        </motion.div>
+        </m.div>
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 

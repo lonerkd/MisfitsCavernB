@@ -5,7 +5,7 @@ import { staggerDelay } from '@/lib/ui/motion';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import { useEscapeKey } from '@/lib/hooks/useEscapeKey';
@@ -19,7 +19,7 @@ import type { CrewRole } from '@/lib/supabase/crew-management';
 
 export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any; index: number; onDelete?: (id: string) => void; onPush?: (beat: any) => void; pushing?: boolean }) {
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4 }}
@@ -70,7 +70,7 @@ export function BeatCard({ beat, index, onDelete, onPush, pushing }: { beat: any
           </button>
         ) : null}
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -99,7 +99,7 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
   } : null, 2);
 
   return (
-    <motion.div
+    <m.div
       initial={{ opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       whileHover={{ x: 2 }}
@@ -150,7 +150,7 @@ export function CrewMemberCard({ member, index, isOnline, away, craft, onCraftCh
       <div style={{ fontSize: 11, padding: '4px 8px', background: member.status === 'confirmed' ? 'rgba(0,255,100,0.1)' : 'rgba(var(--ink-rgb), 0.05)', color: member.status === 'confirmed' ? 'var(--ok)' : 'var(--fg-dim)', borderRadius: 4, textTransform: 'var(--caps)' }}>
         {member.status || 'pending'}
       </div>
-    </motion.div>
+    </m.div>
   );
 }
 
@@ -195,12 +195,12 @@ export function RecruitModal({ isOpen, onClose, projectId, onSuccess }: { isOpen
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <motion.div
+        <m.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           style={{ position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'rgba(var(--scrim-rgb), 0.95)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--mc-safe-top)) calc(16px + var(--mc-safe-right)) calc(16px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(16px + var(--mc-safe-left))' }}
           onClick={onClose}
         >
-          <motion.div
+          <m.div
             initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}
             onClick={e => e.stopPropagation()}
             style={{ width: 500, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', background: 'var(--bg-3)', border: '1px solid var(--line)', borderRadius: 14, padding: 32 }}
@@ -280,8 +280,8 @@ export function RecruitModal({ isOpen, onClose, projectId, onSuccess }: { isOpen
                  </div>
               </div>
             )}
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       )}
     </AnimatePresence>,
     document.body,

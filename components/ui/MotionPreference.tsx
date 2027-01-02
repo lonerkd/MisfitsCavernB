@@ -1,7 +1,11 @@
 'use client';
 
-import { MotionConfig } from 'framer-motion';
+import { LazyMotion, MotionConfig } from 'framer-motion';
 import { useEffect, useState } from 'react';
+
+// The animation features load after first paint, as their own chunk, so they are not in any page's first load. Every animated element is
+// an `m.*` component; `strict` makes a stray `motion.*` (which would pull the features back into the page) fail loudly in development.
+const loadFeatures = () => import('framer-motion').then((mod) => mod.domMax);
 
 export const REDUCE_MOTION_KEY = 'mc_reduce_motion';
 export const MOTION_PREF_EVENT = 'mc-motion-pref-change';
@@ -25,5 +29,9 @@ export default function MotionPreference({ children }: { children: React.ReactNo
     return () => window.removeEventListener(MOTION_PREF_EVENT, read);
   }, []);
 
-  return <MotionConfig reducedMotion={pref === 'on' ? 'always' : 'user'}>{children}</MotionConfig>;
+  return (
+    <LazyMotion features={loadFeatures} strict>
+      <MotionConfig reducedMotion={pref === 'on' ? 'always' : 'user'}>{children}</MotionConfig>
+    </LazyMotion>
+  );
 }

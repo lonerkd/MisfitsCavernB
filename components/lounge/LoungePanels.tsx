@@ -8,7 +8,7 @@ import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 // channel's pinned messages. Both hand a message back to the page to jump to.
 
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { Pin, PinOff, Search, X } from 'lucide-react';
 import { getPinnedMessages, searchLounge, type LoungeHit } from '@/lib/supabase/messages';
 import { useOverlayLayer } from '@/lib/os/overlayStack';
@@ -32,10 +32,10 @@ function SidePanel({ label, onClose, children }: { label: string; onClose: () =>
   return (
     <>
       <div aria-hidden className="mc-lounge-backdrop" onClick={onClose} />
-      <motion.aside role="dialog" aria-label={label} initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={panelStyle}
+      <m.aside role="dialog" aria-label={label} initial={{ x: 400 }} animate={{ x: 0 }} exit={{ x: 400 }} transition={{ duration: DUR.slow, ease: EASE_EXPO }} style={panelStyle}
         onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
         {children}
-      </motion.aside>
+      </m.aside>
     </>
   );
 }

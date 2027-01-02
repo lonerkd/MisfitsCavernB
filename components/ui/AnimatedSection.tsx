@@ -3,7 +3,7 @@
 import { EASE_EXPO } from '@/lib/ui/motion';
 
 import React from 'react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 
 interface AnimatedSectionProps {
   children: React.ReactNode;
@@ -35,7 +35,7 @@ export default function AnimatedSection({
   };
 
   return (
-    <motion.div
+    <m.div
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, margin: '-100px' }}
@@ -44,6 +44,6 @@ export default function AnimatedSection({
       style={style}
     >
       {children}
-    </motion.div>
+    </m.div>
   );
 }

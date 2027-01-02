@@ -2,7 +2,7 @@
 
 import { DUR } from '@/lib/ui/motion';
 
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { showPeopleTotal } from '@/lib/home/ticker';
 import type { PlatformStats } from '@/components/home/useHomeData';
 
@@ -26,7 +26,7 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
           ].map((s, i) => (
             <div key={s.label}
               style={{ textAlign: 'center', padding: '20px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderRadius: 14 }}>
-              <motion.div
+              <m.div
                 animate={{ opacity: [0.15, 0.45, 0.15] }}
                 transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
                 style={{ height: 42, width: 80, margin: '0 auto', background: s.color, borderRadius: 8, filter: 'blur(4px)' }}
@@ -50,7 +50,7 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
           { n: stats.projects, label: 'Projects', color: 'var(--violet)' },
           { n: stats.concepts, label: 'References & Media', color: 'var(--warn)' },
         ].filter((s) => s.n > 0 && (s.label !== 'Creators' || showPeopleTotal(s.n))).map((s, i) => (
-          <motion.div key={s.label}
+          <m.div key={s.label}
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -58,7 +58,7 @@ export function StatsSection({ stats }: { stats: PlatformStats | null }) {
             style={{ textAlign: 'center', padding: '20px 12px', background: 'rgba(var(--ink-rgb), 0.02)', border: '1px solid var(--hairline)', borderRadius: 14 }}>
             <div style={{ fontFamily: 'var(--display)', fontSize: 'var(--display-2)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1, color: s.color }}>{s.n.toLocaleString()}</div>
             <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', marginTop: 8 }}>{s.label}</div>
-          </motion.div>
+          </m.div>
         ))}
       </div>
     </section>

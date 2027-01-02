@@ -3,7 +3,7 @@
 import { DUR, EASE_EXPO } from '@/lib/ui/motion';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { useRouter, usePathname } from 'next/navigation';
 import { Bell, Check, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase/client';
@@ -176,7 +176,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
 
   return (
     <div ref={rootRef} style={{ position: 'relative' }}>
-      <motion.button
+      <m.button
         ref={buttonRef}
         onClick={() => setOpen(o => !o)}
         onHoverStart={() => setHovered(true)}
@@ -199,11 +199,11 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
             {unread > 9 ? '9+' : unread}
           </span>
         )}
-      </motion.button>
+      </m.button>
 
       <AnimatePresence>
         {open && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0, y: rise, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: rise, scale: 0.95 }}
             transition={{ duration: DUR.base, ease: EASE_EXPO }}
             className="notif-panel"
@@ -256,7 +256,7 @@ export default function NotificationBell({ placement = 'up' }: { placement?: 'up
                 </div>
               ))}
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

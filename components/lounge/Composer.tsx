@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/Button';
 import { Lock, Send, Smile } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import type { Lounge } from '@/components/lounge/useLounge';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { IconButton } from '@/components/ui/IconButton';
@@ -36,7 +36,7 @@ export function Composer({ l }: { l: Lounge }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--ok)', letterSpacing: 'var(--caps-track)' }}>
             <span style={{ display: 'inline-flex', gap: 2 }}>
               {[0, 1, 2].map(i => (
-                <motion.span key={i} animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }} style={{ width: 3, height: 3, borderRadius: '50%', background: 'var(--lounge-color)', display: 'inline-block' }} />
+                <m.span key={i} animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }} style={{ width: 3, height: 3, borderRadius: '50%', background: 'var(--lounge-color)', display: 'inline-block' }} />
               ))}
             </span>
             {typingUsers.slice(0, 2).join(', ')}{typingUsers.length > 2 ? ` +${typingUsers.length - 2}` : ''} {typingUsers.length === 1 ? 'is' : 'are'} typing…
@@ -68,7 +68,7 @@ export function Composer({ l }: { l: Lounge }) {
           rows={1}
         />
 
-        <motion.button
+        <m.button
           onClick={handleSend}
           whileHover={input.trim() ? { scale: 1.05 } : {}}
           whileTap={input.trim() ? { scale: 0.95 } : {}}
@@ -86,7 +86,7 @@ export function Composer({ l }: { l: Lounge }) {
           }}
         >
           <Send size={12} /> Send
-        </motion.button>
+        </m.button>
       </div>
     </div>
   );

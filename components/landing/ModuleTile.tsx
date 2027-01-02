@@ -4,7 +4,7 @@ import { DUR } from '@/lib/ui/motion';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import AnimatedSection from '@/components/ui/AnimatedSection';
 import { readableText } from '@/lib/util/color';
@@ -27,7 +27,7 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
       {/* The link's name is what it shows (its tag and title), so speech and voice control match the words on screen
           (WCAG 2.5.3); the preview above them is a picture of the part, hidden from the name. */}
       <Link href={href} style={{ textDecoration: 'none', display: 'block', height: '100%' }}>
-        <motion.div
+        <m.div
           onHoverStart={() => setHovered(true)}
           onHoverEnd={() => setHovered(false)}
           style={{
@@ -86,15 +86,15 @@ export function ModuleTile({ title, tag, color, href, preview, style, index = 0 
                 {title}
               </div>
             </div>
-            <motion.div
+            <m.div
               animate={{ x: hovered ? 0 : -4, opacity: hovered ? 1 : 0 }}
               transition={{ duration: DUR.slow }}
               style={{ color: readableText(color) }}
             >
               <ChevronRight size={16} />
-            </motion.div>
+            </m.div>
           </div>
-        </motion.div>
+        </m.div>
       </Link>
     </AnimatedSection>
   );

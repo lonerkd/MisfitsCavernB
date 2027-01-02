@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useCallback, useEffect, useId, useRef, ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m, AnimatePresence } from 'framer-motion';
 import { AlertTriangle } from 'lucide-react';
 
 interface ConfirmOptions {
@@ -69,13 +69,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
       <AnimatePresence>
         {pending && (
-          <motion.div
+          <m.div
             key={pending.id}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onMouseDown={() => close(false)}
             style={{ position: 'fixed', inset: 0, zIndex: 99998, background: 'rgba(var(--scrim-rgb), 0.72)', backdropFilter: 'var(--blur-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(20px + var(--mc-safe-top)) calc(20px + var(--mc-safe-right)) calc(20px + var(--mc-safe-bottom) + var(--kb, 0px)) calc(20px + var(--mc-safe-left))' }}
           >
-            <motion.div
+            <m.div
               ref={boxRef}
               initial={{ scale: 0.95, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }}
               role="alertdialog" aria-modal="true"
@@ -100,8 +100,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                   {pending.confirmLabel || 'CONFIRM'}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </ConfirmContext.Provider>
