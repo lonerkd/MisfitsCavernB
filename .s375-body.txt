@@ -1,0 +1,10 @@
+<!-- claude-projects-attribution: {"github_login":"lonerkd"} -->
+_Requested by **Peter** · [project thread](https://claude.ai/code/project/chan_01GzCR6BmP7uSVDiaRaUVQyc?thread=cmsg_01GzCR6BmP7uSVDiaRaUVQycUtqxrBiEZnSHywCjmWNSs5)_
+
+Each scene block on the Sound page's Scenes timeline now shows its number and, under it, the scene heading, ellipsised when narrow. No migration. Accessible name unchanged.
+
+Verified: vitest SceneTimeline (16 pass), typecheck, eslint clean, build; local-stack e2e sound-phone and sound-desktop 8 pass (phone spec now asserts the heading line on a block); phone blocks stay 44 px.
+
+No e2e update needed: sound-phone.spec.ts already extended to assert the heading line.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

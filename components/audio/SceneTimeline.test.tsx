@@ -44,6 +44,7 @@ describe('SceneTimeline', () => {
     expect(screen.getByRole('button', { name: 'Scene 1, Action, 2:00, 1 track' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /^Scene 2, .*1:00, no music$/ })).toBeTruthy();
     expect(screen.getByText('2 scenes, 3:00 · 1 with no music')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Scene 1,/ }).textContent).toContain('INT. KITCHEN - DAY');
   });
 
   it('opens a scene’s detail with its tracks, and "Find music" hands the mood’s search and the scene to the page', async () => {

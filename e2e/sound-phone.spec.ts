@@ -72,6 +72,8 @@ test.describe('The Sound room on a phone (local Supabase)', () => {
         const blocks = page.getByRole('group', { name: 'Scenes timeline' }).locator('button[aria-pressed]');
         await expect(blocks).toHaveCount(3);
         const first = blocks.first();
+        // each block names its scene under the number, and the strip does not grow sideways for it
+        expect((await first.innerText()).trim().split('\n').length).toBeGreaterThan(1);
         await expect(first).toHaveAttribute('aria-pressed', 'false');
         await first.tap();
         await expect(first).toHaveAttribute('aria-pressed', 'true');
