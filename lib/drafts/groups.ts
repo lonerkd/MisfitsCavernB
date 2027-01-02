@@ -10,8 +10,9 @@ export function groupDrafts(items: readonly DraftItem[], me: string | null) {
     mine: live.filter((s) => s.owner_id === me && !s.agent_id),
     agents: live.filter((s) => s.owner_id === me && !!s.agent_id),
     shared: live.filter((s) => s.owner_id !== me && (s.shared || s.state === 'in_review')),
-    /** Whether the person has never had a draft of their own here (the first-run words show). */
-    firstRun: !items.some((s) => s.owner_id === me && !s.agent_id),
+    /** Whether the person has no draft of their own here (the words on what a draft is show). A one-press change's
+     *  sandbox, named `quick`, is not a draft. */
+    firstRun: !live.some((s) => s.owner_id === me && !s.agent_id && s.name !== 'quick'),
   };
 }
 

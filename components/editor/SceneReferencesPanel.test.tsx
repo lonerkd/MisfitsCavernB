@@ -27,6 +27,16 @@ function panel(over: Partial<React.ComponentProps<typeof SceneReferencesPanel>> 
   );
 }
 
+describe('SceneReferencesPanel scene label (4.9)', () => {
+  it('names the scene by its locked number, and by its position when it has none', () => {
+    panel({ sceneLabel: '3A' });
+    expect(screen.getByText('Scene 3A')).toBeTruthy();
+    cleanup();
+    panel();
+    expect(screen.getByText('Scene 3')).toBeTruthy();
+  });
+});
+
 describe('SceneReferencesPanel save state + swatches (3.70)', () => {
   it('note says Unsaved while edited, Saved after the write lands', async () => {
     const onNote = vi.fn(async () => true);

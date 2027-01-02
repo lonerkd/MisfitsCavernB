@@ -130,11 +130,11 @@ describe('toSignals', () => {
 describe('placeHref', () => {
   it('links to the hub, a Studio tab/view, or a page', () => {
     expect(placeHref({ kind: 'hub', anchor: 'logline' }, 'p1')).toBe('/projects/p1#logline');
-    expect(placeHref({ kind: 'studio', tab: 'production', view: 'schedule' }, 'p1')).toBe('/studio?tab=production&view=schedule&project=p1');
+    expect(placeHref({ kind: 'studio', tab: 'production', view: 'schedule' }, 'p1')).toBe('/studio/prep/schedule?project=p1');
     expect(placeHref({ kind: 'path', path: '/editor' }, 'p1')).toBe('/editor');
     // Sound is a Library section now, and its tool place names the section.
     const sound = TOOLS.find((t) => t.id === 'soundtrack')!;
-    expect(placeHref(sound.place, 'p1')).toBe('/studio?tab=library&section=sound&project=p1');
+    expect(placeHref(sound.place, 'p1')).toBe('/studio/library/sound?project=p1');
   });
 
   it('opens on the part a place names: its own anchor, else its view\'s', () => {
@@ -394,8 +394,8 @@ void _ids;
 describe('where the toolkit and the milestones send you', () => {
   it('the Budget and Revisions tiles open the Studio tools that carry those names, not the editor or the project page', () => {
     const tool = (id: string) => TOOLS.find((t) => t.id === id)!;
-    expect(placeHref(tool('budget').place, 'p1')).toBe('/studio?tab=production&view=money&project=p1');
-    expect(placeHref(tool('revisions').place, 'p1')).toBe('/studio?tab=production&view=revisions&project=p1');
+    expect(placeHref(tool('budget').place, 'p1')).toBe('/studio/office/money?project=p1');
+    expect(placeHref(tool('revisions').place, 'p1')).toBe('/studio/write/revisions?project=p1');
   });
   it('"Build a character" opens the editor on the Script section, where the Character Report is', () => {
     const m = MILESTONES.find((x) => x.id === 'characters')!;

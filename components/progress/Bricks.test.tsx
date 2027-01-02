@@ -20,7 +20,7 @@ afterEach(() => { cleanup(); setActiveProject.mockClear(); state.activeProject =
 describe('PlaceLink: a place opens in the project it belongs to', () => {
   it('a Studio place names the project in its address', () => {
     render(<PlaceLink place={{ kind: 'studio', tab: 'production', view: 'schedule' }} projectId="p1" className="x">Go</PlaceLink>);
-    expect(screen.getByRole('link').getAttribute('href')).toBe('/studio?tab=production&view=schedule&project=p1');
+    expect(screen.getByRole('link').getAttribute('href')).toBe('/studio/prep/schedule?project=p1');
   });
 
   it('the editor makes this project the active one before it opens, when another was active', () => {

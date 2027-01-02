@@ -455,6 +455,15 @@ column discord_link_codes.user_id uuid not null
 column discord_links.discord_user_id text not null
 column discord_links.linked_at timestamp with time zone default now() not null
 column discord_links.user_id uuid not null
+column document_versions.approved_at timestamp with time zone
+column document_versions.approved_by uuid
+column document_versions.created_at timestamp with time zone default now() not null
+column document_versions.created_by uuid default auth.uid()
+column document_versions.document_id uuid not null
+column document_versions.external_url text
+column document_versions.id uuid default gen_random_uuid() not null
+column document_versions.label text not null
+column document_versions.version_no integer default 0 not null
 column entities.id uuid not null
 column entities.kind text not null
 column entities.label text default ''::text not null
@@ -1722,6 +1731,13 @@ constraint discord_links.discord_links_discord_user_id_check CHECK ((discord_use
 constraint discord_links.discord_links_discord_user_id_key UNIQUE (discord_user_id)
 constraint discord_links.discord_links_pkey PRIMARY KEY (user_id)
 constraint discord_links.discord_links_user_id_fkey FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE
+constraint document_versions.document_versions_approved_by_fkey FOREIGN KEY (approved_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint document_versions.document_versions_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL
+constraint document_versions.document_versions_document_id_fkey FOREIGN KEY (document_id) REFERENCES project_documents(id) ON DELETE CASCADE
+constraint document_versions.document_versions_document_id_version_no_key UNIQUE (document_id, version_no)
+constraint document_versions.document_versions_external_url_check CHECK (((external_url IS NULL) OR (external_url ~ '^https?://'::text)))
+constraint document_versions.document_versions_label_check CHECK (((char_length(label) >= 1) AND (char_length(label) <= 200)))
+constraint document_versions.document_versions_pkey PRIMARY KEY (id)
 constraint entities.entities_id_project_id_key UNIQUE (id, project_id)
 constraint entities.entities_kind_check CHECK ((kind ~ '^[a-z][a-z0-9_]{1,31}$'::text))
 constraint entities.entities_pkey PRIMARY KEY (id)
@@ -2449,6 +2465,7 @@ function internal.current_source() body=2932ca3977af541a73373d403b4bae08
 function internal.current_surface() body=c928a01f52efc8e0e852460b572460c3
 function internal.discord_integrations_ids_guard() body=c839a9c561475335efc25b7f05d8a881
 function internal.discord_resolve(p_discord_user text, p_discord_channel text) body=cf7b272ccc1e6b8baa4a5cb5d8f224ca
+function internal.document_versions_stamp() body=557e7c7999a729568e79ab40093afa1d
 function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) body=379f6d5e446a579c584b6ba7299e8ae7
 function internal.email_digest_release() body=3f451783dd755ab2526cc6b3e0f99dd5
 function internal.entity_sync() body=50c1d0f9d241335f3798971a0f5b0f52
@@ -2731,6 +2748,10 @@ grant column deliverables.max_chars authenticated UPDATE
 grant column deliverables.max_seconds authenticated UPDATE
 grant column deliverables.notes authenticated UPDATE
 grant column deliverables.words_per_second authenticated UPDATE
+grant column document_versions.approved_at authenticated UPDATE
+grant column document_versions.document_id authenticated INSERT
+grant column document_versions.external_url authenticated INSERT
+grant column document_versions.label authenticated INSERT
 grant column intake_items.meta authenticated UPDATE
 grant column intake_items.promoted_item authenticated UPDATE
 grant column intake_items.state authenticated UPDATE
@@ -2863,6 +2884,7 @@ grant function internal.current_source() postgres
 grant function internal.current_surface() postgres
 grant function internal.discord_integrations_ids_guard() postgres
 grant function internal.discord_resolve(p_discord_user text, p_discord_channel text) postgres
+grant function internal.document_versions_stamp() postgres
 grant function internal.email_digest_due(p_prefs jsonb, p_at timestamp with time zone) postgres
 grant function internal.email_digest_release() postgres
 grant function internal.entity_sync() postgres
@@ -3209,6 +3231,7 @@ grant table deliverables authenticated INSERT,SELECT
 grant table discord_integrations anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table discord_integrations authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table discord_links authenticated DELETE,SELECT
+grant table document_versions authenticated DELETE,SELECT
 grant table entities authenticated SELECT
 grant table expenses authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
 grant table film_graph_ambiguous_names authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE
@@ -3456,6 +3479,9 @@ index CREATE INDEX deliverables_project_idx ON public.deliverables USING btree (
 index CREATE INDEX discord_integrations_created_by_fkey_idx ON public.discord_integrations USING btree (created_by)
 index CREATE INDEX discord_integrations_discord_channel_id_idx ON public.discord_integrations USING btree (discord_channel_id) WHERE (discord_channel_id IS NOT NULL)
 index CREATE INDEX discord_link_codes_user_id_idx ON public.discord_link_codes USING btree (user_id)
+index CREATE INDEX document_versions_approved_by_idx ON public.document_versions USING btree (approved_by)
+index CREATE INDEX document_versions_created_by_idx ON public.document_versions USING btree (created_by)
+index CREATE INDEX document_versions_document_idx ON public.document_versions USING btree (document_id)
 index CREATE INDEX entities_project_idx ON public.entities USING btree (project_id, kind)
 index CREATE INDEX expenses_budget_item_fkey_idx ON public.expenses USING btree (budget_item_id, project_id)
 index CREATE INDEX expenses_created_by_fkey_idx ON public.expenses USING btree (created_by)
@@ -3819,6 +3845,9 @@ index CREATE UNIQUE INDEX discord_integrations_pkey ON public.discord_integratio
 index CREATE UNIQUE INDEX discord_link_codes_pkey ON public.discord_link_codes USING btree (code_id)
 index CREATE UNIQUE INDEX discord_links_discord_user_id_key ON public.discord_links USING btree (discord_user_id)
 index CREATE UNIQUE INDEX discord_links_pkey ON public.discord_links USING btree (user_id)
+index CREATE UNIQUE INDEX document_versions_document_id_version_no_key ON public.document_versions USING btree (document_id, version_no)
+index CREATE UNIQUE INDEX document_versions_one_approved ON public.document_versions USING btree (document_id) WHERE (approved_at IS NOT NULL)
+index CREATE UNIQUE INDEX document_versions_pkey ON public.document_versions USING btree (id)
 index CREATE UNIQUE INDEX entities_id_project_id_key ON public.entities USING btree (id, project_id)
 index CREATE UNIQUE INDEX entities_pkey ON public.entities USING btree (id)
 index CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)
@@ -4206,6 +4235,11 @@ policy public.discord_link_codes "agent scope" RESTRICTIVE ALL to authenticated 
 policy public.discord_links "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.discord_links "discord link read by its owner" PERMISSIVE SELECT to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
 policy public.discord_links "discord link removed by its owner" PERMISSIVE DELETE to authenticated using (user_id = ( SELECT auth.uid() AS uid)) check -
+policy public.document_versions "agent scope" RESTRICTIVE ALL to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
+policy public.document_versions "document versions add" PERMISSIVE INSERT to authenticated using - check (EXISTS ( SELECT 1 FROM project_documents d WHERE ((d.id = document_versions.document_id) AND internal.has_capability(d.project_id, 'paperwork.write'::text))))
+policy public.document_versions "document versions approve" PERMISSIVE UPDATE to authenticated using internal.is_project_creator(( SELECT d.project_id FROM project_documents d WHERE (d.id = document_versions.document_id))) check internal.is_project_creator(( SELECT d.project_id FROM project_documents d WHERE (d.id = document_versions.document_id)))
+policy public.document_versions "document versions read" PERMISSIVE SELECT to authenticated using (EXISTS ( SELECT 1 FROM project_documents d WHERE ((d.id = document_versions.document_id) AND (internal.has_capability(d.project_id, 'paperwork.read'::text) OR (d.person_id = ( SELECT auth.uid() AS uid)))))) check -
+policy public.document_versions "document versions remove" PERMISSIVE DELETE to authenticated using (EXISTS ( SELECT 1 FROM project_documents d WHERE ((d.id = document_versions.document_id) AND internal.has_capability(d.project_id, 'paperwork.write'::text)))) check -
 policy public.entities "agent scope add" RESTRICTIVE INSERT to authenticated using - check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.entities "agent scope change" RESTRICTIVE UPDATE to authenticated using (( SELECT internal.current_agent() AS current_agent) IS NULL) check (( SELECT internal.current_agent() AS current_agent) IS NULL)
 policy public.entities "agent scope read" RESTRICTIVE SELECT to authenticated using ((( SELECT internal.current_agent() AS current_agent) IS NULL) OR internal.agent_may(project_id, 'project.read'::text)) check -
@@ -4766,6 +4800,7 @@ rls deliverables enabled=true forced=false
 rls discord_integrations enabled=true forced=false
 rls discord_link_codes enabled=true forced=false
 rls discord_links enabled=true forced=false
+rls document_versions enabled=true forced=false
 rls entities enabled=true forced=false
 rls expenses enabled=true forced=false
 rls google_accounts enabled=true forced=false
@@ -4921,6 +4956,7 @@ trigger CREATE TRIGGER credit_requests_guard BEFORE UPDATE ON public.credit_requ
 trigger CREATE TRIGGER csp_report_counts_touch_updated_at BEFORE UPDATE ON public.csp_report_counts FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER deliverables_touch_updated_at BEFORE UPDATE ON public.deliverables FOR EACH ROW EXECUTE FUNCTION internal.ad_touch_updated_at()
 trigger CREATE TRIGGER discord_integrations_ids_guard BEFORE INSERT OR UPDATE ON public.discord_integrations FOR EACH ROW EXECUTE FUNCTION internal.discord_integrations_ids_guard()
+trigger CREATE TRIGGER document_versions_stamp BEFORE INSERT OR UPDATE ON public.document_versions FOR EACH ROW EXECUTE FUNCTION internal.document_versions_stamp()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF day_number ON public.shoot_days FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF label ON public.project_items FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()
 trigger CREATE TRIGGER entity_sync AFTER INSERT OR UPDATE OF name ON public.characters FOR EACH ROW EXECUTE FUNCTION internal.entity_sync()

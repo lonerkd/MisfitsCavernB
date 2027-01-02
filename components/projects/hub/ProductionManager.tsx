@@ -561,7 +561,7 @@ function BudgetGate({ projectId, isOwner, budgetCount, onRetry }: { projectId: s
     <p style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-muted)', margin: 0, lineHeight: 1.6 }}>
       {budgetCount === 0 ? 'No budget lines yet. ' : `${budgetCount} budget line${budgetCount === 1 ? '' : 's'}. `}
       The budget lives in Studio › Money: lines, spend, vendors and what is left.
-      {' '}<Link href="/studio?tab=production&view=money" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--fg)', textDecoration: 'underline' }}>Open the budget</Link>
+      {' '}<Link href="/studio/office/money" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, color: 'var(--fg)', textDecoration: 'underline' }}>Open the budget</Link>
     </p>
   );
 }

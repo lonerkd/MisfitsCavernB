@@ -1,6 +1,7 @@
 'use client';
 import React, { useDeferredValue, useMemo } from 'react';
 import { sceneNumbers } from '@/lib/scriptos/scene-numbers';
+import { parseStyles } from '@/lib/scriptos/element-styles';
 import type { ScriptLine } from '@/lib/scriptos/types';
 import { usePhoneLayout } from '@/lib/os/usePhone';
 import { LinePreview } from '@/components/editor/editorPageParts';
@@ -16,11 +17,12 @@ import type { EditorCtx } from './editorCtx';
 
 const PAGE_LINES = 55;
 
-type PreviewPageProps = { lines: ScriptLine[]; start: number; sceneNumbers: Array<string | undefined>; nightModePreview: boolean; showSceneNumbers: boolean; compact: boolean };
+type PreviewPageProps = { lines: ScriptLine[]; start: number; sceneNumbers: Array<string | undefined>; nightModePreview: boolean; showSceneNumbers: boolean; compact: boolean; styles: string };
 
 /** A page of the preview. Memoised on what it shows, so typing on page 90 of a feature does not rebuild pages 1 to 89, and a
  * page far off screen is not laid out until it is near (content-visibility). */
-const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers, nightModePreview, showSceneNumbers, compact }: PreviewPageProps) {
+const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers, nightModePreview, showSceneNumbers, compact, styles }: PreviewPageProps) {
+  const chosen = parseStyles(styles);
   return (
     // content-visibility clips paint to this box: it reaches 56px past the text each side, so the scene numbers in the
     // margins (-44px) still show (a phone shows none).
@@ -31,11 +33,11 @@ const PreviewPage = React.memo(function PreviewPage({ lines, start, sceneNumbers
         </div>
       )}
       {lines.map((line, k) => (
-        <LinePreview key={start + k} compact={compact} line={line} index={start + k} nightModePreview={nightModePreview} sceneNumber={sceneNumbers[k]} showSceneNumbers={showSceneNumbers} />
+        <LinePreview key={start + k} compact={compact} line={line} index={start + k} nightModePreview={nightModePreview} sceneNumber={sceneNumbers[k]} showSceneNumbers={showSceneNumbers} elementStyle={chosen[line.type as keyof typeof chosen]} />
       ))}
     </div>
   );
-}, (a, b) => a.start === b.start && a.nightModePreview === b.nightModePreview && a.showSceneNumbers === b.showSceneNumbers && a.compact === b.compact
+}, (a, b) => a.start === b.start && a.nightModePreview === b.nightModePreview && a.showSceneNumbers === b.showSceneNumbers && a.compact === b.compact && a.styles === b.styles
   && a.lines.length === b.lines.length
   && a.lines.every((l, i) => { const m = l.meta ?? l.metadata, n = b.lines[i].meta ?? b.lines[i].metadata; return l.type === b.lines[i].type && l.text === b.lines[i].text && !!m?.isContinued === !!n?.isContinued && !!m?.isDualDialogue === !!n?.isDualDialogue; })
   && a.sceneNumbers.every((n, i) => n === b.sceneNumbers[i]));
@@ -75,7 +77,7 @@ export function PreviewView({ ctx }: { ctx: EditorCtx }) {
                 <div style={{ textAlign: 'center', color: nightModePreview ? 'var(--page-night-dim)' : 'var(--page-dim)', marginTop: 48, fontStyle: 'italic' }}>Start writing to see preview</div>
               ) : (
                 pages.map((pg) => (
-                  <PreviewPage key={pg.start} lines={pg.lines} start={pg.start} sceneNumbers={pg.sceneNumbers} nightModePreview={nightModePreview} showSceneNumbers={showSceneNumbers} compact={phone} />
+                  <PreviewPage key={pg.start} lines={pg.lines} start={pg.start} sceneNumbers={pg.sceneNumbers} nightModePreview={nightModePreview} showSceneNumbers={showSceneNumbers} compact={phone} styles={titlePage.styles ?? ''} />
                 ))
               )}
             </div>
