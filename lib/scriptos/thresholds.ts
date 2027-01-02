@@ -26,6 +26,10 @@ export const THRESHOLDS = {
     value: 2,
     what: 'a Title Case name must head at least this many blocks before it is accepted as a cue (or sit between two that recur)',
   },
+  bareHeadingMinCount: {
+    value: 3,
+    what: 'a script with no INT./EXT. headings reads "PLACE - TIME" lines (a time of day after a dash, after a blank line) as its scene headings when at least this many appear',
+  },
   uncasedCueMaxLength: {
     value: 24,
     what: 'the longest an unpunctuated line can be and still read as a cue in a script with no capitals (CJK, Arabic, Hebrew)',
