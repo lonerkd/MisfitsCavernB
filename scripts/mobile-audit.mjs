@@ -127,7 +127,7 @@ const MODES = [
 const measure = () => {
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   const visible = (el) => { const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0'; };
-  const out = { wide: [], small: [], tiny: [], hiddenUnderBar: [], closeOverlap: [], scrollsSideways: document.documentElement.scrollWidth > vw + 1 };
+  const out = { wide: [], small: [], tiny: [], hiddenUnderBar: [], closeOverlap: [], controlOverlap: [], scrollsSideways: document.documentElement.scrollWidth > vw + 1 };
   const bars = [...document.querySelectorAll('*')].filter((el) => { const cs = getComputedStyle(el); return cs.position === 'fixed' && visible(el) && el.getBoundingClientRect().height > 30 && el.getBoundingClientRect().width > vw * 0.5 && cs.pointerEvents !== 'none'; });
   for (const el of document.body.querySelectorAll('*')) {
     if (!visible(el)) continue;
@@ -166,12 +166,43 @@ const measure = () => {
       }
     }
   }
+  // One control may not sit over another (a label under a button, two buttons sharing a corner): every pair of visible, on-screen controls in
+  // the same layer (the page, or the same fixed bar or dialog) is tested, and a pair that shares more than a quarter of the smaller box counts.
+  {
+    const layer = (el) => { for (let p = el; p && p !== document.body; p = p.parentElement) { const pos = getComputedStyle(p).position; if (pos === 'fixed' || pos === 'sticky') return p; } return null; };
+    // A control scrolled out of its list's box is not on screen: its rect is cut to every clipping ancestor's box first.
+    const shown = (el) => {
+      let { left, top, right, bottom } = el.getBoundingClientRect();
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const cs = getComputedStyle(p);
+        if (![cs.overflowX, cs.overflowY].some((o) => ['auto', 'scroll', 'hidden', 'clip'].includes(o))) continue;
+        const b = p.getBoundingClientRect();
+        left = Math.max(left, b.left); top = Math.max(top, b.top); right = Math.min(right, b.right); bottom = Math.min(bottom, b.bottom);
+      }
+      return { left, top, right, bottom, width: right - left, height: bottom - top };
+    };
+    const controls = [...document.body.querySelectorAll('a[href],button,[role=button],[role=tab],input:not([type=hidden]),select,textarea')]
+      .map((el) => ({ el, r: shown(el) }))
+      .filter(({ el, r }) => visible(el) && r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw && !el.closest('[aria-hidden=true]') && !el.disabled)
+      .map(({ el, r }) => ({ el, r, layer: layer(el) }));
+    const name = (el) => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || '').trim().slice(0, 24)}"`;
+    for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) {
+      const a = controls[i], b = controls[j];
+      if (a.layer !== b.layer || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w <= 2 || h <= 2) continue;
+      // A control laid whole inside another's box (a card link with its action on top, a show-password button in its field) is a designed layer, not a collision.
+      const inside = (x, y) => x.left >= y.left - 2 && x.right <= y.right + 2 && x.top >= y.top - 2 && x.bottom <= y.bottom + 2;
+      if (inside(a.r, b.r) || inside(b.r, a.r)) continue;
+      if (w * h > 0.25 * Math.min(a.r.width * a.r.height, b.r.width * b.r.height)) out.controlOverlap.push(`${name(a.el)} over ${name(b.el)}`);
+    }
+  }
   const cut = (a) => [...new Set(a)].slice(0, 12);
   // Chrome height: the fixed bars a page carries at rest (island/pill, top
   // bars), as px and as a share of the viewport — the workspace number the
   // Apple scale audit tracks per page. Report-only; the ratchet counts stay.
   const chromePx = Math.round(bars.reduce((n, b) => n + Math.min(b.getBoundingClientRect().height, vh), 0));
-  return { ...out, wide: cut(out.wide), small: cut(out.small), tiny: cut(out.tiny), hiddenUnderBar: cut(out.hiddenUnderBar), closeOverlap: cut(out.closeOverlap), chromePx, chromePct: Math.round((chromePx / vh) * 1000) / 10, counts: { wide: out.wide.length, small: out.small.length, tiny: out.tiny.length, hiddenUnderBar: out.hiddenUnderBar.length, closeOverlap: out.closeOverlap.length } };
+  return { ...out, wide: cut(out.wide), small: cut(out.small), tiny: cut(out.tiny), hiddenUnderBar: cut(out.hiddenUnderBar), closeOverlap: cut(out.closeOverlap), controlOverlap: cut(out.controlOverlap), chromePx, chromePct: Math.round((chromePx / vh) * 1000) / 10, counts: { wide: out.wide.length, small: out.small.length, tiny: out.tiny.length, hiddenUnderBar: out.hiddenUnderBar.length, closeOverlap: out.closeOverlap.length, controlOverlap: out.controlOverlap.length } };
 };
 
 const report = [];
@@ -274,7 +305,7 @@ for (const mode of MODES) {
 writeFileSync(`${OUT}/report.json`, JSON.stringify(report, null, 1));
 for (const r of report) {
   const c = r.counts || {};
-  console.log(`${r.mode.padEnd(9)} ${r.route.slice(0, 52).padEnd(52)} ${r.error ? 'ERROR ' + r.error : (r.notFound && r.notFound.length ? `NOT-FOUND ${r.notFound.join(',')} ` : '') + `wide ${c.wide} small ${c.small} tiny ${c.tiny} underBar ${c.hiddenUnderBar} chrome ${r.chromePx ?? '?'}px/${r.chromePct ?? '?'}%${r.scrollsSideways ? ' SIDEWAYS' : ''}${r.keyboard && r.keyboard.focused && !r.keyboard.inView ? ' KEYBOARD-HIDES-FIELD' : ''}${r.keyboard && r.keyboard.actionInView === false ? ` KEYBOARD-HIDES-ACTION(${r.keyboard.action})` : ''}`}`);
+  console.log(`${r.mode.padEnd(9)} ${r.route.slice(0, 52).padEnd(52)} ${r.error ? 'ERROR ' + r.error : (r.notFound && r.notFound.length ? `NOT-FOUND ${r.notFound.join(',')} ` : '') + `wide ${c.wide} small ${c.small} tiny ${c.tiny} underBar ${c.hiddenUnderBar} overlap ${c.controlOverlap ?? 0} chrome ${r.chromePx ?? '?'}px/${r.chromePct ?? '?'}%${r.scrollsSideways ? ' SIDEWAYS' : ''}${r.keyboard && r.keyboard.focused && !r.keyboard.inView ? ' KEYBOARD-HIDES-FIELD' : ''}${r.keyboard && r.keyboard.actionInView === false ? ` KEYBOARD-HIDES-ACTION(${r.keyboard.action})` : ''}`}`);
 }
 
 // ── The ratchet (the comparison lives in mobile-audit-ratchet.mjs so a test can prove it fails when something gets worse) ──
