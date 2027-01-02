@@ -87,7 +87,7 @@ export function EditorPackagePanel({ editorialItems, onSaveEditorial }: { editor
         if (err) failed++; else sent++;
       }
       if (sent === 0) {
-        // Nobody was reached: un-log the package so an unsent send does not read as sent (deep review #1911 P3).
+        // Nobody was reached: un-log the package so an unsent send does not read as sent (deep review 1911 P3).
         await latest.current.onSaveEditorial(latest.current.editorialItems.filter((i) => i.id !== record.id));
         toast(`Could not reach anyone. Package v${savedVersion} was not sent and has been removed from the list; try again.`, 'error');
         return;
