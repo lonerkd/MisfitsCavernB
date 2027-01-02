@@ -1224,7 +1224,7 @@ html[data-typing='true'] [data-hide-when-typing] { display: none !important; }
   input[type='range'] { min-height: 44px; }
   .skip-link { min-height: 44px; display: inline-flex; align-items: center; }
   :where(a[href]) { position: relative; }
-  :where(a[href])::after { content: ''; position: absolute; left: -4px; right: -4px; top: -14px; bottom: -14px; }
+  :where(a[href])::after { content: ''; position: absolute; left: -4px; right: -4px; top: -15px; bottom: -15px; }
 }
 
 /* A phone on its side (the viewport covers the notch or Dynamic Island on one side and the home indicator below): page content keeps

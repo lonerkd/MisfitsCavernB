@@ -107,6 +107,7 @@ Sizes: **S** ≈ an hour or two · **M** ≈ a session · **L** ≈ several sess
 - **3.75** The Studio's form and structure — L (owner, 2026-12-12: "really finding its form and stricture"; approved the direction as written, "Ok on ur plan")
 - **3.81** A script Content-Security-Policy — S left (security review, 2026-12-19)
 - **3.88** The layered agent sandbox: canonical store, API and MCP, agent identity, sandbox sync — XL (design only, 2026-12-24)
+- **3.95** The phone at 360 px: proof past the first screen — M (owner, 2027-01-02, pack 52)
 - **3.89** The flaw ledger (standing: the first batch is done, no open line, 2027-01-02) — S
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
