@@ -1,0 +1,3 @@
+# 2027-01-02 — one Realtime channel per table, scope and filter (3.76)
+
+`useLiveRows` no longer opens a channel of its own: `lib/studio/live-channel.ts` hands the lists that read the same table, scope and filter one shared channel (the first list opens it, the last to let go closes it, and every list still gets each change and each reconnect). The background release and the return reload in `live.ts` now release and re-lease. No migration, no UI change. Tests: `lib/studio/live.test.tsx` (two lists, one channel; another scope, its own). Browser: `catering-two-devices`, `live-day` and `studio-find-presence` pass on the local stack (4 tests). Left: measuring the database's change-poller calls after deploy.
