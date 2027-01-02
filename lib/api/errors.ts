@@ -58,7 +58,7 @@ export function fromPostgres(err: { code?: string | null; message?: string | nul
 }
 
 /** What a sandbox function raises, by its message (BACKLOG 3.88 slice 12; build pack 10-13, 3.2's error mapping). */
-const SANDBOX_INVALID = new Set(['bad_state', 'bad_op', 'bad_column', 'bad_table', 'bad_name', 'bad_tool', 'bad_mode', 'bad_decision', 'empty']);
+const SANDBOX_INVALID = new Set(['bad_state', 'bad_op', 'bad_column', 'bad_table', 'bad_name', 'bad_tool', 'bad_mode', 'bad_decision', 'bad_version', 'empty']);
 export function fromSandbox(err: { code?: string | null; message?: string | null } | null | undefined): ApiError {
   const code = err?.code ?? '';
   const message = (err?.message ?? '').trim();

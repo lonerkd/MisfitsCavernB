@@ -31,10 +31,17 @@ async function api<T>(path: string, init?: RequestInit): Promise<{ status: numbe
 async function readList(projectId: string): Promise<ReviewSandbox[]> {
   const out: ReviewSandbox[] = [];
   for (const state of ['in_review', 'open']) {
-    const r = await api<{ items: ReviewSandbox[] }>(`/api/v1/projects/${encodeURIComponent(projectId)}/sandboxes?state=${state}&limit=50`);
-    if (r.status === 403 || r.status === 404) return [];
-    if (r.status !== 200 || !r.body) throw new Error(`sandboxes ${r.status}`);
-    out.push(...r.body.items);
+    let cursor: string | null = null;
+    for (let page = 0; page < 10; page += 1) {
+      const more: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : '';
+      const r: { status: number; body: { items: ReviewSandbox[]; next: string | null } | null } =
+        await api(`/api/v1/projects/${encodeURIComponent(projectId)}/sandboxes?state=${state}&limit=50${more}`);
+      if (r.status === 403 || r.status === 404) return [];
+      if (r.status !== 200 || !r.body) throw new Error(`sandboxes ${r.status}`);
+      out.push(...r.body.items);
+      cursor = r.body.next;
+      if (!cursor) break;
+    }
   }
   return out;
 }
@@ -83,6 +90,11 @@ export function ReviewSection({ projectId, me, onApplied }: { projectId: string;
         toast('Someone changed these since. Look at the marked fields.', 'error');
         const again = await api<{ changes: ReviewChange[] }>(`/api/v1/sandboxes/${encodeURIComponent(sid)}`).catch(() => ({ status: 0, body: null }));
         if (again.status === 200 && again.body) setOpened((o) => ({ ...o, [sid]: { changes: again.body!.changes, failed: false } }));
+        return;
+      }
+      if (r.status === 403 || r.status === 404) {
+        toast('Someone already decided this one.', 'info');
+        setItems((list) => list.filter((x) => x.id !== sid));
         return;
       }
       if (r.status !== 200) { toast(decision === 'apply' ? 'Couldn’t apply these changes. Try again.' : 'Couldn’t turn this down. Try again.', 'error'); return; }

@@ -34,10 +34,16 @@ export async function recordBytes(client: Client, projectId: string | null, byte
 }
 
 /** More writes after the fact: an applied sandbox counts each row it wrote (the first was taken with the call). */
+// Taken in takes of at most 100 (the meter's bound per take). A take past the minute's or the day's limit is refused and
+// records nothing: the rows are already written, so the next call is the one that waits.
 export async function takeWrites(client: Client, projectId: string | null, writes: number): Promise<void> {
-  const n = Math.min(100, Math.max(0, Math.floor(writes)));
-  if (n === 0) return;
-  try {
-    await client.rpc('api_take', { p_project: projectId as string, p_calls: 0, p_bytes: 0, p_writes: n });
-  } catch { /* the rows are already written; a lost count is not worth failing the answer for */ }
+  let left = Math.max(0, Math.floor(writes));
+  while (left > 0) {
+    const n = Math.min(100, left);
+    left -= n;
+    try {
+      const r = await client.rpc('api_take', { p_project: projectId as string, p_calls: 0, p_bytes: 0, p_writes: n });
+      if (r.error || (r.data as { allowed?: boolean } | null)?.allowed === false) return;
+    } catch { return; /* a lost count is not worth failing the answer for */ }
+  }
 }

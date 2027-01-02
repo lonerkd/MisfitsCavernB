@@ -3,11 +3,12 @@ import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ApiError } from '@/lib/api/errors';
 import {
-  abandonSandbox, decideSandbox, getSandbox, listSandboxes, openSandbox, quickChange, sandboxVersions, shareSandbox,
+  abandonSandbox, decideSandbox, sandboxProject, getSandbox, listSandboxes, openSandbox, quickChange, sandboxVersions, shareSandbox,
   stageChanges, submitSandbox, unstageChange,
 } from '@/lib/api/handlers/sandboxes';
 import type { Principal } from '@/lib/api/principal';
 import { resolveAgent } from '@/lib/api/session';
+import { agentGate } from '@/lib/api/caller';
 import { createCast, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
 
@@ -119,7 +120,7 @@ describe('the quick change', () => {
     expect(await labels()).toContain('Quick thing');
   });
 
-  it('a conflict is 409 with the stored conflict, and leaves the sandbox open with its marks', async () => {
+  it('a conflict is 409 with the stored conflict, and gives the sandbox up so it never fills the cap', async () => {
     const row = await cast.sam.client.from('project_items').insert({ project_id: pid, kind: 'idea', label: 'Before', fields: {} }).select('id').single();
     const id = row.data!.id;
     const s = await openSandbox(cast.sam.client, me(cast.sam), pid, j({ name: 'Read it first' }));
@@ -132,10 +133,9 @@ describe('the quick change', () => {
     expect([e.status, e.details.reason]).toEqual([409, 'conflict']);
     const conflicts = e.details.conflicts as Array<{ change_id: number; columns: Array<{ name: string; current: unknown; yours: unknown }> }>;
     expect(conflicts[0].columns[0]).toMatchObject({ name: 'label', current: 'Moved meanwhile', yours: 'Mine' });
-    const left = await getSandbox(cast.sam.client, me(cast.sam), e.details.sandbox_id as string);
-    expect(left.state).toBe('open');
-    expect(left.changes[0].status).toBe('conflict');
-    expect(left.changes[0].conflict).toEqual(conflicts[0]);
+    expect(e.details.sandbox_id).toBeUndefined();
+    const open = await db.query(`select count(*)::int as n from public.sandboxes where project_id = $1 and name = 'quick' and state in ('open', 'in_review')`, [pid]);
+    expect(open.rows[0].n).toBe(0);
   });
 });
 
@@ -199,6 +199,18 @@ describe('an agent', () => {
     const receipt = await decideSandbox(cast.sam.client, me(cast.sam), s.id, j({ decision: 'apply' }));
     expect(receipt.state).toBe('merged');
     expect(await labels()).toContain('From the agent');
+  });
+
+  it('loses its sandboxes once its grant on the project is taken back', async () => {
+    const { principal, client } = await agentOf(cast.sam, 'Gone bot', ['items.read', 'items.write']);
+    const s = await openSandbox(client, principal, pid, j({ name: 'Left behind' }));
+    const aid = (principal as { agentId?: string }).agentId!;
+    for (const scope of ['items.read', 'items.write']) {
+      expect((await cast.sam.client.rpc('agent_ungrant', { p_agent: aid, p_project: pid, p_scope: scope })).error).toBeNull();
+    }
+    const gate = async () => agentGate(client, principal, 'sandbox.get', await sandboxProject(client, s.id));
+    const e = await refused(gate());
+    expect([403, 404]).toContain(e.status);
   });
 
   it('without a write grant cannot open one', async () => {

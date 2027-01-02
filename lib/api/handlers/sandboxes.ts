@@ -57,7 +57,7 @@ function toSandbox(r: Pick<SandboxRow, keyof ApiSandbox>): ApiSandbox {
 export function toChange(r: Pick<ChangeRow, 'id' | 'table_name' | 'row_id' | 'op' | 'base_event' | 'base' | 'patch' | 'status' | 'conflict'>): ApiChange {
   const out: ApiChange = {
     id: r.id, table: r.table_name, row_id: r.row_id, op: r.op, base_event: r.base_event, status: r.status,
-    conflict: r.conflict, patch: r.patch, row_scoped: ROW_SCOPED_TABLES.has(r.table_name),
+    conflict: redactConflict(r.table_name, r.conflict) as Json | null, patch: r.patch, row_scoped: ROW_SCOPED_TABLES.has(r.table_name),
   };
   if (!ROW_SCOPED_TABLES.has(r.table_name)) out.base = r.base;
   else if (r.base && typeof r.base === 'object' && !Array.isArray(r.base)) out.base = Object.fromEntries(Object.keys(r.base).map((k) => [k, null]));
@@ -84,11 +84,30 @@ async function sandboxOf(client: Client, sid: string): Promise<Pick<SandboxRow, 
   return r.data;
 }
 
+/** The project of a sandbox, for the route frame: checks an agent's grant there before any handler runs (404 unseen). */
+export async function sandboxProject(client: Client, rawSid: string): Promise<string> {
+  return (await sandboxOf(client, parseId(rawSid))).project_id;
+}
+
+/** A conflict on a row-scoped table keeps its column names and drops the values (the reviewer may not read the row). */
+function redactConflict(table: string, conflict: unknown): unknown {
+  if (!ROW_SCOPED_TABLES.has(table) || !conflict || typeof conflict !== 'object' || Array.isArray(conflict)) return conflict;
+  const c = conflict as { columns?: Array<{ name: string }> };
+  return { ...c, columns: (c.columns ?? []).map((col) => ({ name: col.name, base: null, current: null, yours: null })) };
+}
+
 /** A receipt, or the conflict as the database stored it (409, `details.conflicts`). */
 function receiptOf(data: unknown): Receipt {
   const out = data as Receipt | Conflicted | null;
   if (!out || typeof out !== 'object') throw new ApiError('internal');
-  if (out.ok === false) throw new ApiError('conflict', { reason: 'conflict', sandbox_id: out.sandbox_id, conflicts: out.conflicts });
+  if (out.ok === false) {
+    const conflicts = (out.conflicts ?? []).map((c) => {
+      const x = c as { table?: string; table_name?: string };
+      const table = x.table ?? x.table_name ?? '';
+      return ROW_SCOPED_TABLES.has(table) ? redactConflict(table, c) : c;
+    });
+    throw new ApiError('conflict', { reason: 'conflict', sandbox_id: out.sandbox_id, conflicts });
+  }
   return out;
 }
 
@@ -189,7 +208,7 @@ export async function stageChanges(client: Client, principal: Principal, rawSid:
 export async function unstageChange(client: Client, principal: Principal, rawSid: string, rawCid: string): Promise<void> {
   requireScope(principal, 'sandbox.unstage');
   const sid = parseId(rawSid);
-  if (!/^\d{1,18}$/.test(rawCid)) throw new ApiError('invalid', { reason: 'bad_id', path: 'cid' });
+  if (!/^\d{1,15}$/.test(rawCid)) throw new ApiError('invalid', { reason: 'bad_id', path: 'cid' });
   const s = await sandboxOf(client, sid);
   const ch = await client.from('sandbox_changes').select('id').eq('id', Number(rawCid)).eq('sandbox_id', sid).maybeSingle();
   if (ch.error) throw fromPostgres(ch.error);
@@ -253,8 +272,8 @@ export async function abandonSandbox(client: Client, principal: Principal, rawSi
 
 /**
  * POST /api/v1/projects/{pid}/changes: a person's one-press change. Opens a sandbox named `quick`, stages the changes and
- * applies them. A refused stage or apply abandons it; a conflict leaves it open with its marks (409), so the person can
- * see what moved, and it expires in 14 days like any other. People only.
+ * applies them. A refused stage or apply abandons it, and so does a conflict (409 with the conflicts), so a run of
+ * conflicted quick changes never fills the person's open-sandbox cap. People only.
  */
 export async function quickChange(client: Client, principal: Principal, rawPid: string, bodyText: string): Promise<Receipt> {
   requireScope(principal, 'changes.quick');
@@ -269,7 +288,15 @@ export async function quickChange(client: Client, principal: Principal, rawPid: 
   if (staged.error) { await giveUp(); throw fromSandbox(staged.error); }
   const r = await client.rpc('sandbox_submit', { p_sandbox: sid, p_mode: 'apply', p_source: 'api' });
   if (r.error) { await giveUp(); throw fromSandbox(r.error); }
-  const receipt = receiptOf(r.data);
+  let receipt: Receipt;
+  try { receipt = receiptOf(r.data); } catch (e) {
+    await giveUp();
+    if (e instanceof ApiError && e.code === 'conflict') {
+      const d = (e.details ?? {}) as { conflicts?: unknown };
+      throw new ApiError('conflict', { reason: 'conflict', conflicts: d.conflicts });
+    }
+    throw e;
+  }
   await takeWrites(client, pid, (receipt.applied?.length ?? 0) - 1);
   return receipt;
 }
