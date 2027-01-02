@@ -99,7 +99,7 @@ describe('board grants', () => {
     await sam.setBoardAccess(boardId, 'view');
     await grant(cast.sam.client, cast.jordan.id);
     const jordan = cast.jordan.client;
-    const attempts: Record<string, unknown>[] = [{ access: 'open' }, { access: 'private' }, { created_by: cast.jordan.id }, { project_id: '00000000-0000-0000-0000-000000000000' }];
+    const attempts: Partial<{ access: string; created_by: string; project_id: string }>[] = [{ access: 'open' }, { access: 'private' }, { created_by: cast.jordan.id }, { project_id: '00000000-0000-0000-0000-000000000000' }];
     for (const patch of attempts) {
       await jordan.from('mood_boards').update(patch).eq('id', boardId);
       const { data } = await admin.from('mood_boards').select('access, created_by, project_id').eq('id', boardId).single();
