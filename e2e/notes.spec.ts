@@ -66,7 +66,7 @@ test.describe('Notes (local Supabase)', () => {
     await expect(a.page.getByText('we shoot the kitchen first')).toBeVisible();
 
     // Jordan sees the project note arrive (live), never the private one.
-    await expect(b.page.getByText('we shoot the kitchen first')).toBeVisible({ timeout: 30_000 });
+    await expect(b.page.getByText('we shoot the kitchen first', { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(b.page.getByText('only for me')).toHaveCount(0);
     // …and a notification row was written for him (and the bell shows it, below).
     const told = await admin.from('notifications').select('title, link').eq('user_id', jordan.id).eq('type', 'note');

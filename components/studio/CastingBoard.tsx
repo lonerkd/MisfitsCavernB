@@ -446,8 +446,8 @@ export function CastingBoard({ crew, crewUnknown }: { crew: CrewRow[]; /** The c
                   ))}
                   {!caps.loading && !decides && <div style={{ fontSize: 12, color: 'var(--fg-dim)' }}>Casting notes and auditions are written by the people who decide casting.</div>}
                   {decides && <div style={{ display: 'flex', gap: 6 }}>
-                    <input value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Add a note…" style={{ flex: 1, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg)', fontSize: 12 }} />
-                    <Button onClick={() => void addNote()} disabled={!noteDraft.trim()} variant="primary" size="sm">Add</Button>
+                    <input value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} placeholder="Add a note…" style={{ flex: 1, minWidth: 0, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px', color: 'var(--fg)', fontSize: 12 }} />
+                    <Button onClick={() => void addNote()} disabled={!noteDraft.trim()} variant="primary" size="sm" style={{ flexShrink: 0 }}>Add</Button>
                   </div>}
                 </div>
 

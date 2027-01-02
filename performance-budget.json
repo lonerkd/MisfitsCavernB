@@ -1,7 +1,7 @@
 {
   "note": "First-load JS per page, kB gzipped. Raise a number only on purpose.",
   "routes": {
-    "/editor": 695,
+    "/editor": 670,
     "/projects/[id]": 634,
     "/studio": 544,
     "/studio/[section]/[[...tool]]": 544,
