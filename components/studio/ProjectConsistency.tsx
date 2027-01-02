@@ -4,13 +4,17 @@
 // its Locations tool. Shown beside the script's own character warnings; read-only, derived, nothing stored. A source that has not
 // loaded is never read as empty (it would flag everything), so the check simply waits.
 import { VerticalFadeScroller } from '@/components/ui/fades';
-import React, { useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { EyeOff, RotateCcw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { checkConsistency, CONSISTENCY_LABELS } from '@/lib/scriptos/consistency-checks';
 import { useProjectLocations } from '@/lib/studio';
 import { Button } from '@/components/ui/Button';
 import { characterAnchor } from '@/lib/os/anchors';
 import { placeHref } from '@/lib/os/place-href';
+import { useToast } from '@/components/ui/Toast';
+import { useCurrentUser } from '@/lib/os/hooks';
+import { useDismissedWorldNotes } from '@/lib/studio/useDismissedWorldNotes';
 import { useStudio } from './StudioContext';
 import type { ScriptCharacter } from './production/useScriptCharacters';
 import type { Scene } from '@/lib/scriptos/types';
@@ -27,19 +31,14 @@ export function ProjectConsistency({ chars, scenes }: { chars: ScriptCharacter[]
     locations: places.rows ? places.rows.map((l: { name: string }) => l.name) : null,
     stored: stored.rows ? stored.rows.map((r) => ({ id: r.id, scene_number: r.scene_number, ordinal: r.ordinal, omitted: r.omitted, shoot_day: r.shoot_day, story_day: r.story_day, story_layer: r.story_layer, removed_at: r.removed_at })) : null,
   }), [scenes, chars, places.rows, stored.rows]);
+  // A dismissal is the person's own, on every device (the same store the World notes use; a finding's id starts with its rule, so it never meets a world note).
+  const { toast } = useToast();
+  const failed = useCallback(() => toast('That was not saved. Try again.', 'error'), [toast]);
+  const { ids, loaded, dismiss, restore } = useDismissedWorldNotes(project.id, useCurrentUser().user?.id, failed);
+  const shown = findings.filter((f) => !ids.has(f.id));
+  const hidden = findings.filter((f) => ids.has(f.id));
 
-  return (
-    <section data-testid="project-consistency" aria-label="Checks across the project" style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
-      <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-strong)', margin: '0 0 4px' }}>
-        Across the project {findings.length > 0 && <span style={{ color: 'var(--fg-muted)', fontWeight: 400 }}>· {findings.length}</span>}
-      </h3>
-      <p className={s.hint} style={{ margin: '0 0 10px' }}>The script read against the characters you saved, the Locations tool, the schedule and the story days.</p>
-      {findings.length === 0 ? (
-        <p className={s.hint} style={{ margin: 0 }}>{places.rows ? 'Nothing disagrees: every saved character is in a scene and every place is in Locations, no cut scene is scheduled and the story days run forward.' : 'Reading the Locations tool…'}</p>
-      ) : (
-        <VerticalFadeScroller maxHeight={findings.length > 4 ? '55dvh' : 'none'} aria-label={findings.length > 4 ? 'All findings' : undefined}>
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {findings.map((f) => (
+  const item = (f: (typeof findings)[number], dismissed: boolean) => (
             <li key={f.id} data-testid="consistency-finding" data-rule={f.rule} style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ fontSize: 11, color: f.severity === 'warn' ? 'var(--warn)' : 'var(--fg-muted)' }}>{CONSISTENCY_LABELS[f.rule]}</div>
               <div style={{ fontSize: 13, color: 'var(--fg)' }}>{f.message}</div>
@@ -60,10 +59,39 @@ export function ProjectConsistency({ chars, scenes }: { chars: ScriptCharacter[]
                   </Button>
                 </div>
               )}
+              <div>
+                {dismissed
+                  ? <Button variant="quiet" size="sm" type="button" onClick={() => restore(f.id)} aria-label={`Show again: ${f.message}`}><RotateCcw aria-hidden /> Show again</Button>
+                  : <Button variant="quiet" size="sm" type="button" onClick={() => dismiss(f.id)} aria-label={`It is on purpose: ${f.message}`}><EyeOff aria-hidden /> It is on purpose</Button>}
+              </div>
             </li>
-          ))}
-        </ul>
-        </VerticalFadeScroller>
+  );
+
+  return (
+    <section data-testid="project-consistency" aria-label="Checks across the project" style={{ marginTop: 20, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+      <h3 style={{ fontSize: 13, fontWeight: 700, color: 'var(--fg-strong)', margin: '0 0 4px' }}>
+        Across the project {loaded && shown.length > 0 && <span style={{ color: 'var(--fg-muted)', fontWeight: 400 }}>· {shown.length}</span>}
+      </h3>
+      <p className={s.hint} style={{ margin: '0 0 10px' }}>The script read against the characters you saved, the Locations tool, the schedule and the story days.</p>
+      {findings.length === 0 ? (
+        <p className={s.hint} style={{ margin: 0 }}>{places.rows ? 'Nothing disagrees: every saved character is in a scene and every place is in Locations, no cut scene is scheduled and the story days run forward.' : 'Reading the Locations tool…'}</p>
+      ) : !loaded ? (
+        <p className={s.hint} style={{ margin: 0 }}>Reading what you dismissed…</p>
+      ) : (
+        <>
+          {shown.length === 0 && <p className={s.hint} style={{ margin: 0 }}>Every finding is dismissed.</p>}
+          {shown.length > 0 && (
+            <VerticalFadeScroller maxHeight={shown.length > 4 ? '55dvh' : 'none'} aria-label={shown.length > 4 ? 'All findings' : undefined}>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{shown.map((f) => item(f, false))}</ul>
+            </VerticalFadeScroller>
+          )}
+          {hidden.length > 0 && (
+            <details style={{ marginTop: 10 }}>
+              <summary style={{ fontSize: 12, color: 'var(--fg-muted)', cursor: 'pointer' }}>Dismissed · {hidden.length}</summary>
+              <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>{hidden.map((f) => item(f, true))}</ul>
+            </details>
+          )}
+        </>
       )}
     </section>
   );
