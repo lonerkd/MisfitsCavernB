@@ -14,7 +14,10 @@ export type ThingData = {
   label: string;
   fields?: Record<string, FieldValue>;
   media?: { kind?: string; storage_path?: string; external_url?: string; mime_type?: string };
+  /** What the thing was linked to when this version was kept (migration 20270102100000); none on older versions. */
+  links?: ThingLink[];
 };
+export type ThingLink = { dir: 'to' | 'from'; kind: string; entity_kind: string; label: string };
 export type BoardCardData = {
   id: string;
   x: number; y: number; w: number; z: number;
@@ -35,12 +38,19 @@ export type BoardData = {
 };
 export type VersionData = ThingData | BoardData;
 
+/** The links a version kept, read safely: only well-formed entries. */
+function readLinks(raw: unknown): ThingLink[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out = raw.filter((l): l is ThingLink => isRecord(l) && (l.dir === 'to' || l.dir === 'from') && typeof l.kind === 'string' && typeof l.entity_kind === 'string' && typeof l.label === 'string');
+  return out.length ? out : undefined;
+}
+
 /** A snapshot the database kept, read safely: anything else is null. */
 export function readVersionData(raw: unknown): VersionData | null {
   if (!raw || typeof raw !== 'object') return null;
   const d = raw as Record<string, unknown>;
   if (d.type === 'thing' && typeof d.kind === 'string') {
-    return { type: 'thing', kind: d.kind, label: typeof d.label === 'string' ? d.label : '', fields: isRecord(d.fields) ? d.fields as Record<string, FieldValue> : {}, media: isRecord(d.media) ? d.media as ThingData['media'] : undefined };
+    return { type: 'thing', kind: d.kind, label: typeof d.label === 'string' ? d.label : '', fields: isRecord(d.fields) ? d.fields as Record<string, FieldValue> : {}, media: isRecord(d.media) ? d.media as ThingData['media'] : undefined, links: readLinks(d.links) };
   }
   if (d.type === 'board') {
     return {
@@ -70,6 +80,17 @@ export function thingFields(d: ThingData): Array<{ key: string; name: string; va
   return Object.keys(d.fields ?? {}).sort().map((key) => ({ key, name: fieldName(key), value: fieldValue(d.fields?.[key]) }));
 }
 
+/** One kept link in a few words: "Linked to Scene: Opening" (a link kind other than the plain one is named). */
+export function linkLine(l: ThingLink): string {
+  const what = `${readableKind(l.entity_kind)}: ${l.label}`;
+  const way = l.kind === 'about' ? '' : ` (${l.kind.replace(/_/g, ' ')})`;
+  return l.dir === 'to' ? `Linked to ${what}${way}` : `Linked from ${what}${way}`;
+}
+/** The links of a thing in a stable order, for showing. */
+export function thingLinks(d: ThingData): string[] {
+  return (d.links ?? []).map(linkLine);
+}
+
 /** What a card on a board shows, in a few words. */
 export function cardLine(c: BoardCardData): string {
   if (c.note) return c.note.length > 60 ? `${c.note.slice(0, 57)}…` : c.note;
@@ -94,6 +115,13 @@ export function thingChanges(before: ThingData, after: ThingData): string[] {
     if (a === undefined) out.push(`${name} added: ${fieldValue(b)}`);
     else if (b === undefined) out.push(`${name} taken out (was ${fieldValue(a)})`);
     else out.push(`${name}: ${fieldValue(a)} → ${fieldValue(b)}`);
+  }
+  // A version with no links key (older, or nothing linked) reads as no links, so the first version that holds some reports them as new.
+  {
+    const was = new Map((before.links ?? []).map((l) => [linkLine(l), l]));
+    const now = new Map((after.links ?? []).map((l) => [linkLine(l), l]));
+    for (const k of now.keys()) if (!was.has(k)) out.push(k);
+    for (const k of was.keys()) if (!now.has(k)) out.push(`No longer ${k.charAt(0).toLowerCase()}${k.slice(1)}`);
   }
   if ((before.media?.storage_path ?? before.media?.external_url) !== (after.media?.storage_path ?? after.media?.external_url)) out.push('The file is a new one');
   return out;

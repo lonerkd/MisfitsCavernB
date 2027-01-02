@@ -20,7 +20,7 @@ import {
   addTeamComment, confirmVersion, createLink, deleteDraft, restoreDraft, linkLive, listComments, listLinks, listVersions, reviewUrl,
   revokeLink, saveVersion, sendVersion, STATE_LABEL, subjectKey, subjectOf, versionState, type VersionRow, type VersionSubject,
 } from '@/lib/review/versions';
-import { previousOf, readVersionData, thingFields, versionChanges, type BoardData } from '@/lib/review/compare';
+import { previousOf, readVersionData, thingFields, thingLinks, versionChanges, type BoardData } from '@/lib/review/compare';
 import { BoardVersionMap } from './BoardVersionMap';
 import { readableKind } from '@/lib/studio/canvas';
 import { listEntities } from '@/lib/film/links';
@@ -208,6 +208,7 @@ export function ReviewPanel() {
           const changes = changesOf(v);
           const data = readVersionData(v.snapshot_data);
           const fields = data?.type === 'thing' ? thingFields(data) : [];
+          const links = data?.type === 'thing' ? thingLinks(data) : [];
           return (
             <div key={v.id} className={s.publishRow} style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0, flex: '1 1 260px' }}>
@@ -226,8 +227,11 @@ export function ReviewPanel() {
                   <details style={{ marginTop: 6 }}>
                     <summary className={s.hint} style={{ cursor: 'pointer' }}>What this version holds</summary>
                     {data.type === 'thing'
-                      ? (fields.length
-                        ? <dl className={s.hint} style={{ margin: '4px 0 0', display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '2px 10px' }}>{fields.map((f) => <React.Fragment key={f.key}><dt>{f.name}</dt><dd style={{ margin: 0 }}>{f.value}</dd></React.Fragment>)}</dl>
+                      ? (fields.length || links.length
+                        ? <>
+                          {fields.length > 0 && <dl className={s.hint} style={{ margin: '4px 0 0', display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '2px 10px' }}>{fields.map((f) => <React.Fragment key={f.key}><dt>{f.name}</dt><dd style={{ margin: 0 }}>{f.value}</dd></React.Fragment>)}</dl>}
+                          {links.length > 0 && <ul className={s.hint} style={{ margin: '4px 0 0', paddingLeft: 16 }}>{links.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+                        </>
                         : <p className={s.hint} style={{ margin: '4px 0 0' }}>Its name{data.media ? ' and its file' : ''}.</p>)
                       : <p className={s.hint} style={{ margin: '4px 0 0' }}>{data.items.length} card{data.items.length === 1 ? '' : 's'}{data.groups.length ? ` in ${data.groups.length} frame${data.groups.length === 1 ? '' : 's'}` : ''}. People on the board are left out of what a link shows.</p>}
                   </details>

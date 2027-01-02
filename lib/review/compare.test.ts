@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardChanges, cardLine, fieldName, previousOf, readVersionData, thingChanges, thingFields, versionChanges, type BoardData, type ThingData } from './compare';
+import { boardChanges, cardLine, fieldName, previousOf, readVersionData, thingChanges, thingFields, thingLinks, versionChanges, type BoardData, type ThingData } from './compare';
 
 const track = (fields: ThingData['fields'], label = 'Night drive'): ThingData => ({ type: 'thing', kind: 'track', label, fields });
 const board = (items: BoardData['items'], groups: BoardData['groups'] = [], label = 'Look'): BoardData => ({ type: 'board', label, items, groups, media_ids: [] });
@@ -87,5 +87,28 @@ describe('comparing any two versions', () => {
     expect(previousOf(list, list[3])?.id).toBe('3');
     expect(previousOf(list, list[0])).toBeNull();
     expect(previousOf(list, list[1])).toBeNull();
+  });
+});
+
+describe('a thing’s kept links', () => {
+  const linked = (links: NonNullable<ThingData['links']>): ThingData => ({ ...track({ key: 'A' }), links });
+  it('reads only well-formed links, and a version with none as no links', () => {
+    const raw = { type: 'thing', kind: 'track', label: 'A', links: [{ dir: 'to', kind: 'about', entity_kind: 'scene', label: 'Opening' }, { dir: 'sideways', kind: 'x' }, 'no'] };
+    expect(readVersionData(raw)).toMatchObject({ links: [{ dir: 'to', kind: 'about', entity_kind: 'scene', label: 'Opening' }] });
+    expect(readVersionData({ type: 'thing', kind: 'track', label: 'A' })).toMatchObject({ links: undefined });
+  });
+  it('says each link in words, naming a kind other than the plain one', () => {
+    expect(thingLinks(linked([
+      { dir: 'to', kind: 'about', entity_kind: 'scene', label: 'Opening' },
+      { dir: 'from', kind: 'inspired_by', entity_kind: 'character', label: 'Mira' },
+    ]))).toEqual(['Linked to Scene: Opening', 'Linked from Character: Mira (inspired by)']);
+  });
+  it('says which links were added and which were taken away', () => {
+    const open = { dir: 'to' as const, kind: 'about', entity_kind: 'scene', label: 'Opening' };
+    const mira = { dir: 'from' as const, kind: 'about', entity_kind: 'character', label: 'Mira' };
+    expect(thingChanges(linked([open]), linked([open, mira]))).toEqual(['Linked from Character: Mira']);
+    expect(thingChanges(linked([open, mira]), linked([mira]))).toEqual(['No longer linked to Scene: Opening']);
+    expect(thingChanges(linked([open]), linked([open]))).toEqual([]);
+    expect(thingChanges(track({ key: 'A' }), linked([open]))).toEqual(['Linked to Scene: Opening']);
   });
 });

@@ -258,3 +258,51 @@ describe('undo of a deleted draft', () => {
     expect(back).toEqual({ number: d.data.number, entity_id: trackId, snapshot_data: d.data.snapshot_data });
   });
 });
+
+describe('a version keeps the thing’s links (migration 20270102100000)', () => {
+  let a: string; let b: string; let c: string; let linkToB: string;
+  beforeAll(async () => {
+    const item = async (label: string) => {
+      const { data, error } = await db(cast.sam.client).from('project_items').insert({ project_id: projectId, kind: 'track', label, fields: {} }).select('id').single();
+      expect(error).toBeNull();
+      return data.id as string;
+    };
+    a = await item('Linked A'); b = await item('Linked B'); c = await item('Linked C');
+    const made = await db(cast.sam.client).from('links').insert([
+      { project_id: projectId, from_entity: a, to_entity: b, kind: 'about' },
+      { project_id: projectId, from_entity: c, to_entity: a, kind: 'inspired_by' },
+    ]).select('id, to_entity');
+    expect(made.error).toBeNull();
+    linkToB = made.data.find((l: any) => l.to_entity === b).id;
+  });
+
+  it('holds each link’s direction, kind and the other thing’s kind and label, never an id; later edits leave it alone', async () => {
+    const v1 = await save(cast.sam.client, { kind: 'thing', id: a }, 'Linked');
+    expect(v1.error).toBeNull();
+    expect(v1.data.snapshot_data.links).toEqual([
+      { dir: 'from', kind: 'inspired_by', entity_kind: 'track', label: 'Linked C' },
+      { dir: 'to', kind: 'about', entity_kind: 'track', label: 'Linked B' },
+    ]);
+    expect(JSON.stringify(v1.data.snapshot_data)).not.toContain(b);
+    expect(JSON.stringify(v1.data.snapshot_data)).not.toContain(c);
+    expect((await db(cast.sam.client).from('links').delete().eq('id', linkToB)).error).toBeNull();
+    const v2 = await save(cast.sam.client, { kind: 'thing', id: a }, 'Unlinked');
+    expect(v2.data.snapshot_data.links).toEqual([{ dir: 'from', kind: 'inspired_by', entity_kind: 'track', label: 'Linked C' }]);
+    const again = (await db(cast.sam.client).from('item_versions').select('snapshot_data').eq('id', v1.data.id).single()).data;
+    expect(again.snapshot_data.links).toHaveLength(2);
+  });
+
+  it('crew read the kept links, Riley neither makes nor reads a version, and a guest’s view leaves links out', async () => {
+    const rows = (await db(cast.jordan.client).from('item_versions').select('snapshot_data').eq('entity_id', a)).data ?? [];
+    expect(rows.some((r: any) => (r.snapshot_data.links ?? []).length > 0)).toBe(true);
+    expect((await db(cast.riley.client).from('item_versions').select('id').eq('entity_id', a)).data).toEqual([]);
+    expect((await save(cast.riley.client, { kind: 'thing', id: a })).error).not.toBeNull();
+    const sent = await save(cast.sam.client, { kind: 'thing', id: a }, 'For the client');
+    expect((await db(cast.sam.client).from('item_versions').update({ status: 'sent' }).eq('id', sent.data.id)).error).toBeNull();
+    const link = await db(cast.sam.client).from('review_links').insert({ project_id: projectId, version_ids: [sent.data.id], label: 'Links' }).select('token').single();
+    expect(link.error).toBeNull();
+    const review = (await (anonClient() as any).rpc('get_review', { p_token: link.data.token })).data;
+    expect(JSON.stringify(review)).not.toContain('Linked C');
+    expect(JSON.stringify(review)).not.toContain('inspired_by');
+  });
+});
