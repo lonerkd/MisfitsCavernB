@@ -168,30 +168,9 @@ Plan: [plans/2026-12-24-agent-sandbox-layers.md](plans/2026-12-24-agent-sandbox-
 
 **Slice 6, built 2026-12-26** (session `2026-12-26-link-unfurl.md`): `POST /api/v1/projects/{pid}/intake/{id}/unfurl` (`lib/api/handlers/unfurl.ts`, unit-tested with a fake client and a fake fetch), the link logic moved out of `app/api/links` into `lib/integrations/link-details.ts` (that route answers as before), `unfurlMeta` (`lib/intake/meta.ts`), and the Changes page's words for links and sparks (`linkWords`, `isFromSpark` in `lib/changes/links.ts`). **Left:** `tests/integration/api-intake-unfurl.test.ts` (needs the local stack), the meter weight (slice 2b), the `SparksPanel` queue (P4b), and the Changes page lines once that page exists. **Checked, not a gap:** the pack said `GET /api/links` had no session check; it has one, in `proxy.ts` (`SIGNED_IN_APIS`: a signed-out caller gets 401, pinned by `lib/proxy-redirects.test.ts`), and its only caller is the signed-in suite (`lib/integrations/lookup.ts`). **Left (S):** its limit of 30 a minute is kept in memory per server instance and keyed by IP, not by person.
 
-### 3.89 The flaw ledger, and the first batch it holds: the quality systems of `design-language.md` "How we look at it" — M (owner, 2026-12-25: seed flaws named; reveal-blocking for the S2 ones)
-**This entry is the ledger.** Add one line per flaw found by the sweep, the copy audit or a person: *route · viewport/state · what is wrong · severity (S1 to S4, scale in `design-language.md`) · batch*. Delete a line when it is fixed and say so in the session note. Severity and batching rules live in `design-language.md`, not here.
+### 3.89 The flaw ledger (standing: the first batch is done, no open line, 2027-01-02) — S
+The ledger has no open line, every copy-audit batch is done, and the width sweep, the primitive matrix (Chip left out on purpose: the pill census may only shrink), the `emDashesInUi` census key and the brief-hint migration (`20261227030000_brief_hints_plain`) are built. Flaws found from now on are filed here as one line each: *route · viewport/state · what is wrong · severity (S1 to S4, `design-language.md`) · batch*.
 
-**First batch (area: shell and chrome, one pull request, S2 first).**
-- Nothing open in this batch.
-- ~~Found by the matrix: a Button with a long label clipped at 390 px~~: fixed 2026-12-27 (the label wraps inside the button; `components/ui/primitives.module.css`).
-
-
-**Phone sweep, 2026-12-25** (iPhone 15 Pro, 393x852 and 852x393; a long project title, long headings, every Studio tool opened).
-
-**Copy audit inventory, ranked (started 2026-12-25; a text search of `app/` and `components/`, so approximate).** Schedule (Stripboard, saved versions) is done. Each line below is one batch, S3.
-1. ~~Editor panels (compare, branches, reading corrections, songs)~~: done 2026-12-26 (every "Could not …" now says what to do; `editor-copy.test.ts`). The "cannot" and "is not" lines in those files are comments or already say what to do.
-2. ~~Studio production tools (breakdown, continuity, safety and risk, editor package, change impact)~~: done 2026-12-26 (`production-copy.test.ts`); Safety and Risk had nothing to fix, and Continuity's load error gained a Try again. The messages built in `lib/breakdown/api.ts` and `lib/studio/api.ts` now all say what to do next (`withNextStep`; two stragglers fixed and a guard test added 2026-12-26).
-3. ~~Studio casting, post and share (casting board, audition days, pitch deck, finishing path, file check)~~: done 2026-12-26 (`studio-copy.test.ts`); the pitch board's load error gained a Try again.
-4. ~~Shell, settings, projects and world (account sync, keymap, announcements, World editor)~~: done 2026-12-26 (`components/shell/shell-and-admin-copy.test.ts`); Settings and account sync had nothing left after #1644.
-5. ~~Admin pages~~: done 2026-12-26 for bare "Could not …" fallbacks and prose em dashes (same test). Admin toasts of the form `Could not X: <reason>` keep their reason and were left; the analytics and errors pages' load errors have no Try again button, so they say to reload.
-7. ~~Money leftover (budget-line placeholders clipped at 390)~~: done 2026-12-26 (`e2e/budget-fringes.spec.ts` measures them on a phone).
-6. Schedule leftovers, seen 2026-12-25: the Budget level hint has an em dash, as do the Audience and "Anything special on set?" hints: all three are rows of `public.brief_questions` seeded by `20260928020000_project_brief.sql`, so they need a migration (handed to the migration lane, 2026-12-26). ~~At 390 with a long project title the page was 440px wide~~: does not reproduce on `main` (2026-12-26, with a 120-character title and scenes on the stripboard); `e2e/schedule-phone-width.spec.ts` now guards it.
-
-**Width sweep done by machine 2026-12-26** (`sessions/2026-12-26-width-sweep.md`): no sideways scroll at 390 or 1440 on 28 routes plus the studio, split, showcase, direct, cavern, welcome, crew, jobs and call pages; the scan now guards it. Still for a person: long, empty and dense states, and the look.
-
-**Not built yet (all free prep, no CI workflow, RULES 9):**
-- ~~The primitive state matrix page~~: built 2026-12-27 for every primitive but Chip (Button, Input, Select, Textarea, Card, SegmentedControl, Modal and its sheet shape; `app/dev/primitives`; Chip is left out on purpose because the pill census may only shrink). Looked at at 390 and 1440 px: no flaw beyond the one fixed. A SegmentedControl with a very long label scrolls inside itself by design.
-- ~~A census key for em dashes in UI strings~~: built 2026-12-26 (`emDashesInUi` in `scripts/design-census.mjs`, ceiling 326 lines of TSX; it only shrinks).
 - **The recurring job (lane-ready prompt):** *"Nightly visual and copy sweep. Take tonight's slice of routes (the list in `bible/inventory.md`, one seventh per night, in order). On the local stack at 390 and 1440, in the long, empty and dense states, look at each screen and read its text against `design-language.md` 'How we look at it'. File each flaw as a line in `backlog-detail.md` 3.89 with a severity and a batch; answer the three pleasure questions once per tool a month. Do not fix in the sweep. Open one pull request that only edits the ledger. S1 or S2: also open a reveal-blocking issue."* Owner: the nightly-review lane. Prep is free (local stack, no paid service); fixes are batched into one pull request per area on main.
 
 ## 4. Wishlist (owner, 2026-10-07) — ranked and scoped in [wishlist-ranking.md](wishlist-ranking.md)
