@@ -22,7 +22,7 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL, service = process.env.SUPABASE
 if (!url || !service) { console.error('Export the local stack env first (API_URL, SERVICE_ROLE_KEY).'); process.exit(1); }
 
 const admin = createClient(url, service, { auth: { persistSession: false } });
-const tag = Math.random().toString(36).slice(2, 7);
+const tag = randomUUID().slice(0, 5);
 const user = { email: `qa.timing.${tag}@journey.test`, password: randomUUID(), username: `qatiming${tag}` };
 const made = await admin.auth.admin.createUser({ email: user.email, password: user.password, email_confirm: true, user_metadata: { username: user.username } });
 if (made.error) throw made.error;
