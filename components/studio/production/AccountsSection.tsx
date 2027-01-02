@@ -7,9 +7,12 @@ import { useProject } from '@/lib/os';
 import { patchProjectSettings } from '@/lib/supabase/progress';
 import type { ProjectSettings } from '@/lib/types/settings';
 import { Select } from '@/components/ui/Select';
+import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/Toast';
 import type { BudgetLine, MoneySummary } from '@/lib/studio/money';
-import { CHART_OF_ACCOUNTS, groupByAccount, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from '@/lib/industry/accounts';
+import { useLoad } from '@/lib/hooks/useLoad';
+import { listContractLines } from '@/lib/supabase/contractLines';
+import { CHART_OF_ACCOUNTS, accountsByLine, contractTotalsByAccount, groupByAccount, parseOverrides, pruneOverrides, withOverride, withoutOverride, type AccountedLine } from '@/lib/industry/accounts';
 import { accountsDoc } from '@/lib/studio/accounts-print';
 import { PrintButton } from '@/components/ui/PrintButton';
 import { useStudio } from '../StudioContext';
@@ -34,6 +37,15 @@ export function AccountsSection({ lines, summary }: { lines: BudgetLine[]; summa
     return groupByAccount(rows, overrides);
   }, [lines, summary.lines, overrides]);
   const overridden = useMemo(() => new Set(chart.overridden), [chart.overridden]);
+  // What the project's contracts commit, filed the way the lines are: a contract line's own account, else its budget line's.
+  const contractRead = useLoad(`accounts-contract-lines:${project.id}`, () => listContractLines(project.id));
+  const contracts = useMemo(() => {
+    const rows = (contractRead.data ?? []).map((l) => ({ id: l.id, amount: Number(l.amount), budget_item_id: l.budget_item_id, account_number: l.account_number }));
+    if (!rows.length) return null;
+    const totals = contractTotalsByAccount(rows, accountsByLine(lines, overrides));
+    const filed = CHART_OF_ACCOUNTS.filter((a) => totals.byAccount.has(a.number)).map((a) => ({ account: a, amount: totals.byAccount.get(a.number) ?? 0 }));
+    return { filed, unfiled: totals.unfiled };
+  }, [contractRead.data, lines, overrides]);
 
   /** `value` is an account number, or '' for the default (the reset). Owner only: the settings write is the owner's. */
   const file = async (id: string, value: string) => {
@@ -105,6 +117,29 @@ export function AccountsSection({ lines, summary }: { lines: BudgetLine[]; summa
         ))}
       </table>
       </VerticalFadeScroller>
+      {contractRead.error ? (
+        <p role="alert" className={s.hint} style={{ margin: 0 }}>
+          Couldn’t load what the contracts commit. <Button type="button" variant="ghost" size="sm" onClick={() => contractRead.reload()}>Try again</Button>
+        </p>
+      ) : contracts && (
+        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }} data-testid="accounts-contracts">
+          <caption className={s.hint} style={{ textAlign: 'left', padding: '6px 0' }}>Under contract: what the contracts in Paperwork commit on each account</caption>
+          <tbody>
+            {contracts.filed.map((c) => (
+              <tr key={c.account.number} style={{ borderTop: '1px solid var(--hairline)' }}>
+                <th scope="row" style={{ padding: 6, textAlign: 'left', fontWeight: 400 }}>{c.account.number} · {c.account.name}</th>
+                <td style={cell}>{money(c.amount)}</td>
+              </tr>
+            ))}
+            {contracts.unfiled > 0 && (
+              <tr style={{ borderTop: '1px solid var(--hairline)' }}>
+                <th scope="row" style={{ padding: 6, textAlign: 'left', fontWeight: 400, color: 'var(--warn)' }}>No account: name a budget line or an account on the contract line</th>
+                <td style={cell}>{money(contracts.unfiled)}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
       <details>
         <summary className={s.hint} style={{ cursor: 'pointer' }}>The chart of accounts</summary>
         <ul className={s.hint} style={{ margin: '6px 0 0', paddingLeft: 20 }} data-testid="accounts-legend">

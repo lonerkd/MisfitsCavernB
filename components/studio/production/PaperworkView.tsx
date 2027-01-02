@@ -27,6 +27,7 @@ import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { PRODUCTION_VIEW_GROUP } from '@/lib/os/progress';
 import { OlderPermits } from './OlderPermits';
+import { ContractLines } from './ContractLines';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { Input } from '@/components/ui/Input';
@@ -202,6 +203,7 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const { project, userId, isOwner, openCard } = useStudio();
+  const caps = useMyCapabilities(project.id);
   const entities = useEntities(project.id);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -296,6 +298,11 @@ function DocItem({ doc, canShape, today, crew, vendors, requests, onRequest, loc
             <label className={s.stack} style={{ gap: 4 }}><span className={s.hint}>Expires</span>
               <Input size="sm" type="date" defaultValue={doc.expires_on ?? ''} key={`x:${doc.expires_on}`}
                 onBlur={(e) => { const v = e.target.value || null; if (v !== doc.expires_on) void save({ expires_on: v }); }} /></label>
+            {kind === 'contract' && caps.can('budget.read') && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <ContractLines projectId={project.id} documentId={doc.id} title={doc.title} canWrite={caps.can('budget.write')} />
+              </div>
+            )}
             <div className={s.row} style={{ gap: 8 }}>
               <input ref={fileRef} type="file" accept="application/pdf,image/*" className="sr-only" id={`file-${doc.id}`}
                 onChange={(e) => void attach(e.target.files?.[0])} />
