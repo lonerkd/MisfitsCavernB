@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { NearestError, nearestHelp, type NearPlace } from '@/lib/places/nearest';
 import { isCoordinatePair } from '@/lib/places/about';
 import { session } from '@/lib/google/server';
-import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
+import { checkRateLimit } from '@/lib/util/api-rate-limit';
 
 // The nearest hospital and police to a shoot's location, for the call sheet's Emergency section (lib/places/nearest.ts):
 // signed-in people only, a per-caller limit, and a week's cache per spot (hospitals rarely move; the limit and the
@@ -16,7 +16,7 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 export async function GET(req: NextRequest) {
   const s = await session(req);
   if (!s.userId) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
-  if (!checkRateLimit(getClientIp(req), { maxRequests: 10, windowMs: 60_000, scope: 'place-nearest' }).allowed) {
+  if (!checkRateLimit(s.userId, { maxRequests: 10, windowMs: 60_000, scope: 'place-nearest' }).allowed) {
     return s.finish(NextResponse.json({ error: 'Too many lookups just now. Try again in a minute.' }, { status: 429 }));
   }
   const rawLat = req.nextUrl.searchParams.get('lat');
