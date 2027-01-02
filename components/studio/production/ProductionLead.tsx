@@ -74,7 +74,6 @@ export function ProductionLead({ onView }: { onView: (view: ProductionView) => v
               size="lg"
               fullWidth
               onClick={() => onView(it.view)}
-              aria-label={`${it.detail}. Open ${PRODUCTION_VIEW_LABELS[it.view]}`}
               style={{ height: 'auto', minHeight: 44, flexWrap: 'wrap', justifyContent: 'flex-start', padding: '6px 12px', borderRadius: 14, textAlign: 'left', fontWeight: 400 }}
             >
               <span style={{ flex: '1 1 220px', minWidth: 0, fontSize: 13 }}><strong>Also open:</strong> {it.label} · {it.detail}</span>
