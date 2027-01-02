@@ -2650,6 +2650,51 @@ export type Database = {
           },
         ];
       };
+      document_versions: {
+        Row: {
+          approved_at: string | null;
+          approved_by: string | null;
+          created_at: string;
+          created_by: string | null;
+          document_id: string;
+          external_url: string | null;
+          id: string;
+          label: string;
+          version_no: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          document_id: string;
+          external_url?: string | null;
+          id?: string;
+          label: string;
+          version_no?: number;
+        };
+        Update: {
+          approved_at?: string | null;
+          approved_by?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          document_id?: string;
+          external_url?: string | null;
+          id?: string;
+          label?: string;
+          version_no?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "document_versions_document_id_fkey";
+            columns: ["document_id"];
+            isOneToOne: false;
+            referencedRelation: "project_documents";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       entities: {
         Row: {
           id: string;
