@@ -149,6 +149,9 @@ export function useVoiceRoom(channelId: string, me: { id: string; name: string; 
         }
       };
 
+      // The Lounge rail may be listening on this topic to show who is in the room (useVoiceRoster): it steps aside, so the call owns the channel.
+      const watching = supabase.getChannels?.().filter((c) => c.topic === `realtime:voice:${channelId}`) ?? [];
+      if (watching.length) { await Promise.all(watching.map((c) => supabase.removeChannel(c))); if (cancelled) return; }
       const ch = supabase.channel(`voice:${channelId}`, { config: { private: true, presence: { key: meId }, broadcast: { self: false } } });
       chanRef.current = ch;
 
