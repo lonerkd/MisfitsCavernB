@@ -4,6 +4,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Json } from '@/lib/supabase/database.types';
 import { mayRegister, mayRegisterTable } from '@/lib/api/registry-deny';
 import { getSandbox } from '@/lib/api/handlers/sandboxes';
+import { getWritable } from '@/lib/api/handlers/registry';
+import { ApiError } from '@/lib/api/errors';
 import { resolveAgent } from '@/lib/api/session';
 import { createCast, destroyCast, type Cast, type Persona } from './support/personas';
 import { createCrewedProject } from './support/project';
@@ -24,13 +26,17 @@ const deps = {
 const ALPHA = 'abcdefghijklmnopqrstuvwxyz0123456789';
 type Client = Persona['client'];
 
-async function agentOf(owner: Persona, scopes: string[], mode: 'review' | 'direct') {
+async function agentOf(owner: Persona, scopes: string[], mode: 'review' | 'direct', withPrincipal = false) {
   const prefix = `cav_${Array.from(randomBytes(8), (b) => ALPHA[b % 36]).join('')}`;
   const token = `${prefix}_${randomBytes(32).toString('base64url')}`;
   const r = await owner.client.rpc('agent_register', { p_name: 'registry bot', p_kind: 'api', p_prefix: prefix, p_hash: createHash('sha256').update(token).digest('hex'), p_days: 30 });
   expect(r.error).toBeNull();
   for (const scope of scopes) expect((await owner.client.rpc('agent_grant', { p_agent: r.data as string, p_project: pid, p_scope: scope, p_apply_mode: mode })).error).toBeNull();
-  return (await resolveAgent(`Bearer ${token}`, deps)).client;
+  const a = await resolveAgent(`Bearer ${token}`, deps);
+  return withPrincipal ? (a as unknown as Client) : a.client;
+}
+async function agentWith(owner: Persona, scopes: string[]) {
+  return (await agentOf(owner, scopes, 'review', true)) as unknown as Awaited<ReturnType<typeof resolveAgent>>;
 }
 async function open(c: Client, tools: string[]) {
   const r = await c.rpc('sandbox_open', { p_project: pid, p_name: 'registry', p_tools: tools });
@@ -215,6 +221,19 @@ describe('the new tables apply as the person', () => {
     await stage(cast.sam.client, sid, [{ table: 'shoot_days', op: 'insert', row_id: randomUUID(), patch: { day_number: 7 } }]);
     const r = await apply(cast.sam.client, sid);
     expect(r.data.conflicts?.[0].kind).toBe('duplicate');
+  });
+});
+
+describe('what a caller may change', () => {
+  it('lists every table for a person, the granted ones for an agent, and nothing for an outsider', async () => {
+    const all = await getWritable(cast.sam.client, { kind: 'person', userId: cast.sam.id }, pid, new URLSearchParams());
+    expect(all.tables.map((t) => t.table).sort()).toEqual(['breakdown_elements', 'links', 'media', 'mood_board_items', 'mood_boards', 'project_items', 'scenes', 'shoot_days']);
+    const { client, principal } = await agentWith(cast.sam, ['project.read', 'library.read', 'library.write']);
+    const mine = await getWritable(client, principal, pid, new URLSearchParams());
+    expect(mine.tables.map((t) => t.table).sort()).toEqual(['media', 'mood_board_items', 'mood_boards']);
+    const err = await getWritable(cast.riley.client, { kind: 'person', userId: cast.riley.id }, pid, new URLSearchParams()).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(404);
   });
 });
 
