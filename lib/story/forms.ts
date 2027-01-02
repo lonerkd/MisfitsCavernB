@@ -36,8 +36,8 @@ export const FORM_WORDS: Readonly<Record<CreativeForm, FormWords>> = {
 
 // By lower-cased format name or pack id. Today's formats first, then the new packs' names and the kinds of project inside them.
 const BY_NAME: Readonly<Record<string, CreativeForm>> = {
-  feature: 'film', 'short film': 'film', 'music video': 'film', commercial: 'film', film: 'film',
-  series: 'series', 'limited series': 'series', 'web series': 'series',
+  feature: 'film', 'short film': 'film', 'music video': 'film', commercial: 'film', film: 'film', animation: 'film',
+  series: 'series', 'limited series': 'series', 'web series': 'series', anime: 'series',
   documentary: 'documentary',
   podcast: 'podcast',
   'video game': 'game', game: 'game',
