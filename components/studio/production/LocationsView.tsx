@@ -24,6 +24,7 @@ import { useLoadingHold } from '@/components/ui/useLoadingHold';
 import { locationsDoc } from '@/lib/studio/locations-print';
 import { worldLocations, type Appearance, type WorldLocation } from '@/lib/studio/world';
 import { ToolHeader } from '../ToolHeader';
+import { PlaceBoards } from './PlaceBoards';
 import s from '../studio.module.css';
 import { SteppedDisc } from '@/components/ui/DiscSwitch';
 import { LongListNav, longListKeyDown, useLongListChoice } from '@/components/ui/LongListNav';
@@ -335,6 +336,7 @@ function LocationItem({ compact, row, linked, where, days, expanded, onToggle, o
             <Textarea  rows={2} defaultValue={rec?.notes ?? ''} key={`n:${rec?.notes}`} maxLength={5000} onBlur={(e) => text('notes', e.target.value)} />
           </label>
           <Appearances name={row.name} where={where} />
+          {rec && <PlaceBoards place={{ id: rec.id, name: rec.name }} />}
           <div className={s.row} style={{ gap: 8 }}>
             {rec?.address && <a href={mapHref(rec.address)} target="_blank" rel="noopener noreferrer" className={cx(s.btnGhost, s.small)}><MapPin size={12} /> Map<span className="sr-only"> (opens in a new tab)</span></a>}
             {rec && <Button type="button" variant="ghost" size="sm" onClick={() => void remove()}><Trash2 size={12} /> Remove record</Button>}
