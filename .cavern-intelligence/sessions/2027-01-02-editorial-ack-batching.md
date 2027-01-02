@@ -1,0 +1,9 @@
+# 2027-01-02: editorial package acknowledgements read in one batch
+
+Deep review #1911 P3: every package card on Production › Editorial ran its own `useLoad`/`listChangeAcks`, so a long handoff list made N acknowledgement queries (plus N profile lookups) on every view.
+
+- `lib/supabase/change-acks.ts`: new `listChangeAcksForNotes(projectId, noteIds)` — one select on `change_acknowledgements` (`project_id` + `note_id IN (...)`, ordered by created_at), one profiles lookup for the distinct ackers, grouped into `Map<noteId, ChangeAck[]>`; `listChangeAcks` now shares the same `withUsernames` helper.
+- `EditorialView`: one `useLoad` for all shown packages (`package-acks:<project>:<noteIds>`) feeds `acksByPackage`; each `PackageCard` receives its acks and an `onAcked` reload callback instead of loading its own. Note ids are the stored ack ids (`packageAckId(m.id)`, i.e. `pkg:<id>`) — the first cut keyed the query by raw package ids and silently returned no rows, which the e2e spec caught immediately.
+- Receipts semantics unchanged (the database's own-row vs shaper views still decide what each caller sees; `packageReceipts` inputs are the same).
+
+Verified: `npm run typecheck`; `npx eslint` on the changed files (exit 0); `npm run build` with local Supabase env (exit 0); server restarted on :3001; `npx playwright test e2e/editor-package.spec.ts` with `E2E_LOCAL_STACK=1 E2E_LIVE_AUTH=1 PLAYWRIGHT_BASE_URL=http://localhost:3001`: **2 passed** (send v1/v2, editor ack, shaper roster, viewer self-only status all still behave). No unit test added for the batch helper: it is a thin query wrapper over the same RLS the per-note helper already exercises in integration coverage, and the e2e spec covers the end-to-end behaviour. `No e2e update needed: the existing editor-package spec covers this flow and passes unchanged.`
