@@ -18,6 +18,7 @@ export const METER = {
   'project.agents.policy': { calls: 1, writes: 1 },
   // Sandboxes: applying takes one more write for each row after the first (takeWrites in lib/api/meter.ts).
   'sandboxes.list': { calls: 1, writes: 0 },
+  'registry.get': { calls: 1, writes: 0 },
   'sandboxes.open': { calls: 1, writes: 1 },
   'sandbox.get': { calls: 1, writes: 0 },
   'sandbox.versions': { calls: 1, writes: 0 },
