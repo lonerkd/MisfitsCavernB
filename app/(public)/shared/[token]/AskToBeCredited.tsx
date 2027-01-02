@@ -7,6 +7,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '@/lib/supabase/client';
 import { askToBeCredited, isOnTheFilm, myCreditRequest, sharedProjectId, withdrawCreditRequest, type CreditRequest } from '@/lib/supabase/credit-requests';
 import { useToast } from '@/components/ui/Toast';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
 import s from './shared.module.css';
 
 const msg = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -90,7 +93,7 @@ export default function AskToBeCredited({ token }: { token: string }) {
     return (
       <div className={s.ask}>
         <span>Asked: {req.craft}. The owner has not answered yet.</span>
-        <button type="button" className={s.askBtn} onClick={withdraw} disabled={busy}>Withdraw</button>
+        <Button variant="quiet" type="button" onClick={withdraw} disabled={busy}>Withdraw</Button>
       </div>
     );
   }
@@ -98,18 +101,18 @@ export default function AskToBeCredited({ token }: { token: string }) {
     <div className={s.ask}>
       {req?.status === 'declined' && <span>The owner did not add this credit.</span>}
       {!open ? (
-        <button type="button" className={s.askBtn} onClick={() => setOpen(true)}>Missing from the credits? Ask to be added</button>
+        <Button variant="quiet" type="button" onClick={() => setOpen(true)}>Missing from the credits? Ask to be added</Button>
       ) : (
         <form className={s.askForm} onSubmit={send}>
           <label className={s.askLabel}>What did you do?
-            <input className={s.askField} value={craft} maxLength={60} required onChange={(e) => setCraft(e.target.value)} />
+            <Input value={craft} maxLength={60} required onChange={(e) => setCraft(e.target.value)} />
           </label>
           <label className={s.askLabel}>Note
-            <textarea className={s.askField} value={note} maxLength={500} rows={3} onChange={(e) => setNote(e.target.value)} />
+            <Textarea autoResize={false} value={note} maxLength={500} rows={3} onChange={(e) => setNote(e.target.value)} />
           </label>
           <div className={s.askRow}>
-            <button type="submit" className={s.askBtn} disabled={busy}>Send</button>
-            <button type="button" className={s.askBtn} onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
+            <Button variant="quiet" type="submit" disabled={busy}>Send</Button>
+            <Button variant="quiet" type="button" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
           </div>
         </form>
       )}
