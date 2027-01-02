@@ -42,7 +42,7 @@ test.describe('Community Lounge (local Supabase)', () => {
   test('everyone sees the community channels; only an admin adds one', async ({ browser }) => {
     test.setTimeout(120_000);
     const member = await signIn(browser, users.member.email);
-    await expect(member.page.getByRole('button', { name: 'craft-talk' })).toBeVisible({ timeout: 20_000 });
+    await expect(member.page.getByRole('button', { name: 'craft-talk', exact: true })).toBeVisible({ timeout: 20_000 });
     await expect(member.page.getByRole('button', { name: 'the-lounge' })).toBeVisible();
     // Guides live in the hub's Learn now: the Lounge has no guide channels (L6).
     for (const g of ['start-here', 'faq', 'tutorials']) await expect(member.page.getByRole('button', { name: g, exact: true })).toHaveCount(0);
@@ -68,7 +68,7 @@ test.describe('Community Lounge (local Supabase)', () => {
   test('the Lounge holds no guide channels (guides live in Learn)', async ({ browser }) => {
     test.setTimeout(120_000);
     const member = await signIn(browser, users.member.email);
-    await expect(member.page.getByRole('button', { name: 'craft-talk' })).toBeVisible({ timeout: 20_000 });
+    await expect(member.page.getByRole('button', { name: 'craft-talk', exact: true })).toBeVisible({ timeout: 20_000 });
     for (const g of ['start-here', 'faq', 'tutorials']) await expect(member.page.getByRole('button', { name: g, exact: true })).toHaveCount(0);
     expect((await admin.from('channels').select('id').eq('type', 'guide')).data).toEqual([]);
     await member.ctx.close();
