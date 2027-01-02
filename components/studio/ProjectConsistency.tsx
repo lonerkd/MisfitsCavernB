@@ -17,7 +17,9 @@ import type { Scene } from '@/lib/scriptos/types';
 import s from './studio.module.css';
 
 export function ProjectConsistency({ chars, scenes }: { chars: ScriptCharacter[]; scenes: Scene[] }) {
-  const { project, scriptId, scenes: stored } = useStudio();
+  const { project, scriptId, scenes: live, omittedScenes } = useStudio();
+  // The live scenes leave the omitted ones out, and a cut scene still on a shoot day is exactly one of those: read both.
+  const stored = useMemo(() => ({ rows: live.rows && omittedScenes.rows ? [...live.rows, ...omittedScenes.rows] : null }), [live.rows, omittedScenes.rows]);
   const router = useRouter();
   const places = useProjectLocations(project.id);
   const findings = useMemo(() => checkConsistency({
