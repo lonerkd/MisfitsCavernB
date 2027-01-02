@@ -25,6 +25,7 @@ import { getProvenance } from '@/lib/api/handlers/provenance';
 import {
   abandonSandbox, getSandbox, listSandboxes, openSandbox, sandboxProject, sandboxVersions, stageChanges, submitSandbox,
 } from '@/lib/api/handlers/sandboxes';
+import { getWritable } from '@/lib/api/handlers/registry';
 import { getBreakdown, getBudget, getScheduleDay, getScript, listLibrary, listScenes, listScripts } from '@/lib/api/handlers/tools';
 
 type Client = SupabaseClient<Database>;
@@ -127,6 +128,9 @@ export const TOOLS: readonly Tool[] = [
   { name: 'cavern_intake_list', endpoint: 'intake.list', input: inProject(IntakeListQuery), annotations: READ, project: ofProject,
     description: d('What this agent kept in the project’s intake, newest first.'),
     metered: true, run: (c, p, i) => listIntake(c, p, str(i.project_id), query(i, ['project_id'])) },
+  { name: 'cavern_what_can_i_change', endpoint: 'registry.get', input: pid, annotations: READ, project: ofProject,
+    description: d('What this agent may change on a project through a sandbox: each table’s tool, operations, fields and fixed values, and which changes always wait for a person.'),
+    metered: true, run: (c, p, i) => getWritable(c, p, str(i.project_id), new URLSearchParams()) },
   { name: 'cavern_list_sandboxes', endpoint: 'sandboxes.list', input: inProject(SandboxesQuery), annotations: READ, project: ofProject,
     description: d('This agent’s sandboxes on a project, with each one’s counts of staged, conflicting and applied changes.'),
     metered: true, run: (c, p, i) => listSandboxes(c, p, str(i.project_id), query(i, ['project_id'])) },

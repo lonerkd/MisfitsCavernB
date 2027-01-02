@@ -39,6 +39,8 @@ export const ENDPOINT_SCOPES = {
   'project.agents.policy': 'person',
   // Sandboxes (slice 12): the database checks each table's own scope again when a change is staged or applied.
   'sandboxes.list': 'items.read',
+  // What the caller may change through a sandbox: the registry, filtered by an agent's write grants (slice 14b).
+  'registry.get': 'project.read',
   'sandboxes.open': 'items.write',
   'sandbox.get': 'items.read',
   'sandbox.versions': 'items.read',

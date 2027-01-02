@@ -5,6 +5,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 
 const toast = vi.fn();
 vi.mock('@/components/ui/Toast', () => ({ useToast: () => ({ toast }) }));
+const sentDays = vi.fn(async (_p: string, _ids: readonly string[]) => new Set<string>());
+vi.mock('@/lib/supabase/sent-call-sheets', () => ({ shootDaysWithSentSheets: (p: string, ids: readonly string[]) => sentDays(p, ids) }));
 vi.mock('@/lib/supabase/review-names', () => ({
   reviewNames: async () => ({ people: new Map([['u-jordan', 'jordan']]), agents: new Map([['ag1', 'Notes bot']]) }),
 }));
@@ -118,5 +120,19 @@ describe('the Changes page shows what waits for review', () => {
     fireEvent.click(screen.getByRole('button', { name: /Draft props/ }));
     await screen.findByText(/Opening → Cold open/);
     expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
+  });
+
+  it('warns when a drafted date change is for a day with a sent call sheet, and not otherwise', async () => {
+    list([sandbox()]);
+    route((u) => u.endsWith('/sandboxes/sb1'), { status: 200, body: { changes: [
+      change({ id: 1, table: 'shoot_days', row_id: 'day-3', patch: { shoot_date: '2027-02-14' }, base: { shoot_date: '2027-02-13' } }),
+      change({ id: 2, table: 'shoot_days', row_id: 'day-4', patch: { shoot_date: '2027-02-15' }, base: { shoot_date: '2027-02-14' } }),
+    ] } });
+    sentDays.mockResolvedValueOnce(new Set(['day-3']));
+    render(<ReviewSection projectId="p1" me="me" onApplied={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Tidy the props/ }));
+    const lines = await screen.findAllByText(/has a sent call sheet/);
+    expect(lines).toHaveLength(1);
+    expect(sentDays).toHaveBeenCalledWith('p1', ['day-3', 'day-4']);
   });
 });

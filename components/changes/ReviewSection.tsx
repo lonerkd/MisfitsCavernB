@@ -11,13 +11,14 @@ import { Card } from '@/components/ui/Card';
 import { Textarea } from '@/components/ui/Textarea';
 import { useToast } from '@/components/ui/Toast';
 import { reviewNames, type ReviewNames } from '@/lib/supabase/review-names';
+import { shootDaysWithSentSheets } from '@/lib/supabase/sent-call-sheets';
 import {
   changeSentence, conflictFields, conflictWhy, countLine, fieldMoves, madeBy, reviewGroups, type ReviewChange, type ReviewSandbox,
 } from '@/lib/changes/review';
 import { ago } from '@/lib/pocket/places';
 
 type Load = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready' };
-interface Opened { changes: ReviewChange[] | null; failed: boolean }
+interface Opened { changes: ReviewChange[] | null; failed: boolean; sent?: ReadonlySet<string> }
 
 const heading = { fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', color: 'var(--fg-dim)', margin: '0 0 8px' } as const;
 const quiet = { fontSize: 12, color: 'var(--fg-muted)' } as const;
@@ -78,8 +79,13 @@ export function ReviewSection({ projectId, me, onApplied }: { projectId: string;
     if (opened[sid]?.changes) { setOpened((o) => { const next = { ...o }; delete next[sid]; return next; }); return; }
     setOpened((o) => ({ ...o, [sid]: { changes: null, failed: false } }));
     const r = await api<{ changes: ReviewChange[] }>(`/api/v1/sandboxes/${encodeURIComponent(sid)}`).catch(() => ({ status: 0, body: null }));
-    setOpened((o) => ({ ...o, [sid]: r.status === 200 && r.body ? { changes: r.body.changes, failed: false } : { changes: null, failed: true } }));
-  }, [opened]);
+    if (r.status !== 200 || !r.body) { setOpened((o) => ({ ...o, [sid]: { changes: null, failed: true } })); return; }
+    const changes = r.body.changes;
+    // A drafted date change to a day whose call sheet is already out moves the date on that sheet too: say so.
+    const days = changes.filter((c) => c.table === 'shoot_days' && c.op === 'update').map((c) => c.row_id);
+    const sent = await shootDaysWithSentSheets(projectId, days).catch(() => new Set<string>());
+    setOpened((o) => ({ ...o, [sid]: { changes, failed: false, sent } }));
+  }, [opened, projectId]);
 
   const decide = async (sid: string, decision: 'apply' | 'reject') => {
     setBusy(sid);
@@ -151,6 +157,9 @@ export function ReviewSection({ projectId, me, onApplied }: { projectId: string;
                       </span>
                     ))}
                     {why && <span style={{ ...quiet, display: 'block', color: 'var(--warn)' }}>{why}</span>}
+                    {c.table === 'shoot_days' && c.op === 'update' && o.sent?.has(c.row_id) && (
+                      <span style={{ ...quiet, display: 'block', color: 'var(--warn)' }}>This day has a sent call sheet. Applying changes the date on it for everyone who has it.</span>
+                    )}
                   </li>
                 );
               })}

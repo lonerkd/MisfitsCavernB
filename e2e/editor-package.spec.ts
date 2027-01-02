@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { Client as Pg } from 'pg';
 import { test, expect, stackEnabled, stackSkipReason, signInAs } from './support/stack';
 import { chooseProject } from './support/project';
 import type { Page } from '@playwright/test';
@@ -25,6 +26,7 @@ test.describe('Package for the editor (local Supabase)', () => {
   test.skip(!stackEnabled, stackSkipReason);
 
   let admin: SupabaseClient;
+  let dbUrl = '';
   const owner = { id: '', email: `ep-owner.${TAG}@journey.test` };
   let projectId = '';
   let sceneId = '';
@@ -35,6 +37,7 @@ test.describe('Package for the editor (local Supabase)', () => {
 
   test.beforeAll(async ({ stack }) => {
     admin = stack.admin;
+    dbUrl = stack.dbUrl;
     owner.id = (await stack.createUser({ email: owner.email, password: PASSWORD, username: `epowner${TAG}` })).id;
     projectId = (await admin.from('projects').insert({ title: `Package ${TAG}`, creator_id: owner.id, status: 'production' }).select('id').single()).data!.id;
     editor.email = `ep-editor.${TAG}@journey.test`;
@@ -117,6 +120,25 @@ test.describe('Package for the editor (local Supabase)', () => {
     await sendOnce('Package v1');
     await expect.poll(async () => ((await admin.from('notifications').select('title').eq('user_id', editor.id)).data ?? []).map((n) => n.title),
       { timeout: 20_000 }).toContainEqual(expect.stringContaining('package v1'));
+
+    // Nobody reached: the log must be rolled back, not left as a sent package with no notification anywhere.
+    const sql = async (q: string) => {
+      const pg = new Pg({ connectionString: dbUrl });
+      await pg.connect();
+      try { await pg.query(q); } finally { await pg.end(); }
+    };
+    await sql('revoke insert on public.notifications from authenticated');
+    try {
+      await page.reload();
+      const panelNow = await open(page);
+      await expect(panelNow).toBeVisible({ timeout: 30_000 });
+      await panelNow.getByRole('button', { name: /Send to editor/i }).click();
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await expect(page.getByText(/was not sent and has been removed/)).toBeVisible({ timeout: 20_000 });
+      expect(await packages()).not.toContain('Package v2');
+    } finally {
+      await sql('grant insert on public.notifications to authenticated');
+    }
     await sendOnce('Package v2');
 
     const ctx = await browser.newContext();
