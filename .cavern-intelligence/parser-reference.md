@@ -128,6 +128,7 @@ The reader's own cut-off numbers: the document profile, the offer of a second re
 | `titleCaseCueMaxLength` | 28 | the longest a Title Case line can be and still be considered a speaker's name (scripts that do not capitalise cues) |
 | `titleCaseCueMinHeads` | 2 | a Title Case name must head at least this many blocks before it is accepted as a cue (or sit between two that recur) |
 | `bareHeadingMinCount` | 3 | a script with no INT./EXT. headings reads "PLACE - TIME" lines (a time of day after a dash, after a blank line) as its scene headings when at least this many appear |
+| `ownTransitionMinCount` | 3 | a short shouted line that stands alone right before a scene heading reads as this script's own transition when the same words do so at least this many times |
 | `uncasedCueMaxLength` | 24 | the longest an unpunctuated line can be and still read as a cue in a script with no capitals (CJK, Arabic, Hebrew) |
 | `prescanCueMaxLength` | 50 | the cast pre-scan ignores a line this long or longer: it is too long to be a name |
 | `prescanCueMaxWords` | 4 | the most words a name can have in the cast pre-scan |
