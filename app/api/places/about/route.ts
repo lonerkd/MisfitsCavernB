@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { aboutPlace, isCoordinatePair, type PlaceAbout } from '@/lib/places/about';
 import { session } from '@/lib/google/server';
-import { checkRateLimit, getClientIp } from '@/lib/util/api-rate-limit';
+import { checkRateLimit } from '@/lib/util/api-rate-limit';
 
 // Photos and details for a location from open data (lib/places/about.ts): signed-in people only, a day's cache per
 // server keyed by the spot (about 10 m), and a per-caller limit so it cannot be used to hammer the open services.
@@ -13,7 +13,7 @@ const DAY = 24 * 60 * 60 * 1000;
 export async function GET(req: NextRequest) {
   const s = await session(req);
   if (!s.userId) return NextResponse.json({ error: 'Sign in first.' }, { status: 401 });
-  if (!checkRateLimit(getClientIp(req), { maxRequests: 30, windowMs: 60_000, scope: 'place-about' }).allowed) {
+  if (!checkRateLimit(s.userId, { maxRequests: 30, windowMs: 60_000, scope: 'place-about' }).allowed) {
     return s.finish(NextResponse.json({ error: 'Too many lookups just now. Try again in a minute.' }, { status: 429 }));
   }
   const lat = Number(req.nextUrl.searchParams.get('lat'));
