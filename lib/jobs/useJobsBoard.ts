@@ -1,5 +1,6 @@
 'use client';
 
+import { loadErrorText } from '@/lib/util/load-error';
 import { useState, useEffect, useEffectEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/ui/Toast';
@@ -34,7 +35,7 @@ export function useJobsBoard() {
     .then((r) => setJobs(r))
     .catch((error: unknown) => {
       console.error(error);
-      setLoadError((error as { message?: string })?.message || 'Failed to load job listings');
+      setLoadError(loadErrorText(error, 'Failed to load job listings'));
       setJobs([]);
     })
     .finally(() => setLoading(false));

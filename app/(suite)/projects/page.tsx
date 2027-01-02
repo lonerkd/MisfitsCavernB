@@ -1,5 +1,6 @@
 'use client';
 
+import { loadErrorText } from '@/lib/util/load-error';
 import { Select } from '@/components/ui/Select';
 import { stepTarget, focusSelector } from '@/lib/util/reorderKeys';
 import { DUR, EASE_EXPO, staggerDelay } from '@/lib/ui/motion';
@@ -451,12 +452,12 @@ export default function ProjectsPage() {
         setProjectsList(fetched);
         setLoaded(true);
       }).catch((err) => {
-        setLoadError((err as { message?: string } | null)?.message || 'The projects could not be loaded.');
+        setLoadError(loadErrorText(err, 'The projects could not be loaded.'));
         setLoaded(true);
       });
     }).catch(err => {
       console.error('Failed to load current user:', err);
-      setLoadError((err as { message?: string } | null)?.message || 'Your account could not be loaded.');
+      setLoadError(loadErrorText(err, 'Your account could not be loaded.'));
       setLoaded(true);
     });
   }, []);
