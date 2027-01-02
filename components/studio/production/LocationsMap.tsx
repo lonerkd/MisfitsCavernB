@@ -4,6 +4,7 @@
 // and the places still to be placed. Drawn from the places' own coordinates, so no map service and no location leaves the page.
 import React, { useId, useMemo, useState } from 'react';
 import { ChevronDown, MapPin } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
 import { kmLabel, placeMap, type MapPlace } from '@/lib/film/locationMap';
 import s from '../studio.module.css';
@@ -24,14 +25,13 @@ export function LocationsMap({ placed, unplaced, onOpen }: {
 
   return (
     <section className={s.panel} style={{ padding: 0 }} aria-label="Map of the places">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id}
-        style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', textAlign: 'left' }}>
-        <MapPin size={14} aria-hidden />
-        <span style={{ flex: 1 }}>Map · {placed.length} of {total} place{total === 1 ? '' : 's'} placed</span>
-        <ChevronDown size={14} aria-hidden style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 0.2s' }} />
-      </button>
+      <Button variant="ghost" fullWidth onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id}
+        leftIcon={<MapPin aria-hidden />} rightIcon={<ChevronDown aria-hidden className={open ? 'rotate-180' : undefined} />}
+        style={{ justifyContent: 'flex-start' }}>
+        <span style={{ flex: 1, textAlign: 'left' }}>Map · {placed.length} of {total} place{total === 1 ? '' : 's'} placed</span>
+      </Button>
       {open && (
-        <div id={id} className={s.stack} style={{ gap: 10, padding: '0 12px 12px' }}>
+        <div id={id} className={s.stack} style={{ gap: 12, padding: '0 12px 12px' }}>
           <label className={s.row} style={{ gap: 8, alignItems: 'center' }}>
             <span className={s.hint}>Measure from</span>
             <Select size="sm" value={base} onChange={(e) => setFrom(e.target.value)} style={{ width: 'auto', maxWidth: '100%' }}>
@@ -46,21 +46,21 @@ export function LocationsMap({ placed, unplaced, onOpen }: {
               </span>
             ))}
             {layout.scale && (
-              <span style={{ position: 'absolute', left: 10, bottom: 8, display: 'flex', flexDirection: 'column', gap: 2, fontSize: 11, color: 'var(--fg-dim, var(--fg))' }}>
+              <span style={{ position: 'absolute', left: 12, bottom: 8, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 11, color: 'var(--fg-dim, var(--fg))' }}>
                 <span style={{ width: `${layout.scale.width}%`, minWidth: 24, height: 0, borderTop: '2px solid currentColor', display: 'block' }} />
                 {layout.scale.km} km
               </span>
             )}
           </div>
-          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2, columnGap: 24, fontSize: 13, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 4, columnGap: 24, fontSize: 13, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
             {layout.pins.map((p, i) => (
               <li key={p.name}>
-                <button type="button" onClick={() => onOpen(p.name)} aria-label={p.name === base ? `${p.name}, where you measure from. Open it` : `${p.name}, ${kmLabel(p.km)} from ${base}. Open it`}
-                  style={{ width: '100%', display: 'flex', gap: 8, alignItems: 'baseline', background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: '3px 0', textAlign: 'left' }}>
-                  <span className={s.hint} style={{ width: 18 }}>{i + 1}</span>
-                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.name}</span>
+                <Button variant="ghost" size="sm" fullWidth onClick={() => onOpen(p.name)} aria-label={p.name === base ? `${p.name}, where you measure from. Open it` : `${p.name}, ${kmLabel(p.km)} from ${base}. Open it`}
+                  style={{ justifyContent: 'flex-start', gap: 8 }}>
+                  <span className={s.hint} style={{ width: 24 }}>{i + 1}</span>
+                  <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textAlign: 'left' }}>{p.name}</span>
                   <span className={s.hint}>{p.name === base ? 'start' : kmLabel(p.km)}</span>
-                </button>
+                </Button>
               </li>
             ))}
           </ol>
