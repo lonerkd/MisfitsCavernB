@@ -106,6 +106,15 @@ describe('the tools', () => {
     expect((await call(token, 'cavern_list_scripts', { project_id: pid })).isError).toBe(false);
   });
 
+  it('reading the log costs the agent exactly one call, and a malformed read costs none', async () => {
+    const { token, agentId } = await tokenFor(cast.sam, 'Log reader', ['project.read', 'events.read']);
+    const spent = async () => Number((await db.query(`select coalesce(sum(calls), 0) as n from internal.api_meter where principal = $1`, [`a:${agentId}`])).rows[0].n);
+    expect((await call(token, 'cavern_changes_since', { project_id: pid })).isError).toBe(false);
+    expect(await spent()).toBe(1);
+    expect((await call(token, 'cavern_changes_since', { project_id: pid, after: 'nonsense' })).isError).toBe(true);
+    expect(await spent()).toBe(1);
+  });
+
   it('answers a missing scope as a tool error with 403, and a project it holds nothing on as 404', async () => {
     const { token } = await tokenFor(cast.sam, 'Narrow', ['project.read']);
     const budget = await call(token, 'cavern_budget', { project_id: pid });

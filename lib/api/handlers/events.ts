@@ -7,6 +7,7 @@ import { decodeCursor, encodeCursor, before as cursorBefore, type FeedCursor } f
 import type { ApiEvent } from '@/lib/changes/projection';
 import { visibleRows } from '@/lib/changes/visible';
 import { ApiError, fromPostgres } from '../errors';
+import { take } from '../meter';
 import type { Principal } from '../principal';
 import { EventsQuery, parseId, parseQuery } from '../schemas';
 import { requireScope } from '../scopes';
@@ -43,6 +44,7 @@ export async function listEvents(client: Client, principal: Principal, rawPid: s
   const capped = Math.min(limit, 200);
   const cursor = feed ? decodeCursor(q.after!) : null;
   if (feed && cursor === null) throw new ApiError('invalid', { reason: 'bad_cursor', path: 'after' });
+  await take(client, pid, 'events.list');
 
   const project = await client.from('projects').select('id').eq('id', pid).maybeSingle();
   if (project.error) throw fromPostgres(project.error);
