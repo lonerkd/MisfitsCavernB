@@ -2522,6 +2522,7 @@ function internal.moderation_write_guard() body=26df82ce85c49e34f0e42174464af10d
 function internal.mood_board_editors_guard() body=ca86a8f3ea6ea32bb30f6b2a06928f2e
 function internal.mood_board_pins_keep_author() body=98d60fe389301b9520ac31888ba89a43
 function internal.mood_board_shares_set_expiry() body=8826cd66e3089b4bb79aaafbe561ef75
+function internal.mood_boards_guard() body=8bed0ad6fd65e72e29d0d03e19ccb8a7
 function internal.mood_boards_touch() body=494194b90977a002843336ed8dec9f7f
 function internal.notes_guard() body=82d05cc6e3308cb72b8594b19c7b1f03
 function internal.notes_notify() body=769b18be18b40f50d6fcb3e1e8c704e1
@@ -2949,6 +2950,7 @@ grant function internal.moderation_write_guard() postgres,service_role
 grant function internal.mood_board_editors_guard() <default>
 grant function internal.mood_board_pins_keep_author() postgres
 grant function internal.mood_board_shares_set_expiry() <default>
+grant function internal.mood_boards_guard() postgres,service_role
 grant function internal.mood_boards_touch() postgres
 grant function internal.notes_guard() postgres
 grant function internal.notes_notify() postgres
@@ -5081,6 +5083,7 @@ trigger CREATE TRIGGER mood_board_items_touch BEFORE UPDATE ON public.mood_board
 trigger CREATE TRIGGER mood_board_pins_keep_author BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_board_pins_keep_author()
 trigger CREATE TRIGGER mood_board_pins_touch BEFORE UPDATE ON public.mood_board_pins FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER mood_board_shares_set_expiry BEFORE INSERT OR UPDATE ON public.mood_board_shares FOR EACH ROW EXECUTE FUNCTION internal.mood_board_shares_set_expiry()
+trigger CREATE TRIGGER mood_boards_guard BEFORE UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_guard()
 trigger CREATE TRIGGER mood_boards_touch BEFORE UPDATE ON public.mood_boards FOR EACH ROW EXECUTE FUNCTION internal.mood_boards_touch()
 trigger CREATE TRIGGER notes_guard BEFORE INSERT OR UPDATE ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.notes_guard()
 trigger CREATE TRIGGER notes_notify AFTER INSERT ON public.notes FOR EACH ROW EXECUTE FUNCTION internal.notes_notify()
