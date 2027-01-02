@@ -187,7 +187,7 @@ export default function CrewPage() {
             subtitle={mode === 'project' ? 'Recruit from Studio or accept a job application.' : 'Try other words or filters.'}
             action={mode === 'project' ? (
               <div className={css.actions}>
-                <Button href="/studio?tab=production&view=crew" variant="primary" size="md">Recruit in Studio</Button>
+                <Button href="/studio/prep/crew" variant="primary" size="md">Recruit in Studio</Button>
                 <Button href="/jobs" variant="quiet" size="md">Post a role</Button>
               </div>
             ) : (search || roleFilter !== 'All' || availFilter !== 'all') ? (

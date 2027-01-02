@@ -530,7 +530,7 @@ function DayEditor({ defaults, day, looksToday, clock, sheet, previous, facts, c
           {lightLine(film?.light) && <span className="sr-only">{lightLine(film?.light)} · {film?.lightAt?.name}</span>}
           {lightNotes.map((n) => (n.kind === 'no-date' || n.kind === 'no-place' || n.kind === 'polar'
             ? <p key={n.kind} className={c.quiet} title={lightNoteText(n)}>{n.kind === 'no-place'
-              ? <Link href="/studio?tab=production&view=locations">{lightNoteBrief(n)}</Link> : lightNoteBrief(n)}</p>
+              ? <Link href="/studio/prep/locations">{lightNoteBrief(n)}</Link> : lightNoteBrief(n)}</p>
             : <p key={n.kind} className={c.limit} title={lightNoteText(n)}>{lightNoteBrief(n)}</p>))}
         </div>
 

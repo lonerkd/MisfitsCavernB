@@ -37,7 +37,7 @@ export function TransportView() {
         icon={<Car size={26} />}
         title="No dated shoot days yet"
         subtitle="Set dates on the schedule to plan transport."
-        action={scriptId ? <Link href="/studio?tab=production&view=schedule" className={s.btnPrimary}><PenLine size={12} /> Open schedule</Link> : undefined}
+        action={scriptId ? <Link href="/studio/prep/schedule" className={s.btnPrimary}><PenLine size={12} /> Open schedule</Link> : undefined}
       />
     );
   }

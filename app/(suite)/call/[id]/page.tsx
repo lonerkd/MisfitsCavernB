@@ -333,7 +333,7 @@ export default function CallSheetPage() {
 
         <div className={c.actions}>
           <button type="button" className={c.secondary} onClick={() => window.print()}><Printer size={14} aria-hidden /> Print</button>
-          {canIssue && <Link href="/studio?tab=production&view=schedule" className={c.secondary} onClick={openInStudio}>Edit in Studio</Link>}
+          {canIssue && <Link href="/studio/prep/schedule" className={c.secondary} onClick={openInStudio}>Edit in Studio</Link>}
         </div>
       </div>
     </div>

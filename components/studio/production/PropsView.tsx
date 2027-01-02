@@ -27,7 +27,7 @@ export function PropsView() {
         icon={<ClipboardList size={26} />}
         title="No props yet"
         subtitle="Tag elements in the breakdown (Props, Set dressing, Vehicles) and they appear here. Wardrobe is in Costumes, hair and makeup in Makeup."
-        action={scriptId ? <Link href="/studio?tab=production&view=breakdown" className={s.btnPrimary}><PenLine size={12} /> Open breakdown</Link> : undefined}
+        action={scriptId ? <Link href="/studio/prep/breakdown" className={s.btnPrimary}><PenLine size={12} /> Open breakdown</Link> : undefined}
       />
     );
   }
