@@ -11,6 +11,7 @@ import { pushUndo } from '@/lib/os/undo';
 import { questionOwner, questionPlaces, rolePost, rolePostHref, useCanShape, useProjectBrief, type AskPlace, type BriefValue, type Move } from '@/lib/brief';
 import { Question } from './BriefPanel';
 import b from './brief.module.css';
+import { Button } from '@/components/ui/Button';
 
 const ICON = { warn: AlertTriangle, gap: CircleDashed, tip: Lightbulb, ask: Lightbulb } as const;
 
@@ -56,7 +57,7 @@ export function BriefHints({ projectId, projectTitle, ids, accent, style, place,
           {undo && (
             <p className={b.moveDetail} style={{ marginTop: 6 }}>
               Saved, and the suite has fitted itself to it.{' '}
-              <button type="button" className={b.link} onClick={() => void takeBack()}>Undo</button>
+              <Button variant="bare" type="button" className={b.link} onClick={() => void takeBack()}>Undo</Button>
             </p>
           )}
         </div>

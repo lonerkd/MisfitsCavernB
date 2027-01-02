@@ -120,11 +120,11 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
           <div className={b.chips} role="radiogroup" aria-labelledby="bd-owner">
             {crew.length === 0 && <span className={b.hint}>Add crew on the project page.</span>}
             {crew.map((c) => (
-              <button key={c.user_id} type="button" role="radio" aria-checked={element.assigned_to === c.user_id}
+              <Button variant="bare" key={c.user_id} type="button" role="radio" aria-checked={element.assigned_to === c.user_id}
                 className={`${b.sceneLink} ${element.assigned_to === c.user_id ? b.sceneLinkOn : ''}`}
                 onClick={() => void save({ assigned_to: element.assigned_to === c.user_id ? null : c.user_id })}>
                 {c.username}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -142,7 +142,7 @@ export function ElementCard({ element, state, crew, scenes, scenesLabel, onJumpT
         <div className={b.sceneLinks}>
           {scenes.length === 0 && <span className={b.hint}>Not tagged in any scene.</span>}
           {scenes.map((sc) => onJumpToScene ? (
-            <button key={sc.key} type="button" className={`${b.sceneLink} ${sc.current ? b.sceneLinkOn : ''}`} aria-current={sc.current ? 'true' : undefined} onClick={() => onJumpToScene(sc.key)}>{sc.label}</button>
+            <Button variant="bare" key={sc.key} type="button" className={`${b.sceneLink} ${sc.current ? b.sceneLinkOn : ''}`} aria-current={sc.current ? 'true' : undefined} onClick={() => onJumpToScene(sc.key)}>{sc.label}</Button>
           ) : (
             <span key={sc.key} className={b.sceneLink} style={{ cursor: 'default' }}>{sc.label}</span>
           ))}

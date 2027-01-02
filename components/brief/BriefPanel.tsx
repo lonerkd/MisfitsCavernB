@@ -61,11 +61,11 @@ export function Question({ q, value, disabled, onAnswer, found = [] }: { q: Brie
           const ev = !on ? found.find((e) => e.option === o.id) : undefined;
           const seen = ev ? `In the script: ${sceneList(ev.scenes)} — ${ev.hits.slice(0, 3).join(', ')}` : undefined;
           return (
-            <button key={o.id} type="button" className={`${b.chip} ${ev ? b.fromScript : ''}`} disabled={disabled} title={seen ?? o.hint}
+            <Button variant="bare" key={o.id} type="button" className={`${b.chip} ${ev ? b.fromScript : ''}`} disabled={disabled} title={seen ?? o.hint}
               {...(q.kind === 'one' ? { role: 'radio', 'aria-checked': on } : { 'aria-pressed': on })}
               onClick={() => pick(o.id)}>
               {o.label}{ev && <span className={b.scriptMark} aria-hidden> · script</span>}{seen && <span className="sr-only"> ({seen})</span>}
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -83,12 +83,12 @@ function MoveItem({ m, brief, projectTitle, format, onAsk, onAdd, canEdit, quest
         <p className={b.moveDetail}>{m.detail}</p>
         <div className={b.moveActions}>
           {m.kind === 'ask' && m.question && (
-            <button type="button" className={b.link} aria-expanded={question ? open : undefined} onClick={() => (question ? onToggle() : onAsk(m.question!))}>{open ? 'Close' : 'Answer'} <ArrowRight size={11} aria-hidden /></button>
+            <Button variant="bare" type="button" className={b.link} aria-expanded={question ? open : undefined} onClick={() => (question ? onToggle() : onAsk(m.question!))}>{open ? 'Close' : 'Answer'} <ArrowRight size={11} aria-hidden /></Button>
           )}
           {canEdit && m.suggest?.map((sg) => (
-            <button key={sg.option} type="button" className={b.link} onClick={() => onAdd(sg.question, sg.option)} aria-label={`Add ${sg.label} to the brief`}>
+            <Button variant="bare" key={sg.option} type="button" className={b.link} onClick={() => onAdd(sg.question, sg.option)} aria-label={`Add ${sg.label} to the brief`}>
               Add: {sg.label}
-            </button>
+            </Button>
           ))}
           {m.crafts?.map((craft) => (
             <Link key={craft} className={b.link} aria-label={`Post a job for a ${craft}`}
@@ -212,9 +212,9 @@ export function BriefPanel({ brief, projectId, projectTitle, format, phase, canE
                 })}
               </ul>
               {moves.length > 5 && (
-                <button type="button" className={`${b.more} mc-hit`} onClick={() => setShowAll((v) => !v)}>
+                <Button variant="bare" type="button" className={`${b.more} mc-hit`} onClick={() => setShowAll((v) => !v)}>
                   {showAll ? 'Show fewer' : `Show all ${moves.length}`}
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -256,11 +256,11 @@ export function BriefPanel({ brief, projectId, projectTitle, format, phase, canE
               const qs = visible.filter((q) => q.phase === p.id);
               const done = qs.filter((q) => brief.answers[q.key] != null).length;
               return (
-                <button key={p.id} type="button" role="tab" id={`brief-tab-${p.id}`} aria-controls="brief-tabpanel" aria-selected={current === p.id}
+                <Button variant="bare" key={p.id} type="button" role="tab" id={`brief-tab-${p.id}`} aria-controls="brief-tabpanel" aria-selected={current === p.id}
                   className={b.tab} onClick={() => setTab(p.id)}
                   title={`${p.label} brief — ${done} of ${qs.length} questions answered`}>
                   {p.label}<span className={b.tabCount}>{done}/{qs.length}</span><span className={b.tabKind}>brief</span>
-                </button>
+                </Button>
               );
             })}
           </div>

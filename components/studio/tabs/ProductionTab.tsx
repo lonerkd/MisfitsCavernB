@@ -285,11 +285,11 @@ export function ProductionTab({ view, onView, onNavigate, title = 'Production' }
                 const open = !!q || !folded.has(group);
                 return (
                 <div key={group} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <button type="button" aria-expanded={open} onClick={() => toggleGroup(group)} disabled={!!q}
+                  <Button variant="bare" type="button" aria-expanded={open} onClick={() => toggleGroup(group)} disabled={!!q}
                     style={{ all: 'unset', cursor: q ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, minHeight: 44, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--fg-dim)', letterSpacing: 'var(--caps-track)', textTransform: 'var(--caps)', minWidth: 90, flexShrink: 0 }}>
                     <ChevronRight size={12} aria-hidden style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform 120ms' }} />{group}
                     {!open && <span style={{ opacity: 0.7 }}> ({VIEWS.filter((v) => v.group === group && inPack(v.id)).length})</span>}
-                  </button>
+                  </Button>
                   {open && <TabStrip label={`${group} views`} value={view} onChange={pickFromList} style={{ flex: '1 1 auto' }} options={VIEWS.filter((v) => v.group === group && shown(v)).map((v) => ({
                     value: v.id,
                     label: <>{v.icon} {nameOf(v.id, v.label)}{isPostView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Post</span>}{isStoryView(v.id) && <span style={{ fontStyle: 'italic' }}> · in Write</span>}{v.id === 'wrap' && <span style={{ fontStyle: 'italic' }}> · in Production reports</span>}{lockOf(v.id) && <><Lock size={12} aria-hidden style={{ opacity: 0.7 }} /><span className="sr-only">(opens in {lockOf(v.id)!.phaseLabel})</span></>}</>,

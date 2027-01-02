@@ -61,7 +61,7 @@ function OwnerFlags({ row, today, onMoney }: { row: import('@/lib/today/owner').
         const chip: React.CSSProperties = { fontSize: 12, color: f.warn ? 'var(--warn)' : 'var(--fg-muted)' };
         const tap: React.CSSProperties = { ...chip, display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 4px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left', textDecoration: 'underline', fontWeight: 600 };
         if (f.href) return <li key={f.text}><Link href={f.href} style={tap}>{f.text}</Link></li>;
-        if (f.onClick) return <li key={f.text}><button type="button" onClick={f.onClick} style={{ ...tap, fontFamily: 'inherit' }}>{f.text}</button></li>;
+        if (f.onClick) return <li key={f.text}><Button variant="bare" type="button" onClick={f.onClick} style={{ ...tap, fontFamily: 'inherit' }}>{f.text}</Button></li>;
         return <li key={f.text} style={chip}>{f.text}</li>;
       })}
     </ul>
@@ -261,9 +261,9 @@ export function YourDay() {
           <p className={t.date}>{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h2 className={t.hello}>{greeting(now.getHours())}{name ? `, ${name}` : ''}</h2>
         </div>
-        <button type="button" className={t.search} onClick={() => window.dispatchEvent(new Event('mc-open-command-palette'))} aria-label="Search everything">
+        <Button variant="bare" type="button" className={t.search} onClick={() => window.dispatchEvent(new Event('mc-open-command-palette'))} aria-label="Search everything">
           <Search size={18} aria-hidden />
-        </button>
+        </Button>
       </header>
 
       <InstallHint className={t.wide} />
@@ -506,10 +506,10 @@ export function YourDay() {
             {updates.map((n) => (
               <PillZone key={n.id} descriptor={{ module: 'home', title: n.title, fields: [{ label: 'Update', value: n.read ? 'Read' : 'New' }], actions: [{ id: `open-update-${n.id}`, slot: 'open', label: '→ Open update', onClick: () => void openUpdate(n) }] }}>
               <li>
-                <button type="button" className={t.rowLink} onClick={() => void openUpdate(n)}>
+                <Button variant="bare" type="button" className={t.rowLink} onClick={() => void openUpdate(n)}>
                   <span className={`${t.pip} ${n.read ? t.pipRead : ''}`} aria-label={n.read ? 'Read' : 'New'} />
                   <span className={t.note}><span className={t.noteTitle}>{n.title}</span>{n.body && <span className={t.noteBody}>{n.body}</span>}</span>
-                </button>
+                </Button>
               </li>
               </PillZone>
             ))}
@@ -543,9 +543,9 @@ export function YourDay() {
                   <ProjectBrainLine projectId={p.id} isOwner={p.creator_id === user.id} ready={loaded} />
                   {ownerById.get(p.id) && <OwnerFlags row={ownerById.get(p.id)!} today={today} onMoney={() => void goTo(p.id, `/studio?project=${p.id}&tab=production&view=money`)} />}
                   <div className={t.jump}>
-                    <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/editor')}><FileText size={17} aria-hidden /> Script</button>
-                    <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/studio')}><LayoutGrid size={17} aria-hidden /> Studio</button>
-                    <button type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, studioAddressHref({ tab: 'production', view: 'schedule' }))}><CalendarDays size={17} aria-hidden /> Schedule</button>
+                    <Button variant="bare" type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/editor')}><FileText size={17} aria-hidden /> Script</Button>
+                    <Button variant="bare" type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, '/studio')}><LayoutGrid size={17} aria-hidden /> Studio</Button>
+                    <Button variant="bare" type="button" className={t.jumpBtn} onClick={() => void goTo(p.id, studioAddressHref({ tab: 'production', view: 'schedule' }))}><CalendarDays size={17} aria-hidden /> Schedule</Button>
                   </div>
                 </div>
               );

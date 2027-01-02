@@ -85,10 +85,10 @@ export function NotesChecklist({ projectId }: { projectId: string }) {
           <input aria-label="New checklist item" value={text} maxLength={200} onChange={(e) => setText(e.target.value)} placeholder="Add an item"
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void add(); } }}
             style={{ flex: 1, minWidth: 0, background: 'var(--bg)', color: 'var(--fg)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 4, padding: '8px 10px', fontSize: 13 }} />
-          <button type="button" onClick={() => void add()} disabled={busy || !text.trim()}
+          <Button variant="bare" type="button" onClick={() => void add()} disabled={busy || !text.trim()}
             style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 14px', borderRadius: 4, border: 'none', background: 'var(--accent)', color: 'var(--on-accent)', fontSize: 13, cursor: 'pointer' }}>
             <Plus size={14} aria-hidden /> Add
-          </button>
+          </Button>
         </div>
       </div>
     </div>

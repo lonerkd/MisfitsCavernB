@@ -20,6 +20,7 @@ const ThingsPanel = lazyPanel(() => import('./ThingsPanel').then((m) => m.Things
 const SparksPanel = lazyPanel(() => import('../SparksPanel').then((m) => m.SparksPanel));
 import { TabHeader } from '../TabHeader';
 import s from '../studio.module.css';
+import { Button } from '@/components/ui/Button';
 
 type TabId = 'library' | 'production' | 'share';
 
@@ -90,10 +91,10 @@ export function OverviewTab({ onOpen, onNavigate }: { onOpen: (tab: TabId) => vo
 
       <div className={s.stats}>
         {stats.map((st) => (
-          <button key={st.label} type="button" className={s.stat} style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => { if (st.place) onNavigate(st.place); else if (st.tab) onOpen(st.tab); }}>
+          <Button variant="bare" key={st.label} type="button" className={s.stat} style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit' }} onClick={() => { if (st.place) onNavigate(st.place); else if (st.tab) onOpen(st.tab); }}>
             <div className={s.statValue}>{st.value}</div>
             <div className={s.statLabel}>{st.label}</div>
-          </button>
+          </Button>
         ))}
       </div>
 

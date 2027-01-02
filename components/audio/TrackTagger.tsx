@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AUDIO_ROLES, normalizeTags, type AudioRole } from '@/lib/supabase/audio';
 import { DiscSwitch } from '@/components/ui/DiscSwitch';
 import { FilterBar } from '@/components/ui/FilterBar';
+import { Button } from '@/components/ui/Button';
 
 const ghost = { minHeight: 44, padding: '0 12px', borderRadius: 14, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'transparent', color: 'var(--fg)', fontSize: 13, cursor: 'pointer' } as const;
 const field = { minHeight: 44, borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'var(--bg)', color: 'var(--fg)', padding: '0 10px', fontSize: 14 } as const;
@@ -49,9 +50,9 @@ export function TrackTagger({ track, sceneId, scenes, onSave, onClose }: {
         </span>
       ) : null}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-        <button type="button" style={ghost} onClick={onClose}>Cancel</button>
-        <button type="button" disabled={busy} style={{ ...ghost, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none' }}
-          onClick={() => { setBusy(true); void onSave({ sceneId: scene, role: role || null, tags: normalizeTags(tags) }).then(onClose, () => { /* the caller already said why */ }).finally(() => setBusy(false)); }}>{busy ? 'Saving…' : 'Save tags'}</button>
+        <Button variant="bare" type="button" style={ghost} onClick={onClose}>Cancel</Button>
+        <Button variant="bare" type="button" disabled={busy} style={{ ...ghost, background: 'var(--accent)', color: 'var(--on-accent)', border: 'none' }}
+          onClick={() => { setBusy(true); void onSave({ sceneId: scene, role: role || null, tags: normalizeTags(tags) }).then(onClose, () => { /* the caller already said why */ }).finally(() => setBusy(false)); }}>{busy ? 'Saving…' : 'Save tags'}</Button>
       </div>
     </div>
   );

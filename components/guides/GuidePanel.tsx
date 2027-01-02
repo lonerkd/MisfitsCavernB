@@ -237,10 +237,10 @@ export function GuidePanel({ projectId, signals, isOwner, format, structure, acc
           const open = p.index === openIndex;
           return (
             <div key={p.id} className={g.phase}>
-              <button type="button" className={g.phaseSummary} aria-expanded={open} onClick={() => setOpenPhase(open ? -1 : p.index)}>
+              <Button variant="bare" type="button" className={g.phaseSummary} aria-expanded={open} onClick={() => setOpenPhase(open ? -1 : p.index)}>
                 <span className={g.phaseLabel}>{p.label}{p.index === view.currentIndex && <span className={g.now}>· now</span>}</span>
                 <span className={g.phaseCount}>{p.done + (extra?.done ?? 0)}/{p.total + (extra?.ids.size ?? 0)}</span>
-              </button>
+              </Button>
               {open && (steps.length > 0 ? (
                 <ul className={g.steps} aria-label={`${p.label} steps`}>
                   {steps.map((s) => (

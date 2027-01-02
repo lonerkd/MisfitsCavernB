@@ -70,7 +70,7 @@ export function LaurelsEditor({ pieceId, title }: { pieceId: string; title: stri
           {LAUREL_KINDS.map((k) => <option key={k} value={k}>{LAUREL_KIND_LABEL[k]}</option>)}
         </Select>
         <input aria-label="Year" placeholder="Year" inputMode="numeric" value={year} maxLength={4} onChange={(e) => setYear(e.target.value)} style={{ ...field, width: 70 }} />
-        <button type="button" onClick={() => void add()} disabled={!name.trim() || busy} style={{ ...field, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Plus size={12} /> Add</button>
+        <Button variant="bare" type="button" onClick={() => void add()} disabled={!name.trim() || busy} style={{ ...field, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}><Plus size={12} /> Add</Button>
       </div>
     </div>
   );

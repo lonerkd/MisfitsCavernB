@@ -15,7 +15,7 @@ import p from './primitives.module.css';
  * `type` defaults to "button", like the raw buttons this replaces were written: a Button
  * inside a form must say `type="submit"` to submit it, so a Back or Cancel never saves.
  */
-export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'line' | 'danger' | 'icon' | 'solid' | 'outline';
+export type ButtonVariant = 'primary' | 'quiet' | 'ghost' | 'line' | 'danger' | 'icon' | 'solid' | 'outline' | 'bare';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -40,6 +40,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   line: p.btnLine,
   danger: p.btnDanger,
   icon: p.btnGhost,
+  bare: p.btnBare,
 };
 
 const SIZE_CLASS: Record<ButtonSize, string> = { xs: p.btnXs, sm: p.btnSm, md: p.btnMd, lg: p.btnLg };
@@ -61,15 +62,18 @@ export function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
+  // `bare` leaves colours, spacing and size to the caller (a control that keeps its own look):
+  // it gets only what every button gets, the safe type, the keyboard focus ring, disabled and busy.
+  const bare = variant === 'bare';
   const classes = [
-    p.btn,
-    variant === 'icon' ? ICON_SIZE_CLASS[size] : SIZE_CLASS[size],
+    bare ? '' : p.btn,
+    bare ? '' : variant === 'icon' ? ICON_SIZE_CLASS[size] : SIZE_CLASS[size],
     VARIANT_CLASS[variant],
     fullWidth ? p.btnFull : '',
     className,
   ].filter(Boolean).join(' ');
 
-  const content = isLoading ? (
+  const content = isLoading && !bare ? (
     <svg className={p.spin} width="16" height="16" viewBox="0 0 24 24" aria-hidden>
       <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" opacity="0.25" />
       <path fill="currentColor" opacity="0.75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
