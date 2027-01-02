@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { adminClient, anonClient, createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, grantCapability } from './support/project';
 
 // 20261205000400: per-slot sides on an audition day (casting.decide writes them, crew read them, an outsider sees none),
 // and set_arc_positions, which applies a beat move in one write or refuses it whole.
@@ -12,6 +12,7 @@ const beats: string[] = [];
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Sides and arcs'));
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   const cand = await cast.sam.client.from('casting_candidates').insert({ project_id: projectId, character_name: 'MAYA', name: 'Ana Reyes' }).select('id').single();
   const day = await cast.sam.client.from('casting_audition_days').insert({ project_id: projectId, day_date: '2026-12-20' }).select('id').single();
   if (cand.error || day.error) throw cand.error ?? day.error;

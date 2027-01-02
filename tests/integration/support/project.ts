@@ -69,3 +69,15 @@ export async function addSceneWithCast(client: Cast['sam']['client'], projectId:
   await linkCast(client, projectId, (data as { id: string }).id, names);
   return (data as { id: string }).id;
 }
+
+/**
+ * Give a crew member one capability on a project, as the owner does on the crew page
+ * (`crew_capability_overrides`). Since the permissions redesign (part 3), writing the
+ * script and its story needs `script.write`, which Jordan's craft (Production designer)
+ * does not carry, so tests where Jordan writes grant it here.
+ */
+export async function grantCapability(cast: Cast, projectId: string, userId: string, capability: string, granted = true) {
+  const { error } = await cast.sam.client.from('crew_capability_overrides')
+    .upsert({ project_id: projectId, user_id: userId, capability, granted });
+  if (error) throw error;
+}

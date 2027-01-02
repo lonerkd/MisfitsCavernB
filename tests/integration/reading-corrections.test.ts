@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject } from './support/project';
+import { createCrewedProject, grantCapability } from './support/project';
 
 // The deep brain, B8: what a person tells the reader about a name, kept per
 // project. As personas: Sam owns, Jordan is crew, Riley is outside.
@@ -11,7 +11,9 @@ let otherProjectId: string;
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Corrections'));
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   ({ projectId: otherProjectId } = await createCrewedProject(cast, 'Another film'));
+  await grantCapability(cast, otherProjectId, cast.jordan.id, 'script.write');
 });
 afterAll(async () => { await destroyCast(cast); });
 

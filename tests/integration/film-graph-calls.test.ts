@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, addSceneWithCast } from './support/project';
+import { createCrewedProject, addSceneWithCast, grantCapability } from './support/project';
 
 // Film graph, step 2 finished: a call-sheet call for a character is linked to
 // the character (call_sheet_calls.character_id), follows a rename, and is
@@ -13,6 +13,8 @@ let sheetId: string;
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Film graph calls'));
+  // A call for a new name makes the character, which needs a capability that writes characters (perms part 3).
+  await grantCapability(cast, projectId, cast.jordan.id, 'callsheet.issue');
   sheetId = (await cast.sam.client.from('call_sheets').insert({ project_id: projectId, shoot_day: 1, general_call: '06:00' }).select('id').single()).data!.id;
 });
 afterAll(async () => { await destroyCast(cast); });

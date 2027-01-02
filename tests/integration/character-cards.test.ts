@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, anonClient, type Cast } from './support/personas';
-import { createCrewedProject, createScript, setVisibility } from './support/project';
+import { createCrewedProject, createScript, setVisibility, grantCapability } from './support/project';
 
 // Character cards (4.8 slice 2, 20261127000400): read = anyone who can access the project; write = whoever shapes it.
 let cast: Cast;
@@ -11,6 +11,7 @@ let otherCharacterId: string;
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Character cards'));
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   await setVisibility(cast, projectId, 'team');
   const scriptId = await createScript(cast, projectId);
   const c = await cast.sam.client.from('script_characters').insert({ script_id: scriptId, name: 'MAYA' }).select('id').single();
@@ -89,6 +90,14 @@ describe('character arcs and named relationships (20261127000410, 000420)', () =
     expect((await cast.sam.client.from('character_arcs').insert(beat('sam', { label: '  ' }))).error).not.toBeNull();
     expect((await cast.sam.client.from('character_arcs').insert(beat('sam', { character_id: otherCharacterId }))).error).not.toBeNull();
     expect((await cast.sam.client.from('character_arcs').delete().eq('id', ins.data!.id)).error).toBeNull();
+  });
+
+  it('a contributor without Write the script reads beats but cannot add one (perms part 3)', async () => {
+    await grantCapability(cast, projectId, cast.jordan.id, 'script.write', false);
+    expect((await cast.jordan.client.from('character_arcs').select('id').eq('project_id', projectId)).error).toBeNull();
+    expect((await cast.jordan.client.from('character_arcs').insert(beat('jordan'))).error).not.toBeNull();
+    expect((await cast.jordan.client.from('character_relationships').insert(rel('jordan'))).error).not.toBeNull();
+    await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   });
 
   it('a viewer reads but cannot write beats or relationships', async () => {

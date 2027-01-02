@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createCast, destroyCast, type Cast } from './support/personas';
-import { createCrewedProject, createScript } from './support/project';
+import { createCrewedProject, createScript, grantCapability } from './support/project';
 
 // Script branches (wishlist 4.12, 20261205000100): a branch is a script in the same place as its source; branching needs
 // the right to work on the source, a branch never moves to another script, and it never crosses projects.
@@ -18,6 +18,7 @@ const branch = (who: 'sam' | 'jordan' | 'riley', extra: object = {}) => ({
 beforeAll(async () => {
   cast = await createCast();
   ({ projectId } = await createCrewedProject(cast, 'Branches'));
+  await grantCapability(cast, projectId, cast.jordan.id, 'script.write');
   sourceId = await createScript(cast, projectId, 'INT. ROOM - DAY');
   const other = await cast.sam.client.from('projects').insert({ title: 'Elsewhere', creator_id: cast.sam.id }).select('id').single();
   if (other.error) throw other.error;
