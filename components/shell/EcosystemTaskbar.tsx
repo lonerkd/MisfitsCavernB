@@ -28,6 +28,7 @@ import { followBack, useBackPlan } from '@/lib/island/useBackPlan';
 import { useOnSet } from '@/lib/island/useOnSet';
 import { useIslandCondition } from '@/lib/island/useIslandCondition';
 import { useActivities } from '@/lib/island/activities';
+import { pauseNotice, resumeNotice } from '@/lib/island/noticeActivity';
 import { ActivityBridges } from '@/components/island/ActivityBridges';
 import { ACTIVITY_TONE_COLOR, ActivityControls, ActivityLabel } from '@/components/island/IslandActivity';
 import { islandHidden, islandRoute, type IslandApp } from '@/lib/island/routes';
@@ -818,6 +819,7 @@ export default function EcosystemTaskbar() {
   };
   const onEnter = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return;
+    pauseNotice();
     // The thing the pointer just left on its way here is what the deck acts on (lib/os/PillContext adoptLinger).
     adoptLinger();
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
@@ -882,6 +884,7 @@ export default function EcosystemTaskbar() {
   };
   const onLeave = (e: React.PointerEvent) => {
     if (e.pointerType === 'touch') return;
+    resumeNotice();
     clearIntent();
     if (leaveTimer.current) clearTimeout(leaveTimer.current);
     leaveTimer.current = setTimeout(() => setHover(false), LEAVE_MS);

@@ -301,7 +301,7 @@ export function SceneTimeline({ projectId, projectTitle, canTag, onFind }: { pro
                     tabIndex={s.id === tabStop ? 0 : -1} onFocus={() => setRovingId(s.id)} onKeyDown={(e) => onSceneKey(e, i)}
                     title={`${s.number}. ${s.heading}`} onClick={() => setSelected(selected === s.id ? null : s.id)}
                     style={{ position: 'absolute', left: s.start * px, width: Math.max(s.minutes * px - 2, 6), top: 0, height: 44, background: s.color, opacity: selected && selected !== s.id ? 0.55 : 1, boxShadow: selected === s.id ? '0 0 0 2px var(--fg-strong)' : undefined, borderRadius: 4, borderStyle: s.source === 'floor' ? 'dotted' : 'solid', borderWidth: 1, borderColor: 'var(--border)' }}
-                    className="mc-text text-xs text-[var(--on-accent)] overflow-hidden text-left px-1 flex flex-col justify-center leading-tight"><span className="font-medium">{s.number}</span><span aria-hidden className="block truncate text-[10px]">{s.heading}</span></button>
+                    className="mc-text text-xs text-[var(--on-accent)] overflow-hidden text-left px-1 flex flex-col justify-center leading-tight"><span className="font-medium">{s.number}</span><span aria-hidden className="block truncate text-[11px]">{s.heading}</span></button>
                 ))}
               </div>
               {/* The lanes: one per role. */}
